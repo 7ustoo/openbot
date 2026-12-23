@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import { withCurrentAgentNames } from "@openbot/contracts/chat-tag-references";
 import {
   CHANNEL_PREVIEW_LIMIT,
   CHANNEL_ROUTING_EVENT_ITEM_TYPE_PREFIX,
@@ -8,6 +9,7 @@ import {
   type ChannelMessage,
   type ChannelPage,
   type ChannelPreview,
+  type ChannelRoutingConversationEventAction,
   type ChannelSummary,
   type ChannelTask,
   type ChannelThread,
@@ -18,6 +20,7 @@ import {
   isChannelTask,
   MARKETPLACE_SUGGESTION_ITEM_TYPE_PREFIX,
   MCP_SIGN_IN_ITEM_TYPE_PREFIX,
+  parseChannelRoutingConversationEventItemType,
   SETTING_LINK_ITEM_TYPE_PREFIX,
   SIGNED_OUT_CHANNEL_MEMBER_ID,
   withBrowserMember,
@@ -44,6 +47,8 @@ import { revokeRoutineWebhooks } from "./webhook-route-store";
 
 const SHOWN_MESSAGE_SQL =
   "(instr(message_json, '\"deleted\"') = 0 OR json_extract(message_json, '$.deleted') IS NOT 1)";
+const EXPIRY_PAGE = 200;
+const EXPIRY_PAGE_MILLISECONDS = 25;
 const JSON_ESCAPED_CHARACTERS = /[^ !#-[\]-퟿-￿]/;
 
 function verbatimJsonPart(value: string): string {
@@ -145,6 +150,18 @@ function deletedChannelMessage(entry: ChannelMessage): ChannelMessage & { delete
       status: "completed",
     },
   };
+}
+
+export function scrubbedChannelEvent(payload: DynamicRecord, deletedIds: ReadonlySet<string>): DynamicRecord | null {
+  if (!Array.isArray(payload.messages)) return null;
+  let changed = false;
+  const messages = payload.messages.map((item) => {
+    const stored = repairedChannelMessage(item);
+    if (!stored || !deletedIds.has(stored.id) || isDeletedChannelMessage(stored)) return item;
+    changed = true;
+    return deletedChannelMessage(stored);
+  });
+  return changed ? { ...payload, messages } : null;
 }
 
 function isDeletedChannelMessage(entry: ChannelMessage): boolean {
@@ -313,6 +330,7 @@ export class ChannelStore {
   constructor(
     readonly database: OpenBotDatabase,
     private readonly memberFoldersChanged: (agentIds: readonly string[]) => void = () => {},
+    private readonly agentNames: () => ReadonlyMap<string, string> = () => new Map(),
   ) {}
 
   memberFolders(agentId: string): readonly string[] {
@@ -503,6 +521,7 @@ export class ChannelStore {
     const excludedId = signedOutMessagesAreTheirs ? SIGNED_OUT_CHANNEL_MEMBER_ID : memberId;
     const hiddenAgentIdsJson = hiddenAgentIds.size === 0 ? null : JSON.stringify([...hiddenAgentIds].sort());
     const keepsCounts = this.#keepsCounts();
+    const names = this.agentNames();
     const threads = new Map<string, ChannelThread[]>();
     for (const row of threadRows) {
       const channelId = requiredStringColumn(row, "channel_id");
@@ -521,12 +540,17 @@ export class ChannelStore {
         unreadCount: this.#unreadCount(channel.id, memberId, excludedId, hiddenAgentIdsJson, keepsCounts),
         activeTasks: tasks.running,
         openTasks: tasks.open,
-        lastMessage: latest ? channelPreview(latest) : null,
+        lastMessage: latest ? channelPreview(latest, names) : null,
         threads: (threads.get(channel.id) ?? []).filter((thread) =>
           channel.members.some((item) => item.agentId === thread.agentId),
         ),
       };
     });
+  }
+
+  previewIsBy(channelId: string, agentId: string): boolean {
+    const latest = this.latestPreviewWithoutAgents(channelId, NO_HIDDEN_AGENTS);
+    return latest?.author !== undefined && authorAgentId(latest.author) === agentId;
   }
 
   latestPreviewWithoutAgents(channelId: string, agentIds: ReadonlySet<string>): ChannelPreview | null {
@@ -537,7 +561,7 @@ export class ChannelStore {
       ),
     );
     const latest = row ? listedChannelMessage(row.latest_json) : undefined;
-    return latest ? channelPreview(latest) : null;
+    return latest ? channelPreview(latest, this.agentNames()) : null;
   }
 
   create(channelId: string, draft: ChannelDraft): Channel {
@@ -1035,6 +1059,59 @@ export class ChannelStore {
     );
   }
 
+  messagesBefore(
+    channelId: string,
+    before: string,
+    after: number,
+  ): { messages: Array<{ id: string; taskId: string | null }>; next: number | null } {
+    const started = performance.now();
+    const messages: Array<{ id: string; taskId: string | null }> = [];
+    for (const value of this.database.connection
+      .prepare(
+        `SELECT sequence, message_id, json_extract(message_json, '$.taskId') AS task_id,
+                ${SHOWN_MESSAGE_SQL} AND json_extract(message_json, '$.message.status') IS NOT 'streaming'
+                  AND json_extract(message_json, '$.message.createdAt') < ? AS expired
+         FROM projection_channel_messages WHERE channel_id = ? AND sequence > ? ORDER BY sequence`,
+      )
+      .iterate(before, channelId, after)) {
+      const row = databaseRow(value);
+      if (!row) continue;
+      if (row.expired === 1)
+        messages.push({ id: requiredStringColumn(row, "message_id"), taskId: optionalStringColumn(row, "task_id") });
+      if (messages.length >= EXPIRY_PAGE || performance.now() - started >= EXPIRY_PAGE_MILLISECONDS)
+        return { messages, next: requiredNumberColumn(row, "sequence") };
+    }
+    return { messages, next: null };
+  }
+
+  expireMessages(channelId: string, messageIds: readonly string[]): string[] {
+    const read = this.database.connection.prepare(
+      "SELECT message_json FROM projection_channel_messages WHERE channel_id = ? AND message_id = ?",
+    );
+    const removed = messageIds.flatMap((id) => {
+      const row = databaseRow(read.get(channelId, id));
+      const entry = row ? repairedChannelMessage(JSON.parse(requiredStringColumn(row, "message_json"))) : undefined;
+      return entry ? [{ id, tombstone: JSON.stringify(deletedChannelMessage(entry)) }] : [];
+    });
+    if (removed.length === 0) return [];
+    const channel = this.get(channelId);
+    const updated = { ...channel, revision: channel.revision + 1 };
+    const change: ChannelChange = { channel: updated, messages: [], tasks: [], assignments: [] };
+    this.database.dispatch(
+      `channels:messages-expired:${channelId}:${randomUUID()}`,
+      [{ aggregateType: "channel", aggregateId: channelId, eventType: "channel.changed", payload: change }],
+      (db) => {
+        this.project(db, change);
+        const write = db.prepare(
+          "UPDATE projection_channel_messages SET message_json = ? WHERE channel_id = ? AND message_id = ?",
+        );
+        for (const { id, tombstone } of removed) write.run(tombstone, channelId, id);
+        return updated;
+      },
+    );
+    return removed.map(({ id }) => id);
+  }
+
   deleteHistory(channel: Channel): boolean {
     const throughSequence = this.storedSequence(channel.id);
     if (throughSequence === 0) return false;
@@ -1493,10 +1570,10 @@ export class ChannelStore {
         .prepare("SELECT through_sequence FROM projection_channel_reads WHERE channel_id = ? AND member_id = ?")
         .get(channelId, memberId),
     );
-    if (current && throughSequence <= requiredNumberColumn(current, "through_sequence")) {
-      return this.get(channelId);
-    }
-    return this.database.dispatch(
+    const channel = this.get(channelId);
+    if (current && throughSequence <= requiredNumberColumn(current, "through_sequence")) return channel;
+    const retryReadsReceipt = requestedSequence > throughSequence;
+    const answer = this.database.dispatch<Channel | null>(
       `channel-read:${memberId}:${operationId}`,
       [
         {
@@ -1511,9 +1588,10 @@ export class ChannelStore {
         db.prepare(
           "INSERT INTO projection_channel_reads VALUES (?, ?, ?) ON CONFLICT(channel_id, member_id) DO UPDATE SET through_sequence = MAX(through_sequence, excluded.through_sequence)",
         ).run(channelId, memberId, throughSequence);
-        return this.get(channelId);
+        return retryReadsReceipt ? channel : null;
       },
     );
+    return answer ?? channel;
   }
 
   rebuild(channelId: string): void {
@@ -1640,18 +1718,36 @@ function channelRoutineIds(db: DatabaseSync, channelId: string): string[] {
   return [...ids];
 }
 
-function channelPreview(entry: ChannelMessage): ChannelPreview {
+export const CHANNEL_HANDOFF_AUTHOR_PREFIX = "agent:";
+
+function authorAgentId({ kind, id }: Pick<ChannelMessage["author"], "kind" | "id">): string | null {
+  if (kind === "agent") return id;
+  return kind === "member" && id.startsWith(CHANNEL_HANDOFF_AUTHOR_PREFIX)
+    ? id.slice(CHANNEL_HANDOFF_AUTHOR_PREFIX.length)
+    : null;
+}
+
+function channelPreview(entry: ChannelMessage, names: ReadonlyMap<string, string>): ChannelPreview {
   return {
-    authorName: entry.author.name,
+    authorName: names.get(authorAgentId(entry.author) ?? "") ?? entry.author.name,
     author: { kind: entry.author.kind, id: entry.author.id },
     status: entry.message.status,
-    text: previewText(entry),
+    text: previewText(entry, names),
     at: entry.message.createdAt,
   };
 }
 
-function previewText({ message }: ChannelMessage): string {
-  const source = message.text.substring(0, 16 * CHANNEL_PREVIEW_LIMIT);
+export function channelRoutingText(action: ChannelRoutingConversationEventAction, name: string): string {
+  return action === "assigned"
+    ? sourceText("status.agent.channelAssignedTo", { name })
+    : sourceText("status.agent.channelContinuedWith", { name });
+}
+
+function previewText({ message }: ChannelMessage, names: ReadonlyMap<string, string>): string {
+  const routing = parseChannelRoutingConversationEventItemType(message.itemType);
+  const routedName = routing && names.get(routing.agentId);
+  if (routing && routedName) return channelRoutingText(routing.action, routedName).slice(0, CHANNEL_PREVIEW_LIMIT);
+  const source = withCurrentAgentNames(message.text.substring(0, 16 * CHANNEL_PREVIEW_LIMIT), (id) => names.get(id));
   const summary = markdownPreviewText(source).slice(0, CHANNEL_PREVIEW_LIMIT);
   if (summary) return summary;
   if (message.questionPrompt) return "Asked a question";

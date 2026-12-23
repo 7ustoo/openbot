@@ -52,7 +52,7 @@ export const messages = {
   "settings.iconAnimations.title": "Анимация значков",
   "settings.iconAnimations.description": "Значки подпрыгивают при наведении указателя на элемент управления.",
   "settings.startupAnimation.title": "Анимация запуска",
-  "settings.startupAnimation.description": "Показывать анимацию агентов, пока OpenBot открывается.",
+  "settings.startupAnimation.description": "Показывать анимацию, пока OpenBot открывается.",
   "settings.logoColor.title": "Цвет лого",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
   "settings.logoColor.buildNote":
@@ -218,6 +218,13 @@ export const messages = {
     other: "Изменить {count} агента",
   },
   "settings.agentModels.newModel": "Новая модель",
+  "settings.agentModels.keepEffort": "Оставить текущий",
+  "settings.agentModels.effortReplaced": {
+    one: "{count} агент получит уровень «{effort}», потому что у {model} нет его текущего уровня усилий.",
+    few: "{count} агента получат уровень «{effort}», потому что у {model} нет их текущего уровня усилий.",
+    many: "{count} агентов получат уровень «{effort}», потому что у {model} нет их текущего уровня усилий.",
+    other: "{count} агента получат уровень «{effort}», потому что у {model} нет их текущего уровня усилий.",
+  },
   "settings.agentModels.alreadyUse": {
     one: "{count} агент уже использует её.",
     few: "{count} агента уже используют её.",
@@ -962,7 +969,7 @@ export const messages = {
   "settings.voice.language.automatic": "Автоматически",
   "settings.voice.pause.title": "Пауза перед отправкой",
   "settings.voice.pause.description":
-    "В голосовом разговоре OpenBot отправляет ваши слова, когда вы молчите столько времени. Выберите паузу длиннее, если говорите медленно или останавливаетесь подумать. Живой голос Codex сам находит конец.",
+    "В голосовом разговоре OpenBot отправляет ваши слова, когда вы молчите столько времени. Выберите паузу длиннее, если говорите медленно или останавливаетесь подумать. Живой голос Codex и Gemini сам находит конец.",
   "settings.voice.pause.seconds": "{seconds} с",
   "settings.voice.pause.custom": "Своя пауза",
   "settings.voice.pause.range": "Введите время от {min} до {max} секунд.",
@@ -1017,6 +1024,14 @@ export const messages = {
   "settings.voice.talkKey.reset": "Сброс",
   "settings.tab.keyboard.title": "Клавиатура",
   "settings.tab.keyboard.description": "Измените сочетания клавиш на этом устройстве.",
+  "settings.tab.readAloud.title": "Чтение вслух",
+  "settings.tab.readAloud.description": "Слушайте текст, выделенный в любом приложении на этом компьютере.",
+  "settings.readAloud.voice.title": "Голос чтения",
+  "settings.readAloud.cloudNotice":
+    "OpenBot отправляет читаемый текст в {provider}. Распознанные пароли и ключи API сначала удаляются.",
+  "settings.readAloud.checkKey": "Проверьте ключ API {provider} в разделе «Настройки» > «Чтение вслух».",
+  "settings.readAloud.keepLoaded.title": "Держать модель загруженной",
+  "settings.readAloud.keepLoaded.description": "Чтение начинается быстрее, но OpenBot использует больше памяти.",
   "settings.shortcuts.section": "Сочетания клавиш",
   "settings.shortcuts.fixed.section": "Постоянные сочетания",
   "settings.shortcuts.command.readSelection": "Прочитать выделенный текст вслух",
@@ -1060,6 +1075,10 @@ export const messages = {
   "settings.voice.live.accountAutomatic": "Автоматически",
   "settings.voice.live.accountDescription":
     "Аккаунт ChatGPT, который использует живой голос. Выберите аккаунт, тариф которого включает голос.",
+  "settings.voice.live.model": "Модель",
+  "settings.voice.live.modelAutomatic": "Автоматически",
+  "settings.voice.live.modelDescription":
+    "Применяется к следующему голосовому разговору. При выборе «Автоматически» остаётся стандартная модель. Сервер с более старой версией OpenBot тоже использует стандартную модель.",
   "settings.voice.recognition.title": "Распознавание речи",
   "settings.voice.recognition.changeLabel": "Изменить модель распознавания речи",
   "settings.voice.replyVoice.title": "Голос ответов",
@@ -1251,6 +1270,12 @@ export const messages = {
     "На {server} уже есть агенты с такими именами: {names}. Копирование добавит второго агента для каждого. Каждая копия — отдельный агент со своими чатами, файлами и записями памяти.",
   "settings.transfer.copy.duplicatesConfirm": "Копировать дубликаты",
   "settings.transfer.copy.copying": "Копирование…",
+  "settings.transfer.copy.preparing": "Подготовка агентов на {server}…",
+  "settings.transfer.copy.downloading": "Получение агентов с {server}…",
+  "settings.transfer.copy.uploading": "Отправка агентов на {server}…",
+  "settings.transfer.copy.installing": "Добавление агентов на {server}…",
+  "settings.transfer.copy.stalled":
+    "Данные не приходят 30 секунд. OpenBot пробует снова. Если сервер не ответит, копирование остановится и покажет ошибку.",
   "settings.transfer.copy.done": {
     one: "{count} агент скопирован на {server}.",
     few: "{count} агента скопированы на {server}.",

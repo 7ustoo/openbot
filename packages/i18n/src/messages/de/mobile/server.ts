@@ -310,6 +310,7 @@ export const messages = {
   "mobile.server.routines.status.paused": "Pausiert",
   "mobile.server.routines.status.failed": "Fehlgeschlagen",
   "mobile.server.routines.status.completed": "Abgeschlossen",
+  "mobile.server.routines.zoneTime": "Ortszeit {city}",
   "mobile.server.threads.unsupported": "Dieser Host unterstützt keine Threads. Aktualisiere OpenBot auf dem Host.",
   "mobile.server.threads.agentLabel": "Thread mit {name} starten",
   "mobile.server.threads.section.needsYou": "Braucht dich",
@@ -354,14 +355,13 @@ export const messages = {
   "mobile.server.threads.stop": "Thread stoppen",
   "mobile.server.threads.close": "Archivieren",
   "mobile.server.threads.reopen": "Wiederherstellen",
-  "mobile.server.threads.closedNote":
-    "Dieser Thread ist archiviert. Stelle ihn wieder her, um eine Nachricht zu senden.",
   "mobile.server.threads.queued": "Nachrichten, die in diesem Thread warten",
   "mobile.server.threads.failedTitle": "Der Thread ist fehlgeschlagen",
   "mobile.server.threads.failedBody":
     "Der Anbieter hat keinen Grund genannt. Sende eine Nachricht, um es erneut zu versuchen.",
   "mobile.server.threads.messagePlaceholder": "Nachricht an den Thread",
   "mobile.server.threads.continuePlaceholder": "Thread fortsetzen",
+  "mobile.server.threads.restorePlaceholder": "Zum Wiederherstellen Nachricht senden",
   "mobile.server.threads.notFound": "Dieser Thread ist nicht mehr auf dem Server.",
   "mobile.server.threads.error.start": "Der Thread konnte nicht gestartet werden.",
   "mobile.server.threads.error.send": "Die Nachricht konnte nicht an den Thread gesendet werden.",
@@ -842,6 +842,15 @@ export const messages = {
     "„Automatisch“ verwendet die Proxy-Einstellungen des Computers, auf dem der Server läuft. Eine Änderung schließt die offenen Tabs des Profils.",
   "mobile.server.browserProxies.shareHint": "Teile deinen Computer in der OpenBot-Desktop-App, um ihn zu verwenden.",
   "mobile.server.vault.importFailedTitle": "Die Passwörter konnten nicht importiert werden",
+  "mobile.server.vault.payWithoutAsking": "Ohne Nachfrage zahlen",
+  "mobile.server.vault.cardLimitPayment": "Limit pro Zahlung (USD)",
+  "mobile.server.vault.cardLimitDay": "Limit pro Tag (USD)",
+  "mobile.server.vault.cardLimitInvalid": "Gib einen Betrag über 0 ein, z. B. 50 oder 12.50.",
+  "mobile.server.vault.cardLimitOverDay": "Das ist mehr als das Tageslimit.",
+  "mobile.server.vault.cardSpent": "{spent} von {limit} heute",
+  "mobile.server.vault.cardAsks": "Agenten fragen vor jeder Zahlung",
+  "mobile.server.vault.fillSitesFooter":
+    "Agenten fragen den Eigentümer, bevor sie diese Karte auf einer anderen Website verwenden.",
   "mobile.server.route.connectors": "Konnektoren",
   "mobile.server.connectors.unavailable":
     "Verbinde dich als Eigentümer oder Administrator mit diesem Server, um seine Konnektoren zu verwalten.",
@@ -1220,6 +1229,8 @@ export const messages = {
     "Eine andere Verknüpfung läuft. Warte, bis sie endet, und versuche es dann erneut.",
   "mobile.server.connectors.whatsapp.failedUnavailable":
     "OpenBot kann WhatsApp nicht erreichen. Prüfe die Internetverbindung.",
+  "mobile.server.connectors.whatsapp.failedDeclined":
+    "WhatsApp hat die Verbindung von OpenBot nicht angenommen. Warte ein paar Minuten und versuche es dann erneut.",
   "mobile.server.connectors.whatsapp.tryAgain": "Wiederholen",
   "mobile.server.connectors.whatsapp.agentStepDescription":
     "Dieser neue Agent beantwortet die Nachrichten für OpenBot unter {number} und unter jeder Nummer, die du später verknüpfst.",
@@ -1385,6 +1396,7 @@ export const messages = {
   "mobile.server.providers.addAccountWithCode": "Konto mit Code hinzufügen",
   "mobile.server.providers.addAccountWithKey": "Konto mit API-Schlüssel hinzufügen",
   "mobile.server.providers.accountFailedTitle": "Das Konto konnte nicht geändert werden",
+  "mobile.server.providers.accountSignInAgain": "Erneut anmelden",
   "mobile.server.providers.accountSignInWithCode": "Mit Code anmelden",
   "mobile.server.providers.accountsKeyHint":
     "Jeder Agent nutzt ein Konto. Wähle es in den Einstellungen des Agenten. Ein neues Konto braucht einen API-Schlüssel dieses Kontos.",
@@ -1535,6 +1547,11 @@ export const messages = {
   "mobile.server.acpRegistry.removeFailedTitle": "Die Laufzeit konnte nicht entfernt werden",
   "mobile.server.acpRegistry.cancelFailedTitle": "Die Installation konnte nicht abgebrochen werden",
   "mobile.server.customProviders.removeFailedTitle": "Der Endpunkt konnte nicht entfernt werden",
+  "mobile.server.customProviders.unreadableUnnamed": "Endpunkt ohne Namen",
+  "mobile.server.customProviders.unreadable":
+    "OpenBot kann diesen gespeicherten Endpunkt nicht lesen, daher können Agenten seine Modelle nicht verwenden. Entferne ihn und füge ihn dann erneut hinzu.",
+  "mobile.server.customProviders.unreadableRemoveBody":
+    "Dadurch werden die gespeicherte Adresse, die Modelle und der API-Schlüssel gelöscht. Du kannst das nicht rückgängig machen.",
   "mobile.server.mcp.unsupported": "Aktualisiere OpenBot auf diesem Server, um seine MCP-Server hier zu verwalten.",
   "mobile.server.mcp.accessUnsupported":
     "Aktualisiere OpenBot auf diesem Server, um festzulegen, wer seine MCP-Server erhält.",
@@ -1945,6 +1962,8 @@ export const messages = {
   "mobile.server.import.importAgents": "{agents} importieren",
   "mobile.server.import.importBoth": "{agents} und {channels} importieren",
   "mobile.server.import.importing": "Wird importiert…",
+  "mobile.server.import.waitForResult":
+    "Agenten können erscheinen, bevor OpenBot Dateien, Fähigkeiten, Erinnerungen und Kanäle vollständig importiert hat. Warte auf das Ergebnis. Starte den Import nicht erneut.",
   "mobile.server.import.applyFailed": "Der Import wurde nicht abgeschlossen.",
   "mobile.server.import.duplicatesTitle": "Doppelte Agenten importieren?",
   "mobile.server.import.duplicatesBody":
@@ -2126,6 +2145,10 @@ export const messages = {
     "Aktualisiere die Dashboard-Karte „{title}“ (ID {id}) mit aktuellen Daten.",
   "mobile.server.dashboard.changeFailed": "Die Änderung am Dashboard wurde nicht gespeichert.",
   "mobile.server.dashboard.tryAgain": "Versuche es erneut.",
+  "mobile.server.dashboard.dataTable": "Datentabelle",
+  "mobile.server.dashboard.pageStatic":
+    "Ohne Skripte und externe Inhalte angezeigt, weil externe Inhalte auf diesem Server aus sind.",
+  "mobile.server.dashboard.quote": "Zitieren",
   "mobile.server.providers.updateAllFailedTitle": "Einige Updates wurden nicht gestartet",
   "mobile.server.route.googleApps": "Google-Apps",
   "mobile.server.googleApps.unsupported":
@@ -2154,6 +2177,7 @@ export const messages = {
   "mobile.server.googleApps.balance": "Guthaben",
   "mobile.server.googleApps.addCredits": "Credits hinzufügen",
   "mobile.server.googleApps.addCreditsHint": "Verschiebe Credits von deinem Konto auf diesen Server.",
+  "mobile.server.googleApps.noBuyInApp": "In der App kannst du keine Credits kaufen.",
   "mobile.server.googleApps.limitSection": "Monatliches Credit-Limit",
   "mobile.server.googleApps.limit": "Monatliches Credit-Limit",
   "mobile.server.googleApps.limitAmount": "Limit",

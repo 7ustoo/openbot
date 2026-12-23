@@ -311,6 +311,7 @@ export const messages = {
   "mobile.server.routines.status.paused": "מושהית",
   "mobile.server.routines.status.failed": "נכשלה",
   "mobile.server.routines.status.completed": "הושלמה",
+  "mobile.server.routines.zoneTime": "שעון {city}",
   "mobile.server.threads.unsupported": "המארח הזה לא תומך בשרשורים. יש לעדכן את OpenBot במארח.",
   "mobile.server.threads.agentLabel": "התחלת השרשור עם {name}",
   "mobile.server.threads.section.needsYou": "דורשים אותך",
@@ -368,12 +369,12 @@ export const messages = {
   "mobile.server.threads.stop": "עצירת השרשור",
   "mobile.server.threads.close": "העברה לארכיון",
   "mobile.server.threads.reopen": "שחזור",
-  "mobile.server.threads.closedNote": "השרשור הזה בארכיון. יש לשחזר אותו כדי לשלוח הודעה.",
   "mobile.server.threads.queued": "הודעות שממתינות בשרשור הזה",
   "mobile.server.threads.failedTitle": "השרשור נכשל",
   "mobile.server.threads.failedBody": "הספק לא מסר סיבה. אפשר לשלוח הודעה כדי לנסות שוב.",
   "mobile.server.threads.messagePlaceholder": "הודעה לשרשור",
   "mobile.server.threads.continuePlaceholder": "המשך השרשור",
+  "mobile.server.threads.restorePlaceholder": "יש לשלוח הודעה כדי לשחזר את השרשור",
   "mobile.server.threads.notFound": "השרשור הזה כבר לא נמצא בשרת.",
   "mobile.server.threads.error.start": "לא ניתן להתחיל את השרשור.",
   "mobile.server.threads.error.send": "לא ניתן לשלוח את ההודעה לשרשור.",
@@ -886,8 +887,14 @@ export const messages = {
   "mobile.server.vault.billingContact": "כתובת לחיוב",
   "mobile.server.vault.billingNone": "ללא",
   "mobile.server.vault.fillSites": "אתרים מאושרים",
-  "mobile.server.vault.fillSitesFooter":
-    "סוכנים ממלאים את הכרטיס הזה באתרים האלה ללא אישור. יש להסיר אתר כדי שהבעלים יישאל שוב.",
+  "mobile.server.vault.payWithoutAsking": "תשלום בלי לשאול",
+  "mobile.server.vault.cardLimitPayment": "מגבלה לתשלום (בדולר)",
+  "mobile.server.vault.cardLimitDay": "מגבלה ליום (בדולר)",
+  "mobile.server.vault.cardLimitInvalid": "הזן סכום גדול מ-0, למשל 50 או 12.50.",
+  "mobile.server.vault.cardLimitOverDay": "זה יותר מהמגבלה היומית.",
+  "mobile.server.vault.cardSpent": "{spent} מתוך {limit} היום",
+  "mobile.server.vault.cardAsks": "הסוכנים שואלים לפני כל תשלום",
+  "mobile.server.vault.fillSitesFooter": "סוכנים שואלים את הבעלים לפני שהם משתמשים בכרטיס הזה באתר אחר.",
   "mobile.server.vault.remove": "הסרה",
   "mobile.server.vault.removeSite": "הסרת {site}",
   "mobile.server.vault.fullName": "שם מלא",
@@ -1340,6 +1347,8 @@ export const messages = {
   "mobile.server.connectors.whatsapp.failedBusy": "קישור אחר מתבצע. יש להמתין לסיומו ולנסות שוב.",
   "mobile.server.connectors.whatsapp.failedUnavailable":
     "OpenBot לא מצליח להגיע ל-WhatsApp. יש לבדוק את חיבור האינטרנט.",
+  "mobile.server.connectors.whatsapp.failedDeclined":
+    "WhatsApp לא קיבל את החיבור מ-OpenBot. יש להמתין כמה דקות ולנסות שוב.",
   "mobile.server.connectors.whatsapp.tryAgain": "ניסיון חוזר",
   "mobile.server.connectors.whatsapp.agentStepDescription":
     "הסוכן החדש הזה עונה על ההודעות ל-OpenBot ב-{number} ובכל מספר שיקושר בהמשך.",
@@ -1787,8 +1796,7 @@ export const messages = {
   "mobile.server.customProviders.addModel": "הוספת מודל",
   "mobile.server.customProviders.modelIdRequired": "יש להזין מזהה מודל.",
   "mobile.server.customProviders.modelIdDuplicate": "הספק הזה כבר מפרט את {id}.",
-  "mobile.server.customProviders.modelIdInvalid":
-    "אי אפשר להשתמש במזהה המודל הזה. יש להסיר רווחים, מרכאות וסימני פיסוק אחרים.",
+  "mobile.server.customProviders.modelIdInvalid": "אי אפשר להשתמש במזהה המודל הזה. יש להסיר מרכאות וסימני פיסוק אחרים.",
   "mobile.server.customProviders.headers": "כותרות",
   "mobile.server.customProviders.headersHint": "אופציונלי. השרת שולח אותן עם כל בקשה לנקודת הקצה.",
   "mobile.server.customProviders.headersKeptHint":
@@ -1811,6 +1819,11 @@ export const messages = {
   "mobile.server.customProviders.removeBody": "סוכנים בשרת הזה לא יוכלו עוד להשתמש במודלים שלה.",
   "mobile.server.customProviders.removeFailed": "OpenBot לא הצליח להסיר את נקודת הקצה הזו.",
   "mobile.server.customProviders.removeFailedTitle": "לא ניתן להסיר את נקודת הקצה",
+  "mobile.server.customProviders.unreadableUnnamed": "נקודת קצה ללא שם",
+  "mobile.server.customProviders.unreadable":
+    "OpenBot לא יכול לקרוא את נקודת הקצה השמורה הזו, ולכן סוכנים לא יכולים להשתמש במודלים שלה. יש להסיר אותה ואז להוסיף אותה שוב.",
+  "mobile.server.customProviders.unreadableRemoveBody":
+    "הכתובת, המודלים ומפתח ה-API השמורים שלה יימחקו. אי אפשר לבטל את הפעולה.",
   "mobile.server.mcp.unsupported": "יש לעדכן את OpenBot בשרת הזה כדי לנהל כאן את שרתי ה-MCP שלו.",
   "mobile.server.mcp.accessUnsupported": "יש לעדכן את OpenBot בשרת הזה כדי לבחור מי מקבל את שרתי ה-MCP שלו.",
   "mobile.server.mcp.loading": "טוען שרתי MCP…",
@@ -2214,6 +2227,8 @@ export const messages = {
   "mobile.server.import.importAgents": "ייבוא {agents}",
   "mobile.server.import.importBoth": "ייבוא {agents} ו-{channels}",
   "mobile.server.import.importing": "מייבא…",
+  "mobile.server.import.waitForResult":
+    "הסוכנים עשויים להופיע לפני ש־OpenBot יסיים לייבא את הקבצים, המיומנויות, הזיכרונות והערוצים. יש להמתין לתוצאה ולא להתחיל את הייבוא שוב.",
   "mobile.server.import.applyFailed": "הייבוא לא הסתיים.",
   "mobile.server.import.duplicatesTitle": "לייבא סוכנים כפולים?",
   "mobile.server.import.duplicatesBody":
@@ -2395,6 +2410,9 @@ export const messages = {
   "mobile.server.dashboard.askUpdatePrompt": "עדכן את כרטיס לוח המחוונים „{title}” (מזהה {id}) בנתונים עדכניים.",
   "mobile.server.dashboard.changeFailed": "השינוי בלוח המחוונים לא נשמר.",
   "mobile.server.dashboard.tryAgain": "נסו שוב.",
+  "mobile.server.dashboard.dataTable": "טבלת נתונים",
+  "mobile.server.dashboard.pageStatic": "מוצג בלי סקריפטים ובלי תוכן מרוחק כי תוכן מרוחק כבוי בשרת הזה.",
+  "mobile.server.dashboard.quote": "ציטוט",
   "mobile.server.providers.updateAllFailedTitle": "חלק מהעדכונים לא התחילו",
   "mobile.server.route.googleApps": "אפליקציות Google",
   "mobile.server.googleApps.unsupported":
@@ -2421,6 +2439,7 @@ export const messages = {
   "mobile.server.googleApps.balance": "יתרה",
   "mobile.server.googleApps.addCredits": "הוספת קרדיטים",
   "mobile.server.googleApps.addCreditsHint": "העברת קרדיטים מהחשבון שלך לשרת הזה.",
+  "mobile.server.googleApps.noBuyInApp": "אי אפשר לקנות קרדיטים באפליקציה.",
   "mobile.server.googleApps.limitSection": "מגבלת קרדיטים חודשית",
   "mobile.server.googleApps.limit": "מגבלת קרדיטים חודשית",
   "mobile.server.googleApps.limitAmount": "מגבלה",

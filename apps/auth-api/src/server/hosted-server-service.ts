@@ -29,6 +29,7 @@ import {
   type HostedServerStatus,
   type HostedServerSummary,
   parseHostedServerName,
+  serverNameForOlderHost,
 } from "@openbot/contracts/hosted-servers";
 import { parseLicenseOrder } from "@openbot/contracts/license";
 import { isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
@@ -625,7 +626,7 @@ export class HostedServerService {
   readonly #readList = Effect.fn("HostedServerService.readList")(function* (ownerId: string) {
     const dependencies = yield* HostedServerDependencies;
     const rows = yield* hostedCall(() =>
-      dependencies.hosts
+      replicaD1(dependencies.hosts)
         .prepare(
           `SELECT ${ROW_COLUMNS} FROM hosted_servers
          WHERE owner_user_id = ? AND desired_state != 'deleted' ORDER BY created_at`,
@@ -1580,6 +1581,7 @@ export class HostedServerService {
     function* (
       this: HostedServerService,
       claim: unknown,
+      acceptsAnyServerName: boolean,
     ): Effect.fn.Return<HostedServerClaim, HostedFailure, HostedServerDependencies> {
       const dependencies = yield* HostedServerDependencies;
       if (!isString(claim) || claim.length < 16 || claim.length > 128) return yield* invalidClaim();
@@ -1690,7 +1692,7 @@ export class HostedServerService {
       if (!user) return yield* invalidClaim();
       return {
         hostId: row.server_id,
-        name: row.name,
+        name: acceptsAnyServerName ? row.name : serverNameForOlderHost(row.name),
         sessionToken,
         user: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatar_url },
       };

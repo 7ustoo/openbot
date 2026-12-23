@@ -347,6 +347,7 @@ export const messages = {
   "mobile.server.routines.status.paused": "متوقفة مؤقتًا",
   "mobile.server.routines.status.failed": "فشلت",
   "mobile.server.routines.status.completed": "مكتملة",
+  "mobile.server.routines.zoneTime": "توقيت {city}",
   "mobile.server.threads.unsupported": "لا يدعم هذا المضيف السلاسل. حدّث OpenBot على المضيف.",
   "mobile.server.threads.agentLabel": "بدء السلسلة مع {name}",
   "mobile.server.threads.section.needsYou": "تحتاج إليك",
@@ -437,12 +438,12 @@ export const messages = {
   "mobile.server.threads.stop": "إيقاف السلسلة",
   "mobile.server.threads.close": "أرشفة",
   "mobile.server.threads.reopen": "استعادة",
-  "mobile.server.threads.closedNote": "هذه السلسلة مؤرشفة. استعدها لإرسال رسالة.",
   "mobile.server.threads.queued": "الرسائل المنتظرة في هذه السلسلة",
   "mobile.server.threads.failedTitle": "فشلت السلسلة",
   "mobile.server.threads.failedBody": "لم يقدّم المزوّد سببًا. أرسل رسالة لإعادة المحاولة.",
   "mobile.server.threads.messagePlaceholder": "راسل السلسلة",
   "mobile.server.threads.continuePlaceholder": "تابع السلسلة",
+  "mobile.server.threads.restorePlaceholder": "أرسل رسالة لاستعادة هذه السلسلة",
   "mobile.server.threads.notFound": "لم تعد هذه السلسلة على الخادم.",
   "mobile.server.threads.error.start": "تعذّر بدء السلسلة.",
   "mobile.server.threads.error.send": "تعذّر إرسال الرسالة إلى السلسلة.",
@@ -1010,8 +1011,14 @@ export const messages = {
   "mobile.server.vault.billingContact": "عنوان الفوترة",
   "mobile.server.vault.billingNone": "لا شيء",
   "mobile.server.vault.fillSites": "المواقع المعتمدة",
-  "mobile.server.vault.fillSitesFooter":
-    "يملأ الوكلاء هذه البطاقة على هذه المواقع دون موافقة. أزل موقعًا لطلب الموافقة من المالك مجددًا.",
+  "mobile.server.vault.payWithoutAsking": "الدفع دون سؤال",
+  "mobile.server.vault.cardLimitPayment": "الحد لكل دفعة (بالدولار الأمريكي)",
+  "mobile.server.vault.cardLimitDay": "الحد لكل يوم (بالدولار الأمريكي)",
+  "mobile.server.vault.cardLimitInvalid": "أدخل مبلغًا أكبر من 0، مثل 50 أو 12.50.",
+  "mobile.server.vault.cardLimitOverDay": "هذا أكثر من الحد اليومي.",
+  "mobile.server.vault.cardSpent": "{spent} من {limit} اليوم",
+  "mobile.server.vault.cardAsks": "يسأل الوكلاء قبل كل دفعة",
+  "mobile.server.vault.fillSitesFooter": "يسأل الوكلاء المالك قبل استخدام هذه البطاقة على موقع آخر.",
   "mobile.server.vault.remove": "إزالة",
   "mobile.server.vault.removeSite": "إزالة {site}",
   "mobile.server.vault.fullName": "الاسم الكامل",
@@ -1496,6 +1503,8 @@ export const messages = {
   "mobile.server.connectors.whatsapp.failedBusy": "هناك عملية ربط أخرى قيد التنفيذ. انتظر حتى تنتهي، ثم أعد المحاولة.",
   "mobile.server.connectors.whatsapp.failedUnavailable":
     "لا يستطيع OpenBot الوصول إلى WhatsApp. تحقق من اتصال الإنترنت.",
+  "mobile.server.connectors.whatsapp.failedDeclined":
+    "لم يقبل WhatsApp الاتصال من OpenBot. انتظر بضع دقائق، ثم أعد المحاولة.",
   "mobile.server.connectors.whatsapp.tryAgain": "أعد المحاولة",
   "mobile.server.connectors.whatsapp.agentStepDescription":
     "يجيب هذا الوكيل الجديد عن الرسائل الموجّهة إلى OpenBot على {number} وعلى كل رقم تربطه لاحقًا.",
@@ -1669,7 +1678,7 @@ export const messages = {
   "mobile.server.providers.accountFailedTitle": "تعذّر تغيير الحساب",
   "mobile.server.providers.accountName": "الاسم",
   "mobile.server.providers.accountNameHint": "لك ولمسؤولي هذا الخادم فقط. اتركه فارغًا لعرض البريد الإلكتروني.",
-  "mobile.server.providers.accountSignInAgain": "تسجيل الدخول مجددًا",
+  "mobile.server.providers.accountSignInAgain": "تسجيل الدخول مرة أخرى",
   "mobile.server.providers.accountSignInWithCode": "تسجيل الدخول برمز",
   "mobile.server.providers.accountsKeyHint":
     "يستخدم كل وكيل حسابًا واحدًا. اختره في إعدادات الوكيل. يحتاج الحساب الجديد إلى مفتاح API خاص به.",
@@ -1963,7 +1972,7 @@ export const messages = {
   "mobile.server.customProviders.modelIdRequired": "أدخل معرّف نموذج.",
   "mobile.server.customProviders.modelIdDuplicate": "يدرج هذا المزوّد {id} مسبقًا.",
   "mobile.server.customProviders.modelIdInvalid":
-    "لا يمكن استخدام معرّف النموذج هذا. أزل المسافات وعلامات الاقتباس وعلامات الترقيم الأخرى.",
+    "لا يمكن استخدام معرّف النموذج هذا. أزل علامات الاقتباس وعلامات الترقيم الأخرى.",
   "mobile.server.customProviders.headers": "الترويسات",
   "mobile.server.customProviders.headersHint": "اختياري. يرسلها الخادم مع كل طلب إلى نقطة النهاية.",
   "mobile.server.customProviders.headersKeptHint":
@@ -1986,6 +1995,11 @@ export const messages = {
   "mobile.server.customProviders.removeBody": "لن يتمكن الوكلاء على هذا الخادم من استخدام نماذجه بعد الآن.",
   "mobile.server.customProviders.removeFailed": "تعذّر على OpenBot إزالة نقطة النهاية هذه.",
   "mobile.server.customProviders.removeFailedTitle": "تعذّرت إزالة نقطة النهاية",
+  "mobile.server.customProviders.unreadableUnnamed": "نقطة نهاية بلا اسم",
+  "mobile.server.customProviders.unreadable":
+    "لا يستطيع OpenBot قراءة نقطة النهاية المحفوظة هذه، لذلك لا يمكن للوكلاء استخدام نماذجها. أزلها، ثم أضفها مرة أخرى.",
+  "mobile.server.customProviders.unreadableRemoveBody":
+    "يؤدي هذا إلى حذف عنوانها ونماذجها ومفتاح API المحفوظ. لا يمكنك التراجع عن ذلك.",
   "mobile.server.mcp.unsupported": "حدّث OpenBot على هذا الخادم لإدارة خوادم MCP من هنا.",
   "mobile.server.mcp.accessUnsupported": "حدّث OpenBot على هذا الخادم لاختيار من يحصل على خوادم MCP.",
   "mobile.server.mcp.loading": "جارٍ تحميل خوادم MCP…",
@@ -2493,6 +2507,8 @@ export const messages = {
   "mobile.server.import.importAgents": "استيراد {agents}",
   "mobile.server.import.importBoth": "استيراد {agents} و{channels}",
   "mobile.server.import.importing": "جارٍ الاستيراد…",
+  "mobile.server.import.waitForResult":
+    "قد يظهر الوكلاء قبل أن ينتهي OpenBot من استيراد الملفات والمهارات والذكريات والقنوات. انتظر النتيجة ولا تبدأ الاستيراد مرة أخرى.",
   "mobile.server.import.applyFailed": "لم يكتمل الاستيراد.",
   "mobile.server.import.duplicatesTitle": "هل تريد استيراد وكلاء مكررين؟",
   "mobile.server.import.duplicatesBody":
@@ -2704,6 +2720,9 @@ export const messages = {
   "mobile.server.dashboard.askUpdatePrompt": "حدّث بطاقة لوحة المعلومات «{title}» (المعرّف {id}) ببيانات حالية.",
   "mobile.server.dashboard.changeFailed": "لم يُحفظ تغيير لوحة المعلومات.",
   "mobile.server.dashboard.tryAgain": "حاول مرة أخرى.",
+  "mobile.server.dashboard.dataTable": "جدول بيانات",
+  "mobile.server.dashboard.pageStatic": "معروضة بدون نصوص برمجية ومحتوى بعيد لأن المحتوى البعيد متوقف على هذا الخادم.",
+  "mobile.server.dashboard.quote": "اقتباس",
   "mobile.server.providers.updateAllFailedTitle": "لم تبدأ بعض التحديثات",
   "mobile.server.route.googleApps": "تطبيقات Google",
   "mobile.server.googleApps.unsupported": "لا يستطيع هذا الخادم عرض استخدام تطبيقات Google. حدّث OpenBot على الخادم.",
@@ -2743,6 +2762,7 @@ export const messages = {
   "mobile.server.googleApps.balance": "الرصيد",
   "mobile.server.googleApps.addCredits": "إضافة أرصدة",
   "mobile.server.googleApps.addCreditsHint": "انقل أرصدة من حسابك إلى هذا الخادم.",
+  "mobile.server.googleApps.noBuyInApp": "لا يمكنك شراء أرصدة في التطبيق.",
   "mobile.server.googleApps.limitSection": "الحد الشهري للأرصدة",
   "mobile.server.googleApps.limit": "الحد الشهري للأرصدة",
   "mobile.server.googleApps.limitAmount": "الحد",

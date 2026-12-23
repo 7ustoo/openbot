@@ -54,7 +54,7 @@ export const messages = {
   "settings.iconAnimations.title": "アイコンのアニメーション",
   "settings.iconAnimations.description": "ボタンなどにポインターを合わせると、アイコンが弾みます。",
   "settings.startupAnimation.title": "起動アニメーション",
-  "settings.startupAnimation.description": "OpenBot の起動中にエージェントのアニメーションを表示します。",
+  "settings.startupAnimation.description": "OpenBot の起動中にアニメーションを表示します。",
   "settings.logoColor.title": "ロゴの色",
   "settings.logoColor.description": "Dock、タスクバー、Dynamic Island に表示されます。",
   "settings.logoColor.buildNote": "このビルドは独自のロゴの色を使います。選択はリリース版のアプリに適用されます。",
@@ -205,6 +205,10 @@ export const messages = {
   "settings.agentModels.changeOnModel": "{model} のエージェントを変更",
   "settings.agentModels.change": { other: "{count} 個のエージェントを変更" },
   "settings.agentModels.newModel": "新しいモデル",
+  "settings.agentModels.keepEffort": "現在の設定を維持",
+  "settings.agentModels.effortReplaced": {
+    other: "{model} には現在の推論の強さがないため、{count} 個のエージェントは{effort}になります。",
+  },
   "settings.agentModels.alreadyUse": { other: "{count} 個のエージェントはすでに使用しています。" },
   "settings.agentModels.cannotUse": {
     other: "{count} 個のエージェントは自分のフォルダー内でのみ動作するため、使用できません。",
@@ -888,7 +892,7 @@ export const messages = {
   "settings.voice.language.automatic": "自動",
   "settings.voice.pause.title": "送信までの間",
   "settings.voice.pause.description":
-    "音声会話では、この長さだけ話さないと OpenBot が言葉を送信します。ゆっくり話す場合や考えるために止まる場合は、長めの間を選んでください。Codex ライブ音声は終わりを自分で判断します。",
+    "音声会話では、この長さだけ話さないと OpenBot が言葉を送信します。ゆっくり話す場合や考えるために止まる場合は、長めの間を選んでください。Codex と Gemini のライブ音声は終わりを自分で判断します。",
   "settings.voice.pause.seconds": "{seconds} 秒",
   "settings.voice.pause.custom": "カスタム",
   "settings.voice.pause.range": "{min}～{max} 秒の値を入力してください。",
@@ -943,6 +947,14 @@ export const messages = {
   "settings.voice.talkKey.reset": "元に戻す",
   "settings.tab.keyboard.title": "キーボード",
   "settings.tab.keyboard.description": "このデバイスのキーボードショートカットを変更します。",
+  "settings.tab.readAloud.title": "読み上げ",
+  "settings.tab.readAloud.description": "このコンピューターのアプリで選択したテキストを音声で聞けます。",
+  "settings.readAloud.voice.title": "読み上げの声",
+  "settings.readAloud.cloudNotice":
+    "OpenBot は読み上げるテキストを {provider} に送信します。認識したパスワードと API キーは送信前に取り除きます。",
+  "settings.readAloud.checkKey": "「設定」>「読み上げ」で {provider} の API キーを確認してください。",
+  "settings.readAloud.keepLoaded.title": "モデルを読み込んだままにする",
+  "settings.readAloud.keepLoaded.description": "読み上げが早く始まりますが、OpenBot のメモリ使用量が増えます。",
   "settings.shortcuts.section": "ショートカット",
   "settings.shortcuts.fixed.section": "固定ショートカット",
   "settings.shortcuts.command.readSelection": "選択したテキストを読み上げる",
@@ -986,6 +998,10 @@ export const messages = {
   "settings.voice.live.accountAutomatic": "自動",
   "settings.voice.live.accountDescription":
     "ライブ音声が使う ChatGPT アカウントです。プランに音声が含まれるアカウントを選んでください。",
+  "settings.voice.live.model": "モデル",
+  "settings.voice.live.modelAutomatic": "自動",
+  "settings.voice.live.modelDescription":
+    "次の音声会話から適用されます。「自動」では標準モデルのままです。古いバージョンの OpenBot のサーバーも標準モデルを使います。",
   "settings.voice.recognition.title": "音声認識",
   "settings.voice.recognition.changeLabel": "音声認識モデルを変更",
   "settings.voice.replyVoice.title": "返信の声",
@@ -1157,6 +1173,12 @@ export const messages = {
     "{server} には次の名前のエージェントがすでにあります: {names}。コピーすると、それぞれ 2 つ目のエージェントが追加されます。各コピーは別のエージェントで、チャット、ファイル、メモリーはそれぞれ独立しています。",
   "settings.transfer.copy.duplicatesConfirm": "重複をコピー",
   "settings.transfer.copy.copying": "コピー中…",
+  "settings.transfer.copy.preparing": "{server} でエージェントを準備しています…",
+  "settings.transfer.copy.downloading": "{server} からエージェントを受信しています…",
+  "settings.transfer.copy.uploading": "{server} へエージェントを送信しています…",
+  "settings.transfer.copy.installing": "{server} にエージェントを追加しています…",
+  "settings.transfer.copy.stalled":
+    "30 秒間データが届いていません。OpenBot が再試行します。サーバーが応答しない場合、コピーは停止してエラーを表示します。",
   "settings.transfer.copy.done": { other: "エージェント {count} 件を {server} にコピーしました。" },
   "settings.transfer.copy.open": "{server} を開く",
   "settings.transfer.copy.loadFailed": "エージェントを読み込めませんでした",

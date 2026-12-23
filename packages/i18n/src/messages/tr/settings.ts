@@ -54,7 +54,7 @@ export const messages = {
   "settings.iconAnimations.title": "Simge animasyonları",
   "settings.iconAnimations.description": "İşaretçiyi bir denetimin üzerine getirdiğinizde simgeler zıplar.",
   "settings.startupAnimation.title": "Açılış animasyonu",
-  "settings.startupAnimation.description": "OpenBot açılırken ajan animasyonunu gösterir.",
+  "settings.startupAnimation.description": "OpenBot açılırken bir animasyon gösterir.",
   "settings.logoColor.title": "Logo rengi",
   "settings.logoColor.description": "Dock'ta, görev çubuğunda ve Dynamic Island'da gösterilir.",
   "settings.logoColor.buildNote": "Bu derleme kendi logo rengini korur. Seçim, yayımlanan uygulamaya uygulanır.",
@@ -203,6 +203,11 @@ export const messages = {
   "settings.agentModels.changeOnModel": "{model} kullanan ajanları değiştir",
   "settings.agentModels.change": { one: "{count} ajanı değiştir", other: "{count} ajanı değiştir" },
   "settings.agentModels.newModel": "Yeni model",
+  "settings.agentModels.keepEffort": "Mevcut düzeyi koru",
+  "settings.agentModels.effortReplaced": {
+    one: "{model} mevcut efor düzeyini sunmadığı için {count} ajan {effort} düzeyine geçecek.",
+    other: "{model} mevcut efor düzeylerini sunmadığı için {count} ajan {effort} düzeyine geçecek.",
+  },
   "settings.agentModels.alreadyUse": { one: "{count} ajan zaten kullanıyor.", other: "{count} ajan zaten kullanıyor." },
   "settings.agentModels.cannotUse": {
     one: "{count} ajan yalnızca kendi klasöründe çalışıyor ve bunu kullanamaz.",
@@ -897,7 +902,7 @@ export const messages = {
   "settings.voice.language.automatic": "Otomatik",
   "settings.voice.pause.title": "Göndermeden önce duraklama",
   "settings.voice.pause.description":
-    "Sesli konuşmada, bu kadar süre konuşmadığınızda OpenBot sözlerinizi gönderir. Yavaş konuşuyorsanız veya düşünmek için duruyorsanız daha uzun bir duraklama seçin. Codex canlı ses sonu kendisi bulur.",
+    "Sesli konuşmada, bu kadar süre konuşmadığınızda OpenBot sözlerinizi gönderir. Yavaş konuşuyorsanız veya düşünmek için duruyorsanız daha uzun bir duraklama seçin. Codex ve Gemini canlı ses sonu kendisi bulur.",
   "settings.voice.pause.seconds": "{seconds} sn",
   "settings.voice.pause.custom": "Özel",
   "settings.voice.pause.range": "{min} ile {max} saniye arasında bir değer girin.",
@@ -952,6 +957,14 @@ export const messages = {
   "settings.voice.talkKey.reset": "Başa dön",
   "settings.tab.keyboard.title": "Klavye",
   "settings.tab.keyboard.description": "Bu cihazdaki klavye kısayollarını değiştirin.",
+  "settings.tab.readAloud.title": "Sesli okuma",
+  "settings.tab.readAloud.description": "Bu bilgisayardaki herhangi bir uygulamada seçtiğiniz metni dinleyin.",
+  "settings.readAloud.voice.title": "Okuma sesi",
+  "settings.readAloud.cloudNotice":
+    "OpenBot, dinlediğiniz metni {provider} hizmetine gönderir. Tanıdığı parolaları ve API anahtarlarını önce kaldırır.",
+  "settings.readAloud.checkKey": "Ayarlar > Sesli okuma bölümünde {provider} API anahtarını kontrol edin.",
+  "settings.readAloud.keepLoaded.title": "Modeli yüklü tut",
+  "settings.readAloud.keepLoaded.description": "Okuma daha hızlı başlar ama OpenBot daha fazla bellek kullanır.",
   "settings.shortcuts.section": "Kısayollar",
   "settings.shortcuts.fixed.section": "Sabit kısayollar",
   "settings.shortcuts.command.readSelection": "Seçili metni sesli oku",
@@ -993,6 +1006,10 @@ export const messages = {
   "settings.voice.live.account": "Hesap",
   "settings.voice.live.accountAutomatic": "Otomatik",
   "settings.voice.live.accountDescription": "Canlı sesin kullandığı ChatGPT hesabı. Planı sesi içeren bir hesap seçin.",
+  "settings.voice.live.model": "Model",
+  "settings.voice.live.modelAutomatic": "Otomatik",
+  "settings.voice.live.modelDescription":
+    "Bir sonraki sesli konuşmanızda geçerli olur. Otomatik, standart modeli korur. Daha eski bir OpenBot sürümü kullanan sunucu da standart modeli kullanır.",
   "settings.voice.recognition.title": "Konuşma tanıma",
   "settings.voice.recognition.changeLabel": "Konuşma tanıma modelini değiştir",
   "settings.voice.replyVoice.title": "Yanıt sesi",
@@ -1169,6 +1186,12 @@ export const messages = {
     "{server} üzerinde bu adlara sahip ajanlar zaten var: {names}. Kopyalama her biri için ikinci bir ajan ekler. Her kopya, kendi sohbetleri, dosyaları ve bellekleri olan ayrı bir ajandır.",
   "settings.transfer.copy.duplicatesConfirm": "Yinelenenleri kopyala",
   "settings.transfer.copy.copying": "Kopyalanıyor…",
+  "settings.transfer.copy.preparing": "Ajanlar {server} üzerinde hazırlanıyor…",
+  "settings.transfer.copy.downloading": "Ajanlar {server} sunucusundan alınıyor…",
+  "settings.transfer.copy.uploading": "Ajanlar {server} sunucusuna gönderiliyor…",
+  "settings.transfer.copy.installing": "Ajanlar {server} sunucusuna ekleniyor…",
+  "settings.transfer.copy.stalled":
+    "30 saniyedir veri gelmedi. OpenBot yeniden deniyor. Sunucu yanıt vermezse kopyalama durur ve bir hata gösterir.",
   "settings.transfer.copy.done": {
     one: "{count} ajan {server} sunucusuna kopyalandı.",
     other: "{count} ajan {server} sunucusuna kopyalandı.",
