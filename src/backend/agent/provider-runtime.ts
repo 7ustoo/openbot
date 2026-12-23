@@ -401,6 +401,7 @@ export interface ProviderHooks {
   onProvidersReady(): Effect.Effect<void, ProviderOperationFailed>;
   onProviderLost(client: AgentClient, lowMemoryStop: string | null): void;
   onClientStopped(client: AgentClient): Effect.Effect<void>;
+  wakesAfterLostWork?(provider: AgentProvider, externalThreadId: string): boolean;
   onLostWorkHandedOver?(client: AgentClient, threadIds: readonly string[]): Effect.Effect<void>;
   isStopping(): boolean;
   isProviderBusy(provider: AgentProvider): boolean;
@@ -4111,7 +4112,8 @@ export class ProviderRuntime implements ProviderPort {
           return;
         }
         if (previousClient && previousClient !== client) {
-          const handedOver = options.handsOverLostWork ? (previousClient.handOverLostWork?.(client) ?? []) : [];
+          const wakes = (threadId: string) => this.#hooks.wakesAfterLostWork?.(provider, threadId) ?? false;
+          const handedOver = options.handsOverLostWork ? (previousClient.handOverLostWork?.(client, wakes) ?? []) : [];
           yield* this.#stopReplacedClient(
             provider,
             previousClient,

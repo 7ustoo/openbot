@@ -1598,6 +1598,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               ),
             );
           }),
+        wakesAfterLostWork: (provider, threadId) => this.#agentToWake(provider, threadId) !== null,
         onLostWorkHandedOver: (client, threadIds) => this.#continueHandedOverWork(client, threadIds),
         sharedRoot: () => this.#store.sharedRoot,
         isStopping: () => this.#stopping,
@@ -7956,16 +7957,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
+  #agentToWake(provider: AgentProvider, externalThreadId: string): AgentSummary | null {
+    const agentId = this.#conversation.agentForThread(externalThreadId);
+    const agent = this.#store.list().find((candidate) => candidate.id === agentId);
+    if (!agent || providerForAgent(agent) !== provider) return null;
+    const threadId = this.#conversation.publicThreadId(agent.id, externalThreadId);
+    return this.#tasks.taskForThread(threadId) === null ? agent : null;
+  }
+
   readonly #continueHandedOverWork = Effect.fn("AgentService.continueHandedOverWork")(function* (
     this: AgentService,
     client: AgentClient,
     threadIds: readonly string[],
   ) {
     for (const threadId of threadIds) {
-      const agentId = this.#conversation.agentForThread(threadId);
-      const agent = this.#store.list().find((candidate) => candidate.id === agentId);
-      if (!agent || providerForAgent(agent) !== client.provider) continue;
-      if (this.#tasks.taskForThread(this.#conversation.publicThreadId(agent.id, threadId)) !== null) continue;
+      const agent = this.#agentToWake(client.provider, threadId);
+      if (!agent) continue;
       const resume =
         this.#conversation.loadedClientFor(threadId) === client
           ? Effect.void

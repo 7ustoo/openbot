@@ -25,6 +25,7 @@ const CLAUDE_MODEL = defaultProviderModel("claude");
 const INSTALLED = "9.0.0";
 const NEWER = "9.0.1";
 const NEWEST = "9.0.2";
+const QUESTION = "Any news so far?";
 const BACKGROUND_WORK_WAIT_MS = 4_000;
 
 process.env.HOME = home;
@@ -109,11 +110,18 @@ process.stdin.on("data", (chunk) => {
     newline = buffer.indexOf("\\n");
     if (!line) continue;
     const message = JSON.parse(line);
-    if (message.type === "control_request")
+    if (message.type === "control_request") {
+      if (message.request?.subtype === "stop_task") {
+        taskEnded = true;
+        write({ type: "system", subtype: "task_notification", task_id: message.request.task_id, status: "stopped",
+          summary: "Stopped.", output_file: "", session_id: sessionId, uuid: randomUUID() });
+        write({ type: "system", subtype: "background_tasks_changed", tasks: [], session_id: sessionId, uuid: randomUUID() });
+        log({ event: "task-stopped" });
+      }
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
-    else if (message.type === "user") {
+    } else if (message.type === "user") {
       const lost = line.includes("openbot_lost_background_work");
-      log({ event: "user", lost, update: lost && line.includes("to update it") });
+      log({ event: "user", lost, update: line.includes("to update it"), question: line.includes(${JSON.stringify(QUESTION)}) });
       turn(lost ? "Watching again." : "Watching.");
     }
   }
@@ -135,6 +143,8 @@ interface ClientEvents {
   exit: [error: Error];
   diagnostic: [message: string, origin?: DiagnosticOrigin];
 }
+
+const handOvers: number[] = [];
 
 class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   readonly provider = "claude";
@@ -181,8 +191,14 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
     return this.real.wakeAfterLostWork(threadId);
   }
 
-  handOverLostWork(next: AgentClient): readonly string[] {
-    return next instanceof ClaudeStandIn ? this.real.handOverLostWork(next.real) : [];
+  handOverLostWork(next: AgentClient, wakes: (threadId: string) => boolean): readonly string[] {
+    const threadIds = next instanceof ClaudeStandIn ? this.real.handOverLostWork(next.real, wakes) : [];
+    handOvers.push(threadIds.length);
+    return threadIds;
+  }
+
+  stopBackgroundWork(threadId: string) {
+    return this.real.stopBackgroundWork(threadId);
   }
 
   releaseThread(externalThreadId: string) {
@@ -250,11 +266,12 @@ const browser: AgentBrowserHost = {
 interface ProcessEntry {
   pid: number;
   version: string;
-  event: "start" | "exit" | "task-ended" | "user";
+  event: "start" | "exit" | "task-ended" | "task-stopped" | "user";
   resume?: string | null;
   sessionId?: string;
   lost?: boolean;
   update?: boolean;
+  question?: boolean;
 }
 
 function entries(): ProcessEntry[] {
@@ -448,6 +465,69 @@ try {
     assert.ok(Array.isArray(recovery?.continues), "The recovery turn has origins.");
     for (const origin of interrupted.continues)
       assert.ok(recovery.continues.includes(origin), "The recovery turn must keep the origin of the interrupted turn.");
+  });
+
+  async function updateTo(version: string, duringWait: () => Promise<void>, duringInstall: () => Promise<void>) {
+    const executable = await installStandIn(version);
+    let waiting: Promise<void> | null = null;
+    await runCauseEffect(
+      agents.updateProviderCli(
+        "claude",
+        () =>
+          Effect.promise(async () => {
+            await waiting;
+            await duringInstall();
+            return executable;
+          }),
+        controller.signal,
+        () => {
+          waiting = duringWait();
+        },
+      ),
+    );
+  }
+  const nothing = async () => {};
+  const ask = async () => {
+    await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: QUESTION }));
+  };
+  const promptsOf = (version: string) =>
+    entries().filter((entry) => entry.event === "user" && entry.version === version);
+  const askedOn = async (version: string) => {
+    await waitFor(`the question on ${version}`, () => promptsOf(version).some((entry) => entry.question));
+    await waitFor(`the answer on ${version}`, () => idle(agent.id));
+  };
+  const stopWork = async () => {
+    const stops = () => entries().filter((entry) => entry.event === "task-stopped").length;
+    const before = stops();
+    await runCauseEffect(agents.stopBackgroundWork(agent.id));
+    assert.equal(stops(), before + 1, "Stop must reach the running background command.");
+  };
+
+  await waitFor("the recovery turn to end", () => idle(agent.id));
+  await updateTo("9.0.3", nothing, ask);
+  await askedOn("9.0.3");
+  const shown = JSON.stringify((await runCauseEffect(agents.readConversation(agent.id))).messages);
+  step("a message sent during the install carries the note about the stopped work", () => {
+    assert.equal(promptsOf("9.0.3").filter((entry) => entry.update).length, 1, "The agent gets the note once.");
+    assert.equal(promptsOf("9.0.3").filter((entry) => entry.question).length, 1, "The agent gets the message once.");
+    assert.ok(shown.includes(QUESTION), "The chat shows the message of the user.");
+    assert.ok(!shown.includes("to update it"), "The chat does not show the note.");
+  });
+
+  await updateTo("9.0.4", nothing, stopWork);
+  await ask();
+  await askedOn("9.0.4");
+  step("work that the user stops during the install is not reported as lost", () => {
+    assert.ok(!promptsOf("9.0.4").some((entry) => entry.lost || entry.update), "Stop must not wake the agent.");
+    assert.equal(handOvers.at(-1), 0, "The update must not hand over work that the user stopped.");
+  });
+
+  await updateTo("9.0.5", stopWork, nothing);
+  await ask();
+  await askedOn("9.0.5");
+  step("work that the user stops while the update waits is not reported as lost", () => {
+    assert.ok(!promptsOf("9.0.5").some((entry) => entry.lost || entry.update), "Stop must not wake the agent.");
+    assert.equal(handOvers.at(-1), 0, "The update must not hand over work that the user stopped.");
   });
   report.passed = report.steps.every((entry) => entry.passed);
 } catch (error) {

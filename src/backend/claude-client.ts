@@ -47,7 +47,7 @@ import { classifyFailure } from "@openbot/telemetry";
 import { Deferred, Effect, Exit, Fiber, Option, Schema, Scope, Semaphore } from "effect";
 import { z } from "zod";
 import { advertisedZodShape } from "./agent/advertised-json-schema";
-import { BASH_STEER_NOTE, isTurnContextBlock } from "./agent/developer-instructions";
+import { BASH_STEER_NOTE, isTurnContextBlock, OPENBOT_STOP_TAG } from "./agent/developer-instructions";
 import { fileChangeTarget } from "./agent/file-change-targets";
 import { backgroundTaskLanguageReminder, USER_LANGUAGE_LINE } from "./agent/openbot-personality";
 import {
@@ -556,6 +556,7 @@ interface ThreadRuntime {
   backgroundTasks: number;
   backgroundRoster: ClaudeBackgroundTask[];
   unreportedTasks: ClaudeBackgroundTask[];
+  tasksStoppedByUser: Set<string>;
   awaitsResultTurn: boolean;
   taskTurns: Map<string, string | typeof SUBAGENT_OWNED_TASK>;
   endedTaskTurns: (string | null)[];
@@ -760,7 +761,7 @@ function interruptedWakeWork(runtime: ThreadRuntime): LostBackgroundWork | null 
 }
 
 function unfinishedBackgroundWork(
-  { config, backgroundRoster, taskTurns }: ThreadRuntime,
+  { config, backgroundRoster, taskTurns, tasksStoppedByUser }: ThreadRuntime,
   endedTasks: readonly ClaudeBackgroundTask[],
   endedOrigins: readonly (string | null)[],
   cause: LostWorkCause,
@@ -769,7 +770,7 @@ function unfinishedBackgroundWork(
   const tasks = [
     ...backgroundRoster,
     ...endedTasks.filter((task) => !backgroundRoster.some(({ id }) => id === task.id)),
-  ];
+  ].filter((task) => !tasksStoppedByUser.has(task.id));
   if (tasks.length === 0) return null;
   const origins = [
     ...endedOrigins,
@@ -788,14 +789,14 @@ function lostBackgroundTaskLine(task: ClaudeBackgroundTask): string {
   return `- Background task "${label}" (task ${task.id}).`;
 }
 
-function lostBackgroundWorkNote({ tasks, cause }: LostBackgroundWork): string {
+function lostBackgroundWorkNote({ tasks, cause }: LostBackgroundWork, tag = LOST_BACKGROUND_WORK_TAG): string {
   return [
-    `<${LOST_BACKGROUND_WORK_TAG}>`,
+    `<${tag}>`,
     `OpenBot note, not a message from the user. ${LOST_WORK_CAUSE_LINES[cause]} This background work stopped, or it ended but its result did not reach you, and it does not report back on its own:`,
     ...tasks.map(lostBackgroundTaskLine),
     "Tell the user in one short line what stopped. Then resume or restart only the work that the user's request still needs, and wait for its result. A step possibly finished before the stop: check its result before you do it again. This note does not approve a risky action.",
     USER_LANGUAGE_LINE,
-    `</${LOST_BACKGROUND_WORK_TAG}>`,
+    `</${tag}>`,
   ].join("\n");
 }
 
@@ -1295,6 +1296,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (!runtime || runtime.activeTurn || runtime.backgroundTasks === 0) return;
     const { query } = runtime;
     const taskIds = runtime.backgroundRoster.map((task) => task.id);
+    for (const taskId of taskIds) runtime.tasksStoppedByUser.add(taskId);
     if (query.stopTask)
       yield* Effect.promise(() =>
         Promise.allSettled(taskIds.map((taskId) => Promise.resolve().then(() => query.stopTask?.(taskId)))),
@@ -1318,13 +1320,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
-  handOverLostWork(next: AgentClient): string[] {
+  handOverLostWork(next: AgentClient, wakes: (threadId: string) => boolean): string[] {
     if (!(next instanceof ClaudeAgentClient) || next === this) return [];
     const handedOver: string[] = [];
     for (const threadId of this.#threads.ids()) {
       const runtime = this.#threads.get(threadId);
       const work = runtime && (lostBackgroundWork(runtime, "updated") ?? interruptedWakeWork(runtime));
-      if (!work) continue;
+      if (!work || !wakes(threadId)) continue;
       next.#lostWork.set(threadId, { runtime: null, work });
       handedOver.push(threadId);
     }
@@ -1425,11 +1427,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     threadId: string,
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const lost = this.#lostWork.get(threadId);
-    this.#lostWork.delete(threadId);
-    const reopened = lost?.runtime === null && this.#threads.has(threadId);
+    const handedOver = lost?.runtime === null;
+    if (!handedOver) this.#lostWork.delete(threadId);
+    const reopened = handedOver && this.#threads.has(threadId);
     if (!lost || !this.#running || !(this.#threads.isReleased(threadId) || reopened)) return;
     yield* this.#threads
-      .keepOpen(threadId, () => this.#openLostWorkTurn(threadId, lost.work))
+      .keepOpen(threadId, () => this.#openLostWorkTurn(threadId, lost.work, handedOver))
       .pipe(toProviderClientOperationError);
   });
 
@@ -1437,10 +1440,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this: ClaudeAgentClient,
     threadId: string,
     lost: LostBackgroundWork,
+    handedOver: boolean,
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     yield* this.#threads.wake(threadId).pipe(toProviderClientOperationError);
     const runtime = this.#threads.get(threadId);
     if (!runtime || runtime.activeTurn) return;
+    if (handedOver && this.#lostWork.get(threadId)?.work !== lost) return;
+    this.#lostWork.delete(threadId);
     runtime.endedTaskTurns = [...runtime.endedTaskTurns, ...lost.origins];
     const turnId = randomUUID();
     const turn = this.#beginTurn(runtime, turnId, true);
@@ -2564,6 +2570,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       backgroundTasks: 0,
       backgroundRoster: [],
       unreportedTasks: [],
+      tasksStoppedByUser: new Set(),
       awaitsResultTurn: false,
       taskTurns: new Map(),
       endedTaskTurns: [],
@@ -2883,7 +2890,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     threadId: string,
     params: unknown,
   ): Effect.fn.Return<TurnResponse, ProviderClientOperationError> {
+    const lost = this.#lostWork.get(threadId);
     this.#lostWork.delete(threadId);
+    if (lost?.runtime === null)
+      this.#turnContext.noteLostWork(threadId, lostBackgroundWorkNote(lost.work, OPENBOT_STOP_TAG));
     yield* this.#threads.wake(threadId).pipe(toProviderClientOperationError);
     const runtime = yield* providerSync(() => this.#requireThread(threadId));
     if (runtime.starting) {

@@ -489,7 +489,8 @@ export const SESSION_RELOAD_NOTE = [
   "</openbot_session_reload>",
 ].join("\n");
 
-const OPENBOT_STOP_START = "<openbot_stop>";
+export const OPENBOT_STOP_TAG = "openbot_stop";
+const OPENBOT_STOP_START = `<${OPENBOT_STOP_TAG}>`;
 
 export type OpenBotStop = "stalled" | "toolLoop" | "compaction" | "capacity" | "quiet" | "agent";
 
