@@ -1,7 +1,9 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { accessSync, closeSync, constants, openSync, readSync, statSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
+import { Effect } from "effect";
 import { limitProcessOutputDrain, type RunningProcess } from "./process-launch";
+import { readProviderHelpers, stopProviderHelpers } from "./provider-helpers";
 
 export const PROVIDER_PROCESS_GROUP = process.platform !== "win32";
 
@@ -88,7 +90,7 @@ export function withParentDeathSignal(
   return { command: launcher, args: [...PARENT_DEATH_SIGNAL_ARGS, command, ...args] };
 }
 
-function signalProcessGroup(leader: number, signal: NodeJS.Signals): boolean {
+function signalProcessGroup(leader: number, signal: NodeJS.Signals | 0): boolean {
   try {
     process.kill(-leader, signal);
     return true;
@@ -103,10 +105,17 @@ export function isProcessGroupLeader(child: RunningProcess): boolean {
   return processGroupLeaders.has(child);
 }
 
-export function endProcessGroupOnExit(child: ChildProcess): void {
+const helperOwners = new WeakSet<RunningProcess>();
+
+export function ownsHelpers(child: RunningProcess): boolean {
+  return helperOwners.has(child);
+}
+
+export function endProcessGroupOnExit(child: ChildProcess, { endsHelpers = false } = {}): void {
   const leader = child.pid;
   if (!PROVIDER_PROCESS_GROUP || leader === undefined) return;
   processGroupLeaders.add(child);
+  if (endsHelpers) helperOwners.add(child);
   const forget = endGroupOnQuit(leader);
   child.once("exit", () => {
     if (!signalProcessGroup(leader, "SIGTERM")) {
@@ -114,11 +123,21 @@ export function endProcessGroupOnExit(child: ChildProcess): void {
       return;
     }
     setTimeout(() => {
+      if (endsHelpers && signalProcessGroup(leader, 0)) {
+        Effect.runFork(endGroupAndHelpers(leader).pipe(Effect.ensuring(Effect.sync(forget))));
+        return;
+      }
       signalProcessGroup(leader, "SIGKILL");
       forget();
     }, GROUP_KILL_GRACE_MS).unref();
   });
 }
+
+const endGroupAndHelpers = Effect.fn("ProviderProcessGroup.endWithHelpers")(function* (leader: number) {
+  const helpers = yield* readProviderHelpers(leader);
+  signalProcessGroup(leader, "SIGKILL");
+  yield* stopProviderHelpers(helpers);
+});
 
 const groupsToEndOnQuit = new Set<number>();
 

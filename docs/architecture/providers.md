@@ -678,6 +678,12 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   left of the group, then SIGKILL after 2 seconds. A child of an MCP server outlived the Claude CLI
   without this. Shell commands run in groups of their own, so a server that the agent started keeps
   running. Windows stops the tree with `taskkill /T`.
+- Codex starts each stdio MCP server in a group of its own and ends it only in its own shutdown. When
+  Codex does not stop within 2 seconds, OpenBot reads the processes that Codex started, kills the Codex
+  group, and then ends those MCP servers (`src/backend/provider-helpers.ts`, #37273). It leaves each
+  process that has `CODEX_THREAD_ID` or `OPENBOT_AGENT_PROCESS`, because that is a command of the agent,
+  and each process whose environment it cannot read. It does not cover a Codex that crashes or that
+  another program kills. `bun run test:codex-hung-app-server` checks it.
 
 `bun run test:codex-idle-thread-release` checks the Codex release with a fake app server.
 `scripts/provider-session-reuse-e2e.ts` checks that the group ends with the Claude and Codex CLIs.
