@@ -744,11 +744,13 @@ export class AgentEmailTools {
         const conversation = movesMail(input.action)
           ? yield* Effect.result(email.conversationRefs({ accountId: handle.accountId, refs: handle.refs }))
           : null;
-        const targets = conversation && Result.isSuccess(conversation) ? conversation.success : handle.refs;
-        const moved: EmailMessageRef[] = [];
+        const listed = new Set(handle.refs.map(refKey));
+        const unlisted =
+          conversation && Result.isSuccess(conversation)
+            ? conversation.success.filter((ref) => !listed.has(refKey(ref)))
+            : [];
         let error: string | null = null;
-        for (let index = 0; index < targets.length; index += EMAIL_LIMITS.refs) {
-          const refs = targets.slice(index, index + EMAIL_LIMITS.refs);
+        for (const refs of [...refBatches(unlisted), ...refBatches(handle.refs)]) {
           const change = changeFor(input.action, handle.accountId, refs, target?.path ?? "", tagId ?? "");
           const result = yield* Effect.result(email.apply(change));
           if (Result.isFailure(result)) {
@@ -759,14 +761,12 @@ export class AgentEmailTools {
             error = sendErrorText(result.success.error);
             break;
           }
-          moved.push(...result.success.refs);
+          if (movesMail(input.action)) relocateHandles(handles, handle.accountId, refs, result.success.refs);
         }
         if (error !== null) {
           failed.push({ id, error });
           continue;
         }
-        if (movesMail(input.action) && moved.length > 0)
-          handles.set(id, { ...handle, refs: moved.slice(-EMAIL_LIMITS.refs) });
         if (conversation && Result.isFailure(conversation)) unverified.push(id);
         done += 1;
       }
@@ -1258,6 +1258,39 @@ function changeFor(
 
 function movesMail(action: (typeof UPDATE_ACTIONS)[number]): boolean {
   return action === "archive" || action === "trash" || action === "move";
+}
+
+function refKey(ref: EmailMessageRef): string {
+  return `${ref.uid}\u0000${ref.folderPath}`;
+}
+
+function refBatches(refs: readonly EmailMessageRef[]): EmailMessageRef[][] {
+  const folders = new Map<string, EmailMessageRef[]>();
+  for (const ref of refs) folders.set(ref.folderPath, [...(folders.get(ref.folderPath) ?? []), ref]);
+  return [...folders.values()].flatMap((inFolder) =>
+    Array.from({ length: Math.ceil(inFolder.length / EMAIL_LIMITS.refs) }, (_, index) =>
+      inFolder.slice(index * EMAIL_LIMITS.refs, (index + 1) * EMAIL_LIMITS.refs),
+    ),
+  );
+}
+
+function relocateHandles(
+  handles: Map<string, Handle>,
+  accountId: string,
+  from: readonly EmailMessageRef[],
+  to: readonly EmailMessageRef[],
+): void {
+  if (to.length === 0) return;
+  const sources = new Set(from.map(refKey));
+  const paired = from.length === to.length;
+  const next = new Map(from.map((ref, index) => [refKey(ref), to[index] ?? ref]));
+  for (const [id, handle] of handles) {
+    if (handle.accountId !== accountId) continue;
+    const kept = handle.refs.filter((ref) => !sources.has(refKey(ref)));
+    if (kept.length === handle.refs.length) continue;
+    if (paired) handles.set(id, { ...handle, refs: handle.refs.map((ref) => next.get(refKey(ref)) ?? ref) });
+    else if (handle.refs.length - kept.length === sources.size) handles.set(id, { ...handle, refs: [...kept, ...to] });
+  }
 }
 
 function cleanAddresses(list: readonly string[]): { valid: string[]; wrong: string[] } {

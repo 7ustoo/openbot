@@ -1424,11 +1424,11 @@ try {
   });
 
   await step(
-    "email_update archive moves the whole server conversation, and says when it cannot look it up",
+    "email_update archive moves the whole server conversation, keeps each id on its own messages, and says when it cannot look it up",
     async () => {
       const split = ["t-split-first", "t-split-second"].map((threadId, index) => {
         const entry = addMessage(BILLING.id, threadId, {
-          from: CAROL,
+          from: index === 0 ? CAROL : BOB,
           subject: index === 0 ? "Quarterly split report" : "Quarterly split report follow-up",
           text: "Numbers.",
         });
@@ -1440,7 +1440,8 @@ try {
         (await call("email_find", { mailbox: BILLING.address, query: "Quarterly split report" })).json,
       );
       const first = listed.threads.find((thread) => thread.subject === "Quarterly split report");
-      assert.ok(first, JSON.stringify(listed));
+      const second = listed.threads.find((thread) => thread.subject === "Quarterly split report follow-up");
+      assert.ok(first && second, JSON.stringify(listed));
       const archived = await call("email_update", { ids: [first.id], action: "archive" });
       assert.deepEqual(archived.json, { done: 1 });
       assert.deepEqual(
@@ -1449,6 +1450,15 @@ try {
       );
       const left = found((await call("email_find", { mailbox: BILLING.address, query: "Quarterly split" })).json);
       assert.deepEqual(left.threads, []);
+      const recipients: string[][] = [];
+      for (const id of [first.id, second.id]) {
+        const read = await call("email_read", { ids: [id] });
+        assert.ok(read.ok && !read.text.includes('"error"'), read.text);
+        const reply = await plan({ replyTo: id, text: "Thanks." });
+        assert.equal(reply.kind, "confirm");
+        if (reply.kind === "confirm") recipients.push(reply.letter.to);
+      }
+      assert.deepEqual(recipients, [[CAROL.address], [BOB.address]]);
       const loneListed = found((await call("email_find", { mailbox: BILLING.address, query: "Quarterly lone" })).json);
       const loneId = loneListed.threads[0]?.id;
       assert.ok(loneId);
@@ -1460,7 +1470,7 @@ try {
         .parse(unchecked.json);
       assert.deepEqual(answer.unverified, [loneId]);
       assert.equal(lone.ref.folderPath, "Archive");
-      return { archived: archived.json, unchecked: answer };
+      return { archived: archived.json, recipients, unchecked: answer };
     },
   );
 
