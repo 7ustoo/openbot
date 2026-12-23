@@ -822,7 +822,10 @@ downloads the managed copy once per process when an agent uses ChatGPT, the prov
 managed copy is not downloaded, and the user did not choose "Use installed version". It checks
 again at each provider status and each change to the agent list, so a server's first ChatGPT agent
 starts the download without a restart. An explicit
-`OPENBOT_CODEX_PATH` is never `incomplete`. The download replaces the CLI as Download in Settings
+`OPENBOT_CODEX_PATH` is never `incomplete`. An installed Codex can lose this file while it is stopped for
+idleness. The start after an idle stop reuses the CLI that OpenBot found before, so it checks for the
+file again, and a missing file starts the full search (#36610). `bun scripts/codex-wake-missing-host-e2e.ts`
+checks this; CI does not run it. The download replaces the CLI as Download in Settings
 does. `bun run test:server-incomplete-codex` (`test:provider-update-busy` also runs it) checks
 these decisions with the real runtime manager and resolver. It calls the tracker directly, so it
 does not cover the agent-list event or the server kinds.
@@ -1398,7 +1401,13 @@ command that runs in the background does the same when it ends (#7713). The flag
   While a tool call is open, the turn uses the open-step limit of a prompted turn
   (`AcpFlavor.openToolStallMs`, 30 minutes for OpenCode). At that limit OpenBot sends
   `session/cancel` and ends the turn as failed ("stopped responding"), and the open tool calls end as
-  failed. Thus a stuck step does not show as completed work (#34872). A flavor with no open-step
+  failed. Thus a stuck step does not show as completed work (#34872). In OpenCode, a running command
+  has no limit, in a prompted turn also (`AcpFlavor.runsCommand`): OpenCode sends no update while a
+  command prints, so a silent command and a working one look the same (#30073). This applies only
+  while each open step is a started shell command, or an `execute` script that calls `tools.shell`.
+  A turn that OpenBot reads with `session/load` keeps the limit: its command can wait for an approval
+  that never comes (#28866).
+  The user can stop it. Each other step, such as an app call, keeps the limit. A flavor with no open-step
   limit, or a turn with an OpenBot tool call in progress, still ends as completed after the stall
   limit. A step that writes for longer can split one turn in two; nothing is lost. A stop cancels the turn and marks its open tool calls as stopped. For 30 seconds
   after any turn that does not complete, a replay marks new entries as shown and does not show
@@ -1561,6 +1570,26 @@ discovery (`session/new`), not the auth methods advertised by `initialize`. A se
 refreshes the token when its session opens. When Google refuses it, 1.5.4 answers `session/new` with
 ACP's `authRequired` error and opens no browser; the flavor's `authRequiredSignsOut` then reports the
 sign-out. Runtime installation alone does not confirm authentication.
+A session process that already runs keeps its access token, so it still answers while each new process
+refuses. A process that refused never recovers. OpenBot closes an idle session after 5 minutes, so a
+routine run and also a chat message can need a new process. When a new process refuses, OpenBot reads
+the log of that process (`sessionSignInRefusal`, by its process ID) before it asks the main connection
+(#30384):
+
+- `token refresh failed: … "invalid_grant"`: Google ended the saved sign-in. Gemini reports the sign-out,
+  also when the main connection still accepts it. Chat messages and routine runs wait for the sign-in.
+- `token refresh failed due to network error`: Gemini stays signed in
+  (`ProviderSignInUnreachableError`). The message tries again after 15, 30 and 60 s. A routine run then
+  also waits 5, 15 and 30 minutes, with the same quick tries after each wait. The last failure shows
+  `error.provider.geminiSignInCheckUnreachable`.
+- No such line: the main connection decides. When it accepts the sign-in, only the refused process closes.
+
+An agent that just moved back up to Gemini does not wait in these two cases. It goes back down to the
+lower backup after the quick tries, or at once when Gemini needs a sign-in (`#leavesMoveUp`).
+
+CLI 1.5.30, 1.5.32 and 1.6.2 write these lines. `scripts/antigravity-expired-token-e2e.ts` and
+`scripts/antigravity-refused-sign-in-routine-e2e.ts` check the three cases, and
+`scripts/backup-model-failover-e2e.ts` checks the move back down.
 The CLI gives the same `authRequired` answer when it cannot reach Google, and its log then says
 `token may still be valid` (seen with 1.5.19, #18655). So the driver sets `rechecksFirstSignInFailure`:
 the first start that finds no sign-in, also at launch, runs the 5, 10 and 20 s rechecks that other

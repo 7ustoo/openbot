@@ -197,6 +197,7 @@ export const messages = {
   "status.agent.messagingPost": "النشر في {place} ضمن {workspace}:\n{post}",
   "status.agent.mcpSignInRequested": "يحتاج خادم MCP {name} إلى تسجيل الدخول. سجّل الدخول من المتجر، التطبيقات، {name}.",
   "status.agent.uiBlockClosedByMessage": "أُغلق برسالة جديدة",
+  "status.agent.emailClosedByMessage": "لم تُرسل الرسالة الإلكترونية. أُغلق برسالة جديدة.",
   "status.agent.vaultAdded": "تم الحفظ في الخزنة: {name}",
   "status.agent.vaultUpdated": "تم التغيير في الخزنة: {name}",
   "status.agent.vaultDeleted": "تم الحذف من الخزنة: {name}",

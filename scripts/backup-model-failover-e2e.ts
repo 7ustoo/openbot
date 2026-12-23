@@ -75,6 +75,13 @@ const grokExecutable = join(root, "bin", "grok");
 const grokControl = join(root, "grok-control");
 const grokLog = join(root, "grok.jsonl");
 process.env.OPENBOT_GROK_PATH = grokExecutable;
+const geminiExecutable = join(root, "agy", "1.5.4", "bin", "antigravity");
+const geminiLog = join(root, "gemini.jsonl");
+const geminiRefused = join(root, "gemini-refused");
+const geminiFails = join(root, "gemini-fails");
+const GEMINI_MODEL = "gemini-3-flash";
+process.env.OPENBOT_ANTIGRAVITY_PATH = geminiExecutable;
+process.env.GEMINI_HOME = join(home, ".gemini");
 mkdirSync(home, { recursive: true });
 
 const { AgentService } = await import("../src/backend/agent-service");
@@ -743,6 +750,7 @@ function readLog<T>(path: string): T[] {
 }
 
 const PARKED_TIMER_MS = 60_000;
+const QUICK_TRY_MS = 15_000;
 const CLOCK_STEP_MS = 30_000;
 const realNow = Date.now.bind(Date);
 const realSetTimeout = globalThis.setTimeout;
@@ -752,11 +760,12 @@ const parkedTimers = new Map<Timer, { due: number; run: () => void }>();
 const rearmedTimers = new Map<Timer, Timer>();
 let clockOffset = 0;
 let clockParks = false;
+let parkedFromMs = PARKED_TIMER_MS;
 
 Object.assign(globalThis, {
   setTimeout: (handler: (...args: unknown[]) => void, delay = 0, ...args: unknown[]) => {
     const timer = realSetTimeout(handler, delay, ...args);
-    if (clockParks && delay >= PARKED_TIMER_MS)
+    if (clockParks && delay >= parkedFromMs)
       parkedTimers.set(timer, { due: Date.now() + delay, run: () => handler(...args) });
     return timer;
   },
@@ -824,6 +833,12 @@ for (const [file, contents] of [
   await writeFile(file, contents, { mode: 0o755 });
 }
 await installFakeAgent(grokExecutable, "grok-settings-hang", { FAKE_LOG: grokLog, FAKE_CONTROL: grokControl });
+await installFakeAgent(geminiExecutable, "antigravity-expired-token", {
+  FAKE_LOG: geminiLog,
+  FAKE_NEW_PROCESS_REFUSED: geminiRefused,
+  FAKE_PROMPT_FAILS: geminiFails,
+  FAKE_CLOCK_OFFSET: clockOffsetFile,
+});
 failing([]);
 writeFileSync(usageWindowFile, "");
 const database = new OpenBotDatabase(userData);
@@ -839,13 +854,13 @@ function startService(providerAccounts?: InstanceType<typeof ProviderAccountStor
     browser,
     ...(providerAccounts ? { providerAccounts } : {}),
     preferredProvider: "claude",
-    offProviders: AGENT_PROVIDERS.filter(
-      (provider) => provider !== "claude" && provider !== "codex" && provider !== "grok",
-    ),
+    offProviders: AGENT_PROVIDERS.filter((provider) => !["claude", "codex", "grok", "antigravity"].includes(provider)),
     clientFactory: (provider, cli, _confinement, accountEnvironment) => {
       if (provider === "codex") return new CodexAppServerClient(cli.executable, 30000);
       if (provider === "grok")
         return requireProviderDriver("grok").createClient(cli, GROK_REQUEST_TIMEOUT_MS, NO_PROVIDER_CREDENTIALS);
+      if (provider === "antigravity")
+        return requireProviderDriver("antigravity").createClient(cli, 30_000, NO_PROVIDER_CREDENTIALS);
       const client = new ClaudeStandIn(cli, accountEnvironment);
       clients.push(client);
       return client;
@@ -3342,6 +3357,95 @@ try {
         }
       });
     }
+  }
+
+  const NETWORK_LINE = "token refresh failed due to network error: dial tcp";
+  const ENDED_LINE = 'token refresh failed: oauth2: "invalid_grant" "Bad Request"';
+  for (const [reason, lines, limitMinutes] of [
+    ["cannot reach Google", [NETWORK_LINE], 3],
+    ["lost its sign-in", [ENDED_LINE], 1],
+    ["lost its sign-in for two agents at once", [ENDED_LINE, ENDED_LINE], 1],
+    ["lost its sign-in while another agent waits for its next try", [NETWORK_LINE, ENDED_LINE], 1],
+  ] satisfies [string, string[], number][]) {
+    await higherBackupCheck(`a routine run goes back down when Gemini ${reason} after a move up`, async () => {
+      const agents: { id: string }[] = [];
+      for (const [index] of lines.entries())
+        agents.push(
+          await createCodex(`Gemini ${reason} ${index}`, {
+            automatic: true,
+            order: [
+              { provider: "antigravity", model: GEMINI_MODEL },
+              { provider: "claude", model: BACKUP },
+            ],
+          }),
+        );
+      writeFileSync(usageWindowFile, String(Math.floor(Date.now() / 1000) + OWN_LIMIT_MINUTES * 60));
+      for (const agent of agents) {
+        await send(agent.id, "usage-empty case:gemini");
+        assert.equal(agentOf(agent.id).provider, "antigravity", "The usage limit moved the agent to Gemini.");
+      }
+      parkedFromMs = QUICK_TRY_MS;
+      try {
+        writeFileSync(geminiFails, "");
+        for (const agent of agents) await send(agent.id, "fail on Gemini");
+        for (const agent of agents) assert.equal(agentOf(agent.id).model, BACKUP, "The agent is on the lower backup.");
+        await rm(geminiFails);
+        await passTime(11);
+        const refusals = () => readLog<{ refused?: boolean }>(geminiLog).filter((entry) => entry.refused).length;
+        const refusedBefore = refusals();
+        const before = turns().length;
+        const startedAt = Date.now();
+        const runs: string[] = [];
+        const status = (id: string) => mailbox.getDelivery(id)?.delivery.status ?? "";
+        for (const [index, agent] of agents.entries()) {
+          const line = lines[index] ?? "";
+          if (index > 0 && line !== lines[index - 1])
+            await waitFor(
+              "the first agent to wait for its next try",
+              () => refusals() > refusedBefore + 1 && runs.every((id) => status(id) === "queued"),
+            );
+          writeFileSync(geminiRefused, line);
+          const routine = service.createRoutine({
+            agentId: agent.id,
+            name: "Webhook check",
+            instruction: "Report the event.",
+            active: false,
+            timezone: "UTC",
+            schedule: { kind: "daily", time: "09:00" },
+            runIn: "chat",
+          });
+          const run = await runCauseEffect(service.testRoutine({ agentId: agent.id, routineId: routine.id }));
+          runs.push(run.deliveryId ?? "");
+        }
+        const limit = startedAt + limitMinutes * 60_000;
+        const ended = () => runs.every((id) => status(id) === "completed");
+        while (!ended()) {
+          await waitFor("the runs to wait or end", () =>
+            runs.every((id) => ["queued", "completed"].includes(status(id))),
+          );
+          await advanceClockUntil(
+            "the next try",
+            () => ended() || runs.some((id) => !["queued", "completed"].includes(status(id))),
+            limit - Date.now(),
+          );
+          await settle();
+        }
+        assert.ok(refusals() > refusedBefore, "The agent tried Gemini first.");
+        assert.deepEqual(
+          turns()
+            .slice(before)
+            .map((turn) => turn.model),
+          agents.map(() => BACKUP),
+          "Each run finishes on the lower backup, with no long wait.",
+        );
+        for (const agent of agents) assert.equal(agentOf(agent.id).model, BACKUP, "The agent is back down.");
+        return { refusals: refusals() - refusedBefore, minutes: (Date.now() - startedAt) / 60_000 };
+      } finally {
+        parkedFromMs = PARKED_TIMER_MS;
+        await rm(geminiFails, { force: true });
+        await rm(geminiRefused, { force: true });
+      }
+    });
   }
 
   await higherBackupCheck("one failed try by three agents makes the next wait 20 minutes", async () => {

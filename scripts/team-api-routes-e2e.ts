@@ -55,6 +55,7 @@ import {
   type CustomAgentSummary,
   type CustomProviderResult,
   type CustomProviderSummary,
+  type UnreadableCustomProvider,
   DEFAULT_AGENT_DEFAULTS,
   DEFAULT_MCP_SERVER_ACCESS,
   DEFAULT_VOICE_SETTINGS,
@@ -440,6 +441,11 @@ import {
   CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES,
   decodeCustomProviderModelSettingsSummaries,
 } from "@openbot/contracts/team-protocol/custom-provider-model-settings-v1";
+import {
+  CUSTOM_PROVIDER_UNREADABLE_CAPABILITY,
+  CUSTOM_PROVIDER_UNREADABLE_CODECS,
+  CUSTOM_PROVIDER_UNREADABLE_ROUTES,
+} from "@openbot/contracts/team-protocol/custom-provider-unreadable-v1";
 import {
   CUSTOM_PROVIDER_HARNESS_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CODECS,
@@ -891,7 +897,7 @@ import { parseTwoStepKey, twoStepCode } from "@openbot/contracts/two-step-code";
 import { UI_CONFIRM_PREVIEW_ANSWER_ID } from "@openbot/contracts/ui-blocks";
 import { translateFor } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, replaceSecretValueGroup } from "@openbot/logging";
+import { createOpenBotLogger, replaceSecretValueGroup, teeLogLines } from "@openbot/logging";
 import { planLimitRows } from "@openbot/team-client/plan-limits";
 import { buildRoutineCalendar } from "@openbot/team-client/routine-calendar";
 import { RoutineInputError } from "@openbot/team-client/routine-schedule";
@@ -915,6 +921,7 @@ import { AgentMemorySelectionError } from "../src/backend/agent-memory-store";
 import { AgentLifecycleFailed } from "../src/backend/agent-service";
 import { AgentThreadLimitError } from "../src/backend/agent-tasks/agent-tasks";
 import { AgentWaitError } from "../src/backend/agent-waits/agent-wait-store";
+import { browserFailure, pageLoadFailure } from "../src/backend/browser-effects";
 import { BrowserProfileStore } from "../src/backend/browser-profiles/browser-profile-store";
 import { BrowserProxyStore } from "../src/backend/browser-profiles/browser-proxy-store";
 import type { BrowserTabSession } from "../src/backend/browser-state";
@@ -985,7 +992,7 @@ import {
   createContextCompactionSizesPreferenceStore,
 } from "../src/main/context-compaction-sizes-preference-store";
 import { createCustomProviderChanges } from "../src/main/custom-provider-changes";
-import { CustomProviderStore } from "../src/main/custom-provider-store";
+import { type CustomProviderFailure, CustomProviderStore } from "../src/main/custom-provider-store";
 import { DashboardPagePublisher, type DashboardPageSites } from "../src/main/dashboard-page-publisher";
 import { withPageTheme } from "../src/main/dashboard-page-static";
 import { DashboardPagesService } from "../src/main/dashboard-pages-service";
@@ -3111,13 +3118,25 @@ const releasedSession = (sessionId: string | undefined) =>
 let browserTabs: ReturnType<TeamApiBrowser["listTabs"]> = [];
 let userControlHolds: [string, Parameters<Parameters<TeamApiBrowser["releaseUserControlRefused"]>[0]>[1]][] = [];
 
+let browserLoadFailureText = sourceText("error.backend.browserSystemProxyOrSiteClosed");
+
 const browser: TeamApiBrowser = {
   listTabs: () => browserTabs,
   getControlState: unused("getControlState"),
-  open: unused("open"),
+  open: (url) =>
+    Effect.fail(
+      pageLoadFailure(
+        browserFailure(
+          new Error(
+            sourceText("error.backend.browserOpenFailed", { url, reason: "Error: ERR_CONNECTION_REFUSED (-102)" }),
+          ),
+        ),
+      ),
+    ),
   activate: unused("activate"),
   navigate: unused("navigate"),
-  reload: unused("reload"),
+  reload: () =>
+    Effect.fail(pageLoadFailure(browserFailure(new Error("Navigation failed (-102): ERR_CONNECTION_REFUSED")))),
   stop: unused("stop"),
   answerPermission: (answer) => {
     record("answerPermission", answer);
@@ -3148,7 +3167,7 @@ const browser: TeamApiBrowser = {
   capturePreview: unused("capturePreview"),
   setVisible: unused("setVisible"),
   getDisplayState: () => ({ tabs: browserTabs, activeTabId: null }),
-  loadUrl: unused("loadUrl"),
+  loadUrl: () => Effect.fail(pageLoadFailure(browserFailure(new Error(browserLoadFailureText)))),
   isPrivate: (tabId) => tabId === "tab-private",
   startView: unused("startView"),
   dispatchViewInput: unused("dispatchViewInput"),
@@ -3960,6 +3979,10 @@ let customEndpoints: CustomProviderSummary[] = [
     harness: "pi",
   },
 ];
+let unreadableEndpoints: UnreadableCustomProvider[] = [
+    { key: "unreadable-1", name: "LM Studio" },
+    { key: "unreadable-2", name: null },
+  ];
 const customEndpointResult = (): CustomProviderResult => ({ providers: customEndpoints, restart: "not-running" });
 let customAgentList: CustomAgentSummary[] = [
   {
@@ -4767,6 +4790,13 @@ try {
             Effect.sync(() => {
               customEndpoints = customEndpoints.filter((endpoint) => endpoint.id !== id);
               return customEndpointResult();
+            }),
+          listUnreadable: () => unreadableEndpoints,
+          removeUnreadable: (key) =>
+            Effect.sync(() => {
+              record("removeUnreadableCustomProvider", key);
+              unreadableEndpoints = unreadableEndpoints.filter((endpoint) => endpoint.key !== key);
+              return unreadableEndpoints;
             }),
         },
         pasteSignIn: false,
@@ -12908,6 +12938,90 @@ try {
   }
 
   {
+    browserTabs = [
+      {
+        id: "tab-page",
+        title: "tab-page",
+        url: "about:blank",
+        loading: false,
+        ownerThreadId: null,
+        ownerAgentId: "agent-oc",
+      },
+    ];
+    const opened = await call("POST", TEAM_API_ROUTES.browser.open, {
+      token: adaToken,
+      json: { url: "http://localhost:4173/?token=private", ownerThreadId: null, ownerAgentId: "agent-oc" },
+    });
+    const loaded = await call("POST", TEAM_API_ROUTES.browser.load, {
+      token: adaToken,
+      json: { tabId: "tab-page", url: "http://localhost:4173/" },
+    });
+    const reloaded = await call("POST", TEAM_API_ROUTES.browser.reload, {
+      token: adaToken,
+      json: { tabId: "tab-page" },
+    });
+    const closed = await call("POST", TEAM_API_ROUTES.browser.close, {
+      token: adaToken,
+      json: { tabId: "tab-page" },
+    });
+    browserTabs = [];
+    check(
+      "a page that the host browser cannot open is a refusal with plain text and no address; a fixed proxy text stays; other browser faults stay 500",
+      errorIs(opened, 409, sourceText("error.team.browserPageNotOpened")) &&
+        !opened.text.includes("localhost") &&
+        !opened.text.includes("ERR_") &&
+        errorIs(loaded, 409, sourceText("error.backend.browserSystemProxyOrSiteClosed")) &&
+        errorIs(reloaded, 409, sourceText("error.team.browserPageNotOpened")) &&
+        !reloaded.text.includes("ERR_") &&
+        errorIs(closed, 500, sourceText("error.team.requestFailed")),
+      [summary(opened), summary(loaded), summary(reloaded), summary(closed)],
+    );
+
+    const fixedLoadFailureText = browserLoadFailureText;
+    browserTabs = [
+      {
+        id: "tab-proxy",
+        title: "tab-proxy",
+        url: "about:blank",
+        loading: false,
+        ownerThreadId: null,
+        ownerAgentId: "agent-oc",
+      },
+    ];
+    const proxyReplies: { reply: Reply; expected: string }[] = [];
+    for (const [text, expected] of [
+      [
+        sourceText("error.backend.browserProxyUnreachable", { name: "proxy.private.example" }),
+        sourceText("error.team.browserProfileProxyFailed"),
+      ],
+      [
+        sourceText("error.backend.browserProxySignInRefused", { name: "proxy.private.example" }),
+        sourceText("error.team.browserProfileProxyFailed"),
+      ],
+      [
+        sourceText("error.backend.browserProxyMemberComputerOffline", { name: "proxy.private.example" }),
+        sourceText("error.backend.browserProxyComputerOffline"),
+      ],
+    ] as const) {
+      browserLoadFailureText = text;
+      const reply = await call("POST", TEAM_API_ROUTES.browser.load, {
+        token: adaToken,
+        json: { tabId: "tab-proxy", url: "https://shop.example/" },
+      });
+      proxyReplies.push({ reply, expected });
+    }
+    browserLoadFailureText = fixedLoadFailureText;
+    browserTabs = [];
+    check(
+      "a page that does not open because of the profile's proxy or computer gives that cause, without the name of the proxy or the computer",
+      proxyReplies.every(
+        ({ reply, expected }) => errorIs(reply, 409, expected) && !reply.text.includes("proxy.private.example"),
+      ),
+      proxyReplies.map(({ reply }) => summary(reply)),
+    );
+  }
+
+  {
     const v10 = { capabilities: [BROWSER_PERMISSIONS_CAPABILITY], protocol: TEAM_PROTOCOL_V10 };
     const asking = (id: string) => ({
       id,
@@ -18479,6 +18593,178 @@ try {
         }),
       summary(settingsDeleted),
     );
+
+    const unreadableAdmin = {
+      token: adaToken,
+      capabilities: [CUSTOM_PROVIDER_UNREADABLE_CAPABILITY],
+      protocol: TEAM_PROTOCOL_V10,
+    };
+    const unreadableDecoded = (route: string, reply: Reply) =>
+      CUSTOM_PROVIDER_UNREADABLE_CODECS.get(route)?.response(200, reply.body);
+    check(
+      "the host advertises custom-provider-unreadable-v1 to a protocol 10 peer only",
+      list(field(settingsCompatibility.body, "capabilities")).includes(CUSTOM_PROVIDER_UNREADABLE_CAPABILITY) &&
+        !list(field(compatibility.body, "capabilities")).includes(CUSTOM_PROVIDER_UNREADABLE_CAPABILITY),
+      [summary(settingsCompatibility), summary(compatibility)],
+    );
+    const unreadableListed = await call("POST", CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableList, {
+      ...unreadableAdmin,
+      json: {},
+    });
+    const readableOnly = await call("POST", CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customList, {
+      ...settings,
+      json: {},
+    });
+    check(
+      "an admin lists the endpoints that the host cannot read, and the other list routes do not name them",
+      isDeepStrictEqual(unreadableDecoded(CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableList, unreadableListed), [
+        { key: "unreadable-1", name: "LM Studio" },
+        { key: "unreadable-2", name: null },
+      ]) && isDeepStrictEqual(settingsDecoded(CUSTOM_PROVIDER_MODEL_SETTINGS_ROUTES.customList, readableOnly), [labSettings]),
+      [summary(unreadableListed), summary(readableOnly)],
+    );
+    const unreadableOldPeer = await call("POST", CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableRemove, {
+      ...settings,
+      json: { key: "unreadable-1" },
+    });
+    const unreadableMember = await call("POST", CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableRemove, {
+      ...unreadableAdmin,
+      token: bobToken,
+      json: { key: "unreadable-1" },
+    });
+    check(
+      "the unreadable endpoint route without the capability gets 400, and a member gets 403",
+      errorIs(unreadableOldPeer, 400, sourceText("error.team.providersUnsupported")) &&
+        errorIs(unreadableMember, 403, sourceText("error.team.adminRequired")) &&
+        callsOf("removeUnreadableCustomProvider").length === 0,
+      [summary(unreadableOldPeer), summary(unreadableMember)],
+    );
+    const unreadableRemoved = await call("POST", CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableRemove, {
+      ...unreadableAdmin,
+      json: { key: "unreadable-1" },
+    });
+    check(
+      "an admin removes one endpoint that the host cannot read",
+      isDeepStrictEqual(callsOf("removeUnreadableCustomProvider"), [["unreadable-1"]]) &&
+        isDeepStrictEqual(unreadableDecoded(CUSTOM_PROVIDER_UNREADABLE_ROUTES.unreadableRemove, unreadableRemoved), [
+          { key: "unreadable-2", name: null },
+        ]),
+      summary(unreadableRemoved),
+    );
+
+    {
+      const damagedPath = join(root, "damaged-custom-providers.json");
+      const good = (id: string) => ({
+        id,
+        name: id.toUpperCase(),
+        baseUrl: `http://${id}.local:8080/v1`,
+        models: [{ id: "qwen", name: "Qwen" }],
+        secret: null,
+      });
+      const damaged = [
+        { ...good("bad"), secret: { apiKey: FAKE_SECRET }, later: { kept: [1, null, "x"] } },
+        { ...good("bad"), name: 7, models: "none" },
+        "not an endpoint",
+      ];
+      const damagedStore = () =>
+        new CustomProviderStore({ path: damagedPath, cipher: { ...fakeCipher, canPersist: () => true } });
+      const savedProviders = () => list(field(JSON.parse(readFileSync(damagedPath, "utf8")), "providers"));
+      const keepsDamaged = (rows: readonly unknown[]) =>
+        rows.every((row) => savedProviders().some((saved) => JSON.stringify(saved) === JSON.stringify(row)));
+      const messageOf = (run: Effect.Effect<unknown, CustomProviderFailure>) =>
+        Effect.runPromise(
+          run.pipe(
+            Effect.as(""),
+            Effect.catch(({ cause }) => Effect.succeed(cause instanceof Error ? cause.message : String(cause))),
+          ),
+        );
+      const input = (id: string) => ({
+        id,
+        name: id,
+        baseUrl: `http://${id}.local:8080/v1`,
+        apiKey: null,
+        models: [{ id: "qwen", name: "Qwen" }],
+        headers: [],
+      });
+      writeFileSync(
+        damagedPath,
+        JSON.stringify({ version: 1, providers: [good("one"), damaged[0], good("two"), damaged[1], damaged[2]] }),
+      );
+      const loadLines: string[] = [];
+      const stopTee = teeLogLines(["custom-provider-store"], (line) => loadLines.push(line));
+      const damagedEndpoints = damagedStore();
+      await Effect.runPromise(damagedEndpoints.load());
+      stopTee();
+      const ids = () => damagedEndpoints.configs().map((endpoint) => endpoint.id);
+      const listed = damagedEndpoints.listUnreadable();
+      check(
+        "entries that the host cannot read do not stop the other endpoints, and are named on their own",
+        isDeepStrictEqual(ids(), ["one", "two"]) &&
+          isDeepStrictEqual(
+            damagedEndpoints.list().map((endpoint) => endpoint.id),
+            ["one", "two"],
+          ) &&
+          isDeepStrictEqual(
+            listed.map((endpoint) => endpoint.name),
+            ["BAD", "bad", null],
+          ) &&
+          new Set(listed.map((endpoint) => endpoint.key)).size === 3,
+        [ids(), listed],
+      );
+      check(
+        "the log names the position and the field of each entry that the host cannot read, and no value",
+        loadLines.filter((line) => line.includes("cannot be read")).length === 3 &&
+          loadLines.some((line) => line.includes("secret")) &&
+          loadLines.every((line) => !line.includes(FAKE_SECRET) && !line.includes("one.local")),
+        loadLines,
+      );
+      const taken = await messageOf(damagedEndpoints.save(input("bad")));
+      await Effect.runPromise(damagedEndpoints.save(input("three")));
+      const { apiKey: _apiKey, headers: _headers, ...edited } = input("one");
+      await Effect.runPromise(damagedEndpoints.update({ ...edited, name: "One" }));
+      await Effect.runPromise(damagedEndpoints.remove("two"));
+      check(
+        "a save, an edit and a removal keep each unreadable entry as it was, and its ID stays taken",
+        taken === sourceText("error.provider.endpointDuplicate") &&
+          isDeepStrictEqual(ids(), ["one", "three"]) &&
+          savedProviders().length === 5 &&
+          keepsDamaged(damaged),
+        [taken, ids(), savedProviders().length],
+      );
+      const [, second] = listed;
+      await Effect.runPromise(damagedEndpoints.removeUnreadable(second?.key ?? ""));
+      const again = await messageOf(damagedEndpoints.removeUnreadable(second?.key ?? ""));
+      const reopened = damagedStore();
+      await Effect.runPromise(reopened.load());
+      check(
+        "a removal deletes only the selected unreadable entry, also when two have the same ID",
+        again === sourceText("error.provider.endpointNotSaved") &&
+          savedProviders().length === 4 &&
+          keepsDamaged([damaged[0], damaged[2]]) &&
+          isDeepStrictEqual(
+            reopened.listUnreadable().map((endpoint) => endpoint.name),
+            ["BAD", null],
+          ) &&
+          isDeepStrictEqual(
+            reopened.list().map((endpoint) => endpoint.id),
+            ["one", "three"],
+          ),
+        [again, savedProviders().length, reopened.listUnreadable()],
+      );
+      const newerFile = JSON.stringify({ version: 2, providers: [good("one")] });
+      writeFileSync(damagedPath, newerFile);
+      const newer = damagedStore();
+      await Effect.runPromise(newer.load());
+      const refused = await messageOf(newer.save(input("four")));
+      check(
+        "a file of a newer version stays read-only and unchanged",
+        newer.list().length === 0 &&
+          newer.listUnreadable().length === 0 &&
+          refused === sourceText("error.provider.endpointsReadOnly") &&
+          readFileSync(damagedPath, "utf8") === newerFile,
+        [refused],
+      );
+    }
 
     const store = new CustomProviderStore({
       path: join(root, "custom-providers.json"),

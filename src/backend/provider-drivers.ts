@@ -187,6 +187,7 @@ interface ProviderCliCommand {
   readonly acpLogout?: true | AcpExtensionMethod;
   readonly pageByOpenBotOn?: readonly NodeJS.Platform[];
   readonly pageFromAppServerOn?: readonly NodeJS.Platform[];
+  readonly hostPageFromAppServerOn?: readonly NodeJS.Platform[];
   readonly failureText?: (output: string) => string | null;
 }
 
@@ -482,6 +483,11 @@ function confineClineTarget(target: SpawnTarget, confinement: ProcessConfinement
 }
 
 const HERMES_ARGV: readonly string[] = ["acp"];
+
+const HERMES_REPAIR_LINE = /^From the Hermes environment, run: /u;
+function isHermesRepairLine(message: string): boolean {
+  return HERMES_REPAIR_LINE.test(message);
+}
 
 const HERMES_NOUS_SIGN_IN: readonly string[] = ["auth", "add", "nous", "--type", "oauth"];
 
@@ -909,6 +915,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         env: () => ({}),
         timeoutMs: CLI_LOGIN_TIMEOUT_MS,
         pageFromAppServerOn: ["win32"],
+        hostPageFromAppServerOn: ["darwin"],
       },
       codeSignIn: {
         flow: "device",
@@ -1708,6 +1715,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         flavor: HERMES_ACP_FLAVOR,
         argv: HERMES_ARGV,
         env: {},
+        causeLine: isHermesRepairLine,
         ...(confinement
           ? {
               confine: (target) =>
@@ -1740,6 +1748,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         argv: HERMES_ARGV,
         profileGeneration: true,
         env: {},
+        causeLine: isHermesRepairLine,
         extraEnv: () => hermesSettingsEnvironment(process.env, context.providerStateDirectory),
         signInMessage: sourceText("error.provider.hermesSignIn"),
         authenticate: requireHermesProvider,

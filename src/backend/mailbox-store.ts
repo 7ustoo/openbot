@@ -97,15 +97,20 @@ export interface TurnTrace {
   origins: MessagingOrigin[];
   routineDeliveryIds: string[];
   personAsked: boolean;
+  routine: boolean;
   untraced: boolean;
+}
+
+export interface TurnWork {
+  personAsked: boolean;
+  routine: boolean;
+  handoffs: readonly { agentId: string; turnId: string }[];
 }
 
 export interface TurnLinks {
   continuedTurns(turnId: string): readonly string[];
-  channelWork(requestMessageId: string): {
-    personAsked: boolean;
-    handoffs: readonly { agentId: string; turnId: string }[];
-  } | null;
+  channelRequest(requestMessageId: string): TurnWork | null;
+  channelDelivery(channelId: string, deliveryId: string): TurnWork | null;
 }
 
 export interface MessagingMergeInput {
@@ -2824,11 +2829,43 @@ export class MailboxStore {
     return this.turnTrace(agentId, turnId).origins.length > 0;
   }
 
-  turnTrace(agentId: string, turnId: string, links?: TurnLinks, runs = true): TurnTrace {
+  turnTrace(agentId: string, turnId: string, links?: TurnLinks): TurnTrace {
     const sourceTurnIds = this.#sourceTurnIds();
     const messages = this.#messagesById();
     const seen = new Set<string>();
-    const trace: TurnTrace = { origins: [], routineDeliveryIds: [], personAsked: false, untraced: false };
+    const trace: TurnTrace = {
+      origins: [],
+      routineDeliveryIds: [],
+      personAsked: false,
+      routine: false,
+      untraced: false,
+    };
+    const collectWork = (work: TurnWork | null): void => {
+      if (!work) {
+        trace.untraced = true;
+        return;
+      }
+      trace.personAsked ||= work.personAsked;
+      trace.routine ||= work.routine;
+      for (const handoff of work.handoffs) collect(handoff.agentId, handoff.turnId, false);
+    };
+    const collectAgentMessage = (message: StoredMessage, senderAgentId: string): void => {
+      if (seen.has(message.id)) return;
+      seen.add(message.id);
+      const channelWork = message.replyToMessageId ? links?.channelRequest(message.replyToMessageId) : null;
+      if (channelWork) {
+        collectWork(channelWork);
+        return;
+      }
+      const source = links ? this.#sourceOf(message) : { turnId: sourceTurnIds.get(message.id), requestIds: [] };
+      if (source.turnId !== undefined) collect(senderAgentId, source.turnId, false);
+      for (const requestId of source.requestIds) {
+        const request = messages.get(requestId);
+        if (request?.sender.kind === "agent") collectAgentMessage(request, request.sender.agentId);
+        else trace.untraced = true;
+      }
+      if (source.turnId === undefined && source.requestIds.length === 0) trace.untraced = true;
+    };
     const collect = (agent: string, turn: string, activeOnly: boolean): void => {
       const key = `${agent}:${turn}`;
       if (seen.has(key)) return;
@@ -2852,34 +2889,39 @@ export class MailboxStore {
         }
         const origin = message.messaging ?? message.messagingReturn;
         if (origin) trace.origins.push(structuredClone(origin));
-        else if (message.sender.kind === "routine") trace.routineDeliveryIds.push(delivery.id);
-        else if (message.sender.kind === "user") trace.personAsked ||= message.channelId === undefined;
-        else {
-          const channelWork = message.replyToMessageId ? links?.channelWork(message.replyToMessageId) : null;
-          const sourceTurn = sourceTurnIds.get(message.id) ?? (links ? this.#taskMessageTurn(message.id) : undefined);
-          if (channelWork) {
-            trace.personAsked ||= channelWork.personAsked;
-            for (const handoff of channelWork.handoffs) collect(handoff.agentId, handoff.turnId, false);
-          } else if (sourceTurn === undefined) trace.untraced = true;
-          else collect(message.sender.agentId, sourceTurn, false);
-        }
+        else if (message.sender.kind === "routine") {
+          trace.routineDeliveryIds.push(delivery.id);
+          trace.routine = true;
+        } else if (message.sender.kind === "agent") collectAgentMessage(message, message.sender.agentId);
+        else if (message.channelId === undefined) trace.personAsked = true;
+        else if (links) collectWork(links.channelDelivery(message.channelId, delivery.id));
       }
       const continuedTurns = links?.continuedTurns(turn) ?? [];
       for (const continued of continuedTurns) collect(agent, continued, false);
       if (!found && continuedTurns.length === 0) trace.untraced = true;
     };
-    collect(agentId, turnId, runs);
+    collect(agentId, turnId, true);
     return trace;
   }
 
-  #taskMessageTurn(messageId: string): string | undefined {
-    for (const [key, keyMessageId] of Object.entries(this.#state.idempotency)) {
-      if (keyMessageId !== messageId) continue;
+  #sourceOf(message: StoredMessage): { turnId: string | undefined; requestIds: readonly string[] } {
+    for (const [key, messageId] of Object.entries(this.#state.idempotency)) {
+      if (messageId !== message.id || key.startsWith(RESTARTED_RESULT_KEY_PREFIX)) continue;
+      if (key.startsWith(RESTARTED_TURN_KEY_PREFIX)) continue;
+      if (key.startsWith(FAILED_REQUEST_KEY_PREFIX)) {
+        const failed = this.#deliveryById(key.slice(FAILED_REQUEST_KEY_PREFIX.length));
+        return {
+          turnId: failed?.turnId ?? undefined,
+          requestIds: message.replyToMessageId ? [message.replyToMessageId] : [],
+        };
+      }
       const reportPrefix = TASK_REPORT_KEY_PREFIXES.find((prefix) => key.startsWith(prefix));
-      const turnId = reportPrefix ? key.slice(reportPrefix.length) : taskMessageKeyTurn(key);
-      if (turnId) return turnId;
+      const turnId = reportPrefix
+        ? key.slice(reportPrefix.length)
+        : (taskMessageKeyTurn(key) ?? sourceTurnIdOfKey(key));
+      if (turnId !== undefined) return { turnId, requestIds: [] };
     }
-    return undefined;
+    return { turnId: undefined, requestIds: message.heldRequestIds ?? [] };
   }
 
   findDeliveriesByTurn(agentId: string, turnId: string): DeliveryContext[] {

@@ -19,6 +19,8 @@ export const messages = {
   "error.provider.acpServerLost": "{provider} ha perso la connessione. Invia di nuovo il messaggio.",
   "error.provider.acpServerLostEnded":
     "{provider} ha perso la connessione, quindi OpenBot ha terminato il suo processo.",
+  "error.provider.acpModelLimited":
+    "{provider} non può usare questo modello ora. Riprova tra poco o scegli un altro modello.",
   "error.provider.acpSettingsTimedOut": "{provider} non ha risposto in tempo. Riprova tra un momento.",
   "error.provider.acpPlanUsedUp":
     "{provider} segnala che il tuo piano è esaurito. Scegli un altro modello o passa a un piano {provider} superiore.",
@@ -633,6 +635,8 @@ export const messages = {
     'Google deve verificare questo account Google prima che Gemini possa usarlo. Nella prima scheda di Antigravity nel browser, fai clic su "Verify" e completa i passaggi di Google. Poi riprova.',
   "error.provider.geminiSignInAccountRefused":
     "Google non permette a questo account Google di usare Gemini. La prima scheda di Antigravity nel browser mostra il motivo. Risolvi il problema in quella pagina o usa un altro account Google. Poi riprova.",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini non è riuscito a raggiungere Google per verificare l'accesso. Controlla la connessione di rete del computer che esegue OpenBot e la sua VPN o il suo proxy, se ne usa uno. Poi riprova.",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google ha accettato l'accesso, ma dopo Gemini non è riuscito a raggiungere Google. Controlla la connessione di rete del computer che esegue OpenBot e il suo proxy, se ne usa uno. Poi riprova.",
   "error.provider.geminiSignInSetupFailed":
@@ -647,6 +651,10 @@ export const messages = {
     "Il servizio del modello ha rifiutato la richiesta. Scegli un altro modello o controlla il tuo accesso a questo modello presso il servizio.",
   "error.provider.modelServiceRefusedReason":
     "Il servizio del modello ha rifiutato la richiesta: {reason}. Scegli un altro modello o controlla il tuo accesso a questo modello presso il servizio.",
+  "error.provider.openrouterGuardrailBlocked":
+    "La protezione di OpenRouter contro la prompt injection ha bloccato la richiesta. La chiave funziona. Su openrouter.ai, imposta Prompt injection detection su Flag o Off. Questa chat o thread conserva il testo bloccato. Se non puoi farlo, continua in una nuova chat o thread.",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "La protezione di OpenRouter contro la prompt injection ha bloccato la richiesta. La chiave funziona. Su openrouter.ai, imposta Prompt injection detection su Flag o Off. Questa chat o thread conserva il testo bloccato. Se non puoi farlo, continua in una nuova chat o thread.\nPattern: {patterns}",
   "error.provider.messageTooLarge":
     "OpenBot ha interrotto {provider} perché ha inviato un messaggio che supera {limit} MB.",
   "error.provider.customAgentIdInvalid":

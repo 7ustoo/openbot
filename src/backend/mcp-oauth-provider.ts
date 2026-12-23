@@ -127,6 +127,10 @@ const HOSTED_RETURN_DOCUMENT_MCP_SERVERS: readonly McpSignInServer[] = [
   { resource: "https://mcp.heygen.com/mcp/v1", issuer: "https://api2.heygen.com" },
 ];
 
+const HIDDEN_FRAME_RETURN_MCP_SERVERS: readonly McpSignInServer[] = [
+  { resource: "https://mcp.octoparse.com", issuer: "https://identity.octoparse.com" },
+];
+
 function listsSignInServer(servers: readonly McpSignInServer[], resource: string, issuer: string | undefined): boolean {
   if (!issuer) return false;
   const key = builtInResourceKey(resource);
@@ -1002,10 +1006,13 @@ class McpOAuthClientProvider implements OAuthClientProvider {
       (offered && isMcpSignInReturnUrl(offered)) || (unanswered && localhostNames.includes(unanswered))
         ? offered
         : null;
+    this.#deepLinkAfterLoopback =
+      unanswered === options.firstRedirectUrl || unanswered === options.redirectUrl ? offered : null;
   }
 
   readonly #localhostRedirectUrl: string | null;
   readonly #offeredRedirectUrl: string | null;
+  readonly #deepLinkAfterLoopback: string | null;
   #documentRedirectUrl: string | null = null;
   #documentReplacesRegistration = false;
   #openedRedirectUrl: string | null = null;
@@ -1023,8 +1030,13 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     return this.#needsCallbackPath;
   }
 
+  get #returnsInHiddenFrame(): boolean {
+    return listsSignInServer(HIDDEN_FRAME_RETURN_MCP_SERVERS, this.#options.resource, this.#activeIssuer);
+  }
+
   get #deepLinkRedirectUrl(): string | null {
-    return this.#callbackPathOnly ? null : this.#offeredRedirectUrl;
+    if (this.#callbackPathOnly) return null;
+    return this.#offeredRedirectUrl ?? (this.#returnsInHiddenFrame ? this.#deepLinkAfterLoopback : null);
   }
 
   get #retryRedirectUrl(): string | null {
@@ -1098,7 +1110,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
 
   #authorizationServerScope(): string | undefined {
     const discovery = this.#discoveryState;
-    if (!discovery || discovery.resourceMetadata) return undefined;
+    if (!discovery || (discovery.resourceMetadata && !this.#returnsInHiddenFrame)) return undefined;
     return discovery.authorizationServerMetadata?.scopes_supported?.join(" ") || undefined;
   }
 

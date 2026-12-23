@@ -100,6 +100,7 @@ export interface AcpFlavor {
   clientInfo?: { name: string; title: string; version: string };
   sessionNotFound?(error: RequestError, sessionId: string): boolean | null;
   authRequiredSignsOut?: boolean;
+  sessionSignInRefusal?(argv: readonly string[], pid: number, since: number): "ended" | "unreachable" | null;
   turnFailure?(
     error: unknown,
     detail: string,
@@ -224,6 +225,7 @@ export interface AcpFlavor {
   finishedCompaction?: (update: SessionUpdate) => string | null;
   turnStallMs?: number;
   openToolStallMs?: number;
+  runsCommand?: (step: ThreadItem) => boolean;
   subagentTools?: readonly string[];
   mcpServersPerDirectory?: true;
   mcpServersLoadWithSession?: true;
@@ -233,6 +235,7 @@ export interface AcpFlavor {
   mcpListLimit?: { ms: number; since: string };
   relayStdioMcpServers?: true | "unconfined";
   mcpServerFailure?(method: string, params: DynamicRecord): AcpMcpServerFailure | null;
+  mcpStartupWait?: { ms: number; ready(method: string, params: DynamicRecord): string | null };
   mcpServerName?(name: string): string;
   ownMcpServerNames?(cwd: string, argv: readonly string[]): readonly string[];
   mcpServerLimit?: number;
@@ -258,6 +261,7 @@ export interface AcpFlavor {
   connectionLostChunk?: RegExp;
   emptyReplyChunk?: RegExp;
   replyReasoningBlock?: RegExp;
+  modelLimitChunk?: RegExp;
   approvedEditSweep?: RegExp;
   mcpCallInputNamesServer?: true;
   bridgeToolsWithoutCard?: true;
@@ -359,6 +363,12 @@ function grokMcpServerFailure(method: string, params: DynamicRecord): AcpMcpServ
   return { sessionId: params.sessionId, name: params.name, reason };
 }
 
+const GROK_MCP_STARTUP_WAIT_MS = 10_000;
+
+function grokMcpStartedSession(method: string, params: DynamicRecord): string | null {
+  return method === "x.ai/mcp_initialized" && typeof params.sessionId === "string" ? params.sessionId : null;
+}
+
 export const GROK_ACP_FLAVOR: AcpFlavor = {
   reopenKeepsPrompts: true,
   mediaTools: { kind: grokMediaKind, item: grokMediaItem, permitted: grokMediaToolKind },
@@ -366,6 +376,7 @@ export const GROK_ACP_FLAVOR: AcpFlavor = {
   emptyAnswerError: /\bempty response from model\b/u,
   emptyAnswerFailure: noAnswerUnlessPlanOrCompaction,
   mcpServerFailure: grokMcpServerFailure,
+  mcpStartupWait: { ms: GROK_MCP_STARTUP_WAIT_MS, ready: grokMcpStartedSession },
   mcpServerName: grokMcpServerName,
   relayStdioMcpServers: "unconfined",
   restoreFailure: (error) =>
@@ -636,11 +647,21 @@ const CURSOR_STREAM_FAILURE = new RegExp(
   String.raw`\bRetriableError: (?:\[(?:canceled|aborted|unavailable|deadline_exceeded)\] |(?:${CURSOR_CONNECTION_STALLED})\b)`,
   "u",
 );
+const CURSOR_MODEL_LIMIT = /\bRetriableError: \[resource_exhausted\] /u;
 
 function cursorTurnFailure(error: unknown, detail: string): string {
-  return CURSOR_STREAM_FAILURE.test(errorText(error))
-    ? sourceText("error.provider.acpServerLost", { provider: agentProviderName("cursor") })
-    : detail;
+  const text = errorText(error);
+  if (CURSOR_STREAM_FAILURE.test(text))
+    return sourceText("error.provider.acpServerLost", { provider: agentProviderName("cursor") });
+  if (CURSOR_MODEL_LIMIT.test(text))
+    return sourceText("error.provider.acpModelLimited", { provider: agentProviderName("cursor") });
+  return detail;
+}
+
+function cursorFailureCause(error: unknown): CauseCode | null {
+  const text = errorText(error);
+  if (CURSOR_STREAM_FAILURE.test(text)) return "network";
+  return CURSOR_MODEL_LIMIT.test(text) ? "rate_limit" : null;
 }
 
 function cursorWebRequest({ kind, title }: RequestPermissionRequest["toolCall"]): boolean {
@@ -665,8 +686,9 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
     String.raw`^\s*Error: RetriableError: (?:\[(?:canceled|aborted|unavailable|deadline_exceeded)\] [^\n]*|${CURSOR_CONNECTION_STALLED})\s*$`,
     "u",
   ),
+  modelLimitChunk: /^\s*Error: RetriableError: \[resource_exhausted\] [^\n]*\s*$/u,
   turnFailure: cursorTurnFailure,
-  failureCause: (error) => (CURSOR_STREAM_FAILURE.test(errorText(error)) ? "network" : null),
+  failureCause: cursorFailureCause,
   processWideModel: true,
   mcpServersLoadWithSession: true,
   enableMcpServers: enableCursorMcpServers,

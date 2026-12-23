@@ -196,6 +196,7 @@ export const messages = {
   "status.agent.mcpToolCall": "Exécuter l’outil {tool} du serveur MCP {name}.",
   "status.agent.messagingPost": "Publier dans {place} de {workspace} :\n{post}",
   "status.agent.uiBlockClosedByMessage": "Fermé par un nouveau message",
+  "status.agent.emailClosedByMessage": "L'e-mail n'a pas été envoyé. Fermé par un nouveau message.",
   "status.agent.apiKeyScope.label": "Enregistrer pour",
   "status.agent.apiKeyScope.vault": "Tous les agents (Vault)",
   "status.agent.apiKeyScope.agent": "Cet agent seulement",

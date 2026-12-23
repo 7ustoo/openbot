@@ -188,6 +188,7 @@ export const messages = {
   "status.agent.mcpToolCall": "MCP サーバー {name} のツール {tool} を実行します。",
   "status.agent.messagingPost": "{workspace} の {place} に投稿します:\n{post}",
   "status.agent.uiBlockClosedByMessage": "新しいメッセージで閉じられました",
+  "status.agent.emailClosedByMessage": "メールは送信されていません。新しいメッセージで閉じられました。",
   "status.agent.apiKeyScope.label": "保存先",
   "status.agent.apiKeyScope.vault": "すべてのエージェント（Vault）",
   "status.agent.apiKeyScope.agent": "このエージェントのみ",

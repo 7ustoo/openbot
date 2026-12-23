@@ -35,12 +35,14 @@ import {
 } from "./browser-card-fill";
 import {
   buttonMask,
+  dispatchComposition,
   dispatchKeyedText,
   dispatchMouseClick,
   dispatchPointerMove,
   dispatchShortcut,
   dispatchText,
   dispatchTextKey,
+  focusedTextPieces,
   modifierMask,
   namedKey,
   type PointerPoint,
@@ -131,6 +133,14 @@ const SELECT_RELOAD_OUT_OF_REACH =
   "The page reloads after each change of this select, so select_option could not reach the requested selection. The select now shows another selection. Use evaluate to select the options and send one change event.";
 const SELECT_RELOAD_OTHER_OPTION =
   "The page reloaded after the select changed, and the select now shows another option. Call select_option again on the new page.";
+const FIND_REQUESTED_OPTION = `(select, requested) => {
+  const options = Array.from(select.options);
+  const samePlace = options.length === requested.optionCount ? options[requested.index] : undefined;
+  const matches = options.filter(option => option.value === requested.value &&
+    (requested.uniqueValue || (option.label || option.text) === requested.label));
+  if (matches.length === 0 || matches.includes(samePlace)) return samePlace;
+  return matches.find(option => option.selected) ?? matches[0];
+}`;
 const WAIT_TIMEOUT_MS = 30_000;
 const BROWSER_LOCATION_DEFAULT_ACCURACY = 50;
 const PAGE_ANSWER_WAIT_MS = 2_000;
@@ -292,6 +302,7 @@ const SAVE_TYPED_TEXT_FUNCTION = `function() {
 }`;
 const PASTE_APPLY_WAIT_MS = 1000;
 const PASTE_HANDLER_WAIT_MS = 50;
+const COMPOSITION_APPLY_WAIT_MS = 50;
 const PASTE_TEXT_FUNCTION = `function(text) {
   if ('value' in this || !this.isContentEditable) return false;
   let host = this;
@@ -351,6 +362,10 @@ const FOCUSED_TEXT_FIELD_SCRIPT = `(() => {${FOCUSED_SELECTION}
   if (!isField || active.readOnly || active.disabled) return null;
   const types = ["text", "search", "tel", "url", "email", "password", "number"];
   return active.tagName === "TEXTAREA" || types.includes(active.type) ? active : null;
+})()`;
+
+const FOCUS_IS_RICH_TEXT_SCRIPT = `(() => {${FOCUSED_SELECTION}
+  return active?.isContentEditable === true;
 })()`;
 
 const MIN_VISIBLE_FIELD_SIZE = 8;
@@ -507,6 +522,25 @@ function selectKeyPath(plan: DynamicRecord, enabledIndices: number[], desiredInd
   }
   const path = enabledIndices.slice(0, enabledIndices.indexOf(desiredIndex) + 1);
   return path.length > 1 && path[0] === startIndex ? path.slice(1) : path;
+}
+
+interface RequestedOption {
+  index: number;
+  value: string;
+  label: string;
+  uniqueValue: boolean;
+  optionCount: number;
+}
+
+function requestedOption(index: number, values: string[], labels: string[]): RequestedOption {
+  const value = values[index] ?? "";
+  return {
+    index,
+    value,
+    label: labels[index] ?? "",
+    uniqueValue: values.filter((candidate) => candidate === value).length === 1,
+    optionCount: values.length,
+  };
 }
 
 export class BrowserCdpEngine {
@@ -1592,12 +1626,23 @@ export class BrowserCdpEngine {
         if (field) return yield* this.#insertAtFocus(send, field, typed, submit, deadline, onDispatch);
         onDispatch?.();
         let sent = 0;
-        for (const character of characters) {
-          yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
-          if (character === "\n") yield* dispatchShortcut(send, "Enter");
-          else if (character === "\t") yield* dispatchShortcut(send, "Tab");
-          else yield* dispatchTextKey(send, character);
-          sent += 1;
+        const pieces = focusedTextPieces(typed);
+        for (const [index, piece] of pieces.entries()) {
+          const richText = piece.combining ? yield* this.#focusedRichText(send) : undefined;
+          if (richText) {
+            yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
+            yield* dispatchComposition(send, piece.text, richText.sessionId);
+            if (/^(?:[\n\t]|$)/.test(pieces[index + 1]?.text ?? "")) yield* this.#compositionApplied(send, richText);
+            sent += [...piece.text].length;
+            continue;
+          }
+          for (const character of piece.text) {
+            yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
+            if (character === "\n") yield* dispatchShortcut(send, "Enter");
+            else if (character === "\t") yield* dispatchShortcut(send, "Tab");
+            else yield* dispatchTextKey(send, character);
+            sent += 1;
+          }
         }
         if (submit) {
           yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
@@ -1605,6 +1650,35 @@ export class BrowserCdpEngine {
         }
       }),
     );
+  });
+
+  readonly #focusedRichText = Effect.fn("BrowserCdp.focusedRichText")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+  ) {
+    const { contextId, sessionId } = yield* this.#focusedWorld(send);
+    const probe = yield* send(
+      "Runtime.evaluate",
+      { expression: FOCUS_IS_RICH_TEXT_SCRIPT, contextId, returnByValue: true },
+      sessionId,
+    );
+    return recordValue(probe.result)?.value === true ? { contextId, sessionId } : undefined;
+  });
+
+  readonly #compositionApplied = Effect.fn("BrowserCdp.compositionApplied")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+    { contextId, sessionId }: { contextId: number; sessionId: string | undefined },
+  ) {
+    yield* send(
+      "Runtime.evaluate",
+      {
+        expression: `new Promise((resolve) => setTimeout(resolve, ${COMPOSITION_APPLY_WAIT_MS}))`,
+        contextId,
+        awaitPromise: true,
+      },
+      sessionId,
+    ).pipe(Effect.ignore);
   });
 
   readonly #visibleFocusedField = Effect.fn("BrowserCdp.visibleFocusedField")(function* (
@@ -1832,6 +1906,8 @@ export class BrowserCdpEngine {
         const documentGeneration = this.#documentGeneration;
         const frameDocumentGeneration = this.#frameDocumentGeneration;
         const optionValues = Array.isArray(plan.values) ? plan.values.filter(isString) : [];
+        const labels = Array.isArray(plan.labels) ? plan.labels.filter(isString) : [];
+        const requestedOptions = desiredIndices.map((index) => requestedOption(index, optionValues, labels));
         const inTopFrame = plan.topFrame === true && resolved.sessionId === undefined;
         let selectNodeId = resolved.backendNodeId;
         const selectGone = Effect.suspend(() =>
@@ -1896,15 +1972,16 @@ export class BrowserCdpEngine {
               resolved.sessionId,
             );
             yield* send("DOM.focus", { backendNodeId: resolved.backendNodeId }, resolved.sessionId);
-            const labels = Array.isArray(plan.labels) ? plan.labels.filter(isString) : [];
             const center = recordValue(plan.center);
             let presses = 0;
             for (let reads = 0; reads <= 2 * cycleIndices.length + 1; reads++) {
               const state = yield* this.#callOnNode(
                 send,
                 selectNodeId,
-                "function() { return { connected: this.isConnected, selectedIndex: this.selectedIndex }; }",
-                [],
+                `function(requested) {
+                  return { connected: this.isConnected, reached: (${FIND_REQUESTED_OPTION})(this, requested)?.selected === true };
+                }`,
+                [requestedOptions[0]],
                 resolved.sessionId,
               );
               if (recordValue(state)?.connected !== true) {
@@ -1920,7 +1997,7 @@ export class BrowserCdpEngine {
                 yield* send("DOM.focus", { backendNodeId: selectNodeId }, resolved.sessionId);
                 continue;
               }
-              reachedRequested = recordValue(state)?.selectedIndex === firstDesiredIndex;
+              reachedRequested = recordValue(state)?.reached === true;
               if (reachedRequested || presses === cycleIndices.length) break;
               yield* browserSync(() => assertBeforeDeadline(deadline));
               yield* dispatchTextKey(send, initial, resolved.sessionId);
@@ -1935,11 +2012,11 @@ export class BrowserCdpEngine {
           }
         } else {
           const additiveModifiers = process.platform === "darwin" ? ["Meta"] : ["Control"];
-          for (const [index, desiredIndex] of desiredIndices.entries()) {
+          for (const [index, requested] of requestedOptions.entries()) {
             const optionNodeId = yield* this.#optionBackendNodeIdEffect(
               send,
               resolved.backendNodeId,
-              desiredIndex,
+              requested,
               resolved.sessionId,
             );
             const point = yield* this.#elementPointEffect(send, optionNodeId, false, resolved.sessionId);
@@ -1957,25 +2034,39 @@ export class BrowserCdpEngine {
             );
           }
         }
-        const selected = yield* this.#callOnNode(
-          send,
-          selectNodeId,
-          "function() { return Array.from(this.options, (option, index) => option.selected ? index : -1).filter(index => index >= 0); }",
-          [],
-          resolved.sessionId,
+        const selection = recordValue(
+          yield* this.#callOnNode(
+            send,
+            selectNodeId,
+            `function(requestedOptions) {
+            const find = ${FIND_REQUESTED_OPTION};
+            return {
+              selected: Array.from(this.options, (option, index) => option.selected ? index : -1).filter(index => index >= 0),
+              requested: requestedOptions.map(requested => find(this, requested)?.index ?? -1),
+            };
+          }`,
+            [requestedOptions],
+            resolved.sessionId,
+          ),
         );
-        const selectedIndices = Array.isArray(selected) ? selected.filter(isNumber) : [];
+        const selectedIndices = Array.isArray(selection?.selected) ? selection.selected.filter(isNumber) : [];
+        const requestedIndices = Array.isArray(selection?.requested) ? selection.requested.filter(isNumber) : [];
         if (
           selectedIndices.length !== desiredIndices.length ||
-          selectedIndices.some((index, position) => index !== desiredIndices[position])
+          requestedIndices.length !== desiredIndices.length ||
+          requestedIndices.some((index) => !selectedIndices.includes(index))
         ) {
+          const expectedIndices = desiredIndices.map((index, position) => {
+            const current = requestedIndices[position];
+            return current === undefined || current < 0 ? index : current;
+          });
           const unreachable =
             !plan.multiple && plan.desiredLabel === ""
               ? " An option with no label can only be reached by keyboard where a closed select honours arrow keys, which macOS does not."
               : "";
           return yield* browserFailure(
             new Error(
-              `Native select interaction did not produce the requested selection (expected ${desiredIndices.join(",")}, got ${selectedIndices.join(",")}).${unreachable}`,
+              `Native select interaction did not produce the requested selection (expected ${expectedIndices.join(",")}, got ${selectedIndices.join(",")}).${unreachable}`,
             ),
           );
         }
@@ -4341,7 +4432,7 @@ export class BrowserCdpEngine {
     this: BrowserCdpEngine,
     send: SendCommand,
     selectBackendNodeId: number,
-    optionIndex: number,
+    requested: RequestedOption,
     sessionId?: string,
   ): Effect.fn.Return<number, BrowserOperationError> {
     const executionContextId = yield* automationContextId(send, sessionId);
@@ -4359,8 +4450,8 @@ export class BrowserCdpEngine {
         "Runtime.callFunctionOn",
         {
           objectId: selectObjectId,
-          functionDeclaration: "function(index) { return this.options[index]; }",
-          arguments: [{ value: optionIndex }],
+          functionDeclaration: `function(requested) { return (${FIND_REQUESTED_OPTION})(this, requested); }`,
+          arguments: [{ value: requested }],
           returnByValue: false,
         },
         sessionId,

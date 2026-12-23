@@ -18,6 +18,8 @@ export const messages = {
     "{provider} bir mesajı reddetti, bu yüzden OpenBot işlemini sonlandırdı. Mesajınızı yeniden gönderin.",
   "error.provider.acpServerLost": "{provider} bağlantısını kaybetti. Mesajınızı yeniden gönderin.",
   "error.provider.acpServerLostEnded": "{provider} bağlantısını kaybetti, bu yüzden OpenBot işlemini sonlandırdı.",
+  "error.provider.acpModelLimited":
+    "{provider} bu modeli şu anda çalıştıramıyor. Biraz sonra yeniden deneyin veya başka bir model seçin.",
   "error.provider.acpSettingsTimedOut": "{provider} zamanında yanıt vermedi. Biraz sonra yeniden deneyin.",
   "error.provider.acpPlanUsedUp":
     "{provider}, planınızın kullanım hakkının bittiğini bildiriyor. Başka bir model seçin veya {provider} planınızı yükseltin.",
@@ -622,6 +624,8 @@ export const messages = {
     "Gemini'nin bu Google hesabını kullanabilmesi için Google'ın hesabı doğrulaması gerekiyor. Tarayıcınızdaki ilk Antigravity sekmesinde \"Verify\" düğmesine tıklayın ve Google adımlarını tamamlayın. Ardından tekrar deneyin.",
   "error.provider.geminiSignInAccountRefused":
     "Google, bu Google hesabının Gemini'yi kullanmasına izin vermiyor. Tarayıcınızdaki ilk Antigravity sekmesi nedenini gösteriyor. Sorunu o sayfada giderin veya başka bir Google hesabı kullanın. Ardından tekrar deneyin.",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini, oturumu kontrol etmek için Google'a ulaşamadı. OpenBot'u çalıştıran bilgisayarın ağ bağlantısını ve kullanıyorsa VPN'ini veya proxy'sini kontrol edin. Ardından tekrar deneyin.",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google oturum açmayı kabul etti, ancak Gemini daha sonra Google'a ulaşamadı. OpenBot'u çalıştıran bilgisayarın ağ bağlantısını ve kullanıyorsa proxy'sini kontrol edin. Ardından tekrar deneyin.",
   "error.provider.geminiSignInSetupFailed":
@@ -636,6 +640,10 @@ export const messages = {
     "Model hizmeti isteği reddetti. Başka bir model seçin veya hizmette bu modele erişiminizi kontrol edin.",
   "error.provider.modelServiceRefusedReason":
     "Model hizmeti isteği reddetti: {reason}. Başka bir model seçin veya hizmette bu modele erişiminizi kontrol edin.",
+  "error.provider.openrouterGuardrailBlocked":
+    "OpenRouter'ın istem enjeksiyonu koruması bu isteği engelledi. Anahtarınız çalışıyor. openrouter.ai üzerinde Prompt injection detection ayarını Flag veya Off yapın. Bu sohbet veya konu engellenen metni tutar. Bu ayarı değiştiremiyorsanız yeni bir sohbette veya konuda devam edin.",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "OpenRouter'ın istem enjeksiyonu koruması bu isteği engelledi. Anahtarınız çalışıyor. openrouter.ai üzerinde Prompt injection detection ayarını Flag veya Off yapın. Bu sohbet veya konu engellenen metni tutar. Bu ayarı değiştiremiyorsanız yeni bir sohbette veya konuda devam edin.\nKalıplar: {patterns}",
   "error.provider.messageTooLarge":
     "OpenBot, {limit} MB'tan büyük bir mesaj gönderdiği için {provider} sağlayıcısını durdurdu.",
   "error.provider.customAgentIdInvalid":

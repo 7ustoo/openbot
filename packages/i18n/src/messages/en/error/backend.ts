@@ -372,6 +372,10 @@ export const messages = defineMessages("error.backend", {
   "error.backend.mcpServerExited":
     "The server stopped before it answered. Run the command in a terminal to see its error.",
   "error.backend.mcpServerExitedWithOutput": "The server stopped before it answered. It wrote: {detail}",
+  "error.backend.mcpServerExitedWithCode":
+    "The server stopped with exit code {code} before it answered. It wrote: {detail}",
+  "error.backend.mcpServerExitedSilentlyWithCode":
+    "The server stopped with exit code {code} before it answered and wrote no error text. OpenBot starts it with fewer environment variables than a terminal, and not in the folder of the terminal. If it needs a variable, such as an API key, add the variable name under Environment variable passthrough: the server then gets the value from the computer that runs OpenBot. If it reads files from a folder, set Working directory to that folder: then only Claude and Codex agents get this server.",
   "error.backend.mcpServerDownloadFailed":
     "The server did not start, because its download failed. Check the internet connection, then try again.",
   "error.backend.mcpServerFailedToStart": "The server did not start: {reason}",
@@ -418,12 +422,16 @@ export const messages = defineMessages("error.backend", {
     "An MCP server asked for something that OpenBot cannot show, so OpenBot declined it.",
   "error.backend.mcpOAuthProxyUnavailable":
     "OpenBot could not start its local sign-in connection for this server. Restart OpenBot, then try again.",
+  "error.backend.mcpOAuthProxyBusy":
+    "OpenBot is sending other large requests to MCP servers now. Wait until they are complete, then send this request again.",
   "error.backend.mcpOAuthSignInNeeded":
     "The sign-in to this MCP server has ended. The user must sign in to it again in OpenBot.",
   "error.backend.mcpOAuthRenewalFailed":
     "OpenBot could not renew the sign-in to this MCP server now. The sign-in is kept, and the next request tries again. If this error continues, the user can sign out of the server in OpenBot and sign in again.",
   "error.backend.mcpOAuthRequestRefused":
     "The MCP server refused this request, but the sign-in to it is still active. Possibly the account cannot use this tool, or the sign-in did not give all the necessary access. The user can examine the plan and the access of the account at the service, or sign in to the server again in OpenBot and allow all the access that it asks for.",
+  "error.backend.mcpOAuthRequestTooLarge":
+    "This request is too large for OpenBot to send to the MCP server. OpenBot sends at most {limit} MB in one request, and a file in a request is approximately one third larger than the file on the disk. Tell the user to use a smaller file, or to upload the file on the website of the service.",
   "error.backend.mcpOAuthScopeNeeded":
     "The MCP server needs more access for this request than the sign-in gives. The sign-in is kept for the other tools. The user must sign in to the server again in OpenBot and allow the access that it asks for.",
   "error.backend.mcpApprovalDeclined":

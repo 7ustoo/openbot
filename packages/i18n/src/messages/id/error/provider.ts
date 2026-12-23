@@ -18,6 +18,8 @@ export const messages = {
     "{provider} menolak pesan sehingga OpenBot mengakhiri prosesnya. Kirim ulang pesan Anda.",
   "error.provider.acpServerLost": "Koneksi {provider} terputus. Kirim ulang pesan Anda.",
   "error.provider.acpServerLostEnded": "Koneksi {provider} terputus sehingga OpenBot mengakhiri prosesnya.",
+  "error.provider.acpModelLimited":
+    "{provider} tidak dapat menjalankan model ini saat ini. Coba lagi sebentar lagi, atau pilih model lain.",
   "error.provider.acpSettingsTimedOut": "{provider} tidak merespons tepat waktu. Coba lagi sebentar lagi.",
   "error.provider.acpPlanUsedUp":
     "Menurut {provider}, kuota paket Anda sudah habis. Pilih model lain atau tingkatkan paket {provider} Anda.",
@@ -623,6 +625,8 @@ export const messages = {
     "Google harus memverifikasi akun Google ini sebelum Gemini dapat menggunakannya. Di tab Antigravity pertama di browser Anda, klik “Verify” dan selesaikan langkah-langkah Google. Lalu coba lagi.",
   "error.provider.geminiSignInAccountRefused":
     "Google tidak mengizinkan akun Google ini menggunakan Gemini. Tab Antigravity pertama di browser Anda menunjukkan alasannya. Perbaiki masalah di halaman itu, atau gunakan akun Google lain. Lalu coba lagi.",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini tidak dapat menghubungi Google untuk memeriksa status masuk. Periksa koneksi jaringan komputer yang menjalankan OpenBot, dan VPN atau proksinya jika digunakan. Lalu coba lagi.",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google menerima proses masuk, tetapi setelah itu Gemini tidak dapat menghubungi Google. Periksa koneksi jaringan komputer yang menjalankan OpenBot, dan proksinya jika digunakan. Lalu coba lagi.",
   "error.provider.geminiSignInSetupFailed":
@@ -637,6 +641,10 @@ export const messages = {
     "Layanan model menolak permintaan. Pilih model lain atau periksa akses Anda ke model ini di layanan tersebut.",
   "error.provider.modelServiceRefusedReason":
     "Layanan model menolak permintaan: {reason}. Pilih model lain atau periksa akses Anda ke model ini di layanan tersebut.",
+  "error.provider.openrouterGuardrailBlocked":
+    "Perlindungan OpenRouter terhadap injeksi prompt memblokir permintaan ini. Kunci Anda berfungsi. Di openrouter.ai, atur Prompt injection detection ke Flag atau Off. Obrolan atau utas ini menyimpan teks yang diblokir. Jika tidak bisa mengubah setelan ini, lanjutkan di yang baru.",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "Perlindungan OpenRouter terhadap injeksi prompt memblokir permintaan ini. Kunci Anda berfungsi. Di openrouter.ai, atur Prompt injection detection ke Flag atau Off. Obrolan atau utas ini menyimpan teks yang diblokir. Jika tidak bisa mengubah setelan ini, lanjutkan di yang baru.\nPola: {patterns}",
   "error.provider.messageTooLarge":
     "OpenBot menghentikan {provider} karena mengirim pesan berukuran lebih dari {limit} MB.",
   "error.provider.customAgentIdInvalid":

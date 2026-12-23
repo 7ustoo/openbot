@@ -385,6 +385,11 @@ import {
   teammateRequest,
 } from "./agent/routine-quiet-runs";
 import {
+  type RoutineReportCheckInput,
+  RoutineReportCheckResult,
+  routineReportCheckPrompt,
+} from "./agent/routine-report-check";
+import {
   type RoutineMutationOptions,
   RoutineOperationFailed,
   RoutineScheduler,
@@ -2728,6 +2733,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ...(options.finishCheck === true
           ? {
               checkFinish: (agentId: string, input: FinishCheckInput) => this.#checkFinish(agentId, input),
+              checkRoutineReport: (agentId: string, input: RoutineReportCheckInput) =>
+                this.#checkRoutineReport(agentId, input),
               skipsFinishCheck: (agentId: string) => this.#sideRequestsShareEndpointCache(agentId),
               requestTimezone: (deliveryId: string) => this.#routines.deliveryTimezone(deliveryId),
             }
@@ -2762,6 +2769,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           );
         },
         quietRoutineDelivery: (deliveryId) => this.#routines.quietRunForDelivery(deliveryId),
+        routineRunCancelled: (deliveryId) => this.#routines.runForDelivery(deliveryId)?.status === "cancelled",
         routineRunEndedQuiet: (turnId) => {
           this.#tools.endQuietRoutineRun(turnId);
         },
@@ -3040,6 +3048,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
         redactMcp: (text) => this.#mcp.redact(text),
         redactMcpForAgent: (text) => this.#mcp.redactForAgent(text),
+        redactModelText: (text) => this.#mcp.redactModelText(text),
         runsTurn: (agentId) => this.#runsTurn(agentId),
         interrupt: (agentId, turnId, mayStop) => {
           this.#turn.markAgentStop(turnId);
@@ -4150,6 +4159,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     ),
   ).bind(this);
 
+  readonly #checkRoutineReport = Effect.fn("AgentService.checkRoutineReport")(function* (
+    this: AgentService,
+    agentId: string,
+    input: RoutineReportCheckInput,
+  ) {
+    const answer = yield* this.#backgroundJson(
+      agentId,
+      "routine-report-check",
+      routineReportCheckPrompt(input),
+      () => true,
+    );
+    if (!answer) return null;
+    const result = yield* Schema.decodeUnknownEffect(RoutineReportCheckResult)(answer.json);
+    logger.info("A routine report check answered.", { agentId, ...result, model: answer.modelId });
+    return result;
+  }).bind(this);
+
   #nameThread(task: AgentThreadRecord, request: string | null): void {
     if (!request) return;
     const naming = this.#threadTitle(task.agentId, task.taskId, request).pipe(
@@ -4184,7 +4210,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #backgroundJson = Effect.fn("AgentService.backgroundJson")(function* (
     this: AgentService,
     agentId: string,
-    kind: "finish-check" | "thread-title",
+    kind: "finish-check" | "routine-report-check" | "thread-title",
     prompt: string,
     stillWanted: () => boolean,
   ) {
@@ -8962,6 +8988,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const task = yield* lifecycleStep("find task", () => this.#tasks.require(input.agentId, input.taskId));
     if (this.#meet) yield* this.#meet.stopTask(task.taskId);
     yield* this.#drain.endPlanContinuation(task.agentId, task.taskId);
+    this.#turn.endReportChecks(task.taskId);
     for (const message of this.#mailbox.queuedTaskMessages(task.agentId, task.taskId, { teammateAnswers: false }))
       yield* this.cancelQueuedMessage(task.agentId, message.deliveryId);
     const turnId = this.#conversation.loadedExecutionSnapshot(task.threadId)?.activeTurnId;
@@ -8983,7 +9010,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): Effect.fn.Return<void, AgentLifecycleFailed> {
     const running = yield* lifecycleStep("find task", () => {
       const found = this.#tasks.requireClosable(input.agentId, input.taskId);
-      return this.#conversation.loadedExecutionSnapshot(found.threadId)?.activeTurnId
+      return this.#conversation.loadedExecutionSnapshot(found.threadId)?.activeTurnId ||
+        this.#turn.checksReport(found.taskId)
         ? this.#tasks.turnEnd(found.taskId)
         : null;
     });
@@ -9046,7 +9074,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): Effect.fn.Return<void, AgentLifecycleFailed> {
     const { task, wasOpen } = yield* lifecycleStep("archive task", () => {
       const found = this.#tasks.requireClosable(input.agentId, input.taskId);
-      if (this.#conversation.loadedExecutionSnapshot(found.threadId)?.activeTurnId)
+      if (
+        this.#conversation.loadedExecutionSnapshot(found.threadId)?.activeTurnId ||
+        this.#turn.checksReport(found.taskId)
+      )
         throw new Error(sourceText("error.backend.threadStillRunning"));
       const wasOpen = found.closedAt === null;
       if (wasOpen) this.#tasks.close(found);

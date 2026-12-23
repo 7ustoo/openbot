@@ -15,6 +15,7 @@ export const messages = {
   "error.provider.acpRefusedUntilRestart": "{provider} ปฏิเสธข้อความ OpenBot จึงปิดโปรเซส ส่งข้อความอีกครั้ง",
   "error.provider.acpServerLost": "{provider} ขาดการเชื่อมต่อ ส่งข้อความอีกครั้ง",
   "error.provider.acpServerLostEnded": "{provider} ขาดการเชื่อมต่อ OpenBot จึงปิดโปรเซส",
+  "error.provider.acpModelLimited": "{provider} ใช้โมเดลนี้ไม่ได้ในตอนนี้ ลองอีกครั้งในอีกสักครู่ หรือเลือกโมเดลอื่น",
   "error.provider.acpSettingsTimedOut": "{provider} ไม่ตอบกลับภายในเวลาที่กำหนด ลองอีกครั้งในอีกสักครู่",
   "error.provider.acpPlanUsedUp": "{provider} แจ้งว่าแพ็กเกจของคุณใช้หมดแล้ว เลือกโมเดลอื่น หรืออัปเกรดแพ็กเกจ {provider}",
   "error.provider.acpMcpNotLoaded":
@@ -561,6 +562,8 @@ export const messages = {
     "Google ต้องยืนยันบัญชี Google นี้ก่อนที่ Gemini จะใช้งานได้ ในแท็บ Antigravity แท็บแรกในเบราว์เซอร์ ให้คลิก “Verify” และทำตามขั้นตอนของ Google ให้เสร็จ แล้วลองอีกครั้ง",
   "error.provider.geminiSignInAccountRefused":
     "Google ไม่อนุญาตให้บัญชี Google นี้ใช้ Gemini แท็บ Antigravity แท็บแรกในเบราว์เซอร์จะแสดงเหตุผล แก้ไขปัญหาในหน้านั้น หรือใช้บัญชี Google อื่น แล้วลองอีกครั้ง",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini เชื่อมต่อ Google เพื่อตรวจสอบการลงชื่อเข้าใช้ไม่ได้ ตรวจสอบการเชื่อมต่อเครือข่ายของคอมพิวเตอร์ที่รัน OpenBot และ VPN หรือพร็อกซีหากใช้งานอยู่ แล้วลองอีกครั้ง",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google ยอมรับการลงชื่อเข้าใช้แล้ว แต่หลังจากนั้น Gemini เชื่อมต่อ Google ไม่ได้ ตรวจสอบการเชื่อมต่อเครือข่ายของคอมพิวเตอร์ที่รัน OpenBot และพร็อกซีหากใช้งานอยู่ แล้วลองอีกครั้ง",
   "error.provider.geminiSignInSetupFailed": "Google ยอมรับการลงชื่อเข้าใช้แล้ว แต่ตั้งค่า Gemini สำหรับบัญชีนี้ไม่ได้ ลองอีกครั้งในภายหลัง",
@@ -571,6 +574,10 @@ export const messages = {
   "error.provider.modelServiceRefused": "บริการโมเดลปฏิเสธคำขอ เลือกโมเดลอื่น หรือตรวจสอบสิทธิ์การเข้าถึงโมเดลนี้ที่บริการ",
   "error.provider.modelServiceRefusedReason":
     "บริการโมเดลปฏิเสธคำขอ: {reason} เลือกโมเดลอื่น หรือตรวจสอบสิทธิ์การเข้าถึงโมเดลนี้ที่บริการ",
+  "error.provider.openrouterGuardrailBlocked":
+    "ระบบป้องกันการแทรกพรอมต์ของ OpenRouter บล็อกคำขอนี้ คีย์ของคุณใช้งานได้ ใน openrouter.ai ให้ตั้ง Prompt injection detection เป็น Flag หรือ Off แชทหรือเธรดนี้ยังเก็บข้อความที่ถูกบล็อกไว้ หากเปลี่ยนการตั้งค่านี้ไม่ได้ ให้ทำต่อในแชทหรือเธรดใหม่",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "ระบบป้องกันการแทรกพรอมต์ของ OpenRouter บล็อกคำขอนี้ คีย์ของคุณใช้งานได้ ใน openrouter.ai ให้ตั้ง Prompt injection detection เป็น Flag หรือ Off แชทหรือเธรดนี้ยังเก็บข้อความที่ถูกบล็อกไว้ หากเปลี่ยนการตั้งค่านี้ไม่ได้ ให้ทำต่อในแชทหรือเธรดใหม่\nรูปแบบ: {patterns}",
   "error.provider.messageTooLarge": "OpenBot หยุด {provider} เพราะส่งข้อความที่ใหญ่กว่า {limit} MB",
   "error.provider.customAgentIdInvalid":
     "ID เอเจนต์ต้องประกอบด้วยตัวอักษรพิมพ์เล็ก ตัวเลข หรือ `-` และต้องไม่ซ้ำกับ ID ของผู้ให้บริการในตัว",

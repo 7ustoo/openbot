@@ -18,6 +18,8 @@ export const messages = {
     "{provider}이(가) 메시지를 거부하여 OpenBot이 프로세스를 종료했습니다. 메시지를 다시 보내세요.",
   "error.provider.acpServerLost": "{provider}의 연결이 끊겼습니다. 메시지를 다시 보내세요.",
   "error.provider.acpServerLostEnded": "{provider}의 연결이 끊겨 OpenBot이 프로세스를 종료했습니다.",
+  "error.provider.acpModelLimited":
+    "{provider}에서 지금 이 모델을 실행할 수 없습니다. 잠시 후 다시 시도하거나 다른 모델을 선택하세요.",
   "error.provider.acpSettingsTimedOut": "{provider}가 제시간에 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
   "error.provider.acpPlanUsedUp":
     "{provider} 요금제 사용량을 모두 사용했습니다. 다른 모델을 선택하거나 {provider} 요금제를 업그레이드하세요.",
@@ -617,6 +619,8 @@ export const messages = {
     "Gemini가 이 Google 계정을 사용하려면 Google에서 계정을 확인해야 해요. 브라우저의 첫 번째 Antigravity 탭에서 ‘Verify’를 클릭하고 Google 단계를 완료하세요. 그런 다음 다시 시도하세요.",
   "error.provider.geminiSignInAccountRefused":
     "Google에서 이 Google 계정의 Gemini 사용을 허용하지 않아요. 브라우저의 첫 번째 Antigravity 탭에 이유가 표시돼요. 그 페이지에서 문제를 해결하거나 다른 Google 계정을 사용하세요. 그런 다음 다시 시도하세요.",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini가 Google에 연결하지 못해 로그인을 확인할 수 없었어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인하고, VPN이나 프록시를 사용한다면 그것도 확인하세요. 그런 다음 다시 시도하세요.",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google에서 로그인을 승인했지만, 그 후 Gemini가 Google에 연결하지 못했어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인하고, 프록시를 사용한다면 프록시도 확인하세요. 그런 다음 다시 시도하세요.",
   "error.provider.geminiSignInSetupFailed":
@@ -631,6 +635,10 @@ export const messages = {
     "모델 서비스가 요청을 거부했어요. 다른 모델을 선택하거나 서비스에서 이 모델에 대한 접근 권한을 확인하세요.",
   "error.provider.modelServiceRefusedReason":
     "모델 서비스가 요청을 거부했어요: {reason}. 다른 모델을 선택하거나 서비스에서 이 모델에 대한 접근 권한을 확인하세요.",
+  "error.provider.openrouterGuardrailBlocked":
+    "OpenRouter의 프롬프트 인젝션 방지 기능이 이 요청을 차단했습니다. 키는 정상입니다. openrouter.ai에서 Prompt injection detection을 Flag 또는 Off로 설정하세요. 이 채팅이나 스레드에는 차단된 텍스트가 남아 있습니다. 이 설정을 바꿀 수 없으면 새 채팅이나 스레드에서 계속하세요.",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "OpenRouter의 프롬프트 인젝션 방지 기능이 이 요청을 차단했습니다. 키는 정상입니다. openrouter.ai에서 Prompt injection detection을 Flag 또는 Off로 설정하세요. 이 채팅이나 스레드에는 차단된 텍스트가 남아 있습니다. 이 설정을 바꿀 수 없으면 새 채팅이나 스레드에서 계속하세요.\n패턴: {patterns}",
   "error.provider.messageTooLarge":
     "{provider}이(가) {limit}MB보다 큰 메시지를 보내서 OpenBot이 {provider}을(를) 중지했어요.",
   "error.provider.customAgentIdInvalid":

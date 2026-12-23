@@ -139,13 +139,7 @@ import {
   gmailSentOutput,
   sendGmailDraft,
 } from "../gmail-drafts";
-import {
-  cleanReplyReference,
-  type MailboxStore,
-  type TeammateRequestSender,
-  type TurnLinks,
-  type TurnTrace,
-} from "../mailbox-store";
+import { cleanReplyReference, type MailboxStore, type TeammateRequestSender } from "../mailbox-store";
 import type { McpOperationError } from "../mcp-effects";
 import { agentMcpServers, codexDeferredMcpServers, openCodeMcpServers } from "../mcp-provider-shapes";
 import { type MessagingThreads, PLATFORM_NAMES } from "../messaging/messaging-threads";
@@ -318,6 +312,7 @@ import {
   type ListedCustomEndpoint,
   listModelsPayload,
   modelList,
+  ownBackupNote,
   type ProviderAccountRows,
   type ProviderStatusRow,
   requestedAccount,
@@ -419,10 +414,6 @@ const VAULT_ITEM_TOOLS: ReadonlySet<string> = new Set([
   "save_vault_item",
   "delete_vault_item",
 ]);
-
-function postNeedsPerson({ personAsked, origins, routineDeliveryIds }: TurnTrace): boolean {
-  return personAsked || (origins.length === 0 && routineDeliveryIds.length === 0);
-}
 
 function lowerCaseColor(color: string): AvatarColor {
   return `#${color.slice(1).toLowerCase()}`;
@@ -655,6 +646,7 @@ export interface OpenBotToolRouterHooks {
   emitError(code: string, error: unknown, agentId?: string): void;
   redactMcp(text: string): string;
   redactMcpForAgent(text: string): string;
+  redactModelText(text: string): string;
   runsTurn(agentId: string): boolean;
   interrupt(agentId: string, turnId: string, mayStop: () => boolean): Effect.Effect<boolean, ToolOperationFailed>;
   turnActivity(agentId: string, turnId: string | null): { startedAt: number | null; lastEventAt: number | null };
@@ -1770,6 +1762,7 @@ export class OpenBotToolRouter {
         blockId: randomUUID(),
         spec,
         confirmed: {
+          sendsEmail: true,
           actionId: EMAIL_SEND_ACTION_ID,
           members: true,
           run: (responder) =>
@@ -1827,6 +1820,7 @@ export class OpenBotToolRouter {
       spec,
       ...(note ? { note } : {}),
       confirmed: {
+        sendsEmail: true,
         actionId: GMAIL_SEND_ACTION_ID,
         run: () =>
           sendGmailDraft(draft, readAccounts ? readAccounts() : Effect.succeed([]), api).pipe(
@@ -1874,6 +1868,7 @@ export class OpenBotToolRouter {
       blockId: randomUUID(),
       spec,
       confirmed: {
+        sendsEmail: true,
         actionId: OUTLOOK_SEND_ACTION_ID,
         run: () =>
           sendOutlookDraft(draft, readAccounts ? readAccounts(agentId) : Effect.succeed([]), api).pipe(
@@ -2844,8 +2839,7 @@ export class OpenBotToolRouter {
               ),
             (sources) => Effect.promise(() => Promise.allSettled(sources.map((source) => source.handle.close()))),
           ),
-        params.tool === "messaging_post" &&
-          (yield* this.#postNeedsApproval(senderAgentId, params.turnId, executionThreadId))
+        params.tool === "messaging_post" && this.#postNeedsApproval(senderAgentId, params.turnId, executionThreadId)
           ? (reason) =>
               this.#attention.awaitToolApproval(
                 client,
@@ -2898,7 +2892,7 @@ export class OpenBotToolRouter {
         contentItems: [
           {
             type: "inputText",
-            text: "This chat has no active channel assignment. Channel tools work only inside a channel task. To give work to a channel from this chat, use openbot.list_channels and openbot.send_to_channel. Use openbot.send_message for direct teammate work.",
+            text: "This chat has no active channel assignment. Channel tools work only inside a channel task. To give work to a channel from this chat, use openbot.list_channels and openbot.send_to_channel. To post an update there that needs no work, call openbot.send_to_channel with note: true. Use openbot.send_message for direct teammate work.",
           },
         ],
       };
@@ -2937,6 +2931,7 @@ export class OpenBotToolRouter {
           "This request came from an external chat, and a channel result cannot go back to it. Ask the channel members with send_message instead, then answer the one who asked.",
         );
       const args = sendToChannelToolSchema.parse(params.arguments, { reportInput: true });
+      if (args.note) return yield* this.#postChannelNote(params, senderAgentId, args);
       const senderTaskId = this.#tasks.taskForThread(executionThreadId);
       const channel = yield* this.#channels.handoff({
         operationId: toolCallIdempotencyKey(params),
@@ -4476,27 +4471,16 @@ export class OpenBotToolRouter {
     );
   }
 
-  readonly #postNeedsApproval = Effect.fn("OpenBotToolRouter.postNeedsApproval")(function* (
-    this: OpenBotToolRouter,
-    agentId: string,
-    turnId: string,
-    executionThreadId: string,
-  ) {
-    if (this.#messaging.store.linkForThread(executionThreadId)) return false;
-    const links: TurnLinks = {
+  #postNeedsApproval(agentId: string, turnId: string, executionThreadId: string): boolean {
+    if (this.#messaging.store.linkForThread(executionThreadId) && !this.#store.ownsThread(executionThreadId))
+      return false;
+    const { personAsked, origins, routine } = this.#mailbox.turnTrace(agentId, turnId, {
       continuedTurns: (id) => this.#hooks.selfStartedOrigins(id),
-      channelWork: (requestMessageId) => this.#channels.handoffOrigins(requestMessageId),
-    };
-    const channelId = this.#channels.store.channelForThread(executionThreadId);
-    if (!channelId) return postNeedsPerson(this.#mailbox.turnTrace(agentId, turnId, links));
-    const work = yield* this.#channels
-      .turnOrigins(channelId, agentId, turnId)
-      .pipe(Effect.catch(() => Effect.succeed(null)));
-    if (!work || work.personAsked || !(work.routine || work.handoffs.length > 0)) return true;
-    return work.handoffs.some((handoff) =>
-      postNeedsPerson(this.#mailbox.turnTrace(handoff.agentId, handoff.turnId, links, false)),
-    );
-  });
+      channelRequest: (requestMessageId) => this.#channels.handoffOrigins(requestMessageId),
+      channelDelivery: (channelId, deliveryId) => this.#channels.deliveryOrigins(channelId, deliveryId),
+    });
+    return personAsked || (origins.length === 0 && !routine);
+  }
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {
     return (
@@ -5116,11 +5100,12 @@ export class OpenBotToolRouter {
         model: target.model,
         providerAccountId: target.providerAccountId,
       };
-      const own =
+      const returnTo =
         target.usageLimitReturn && runtime.model === undefined && sameAgentModelChoice(after, current)
           ? target.usageLimitReturn
-          : after;
-      const backups =
+          : undefined;
+      const own = returnTo ?? after;
+      const requested =
         backupModels === undefined
           ? undefined
           : requestedBackupModels(
@@ -5131,6 +5116,7 @@ export class OpenBotToolRouter {
               statuses,
               target.backupModels,
             );
+      const backups = requested?.backups;
       const image =
         avatarPath === undefined
           ? undefined
@@ -5178,6 +5164,7 @@ export class OpenBotToolRouter {
               access: workspaceAccessEnforced(updated) ? "workspace" : "full",
               computerUse: agentComputerUseEnabled(updated),
               notifications: updated.notifications,
+              ...(requested?.ownRequested ? { note: ownBackupNote(own, returnTo !== undefined) } : {}),
             }),
           },
         ],
@@ -5267,6 +5254,39 @@ export class OpenBotToolRouter {
     Effect.catchDefect((cause) => Effect.fail(new ToolOperationFailed({ cause }))),
     Effect.uninterruptible,
   );
+
+  readonly #postChannelNote = Effect.fn("OpenBotToolRouter.postChannelNote")(function* (
+    this: OpenBotToolRouter,
+    params: DynamicToolCallParams,
+    senderAgentId: string,
+    args: z.infer<typeof sendToChannelToolSchema>,
+  ) {
+    const unsupported = [
+      ...(args.recipientAgentIds?.length ? ["recipientAgentIds"] : []),
+      ...(args.paths?.length ? ["paths"] : []),
+      ...(Object.keys(args.historyScope ?? {}).length ? ["historyScope"] : []),
+    ];
+    if (unsupported.length)
+      return openBotToolFailure(
+        `Nothing was posted. A note has only channelId and text, so it cannot use ${unsupported.join(", ")}. For an update, call openbot.send_to_channel again without them. To give members work or files, call it without note.`,
+      );
+    const outcome = yield* this.#channels.postAgentNote({
+      operationId: toolCallIdempotencyKey(params),
+      channelId: args.channelId,
+      agentId: senderAgentId,
+      text: this.#hooks.redactModelText(args.text),
+    });
+    if (outcome !== "posted")
+      return openBotToolFailure(
+        `Nothing was posted: this channel ${outcome === "archived" ? "is archived" : "does not exist"}. Call openbot.list_channels for the open channels.`,
+      );
+    return openBotToolResult({
+      status: "posted",
+      note: true,
+      channelId: args.channelId,
+      next: "The note is in the channel under your name. Nobody works on it and no answer comes back. Continue your own work. For work, call openbot.send_to_channel without note.",
+    });
+  });
 
   readonly #sendNoteToOwnChat = Effect.fn("OpenBotToolRouter.sendNoteToOwnChat")(
     function* (

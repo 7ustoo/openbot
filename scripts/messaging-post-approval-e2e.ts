@@ -33,7 +33,6 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { SidebarLayoutStore } = await import("../src/backend/sidebar-layout-store");
 
 const HOLD_MARK = "HOLD-THIS-TURN";
-const MERGE_MARK = "MERGE-THIS-REQUEST";
 const mergeTask = join(root, "merge-task");
 const PERSON = { id: "local", name: "Alex" };
 const WORKSPACE = "T-post-approval";
@@ -60,6 +59,11 @@ process.stdout.on("error", (error) => {
 const log = (entry) => appendFileSync(LOG, JSON.stringify(entry) + "\\n");
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
 const endings = new Map();
+const fail = (threadId, turnId, message) => {
+  const error = { message, codexErrorInfo: "badRequest", additionalDetails: null };
+  write({ method: "error", params: { threadId, turnId, error, willRetry: false } });
+  write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "failed", error } } });
+};
 const finish = (threadId, turnId) => {
   const { text = "Done.", wake } = endings.get(turnId) ?? {};
   const item = { type: "agentMessage", id: "message-" + turnId, text, phase: "final_answer" };
@@ -71,25 +75,30 @@ const finish = (threadId, turnId) => {
   setTimeout(() => runCall(threadId, wakeId, wake), 300);
 };
 const runCall = (threadId, turnId, text) => {
-  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*|${MERGE_MARK}(?: again)?/g)].map(
-    ([mark, plain, packed]) =>
-      plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
-  );
-  const open = steps.filter((candidate) => !existsSync(claimOf(candidate)));
-  const step =
-    open.find((candidate) => candidate.startsWith(${JSON.stringify(MERGE_MARK)})) ??
-    open.findLast((candidate) => !candidate.startsWith(${JSON.stringify(HOLD_MARK)})) ??
-    open.at(-1);
-  if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
-  writeFileSync(claimOf(step), "");
-  if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
-  if (step.startsWith(${JSON.stringify(MERGE_MARK)})) {
+  if (text.includes("Select the channel members who respond.")) {
     endings.set(turnId, { text: JSON.stringify({ taskId: readFileSync(${JSON.stringify(mergeTask)}, "utf8") }) });
     return finish(threadId, turnId);
   }
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*|STEP-FILE-[a-z]+/g)].map(
+    ([mark, plain, packed]) =>
+      plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark.startsWith("STEP-FILE-") ? readFileSync(LOG + "." + mark, "utf8") : mark,
+  );
+  const open = steps.filter((candidate) => !existsSync(claimOf(candidate)));
+  const step =
+    open.findLast((candidate) => !candidate.startsWith(${JSON.stringify(HOLD_MARK)})) ??
+    open.at(-1);
+  if (step === undefined) {
+    setTimeout(() => {
+      if (![...waiting.values()].some((call) => call.turnId === turnId)) finish(threadId, turnId);
+    }, 20);
+    return;
+  }
+  writeFileSync(claimOf(step), "");
+  if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
   const id = "tool-" + turnId;
   waiting.set(id, { threadId, turnId });
-  const { __tool, __answer, __wake, __after, ...args } = JSON.parse(step);
+  const { __tool, __answer, __wake, __after, __error, ...args } = JSON.parse(step);
+  if (__error) return fail(threadId, turnId, __error);
   endings.set(turnId, { text: __answer, wake: __wake });
   const call = () => {
     if (__after && !existsSync(__after)) {
@@ -392,6 +401,7 @@ interface ToolArgs {
   __answer?: string;
   __wake?: string;
   __after?: string;
+  __error?: string;
 }
 
 const callText = (tool: string, args: ToolArgs) =>
@@ -676,7 +686,7 @@ try {
     await idle(agent.id);
     return answer.id;
   };
-  const replyInChannel = (text: string, replyToMessageId: string, recipientAgentId: string) =>
+  const sendInChannel = (text: string, replyToMessageId: string | null, recipientAgentId: string) =>
     runCauseEffect(
       agents.channels.command(
         {
@@ -697,7 +707,7 @@ try {
     "Reply update",
     async () => {
       const answerId = await memberAnswerOf(await channelRoutine(assignToWriter("Read the notes.")));
-      await replyInChannel(postStep("Reply update"), answerId, agent.id);
+      await sendInChannel(postStep("Reply update"), answerId, agent.id);
     },
   );
   const leadMayPost = join(root, "lead-may-post");
@@ -711,7 +721,7 @@ try {
     async () => {
       const answerId = await memberAnswerOf(await channelRoutine(assignToWriter(leadHolds)));
       await waitFor("the lead's step", () => existsSync(`${leadMayPost}.waits`));
-      await replyInChannel(
+      await sendInChannel(
         callText("messaging_list_places", { ...listPlaces, __answer: "The date is added." }),
         answerId,
         agent.id,
@@ -737,7 +747,7 @@ try {
           .find((task) => task.instruction === "Read the launch notes." && task.state === "completed"),
       );
       await Promise.all([settled(), idle(editor.id)]);
-      await replyInChannel(answerWith("Returned update"), request.requestMessageId, editor.id);
+      await sendInChannel(answerWith("Returned update"), request.requestMessageId, editor.id);
     },
   );
   await waitsForCard(
@@ -767,16 +777,10 @@ try {
         );
       });
       await Promise.all([settled(), idle(editor.id)]);
-      await replyInChannel(answerWith("Second return update"), answer.id, agent.id);
+      await sendInChannel(answerWith("Second return update"), answer.id, agent.id);
     },
   );
-  const mergeAndTransfer = async (
-    update: string,
-    text: string,
-    ownerId: string,
-    nextOwnerId: string,
-    merge: string,
-  ) => {
+  const mergeAndTransfer = async (update: string, text: string, ownerId: string, nextOwnerId: string) => {
     await runCauseEffect(
       agents.channels.command(
         {
@@ -816,19 +820,19 @@ try {
     await writeFile(mergeTask, open.id);
     await channelRoutine(
       (requestMessageId) =>
-        `${callText("channel_transfer", {
+        callText("channel_transfer", {
           recipientAgentId: nextOwnerId,
           task: postStep(update),
           expectedResult: "The update is posted.",
           sourceMessageIds: [requestMessageId],
-        })} ${merge}`,
+        }),
       null,
     );
   };
   await waitsForCard(
     "A transferred task that holds a person's request and a routine's request shows the card",
     "Merged update",
-    () => mergeAndTransfer("Merged update", `@Editor ${HOLD_MARK} again again`, editor.id, agent.id, MERGE_MARK),
+    () => mergeAndTransfer("Merged update", `@Editor ${HOLD_MARK} again again`, editor.id, agent.id),
   );
   await waitsForCard(
     "The same transfer by the second member that the person asked shows the card",
@@ -839,7 +843,6 @@ try {
         `@Editor @Writer ${HOLD_MARK} again again again ${HOLD_MARK} again again again again`,
         agent.id,
         editor.id,
-        `${MERGE_MARK} again`,
       ),
   );
   for (let index = 0; index < INPUT_LIMITS.agents; index += 1)
@@ -867,6 +870,82 @@ try {
       agents.channels.store.tasks(channelId).some((task) => task.requestMessageId === longTransferId),
     longTransfer,
   );
+  const failsWith = (update: string) => askWriter(packedCallText("fail", { __error: postStep(update) }));
+  await postsWithNoCard("A routine posts with no card after its teammate failed", ["Failed update"], () =>
+    runRoutine(planner.id, "Failed teammate", failsWith("Failed update")),
+  );
+  await waitsForCard("A person's request shows the card after the teammate failed", "Asked failed update", () =>
+    ask(failsWith("Asked failed update")),
+  );
+  const closedTask = (update: string, name: string, hold: string) => {
+    const mark = `STEP-FILE-${name}`;
+    writeFileSync(`${fakeLog}.${mark}`, JSON.stringify({ __tool: "messaging_post", ...post(update) }));
+    return askWriter(packedCallText("start_task", { title: `Close ${mark}`, brief: `${HOLD_MARK}${hold}` }));
+  };
+  const closeHeldTask = async (start: () => Promise<unknown>) => {
+    const before = toolLogs().length;
+    await start();
+    const started = await waitFor("the started task", () =>
+      toolLogs()
+        .slice(before)
+        .flatMap((entry) => entry.result?.contentItems.map((item) => /"taskId":"([^"]+)"/.exec(item.text)?.[1]) ?? [])
+        .find((taskId) => taskId !== undefined),
+    );
+    const heldTurn = database.connection.prepare(
+      "SELECT 1 FROM projection_threads WHERE thread_id = (SELECT thread_id FROM projection_agent_threads WHERE thread_id = ?) AND active_turn_id IS NOT NULL",
+    );
+    await waitFor("the held turn of the task", () => heldTurn.get(started));
+    await runCauseEffect(agents.closeTask({ agentId: agent.id, taskId: started }));
+  };
+  await postsWithNoCard("A teammate posts for a routine with no card after its task closed", ["Released update"], () =>
+    closeHeldTask(() =>
+      runRoutine(planner.id, "Closed task", closedTask("Released update", "routine", " again".repeat(5))),
+    ),
+  );
+  await waitsForCard(
+    "A teammate shows the card for a person's request after its task closed",
+    "Asked released update",
+    () => closeHeldTask(() => ask(closedTask("Asked released update", "person", " again".repeat(6)))),
+  );
+  const tellOwnChat = (update: string) =>
+    callText("send_message", { recipientAgentIds: [editor.id], text: postStep(update) });
+  await postsWithNoCard(
+    "A note from a channel routine run to the agent's own chat posts with no card",
+    ["Own update"],
+    () => channelRoutine(() => tellOwnChat("Own update")),
+  );
+  await waitsForCard(
+    "A note from a person's channel request to the agent's own chat shows the card",
+    "Asked own update",
+    () => sendInChannel(tellOwnChat("Asked own update"), null, editor.id),
+  );
+  const linked = await runCauseEffect(
+    agents.createAgent({
+      name: "Linked",
+      description: "Linked keeps an old chat.",
+      avatarSeed: "linked",
+      avatarHue: null,
+      initialMessage: "Hello.",
+    }),
+  );
+  await idle(linked.id);
+  const linkedThreadId = agents.listAgents().find((item) => item.id === linked.id)?.threadId;
+  assert.ok(linkedThreadId, "The agent has no main chat.");
+  const oldLink = agents.messaging.store.ensureLink({
+    connectionId: record.connectionId,
+    agentId: linked.id,
+    platformChannelId: PLACE,
+    threadKey: "old-thread",
+    isDirect: false,
+    title: "#general",
+  });
+  database.connection
+    .prepare("UPDATE projection_messaging_threads SET thread_id = ? WHERE link_id = ?")
+    .run(linkedThreadId, oldLink.linkId);
+  await waitsForCard("A main chat that is also an old chat-app thread shows the card", "Linked update", () =>
+    runCauseEffect(agents.sendMessage({ agentId: linked.id, text: postStep("Linked update") }, PERSON)),
+  );
+  await idle(linked.id);
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
     ask(callText("start_task", { title: "Asked digest", brief: postStep("Asked task update") })),
   );

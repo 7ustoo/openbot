@@ -18,6 +18,8 @@ export const messages = {
     "{provider} がメッセージを拒否したため、OpenBot がそのプロセスを終了しました。メッセージをもう一度送信してください。",
   "error.provider.acpServerLost": "{provider} の接続が切れました。メッセージをもう一度送信してください。",
   "error.provider.acpServerLostEnded": "{provider} の接続が切れたため、OpenBot がそのプロセスを終了しました。",
+  "error.provider.acpModelLimited":
+    "{provider} は現在このモデルを実行できません。しばらくしてからもう一度試すか、別のモデルを選んでください。",
   "error.provider.acpSettingsTimedOut":
     "{provider} が時間内に応答しませんでした。しばらくしてからもう一度お試しください。",
   "error.provider.acpPlanUsedUp":
@@ -635,6 +637,8 @@ export const messages = {
     "Gemini がこの Google アカウントを使うには、Google でアカウントの確認が必要です。ブラウザーの最初の Antigravity タブで「Verify」をクリックし、Google の手順を完了してください。その後、もう一度お試しください。",
   "error.provider.geminiSignInAccountRefused":
     "Google は、この Google アカウントでの Gemini の利用を許可していません。ブラウザーの最初の Antigravity タブに理由が表示されています。そのページで問題を解決するか、別の Google アカウントを使ってください。その後、もう一度お試しください。",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini が Google に接続できず、サインインを確認できませんでした。OpenBot を実行しているコンピューターのネットワーク接続と、VPN やプロキシを使っている場合はその設定を確認してから、もう一度お試しください。",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google はサインインを受け付けましたが、その後 Gemini が Google に接続できませんでした。OpenBot を実行しているコンピューターのネットワーク接続と、プロキシを使っている場合はその設定を確認してから、もう一度お試しください。",
   "error.provider.geminiSignInSetupFailed":
@@ -649,6 +653,10 @@ export const messages = {
     "モデルサービスがリクエストを拒否しました。別のモデルを選択するか、サービスでこのモデルへのアクセス権を確認してください。",
   "error.provider.modelServiceRefusedReason":
     "モデルサービスがリクエストを拒否しました: {reason}。別のモデルを選択するか、サービスでこのモデルへのアクセス権を確認してください。",
+  "error.provider.openrouterGuardrailBlocked":
+    "OpenRouter のプロンプトインジェクション対策がこのリクエストをブロックしました。キーは有効です。openrouter.ai で Prompt injection detection を Flag または Off にしてください。このチャットまたはスレッドにはブロックされたテキストが残ります。この設定を変更できない場合は、新しいチャットまたはスレッドで続けてください。",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "OpenRouter のプロンプトインジェクション対策がこのリクエストをブロックしました。キーは有効です。openrouter.ai で Prompt injection detection を Flag または Off にしてください。このチャットまたはスレッドにはブロックされたテキストが残ります。この設定を変更できない場合は、新しいチャットまたはスレッドで続けてください。\nパターン: {patterns}",
   "error.provider.messageTooLarge":
     "{limit} MB を超えるメッセージを送信したため、OpenBot は {provider} を停止しました。",
   "error.provider.customAgentIdInvalid":

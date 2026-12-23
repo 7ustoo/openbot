@@ -188,6 +188,7 @@ export const messages = {
   "status.agent.messagingPost": "פרסום ב-{place} ב-{workspace}:\n{post}",
   "status.agent.mcpSignInRequested": "שרת MCP {name} דורש התחברות. אפשר להתחבר מהחנות, אפליקציות, {name}.",
   "status.agent.uiBlockClosedByMessage": "נסגר בגלל הודעה חדשה",
+  "status.agent.emailClosedByMessage": "האימייל לא נשלח. נסגר בגלל הודעה חדשה.",
   "status.agent.vaultAdded": "נשמר בכספת: {name}",
   "status.agent.vaultUpdated": "שונה בכספת: {name}",
   "status.agent.vaultDeleted": "נמחק מהכספת: {name}",

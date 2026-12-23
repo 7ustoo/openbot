@@ -60,7 +60,9 @@ import {
   type DeliveredChannelText,
   historyMessagePart,
   isMemberThinking,
+  isTaskAnswer,
   sameRequest,
+  separateRequestTasks,
 } from "./channel-history";
 import {
   type ChannelHistoryScopeInput,
@@ -95,7 +97,7 @@ import {
   ChannelStore,
   channelRoutingText,
 } from "./channel-store";
-import type { CommittedChannelAttachments, DeliveryContext, MailboxStore } from "./mailbox-store";
+import type { CommittedChannelAttachments, DeliveryContext, MailboxStore, TurnWork } from "./mailbox-store";
 import { type MessageDeleteAccess, MessageDeleteRefused } from "./message-delete";
 import type { OpenBotDatabase } from "./openbot-database";
 import { extractJsonObject, StructuredOutputError } from "./structured-output";
@@ -163,6 +165,7 @@ const ROUTING_REQUEST_BYTES = 20_000;
 const ROUTING_PROMPT_CHARACTERS = 120_000;
 const HANDOFF_TURN_LIMIT = 1_000;
 const QUEUE_START_NOTICE_MS = 60_000;
+const EARLIER_ANSWER_CHARACTERS = 2_000;
 
 const RoutingOutcomes = [
   Schema.Struct({
@@ -203,12 +206,6 @@ function withoutFolders({ folders: _folders, ...channel }: Channel): Channel {
 
 function channelHandoffAuthorId(agentId: string): string {
   return `${CHANNEL_HANDOFF_AUTHOR_PREFIX}${agentId}`;
-}
-
-export interface ChannelWorkOrigins {
-  personAsked: boolean;
-  routine: boolean;
-  handoffs: { agentId: string; turnId: string }[];
 }
 
 export function channelHandoffSenderAgentId(request: ChannelMessage): string | null {
@@ -363,7 +360,12 @@ export class ChannelService {
 
   readonly postNote = Effect.fn("ChannelService.postNote")(function* (
     this: ChannelService,
-    input: { operationId: string; channelId: string; author: { id: string; name: string }; text: string },
+    input: {
+      operationId: string;
+      channelId: string;
+      author: { kind?: "agent"; id: string; name: string };
+      text: string;
+    },
   ) {
     let result: "posted" | "missing" | "archived" = "posted";
     yield* this.#serialize(
@@ -381,12 +383,19 @@ export class ChannelService {
           return;
         }
         const author = { kind: "coordinator" as const, ...input.author };
-        this.store.update(channel, { messages: [this.message(channel.id, null, author, input.text)] }, operationId);
+        const note = this.message(channel.id, null, author, input.text);
+        if (author.kind === "agent") note.message.author = "assistant";
+        this.store.update(channel, { messages: [note] }, operationId);
         this.publish(channel.id);
       }),
     );
     return result;
   });
+
+  postAgentNote(input: { operationId: string; channelId: string; agentId: string; text: string }) {
+    const { agentId, ...note } = input;
+    return this.postNote({ ...note, author: { kind: "agent", id: agentId, name: this.memberName(agentId) } });
+  }
 
   readonly #serialize = Effect.fn("ChannelService.serialize")(
     <A extends Channel | void, E extends ChannelOperationError | MessageDeleteRefused = ChannelOperationError>(
@@ -1498,6 +1507,18 @@ export class ChannelService {
       )
       .flatMap((item) => (item.ownerAgentId && item.ownerAgentId !== task.ownerAgentId ? [item.ownerAgentId] : []));
     return [...new Set(owners)].map((agentId) => this.memberName(agentId));
+  }
+
+  #earlierAnswer(task: ChannelTask): string {
+    const text =
+      this.store
+        .messagesMentioning(task.channelId, this.store.contextResetSequence(task.channelId), [task.id])
+        .findLast(
+          (message) => !message.superseded && message.message.author === "assistant" && isTaskAnswer(message, task.id),
+        )
+        ?.message.text.trim() ?? "(Its answer is not available.)";
+    const half = EARLIER_ANSWER_CHARACTERS / 2;
+    return text.length > EARLIER_ANSWER_CHARACTERS ? `${text.slice(0, half)}\n…\n${text.slice(-half)}` : text;
   }
 
   private memberName(agentId: string): string {
@@ -3597,17 +3618,14 @@ export class ChannelService {
     };
   });
 
-  readonly turnOrigins = Effect.fn("ChannelService.turnOrigins")(function* (
-    this: ChannelService,
-    channelId: string,
-    agentId: string,
-    turnId: string,
-  ) {
-    const { task, tasks } = yield* this.#runningTask(channelId, agentId, turnId);
-    return yield* channelSync(() => this.#workOrigins(channelId, tasks, new Set([task.rootTaskId])));
-  });
+  deliveryOrigins(channelId: string, deliveryId: string): TurnWork | null {
+    const assignment = this.store.assignments(channelId).find((item) => item.deliveryId === deliveryId);
+    const tasks = assignment ? this.store.tasks(channelId) : [];
+    const task = tasks.find((item) => item.id === assignment?.taskId);
+    return task ? this.#workOrigins(channelId, tasks, new Set([task.rootTaskId])) : null;
+  }
 
-  handoffOrigins(requestMessageId: string): ChannelWorkOrigins | null {
+  handoffOrigins(requestMessageId: string): TurnWork | null {
     const handoff = this.#handoffTurns.get(requestMessageId);
     if (!handoff) return null;
     const tasks = this.store.tasks(handoff.channelId);
@@ -3617,8 +3635,9 @@ export class ChannelService {
     return rootTaskIds.length > 0 ? this.#workOrigins(handoff.channelId, tasks, new Set(rootTaskIds)) : null;
   }
 
-  #workOrigins(channelId: string, tasks: readonly ChannelTask[], rootTaskIds: ReadonlySet<string>): ChannelWorkOrigins {
-    const origins: ChannelWorkOrigins = { personAsked: false, routine: false, handoffs: [] };
+  #workOrigins(channelId: string, tasks: readonly ChannelTask[], rootTaskIds: ReadonlySet<string>): TurnWork {
+    const origins = { personAsked: false, routine: false };
+    const handoffs: { agentId: string; turnId: string }[] = [];
     const work = tasks.filter((item) => rootTaskIds.has(item.rootTaskId));
     const taskIds = new Set(work.map((item) => item.id));
     const requestIds = this.store
@@ -3631,11 +3650,11 @@ export class ChannelService {
       if (request?.author.kind !== "member") continue;
       const agentId = channelHandoffSenderAgentId(request);
       const turnId = this.handoffTurnId(id);
-      if (agentId && turnId) origins.handoffs.push({ agentId, turnId });
+      if (agentId && turnId) handoffs.push({ agentId, turnId });
       else if (request.author.id.startsWith("routine:")) origins.routine = true;
       else origins.personAsked = true;
     }
-    return origins;
+    return { ...origins, handoffs };
   }
 
   readonly tool = Effect.fn("ChannelService.tool")(function* (
@@ -3971,22 +3990,30 @@ export class ChannelService {
       return refuse("A source message is unavailable. Use the ids of shared channel messages.");
     const root = tasks.find((item) => item.id === task.rootTaskId);
     if (!root) return yield* channelFailure(new Error("The root task is unavailable."));
-    if (
-      tasks.some(
-        (item) =>
-          item.id !== root.id &&
-          item.parentTaskId === null &&
-          item.ownerAgentId === recipientAgentId &&
-          item.requestMessageId === root.requestMessageId &&
-          item.state !== "cancelled" &&
-          item.state !== "failed" &&
-          item.state !== "paused",
-      )
-    )
+    const recipientTasks = separateRequestTasks(tasks, root, recipientAgentId);
+    if (recipientTasks.some((item) => item.state === "queued" || item.state === "running" || item.state === "waiting"))
       return refuse(
-        `${this.memberName(recipientAgentId)} already answers this request in its own task, and its answer shows in this chat. Do not give this request to it again, and do not write its part yourself: answer only your own part, or say in one short line that ${this.memberName(recipientAgentId)} answers it. Its answer does not come back to you.`,
+        `${this.memberName(recipientAgentId)} already answers this request in its own task, and its answer shows in this chat. Do not give this request to it again, and do not write its part yourself: answer only your own part, or say in one short line that ${this.memberName(recipientAgentId)} answers it. Its answer does not come back to you. If a later step of this request needs ${this.memberName(recipientAgentId)}, you can assign only that step after its task has ended. If you finish before that, say in your answer which step is still open.`,
         "The recipient already answers this request.",
       );
+    const answered = recipientTasks.findLast((item) => item.state === "completed");
+    const didLaterStep = tasks.some(
+      (item) =>
+        item.rootTaskId === root.id &&
+        item.parentTaskId !== null &&
+        item.ownerAgentId === recipientAgentId &&
+        item.requestMessageId === root.requestMessageId &&
+        item.state === "completed",
+    );
+    const followsAnswer = Array.isArray(args.dependencies) && args.dependencies.includes(answered?.id);
+    if (answered && !didLaterStep && !followsAnswer) {
+      const answer = yield* channelSync(() => this.#earlierAnswer(answered));
+      const name = this.memberName(recipientAgentId);
+      return refuse(
+        `${name} already answered this request in its own task:\n${answer}\n\nWhen this answer has what you need, use it and do not ask ${name} for it again. When ${name} must still do a later step that this answer leaves open, call ${tool} again with only that step and dependencies ["${answered.id}"].`,
+        "The recipient already answered this request.",
+      );
+    }
     if (root.assignmentCount >= CHANNEL_ASSIGNMENT_LIMIT) {
       yield* channelSync(() =>
         this.store.update(

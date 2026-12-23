@@ -16,6 +16,8 @@ export const messages = {
   "error.provider.acpRefusedUntilRestart": "رفض {provider} رسالة، لذا أنهى OpenBot عمليته. أرسل رسالتك مرة أخرى.",
   "error.provider.acpServerLost": "فقد {provider} اتصاله. أرسل رسالتك مرة أخرى.",
   "error.provider.acpServerLostEnded": "فقد {provider} اتصاله، لذا أنهى OpenBot عمليته.",
+  "error.provider.acpModelLimited":
+    "لا يستطيع {provider} تشغيل هذا النموذج الآن. حاول مرة أخرى بعد قليل، أو اختر نموذجًا آخر.",
   "error.provider.acpSettingsTimedOut": "لم يستجب {provider} في الوقت المحدد. حاول مرة أخرى بعد قليل.",
   "error.provider.acpPlanUsedUp": "يقول {provider} إن خطتك استُنفدت. اختر نموذجًا آخر، أو قم بترقية خطة {provider}.",
   "error.provider.acpMcpNotLoaded":
@@ -589,6 +591,8 @@ export const messages = {
     "يجب أن تتحقق Google من حساب Google هذا قبل أن يتمكن Gemini من استخدامه. في أول علامة تبويب لـ Antigravity في متصفحك، انقر على «Verify» وأكمل خطوات Google. ثم حاول مرة أخرى.",
   "error.provider.geminiSignInAccountRefused":
     "لا تسمح Google لحساب Google هذا باستخدام Gemini. تعرض أول علامة تبويب لـ Antigravity في متصفحك السبب. أصلح المشكلة في تلك الصفحة، أو استخدم حساب Google آخر. ثم حاول مرة أخرى.",
+  "error.provider.geminiSignInCheckUnreachable":
+    "تعذّر على Gemini الوصول إلى Google للتحقق من تسجيل الدخول. تحقّق من اتصال الشبكة في الكمبيوتر الذي يشغّل OpenBot، ومن VPN أو الوكيل إن كان يستخدم أحدهما. ثم حاول مرة أخرى.",
   "error.provider.geminiSignInGoogleUnreachable":
     "قبلت Google تسجيل الدخول، لكن تعذّر على Gemini الوصول إلى Google بعد ذلك. تحقّق من اتصال الشبكة في الكمبيوتر الذي يشغّل OpenBot، ومن الوكيل إن كان يستخدم وكيلًا. ثم حاول مرة أخرى.",
   "error.provider.geminiSignInSetupFailed":
@@ -603,6 +607,10 @@ export const messages = {
     "رفضت خدمة النموذج الطلب. اختر نموذجًا آخر، أو تحقق من صلاحية وصولك إلى هذا النموذج لدى الخدمة.",
   "error.provider.modelServiceRefusedReason":
     "رفضت خدمة النموذج الطلب: {reason}. اختر نموذجًا آخر، أو تحقق من صلاحية وصولك إلى هذا النموذج لدى الخدمة.",
+  "error.provider.openrouterGuardrailBlocked":
+    "حظر حاجز حقن الأوامر في OpenRouter هذا الطلب. مفتاحك يعمل. في openrouter.ai، اضبط Prompt injection detection على Flag أو Off. تحتفظ هذه الدردشة أو السلسلة بالنص المحظور. إذا تعذّر عليك تغيير هذا الإعداد، فتابع في دردشة أو سلسلة جديدة.",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "حظر حاجز حقن الأوامر في OpenRouter هذا الطلب. مفتاحك يعمل. في openrouter.ai، اضبط Prompt injection detection على Flag أو Off. تحتفظ هذه الدردشة أو السلسلة بالنص المحظور. إذا تعذّر عليك تغيير هذا الإعداد، فتابع في دردشة أو سلسلة جديدة.\nالأنماط: {patterns}",
   "error.provider.messageTooLarge": "أوقف OpenBot {provider} لأنه أرسل رسالة أكبر من {limit} MB.",
   "error.provider.customAgentIdInvalid":
     "يجب أن يتكوّن معرّف الوكيل من أحرف صغيرة أو أرقام أو `-`، ولا يمكن أن يكون معرّف مزوّد مدمج.",

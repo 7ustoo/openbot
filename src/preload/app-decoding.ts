@@ -117,6 +117,7 @@ import {
   isSpeechModelId,
   isSpeechSpeed,
   isSpeechVoice,
+  isUnreadableCustomProvider,
   isVoiceLanguage,
   isVoiceModelId,
   isVoiceServerProbe,
@@ -153,6 +154,7 @@ import {
   type SpeechModelStatus,
   type SpeechSettings,
   type TelemetryPreference,
+  type UnreadableCustomProvider,
   UPDATE_PHASES,
   type UpdatePreference,
   type UpdateStatus,
@@ -819,8 +821,11 @@ export function decodeVoiceServerSettings(value: unknown): VoiceServerSettings |
 export function decodeVoiceServerProbe(value: unknown): VoiceServerProbe {
   if (!isVoiceServerProbe(value)) throw new Error("Invalid voice server test result.");
   if (!value.ok) return { ok: false, field: value.field, message: value.message };
-  const { transcription, speech, voices } = value.models;
-  return { ok: true, models: { transcription: [...transcription], speech: [...speech], voices: [...voices] } };
+  const { transcription, speech, other, voices } = value.models;
+  return {
+    ok: true,
+    models: { transcription: [...transcription], speech: [...speech], other: [...other], voices: [...voices] },
+  };
 }
 
 export function decodeExportResult(value: unknown): ExportResult {
@@ -1009,6 +1014,13 @@ export function decodeHostedServerList(value: unknown): HostedServerList {
 export function decodeCustomProviders(value: unknown): CustomProviderSummary[] {
   if (!Array.isArray(value) || !value.every(isCustomProviderSummary)) {
     throw new Error("Invalid custom provider list response.");
+  }
+  return value;
+}
+
+export function decodeUnreadableCustomProviders(value: unknown): UnreadableCustomProvider[] {
+  if (!Array.isArray(value) || !value.every(isUnreadableCustomProvider)) {
+    throw new Error("Invalid unreadable custom provider list response.");
   }
   return value;
 }

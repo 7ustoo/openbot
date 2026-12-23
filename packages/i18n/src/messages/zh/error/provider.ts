@@ -15,6 +15,7 @@ export const messages = {
   "error.provider.acpRefusedUntilRestart": "{provider} 拒绝了一条消息，OpenBot 已结束其进程。请重新发送消息。",
   "error.provider.acpServerLost": "{provider} 的连接已断开。请重新发送消息。",
   "error.provider.acpServerLostEnded": "{provider} 的连接已断开，OpenBot 已结束其进程。",
+  "error.provider.acpModelLimited": "{provider} 目前无法运行此模型。请稍后再试，或选择其他模型。",
   "error.provider.acpSettingsTimedOut": "{provider} 未及时响应。请稍后重试。",
   "error.provider.acpPlanUsedUp": "{provider} 提示你的套餐额度已用完。请选择其他模型，或升级你的 {provider} 套餐。",
   "error.provider.acpMcpNotLoaded":
@@ -556,6 +557,8 @@ export const messages = {
     "Gemini 使用该 Google 账号前，Google 需要验证该账号。在浏览器的第一个 Antigravity 标签页中点击“Verify”，并完成 Google 的步骤。然后重试。",
   "error.provider.geminiSignInAccountRefused":
     "Google 不允许该 Google 账号使用 Gemini。浏览器中的第一个 Antigravity 标签页会显示原因。在该页面上解决问题，或使用其他 Google 账号。然后重试。",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini 无法连接到 Google 来检查登录状态。请检查运行 OpenBot 的电脑的网络连接；如果使用 VPN 或代理，也请检查 VPN 或代理。然后重试。",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google 已接受登录，但之后 Gemini 无法连接到 Google。请检查运行 OpenBot 的电脑的网络连接；如果使用代理，也请检查代理。然后重试。",
   "error.provider.geminiSignInSetupFailed": "Google 已接受登录，但无法为该账号设置 Gemini。请稍后重试。",
@@ -566,6 +569,10 @@ export const messages = {
   "error.provider.modelServiceRefused": "模型服务拒绝了该请求。请选择其他模型，或在该服务中检查你对此模型的访问权限。",
   "error.provider.modelServiceRefusedReason":
     "模型服务拒绝了该请求：{reason}。请选择其他模型，或在该服务中检查你对此模型的访问权限。",
+  "error.provider.openrouterGuardrailBlocked":
+    "OpenRouter 的提示注入防护拦截了此请求。你的密钥可以使用。在 openrouter.ai 上，把 Prompt injection detection 设为 Flag 或 Off。此聊天或线程会保留被拦截的文本。如果无法更改此设置，请在新的聊天或线程中继续。",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "OpenRouter 的提示注入防护拦截了此请求。你的密钥可以使用。在 openrouter.ai 上，把 Prompt injection detection 设为 Flag 或 Off。此聊天或线程会保留被拦截的文本。如果无法更改此设置，请在新的聊天或线程中继续。\n模式：{patterns}",
   "error.provider.messageTooLarge": "OpenBot 停止了 {provider}，因为它发送了超过 {limit} MB 的消息。",
   "error.provider.customAgentIdInvalid": "助手 ID 必须由小写字母、数字或 `-` 组成，且不能是内置服务商的 ID。",
   "error.provider.customAgentEnvInvalid":

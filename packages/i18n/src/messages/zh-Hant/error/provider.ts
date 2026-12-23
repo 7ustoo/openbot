@@ -16,6 +16,7 @@ export const messages = {
   "error.provider.acpRefusedUntilRestart": "{provider} 拒絕了一條訊息，OpenBot 已結束其程序。請重新發送訊息。",
   "error.provider.acpServerLost": "{provider} 的連線已斷開。請重新發送訊息。",
   "error.provider.acpServerLostEnded": "{provider} 的連線已斷開，OpenBot 已結束其程序。",
+  "error.provider.acpModelLimited": "{provider} 目前無法執行此模型。請稍後再試，或選擇其他模型。",
   "error.provider.acpSettingsTimedOut": "{provider} 未及時響應。請稍後重試。",
   "error.provider.acpPlanUsedUp": "{provider} 提示你的方案額度已用完。請選擇其他模型，或升級你的 {provider} 方案。",
   "error.provider.acpMcpNotLoaded":
@@ -557,6 +558,8 @@ export const messages = {
     "Gemini 使用該 Google 帳號前，Google 需要驗證該帳號。在瀏覽器的第一個 Antigravity 分頁中點選「Verify」，並完成 Google 的步驟。然後重試。",
   "error.provider.geminiSignInAccountRefused":
     "Google 不允許該 Google 帳號使用 Gemini。瀏覽器中的第一個 Antigravity 分頁會顯示原因。在該頁面上解決問題，或使用其他 Google 帳號。然後重試。",
+  "error.provider.geminiSignInCheckUnreachable":
+    "Gemini 無法連線到 Google 來檢查登入狀態。請檢查執行 OpenBot 的電腦的網路連線；如果使用 VPN 或代理，也請檢查 VPN 或代理。然後重試。",
   "error.provider.geminiSignInGoogleUnreachable":
     "Google 已接受登入，但之後 Gemini 無法連線到 Google。請檢查執行 OpenBot 的電腦的網路連線；如果使用代理，也請檢查代理。然後重試。",
   "error.provider.geminiSignInSetupFailed": "Google 已接受登入，但無法為該帳號設定 Gemini。請稍後重試。",
@@ -567,6 +570,10 @@ export const messages = {
   "error.provider.modelServiceRefused": "模型服務拒絕了該請求。請選擇其他模型，或在該服務中檢查你對此模型的存取權限。",
   "error.provider.modelServiceRefusedReason":
     "模型服務拒絕了該請求：{reason}。請選擇其他模型，或在該服務中檢查你對此模型的存取權限。",
+  "error.provider.openrouterGuardrailBlocked":
+    "OpenRouter 的提示注入防護攔截了此請求。你的金鑰可以使用。在 openrouter.ai 上，把 Prompt injection detection 設為 Flag 或 Off。此聊天或執行緒會保留被攔截的文字。如果無法更改此設定，請在新的聊天或執行緒中繼續。",
+  "error.provider.openrouterGuardrailBlockedPatterns":
+    "OpenRouter 的提示注入防護攔截了此請求。你的金鑰可以使用。在 openrouter.ai 上，把 Prompt injection detection 設為 Flag 或 Off。此聊天或執行緒會保留被攔截的文字。如果無法更改此設定，請在新的聊天或執行緒中繼續。\n模式：{patterns}",
   "error.provider.messageTooLarge": "OpenBot 停止了 {provider}，因為它傳送了超過 {limit} MB 的訊息。",
   "error.provider.customAgentIdInvalid": "助手 ID 必須由小寫字母、數字或 `-` 組成，且不能是內建供應商的 ID。",
   "error.provider.customAgentEnvInvalid":
