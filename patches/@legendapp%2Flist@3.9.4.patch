@@ -134,6 +134,15 @@ diff --git a/react-native.js b/react-native.js
              }
            }
            positionDiff = diff;
+@@ -2060,7 +2065,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+           anchorPositionForLock = newPosition;
+         }
+       }
+-      if (scrollingTo && scrollingToViewPosition !== void 0 && (scrollingToViewPosition > 0 || scrollingTo.viewPositionFallback)) {
++      if (scrollingTo && !(Platform.OS === "android" && scrollingTo.animated && scrollingTo.isScrollToEnd) && scrollingToViewPosition !== void 0 && (scrollingToViewPosition > 0 || scrollingTo.viewPositionFallback)) {
+         const targetIndex = scrollingTo.index;
+         const newSize = getItemSize(ctx, getId(state, targetIndex), targetIndex, state.props.data[targetIndex]);
+         const prevSize = scrollingTo.itemSize;
 @@ -2094,14 +2099,14 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
        const follow = state.props.maintainScrollAtEnd;
        const shouldMaintainEnd = follow && !follow.animated && (dataChanged ? shouldMaintainScrollAtEndOnDataChange(state) : adjustmentSource === "item-size" ? follow.onItemLayout : adjustmentSource === "layout" && follow.onLayout) && state.didFinishInitialScroll && !state.isDragging && state.userScrollContentSize === void 0 && !state.visibleContentAnchor && !state.scrollingTo && !((_a5 = ctx.scrollRequestTracker) == null ? void 0 : _a5.isWaitingToRun()) && peek$(ctx, "isFollowingEnd");
@@ -325,6 +334,15 @@ diff --git a/react-native.mjs b/react-native.mjs
              }
            }
            positionDiff = diff;
+@@ -2039,7 +2044,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+           anchorPositionForLock = newPosition;
+         }
+       }
+-      if (scrollingTo && scrollingToViewPosition !== void 0 && (scrollingToViewPosition > 0 || scrollingTo.viewPositionFallback)) {
++      if (scrollingTo && !(Platform.OS === "android" && scrollingTo.animated && scrollingTo.isScrollToEnd) && scrollingToViewPosition !== void 0 && (scrollingToViewPosition > 0 || scrollingTo.viewPositionFallback)) {
+         const targetIndex = scrollingTo.index;
+         const newSize = getItemSize(ctx, getId(state, targetIndex), targetIndex, state.props.data[targetIndex]);
+         const prevSize = scrollingTo.itemSize;
 @@ -2073,14 +2078,14 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
        const follow = state.props.maintainScrollAtEnd;
        const shouldMaintainEnd = follow && !follow.animated && (dataChanged ? shouldMaintainScrollAtEndOnDataChange(state) : adjustmentSource === "item-size" ? follow.onItemLayout : adjustmentSource === "layout" && follow.onLayout) && state.didFinishInitialScroll && !state.isDragging && state.userScrollContentSize === void 0 && !state.visibleContentAnchor && !state.scrollingTo && !((_a5 = ctx.scrollRequestTracker) == null ? void 0 : _a5.isWaitingToRun()) && peek$(ctx, "isFollowingEnd");
