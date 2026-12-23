@@ -751,9 +751,7 @@ An older client can still pause checks and remove sources. An older host has no 
 
 Run `bun scripts/proactive-assistance-e2e.ts` for the host cases. The script uses a test clock,
 a temporary database and a recording model. It writes the results to
-`.openbot-build/proactive-assistance/report.json`. To check the shared controls, start this
-worktree's Storybook. Run `bun scripts/proactive-assistance-ui-e2e.ts --storybook=<url>`
-with its local URL. The screenshots and `ui.json` go to the same directory.
+`.openbot-build/proactive-assistance/report.json`.
 
 ## Routine sessions
 
@@ -1581,7 +1579,7 @@ qualifies, the new task can take the last place, and at the limit `start_task` f
 new thread or a branch, or restores a thread, at the limit, OpenBot archives the oldest open thread that is finished, holds no
 teammate request, has no live side session and waits for no answer, approval or browser takeover of
 the user (`AgentTasks.#archiveOldestToFreeAPlace`, `AgentTasks.restore`, `waitsForUser` hook). Only when no thread qualifies
-does the start or restore fail. At start and then each hour, the host also archives each such thread with no activity for 14 days
+does the start or restore fail. At start and then each hour, the host also archives each such thread with no activity for 14 days (the data retention policy can change this period, see [servers](servers.md))
 (`AgentTasks.archiveIdleThreads`, `IDLE_THREAD_ARCHIVE_MS`); a turn start, a turn end and a restore
 count as activity, reading does not. Routine threads are not part of either. A message to a
 running task waits in the task, or steers the turn when the agent's busy-message mode is "steer"
@@ -1935,15 +1933,18 @@ same, but only when the first ready backup is another model: another account of 
 the same limit.
 The ACP flavor marks the error with `continuesAfterWork`, and its cause stays
 `provider_internal_error`, so other errors of that cause still stop after work (#22756).
-A timeout before the turn starts does the same for a message in the agent's own chat or in a task: a
-provider that does not answer a session or model setting (`TimeoutError`, such as
+A timeout before the turn starts does the same for a message in the agent's own chat, in a task or in
+a channel: a provider that does not answer a session or model setting (`TimeoutError`, such as
 `error.provider.acpSettingsTimedOut`) or a new session that does not open
 (`ProviderSessionOpenTimedOutError` for ACP `session/new`, or Codex `thread/start`). An ACP agent
 that writes nothing while a session opens, also for `session/load` or `session/resume`, ends with a
 `TimeoutError` (`error.provider.acpUnresponsive`) and moves too. An ACP `session/load` or
 `session/resume` that is slow while the agent still writes, a Pi or Claude `RequestTimeoutError`,
-and a channel or external chat message still fail as before. `DrainScheduler` holds that
-model as a provider error (`UsageLimitGate.failed`), puts the message back in the queue, and the
+and an external chat message still fail as before. A channel task keeps its assignment
+(`requeueForLimit` with `backupWait`), and a model that the provider refuses at the start (at a limit,
+or not offered) moves it the same way. When each other backup is held, the stopped task says that no
+backup model can take over (#28455). `DrainScheduler` holds the model that did not answer
+as a provider error (`UsageLimitGate.failed`), puts the message back in the queue, and the
 next ready backup runs it. Before, the message failed and the agent stayed on the model that did not
 answer, so each new message failed too. With no ready backup, the message fails with the error as
 before (#32557).
@@ -2011,7 +2012,7 @@ Gemini (Antigravity) can write its reply and then run one more tool step before 
 "no answer" notice, so the chat showed no reply. For a completed main-chat turn that only the user
 asked for and that has no answer, `TurnLifecycle` makes the last note of an Antigravity turn the
 answer, also when tool steps came after it (`noteBeforeLastSteps`). A later reply still wins, and
-the other providers keep the rule above. `scripts/antigravity-reply-before-step-e2e.ts` checks it.
+the other providers keep the rule above.
 
 A routine run of an ACP agent can write its report, run more tool steps, and end with a short line such
 as "The briefing is already in this chat" (#30021). The report is then a hidden step note, and the report
@@ -2023,7 +2024,7 @@ holds the result, and which notes are the finished report. OpenBot then puts tho
 above the last answer in the same message (`#addHiddenRoutineReport`) and saves it before the run ends, so
 the card, the digest, a workflow step and the recovery after a restart use the same text. The last answer
 always stays, so a wrong choice only adds text. A doubt, a failure, a stop, or no answer in 30 seconds
-leaves the run as it was. `scripts/routine-hidden-report-e2e.ts` checks it.
+leaves the run as it was.
 
 A message to an agent that runs a turn follows the busy-message mode: "steer" takes it into the
 running turn, "queue" starts it after the turn. The default is "steer" (`DEFAULT_BUSY_MESSAGE_MODE`).
@@ -2058,8 +2059,8 @@ so `AcpFlavor.promptRun` reports it once. A steer that comes before the first up
 prompt waits for that update, or for the turn end or a stop, up to `ACP_STEER_FIRST_UPDATE_WAIT_MS`
 (10 s). A teammate message and a channel post wait for the steer result, so the limit is short. After
 the limit, the message waits in the queue. Before, it failed at once and the message waited for the end
-of the whole turn. `scripts/antigravity-steer-e2e.ts` and
-`scripts/devin-steer-e2e.ts` check these paths.
+of the whole turn. `scripts/antigravity-steer-e2e.ts`
+checks these paths.
 
 For Gemini with Antigravity CLI 1.6.0 or later, the host loads the OpenBot command hook with
 `--add-dir` from `resources/agent-runtime/antigravity`. The `PreToolUse` hook for `run_command` sets
@@ -2094,8 +2095,6 @@ opens by itself has no message, so there the last request in the chat must be fr
 means that the turn still runs: restart recovery does not count it as an answer, and continues the
 request. At the end of the turn it becomes a `final_answer`. If the agent wrote a later note and no later
 answer, that note becomes the last answer, so a short text before the wake cannot hide the report after it.
-`scripts/antigravity-reply-before-step-e2e.ts` and `scripts/antigravity-wake-restart-e2e.ts` check these
-paths.
 
 Antigravity can end its prompt while a command that it moved to the background still runs
 (`AcpFlavor.wakesAfterPromptEnds`), and OpenBot keeps the turn open. When the command ends, a current
@@ -2117,7 +2116,6 @@ same thread if it is still queued. Before, it ran only after the whole turn. A m
 agent with a held queue is not kept, so it does not join the next turn. A Stop of a chat or task turn
 that fails or that does not stop the turn records the turn in `#failedStops`. The steers that follow
 then join the running turn. The stop mark stays, so a late interrupted end still counts as a stop.
-`scripts/steer-before-turn-id-e2e.ts` checks both.
 
 The provider can finish a turn while OpenBot still saves the start of that turn. In this case,
 the turn completion handler sets the delivery status. The queue marks a delivery as interrupted
@@ -2318,7 +2316,7 @@ While Claude still writes a file change, the client sends only its progress labe
 marked as running, so a workflow does not count the step as done and the chat does not say that it
 waits for Claude. When a steer or a new model step ends the write before the call opens, the client
 sends a label that is not running (`#endUnfinishedFileChange`). The Pi client does the same for its
-`write` and `edit` tools; `scripts/pi-file-write-progress-e2e.ts` checks it.
+`write` and `edit` tools.
 `scripts/question-steer-order-e2e.ts` checks the order during a question.
 `scripts/steer-framing-bench.ts` measures the real CLIs.
 
@@ -2484,7 +2482,6 @@ so the tool asks the owner on one owner-only card, also when the agent has Full 
 person's message can start it, as for `delete_agent`. A request for the current value shows no card.
 While the trailer is on, the instructions name the tool, so that an agent does not
 tell the user that the trailer cannot be turned off (#7579).
-`scripts/agent-commit-co-author-tool-e2e.ts` checks these rules.
 An agent can only restrict access and Computer Use, for itself or a teammate. The router writes
 only a restriction, so a user change between its check and the write is never undone. Only the
 user widens them again, and only the user moves an agent between Ask first and Full access, and changes local script runs. An agent changes MCP servers only with the MCP server tools, after the user's request and approval. A new agent gets
