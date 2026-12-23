@@ -6147,10 +6147,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         readsFailSince = null;
         continue;
       }
-      const updatedAt =
-        thread.backgroundTurnsLive || this.#backgroundSubagentRuns(thread)
-          ? null
-          : yield* this.#sessionUpdatedAt(thread).pipe(Effect.orElseSucceed(() => null));
+      const skipsRead = thread.backgroundTurnsLive || this.#backgroundSubagentRuns(thread);
+      if (skipsRead) readsFailSince = null;
+      const updatedAt = skipsRead ? null : yield* this.#sessionUpdatedAt(thread).pipe(Effect.orElseSucceed(() => null));
       if (updatedAt !== null && updatedAt !== thread.backgroundUpdatedAt) {
         const readStartedAt = Date.now();
         const read = yield* Effect.result(this.#replayBackground(thread));
