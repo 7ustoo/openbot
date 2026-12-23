@@ -89,7 +89,7 @@ interface OpenCodeModelEntry {
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
   readonly variants?: Readonly<Record<string, { readonly reasoningEffort: string }>>;
-  readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
+  readonly modalities: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly provider?: { readonly npm: string };
 }
 
@@ -104,7 +104,7 @@ interface OpenCodeNativeModelEntry {
   readonly modelID?: string;
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
-  readonly capabilities?: { readonly input: readonly string[]; readonly output: readonly string[] };
+  readonly capabilities: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly variants?: readonly { readonly id: string; readonly settings: { readonly reasoningEffort: string } }[];
 }
 
@@ -289,7 +289,7 @@ function nativeModelEntry({ id, name, limit, modalities, variants }: OpenCodeMod
     ...(id ? { modelID: id } : {}),
     name,
     ...(limit ? { limit } : {}),
-    ...(modalities ? { capabilities: modalities } : {}),
+    capabilities: modalities,
     ...(variants ? { variants: Object.entries(variants).map(([id, settings]) => ({ id, settings })) } : {}),
   };
 }
