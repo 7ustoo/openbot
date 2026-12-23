@@ -158,6 +158,8 @@ export const messages = {
     "El modelo del coordinador alcanzó su límite de uso. Elige un miembro o elige otro modelo para el coordinador.",
   "error.backend.channelLeadBlocked":
     "El proveedor del coordinador bloqueó esta solicitud. Cambia la solicitud o elige un miembro.",
+  "error.backend.channelLeadSafetyBlocked":
+    "El modelo del coordinador bloqueó esta solicitud por sus reglas de seguridad. Los mensajes anteriores de este canal también pueden causarlo. Para continuar, reasigna esta tarea a un miembro. O selecciona Cancelar tarea, inicia una nueva conversación en Ajustes del canal y envía la solicitud de nuevo con otras palabras.",
   "error.backend.channelLeadNoAnswer":
     "El modelo del coordinador no dio ninguna respuesta. Inténtalo de nuevo o elige un miembro.",
   "error.backend.channelLeadProviderError":

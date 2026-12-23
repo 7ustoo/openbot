@@ -158,6 +158,8 @@ export const messages = {
     "O modelo do líder atingiu o limite de uso. Escolha um membro ou outro modelo para o líder.",
   "error.backend.channelLeadBlocked":
     "O provedor do líder bloqueou esta solicitação. Altere a solicitação ou escolha um membro.",
+  "error.backend.channelLeadSafetyBlocked":
+    "O modelo do líder bloqueou esta solicitação por causa das regras de segurança dele. Mensagens anteriores deste canal também podem causar isso. Para continuar, reatribua esta tarefa a um membro. Ou selecione Cancelar tarefa, inicie uma nova conversa em Configurações do canal e envie a solicitação de novo com outras palavras.",
   "error.backend.channelLeadNoAnswer":
     "O modelo do líder não deu nenhuma resposta. Tente novamente ou escolha um membro.",
   "error.backend.channelLeadProviderError":

@@ -4484,7 +4484,7 @@ const CHANNEL_LEAD_FAILURE_KEYS = [
   ["permission", "error.backend.channelLeadNotPermitted"],
   ["billing", "error.backend.channelLeadBilling"],
   ["usage_limit", "error.backend.channelLeadUsageLimit"],
-  ["content_blocked", "error.backend.channelLeadBlocked"],
+  ["content_blocked", "error.backend.channelLeadSafetyBlocked"],
   ["context_too_long", "error.backend.channelRoutingTooLong"],
   ["timeout", "error.backend.channelLeadTimedOut"],
   ["empty_answer", "error.backend.channelLeadNoAnswer"],

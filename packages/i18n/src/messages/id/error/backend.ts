@@ -153,6 +153,8 @@ export const messages = {
   "error.backend.channelLeadUsageLimit":
     "Model pemimpin mencapai batas penggunaan. Pilih anggota atau pilih model lain untuk pemimpin.",
   "error.backend.channelLeadBlocked": "Penyedia pemimpin memblokir permintaan ini. Ubah permintaan atau pilih anggota.",
+  "error.backend.channelLeadSafetyBlocked":
+    "Model pemimpin memblokir permintaan ini karena aturan keamanannya. Pesan sebelumnya di saluran ini juga dapat menyebabkannya. Untuk melanjutkan, alihkan tugas ini ke anggota. Atau pilih Batalkan tugas, mulai percakapan baru di Pengaturan saluran, lalu kirim lagi permintaan dengan kata-kata lain.",
   "error.backend.channelLeadNoAnswer": "Model pemimpin tidak memberikan jawaban. Coba lagi atau pilih anggota.",
   "error.backend.channelLeadProviderError":
     "Terjadi kesalahan pada penyedia pemimpin. Coba lagi dalam beberapa menit atau pilih anggota.",
