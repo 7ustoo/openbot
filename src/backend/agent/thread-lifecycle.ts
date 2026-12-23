@@ -125,6 +125,8 @@ const RUNTIME_RELOADED_ON_RESUME: ReadonlySet<AgentProvider> = new Set(["claude"
 export type RuntimeRefreshTiming = "now" | "after-background-work";
 
 interface PendingRuntimeRefresh {
+  readonly since: number;
+  readonly earlierSince: ReadonlyMap<string, number>;
   readonly sessions: Map<string, ProviderSession>;
   readonly lock: Semaphore.Semaphore;
 }
@@ -382,6 +384,16 @@ export class ThreadLifecycle {
     return this.#pendingRuntimeRefreshes.has(agentId);
   }
 
+  runtimeRefreshPendingSince(agentId: string, threadId: string): number | null {
+    const pending = this.#pendingRuntimeRefreshes.get(agentId);
+    if (!pending?.sessions.has(threadId)) return null;
+    return pending.earlierSince.get(threadId) ?? pending.since;
+  }
+
+  runtimeRefreshWaitsForBackground(agentId: string, threadId: string): Effect.Effect<boolean> {
+    return this.#mcpRuntimeRefreshes.has(agentId) ? Effect.succeed(false) : this.runsBackgroundWorkIn([threadId]);
+  }
+
   #requestRuntimeRefresh(agent: AgentSummary): void {
     const sessions = new Map<string, ProviderSession>();
     const database = this.#store.database;
@@ -391,8 +403,14 @@ export class ThreadLifecycle {
         database.listProviderSessions(threadId).findLast((session) => session.state === "active");
       if (active) sessions.set(threadId, active);
     }
-    const lock = this.#pendingRuntimeRefreshes.get(agent.id)?.lock ?? Semaphore.makeUnsafe(1);
-    this.#pendingRuntimeRefreshes.set(agent.id, { sessions, lock });
+    const earlier = this.#pendingRuntimeRefreshes.get(agent.id);
+    const earlierSince = new Map<string, number>();
+    for (const [threadId, session] of sessions) {
+      const since = this.runtimeRefreshPendingSince(agent.id, threadId);
+      if (since !== null && earlier?.sessions.get(threadId)?.id === session.id) earlierSince.set(threadId, since);
+    }
+    const lock = earlier?.lock ?? Semaphore.makeUnsafe(1);
+    this.#pendingRuntimeRefreshes.set(agent.id, { since: performance.now(), earlierSince, sessions, lock });
   }
 
   threadRuntimeMarks(): Map<string, number> {
