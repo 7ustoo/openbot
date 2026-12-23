@@ -196,6 +196,7 @@ export function AgentDockChat(props: {
     selection: ComposerSelection,
     text?: string,
   ) => Promise<ComposerPasteResult | undefined>;
+  onFolderNotice: (notice: string) => void;
   onDropFiles: (files: File[]) => void;
   pending: readonly AgentDockPendingMessage[];
   error: string | null;
@@ -706,6 +707,7 @@ export function AgentDockChat(props: {
         sending={props.sending}
         voice={props.voice}
         onPasteFiles={props.onPasteFiles}
+        onFolderNotice={props.onFolderNotice}
         onDropFiles={props.onDropFiles}
         onDraftChange={props.onDraftChange}
         onSend={props.onSend}
@@ -731,6 +733,7 @@ export function AgentDockComposer(props: {
     selection: ComposerSelection,
     text?: string,
   ) => Promise<ComposerPasteResult | undefined>;
+  onFolderNotice?: (notice: string) => void;
   onDropFiles?: (files: File[]) => void;
   onDraftChange: (value: string) => void;
   onSend: () => void;
@@ -804,6 +807,7 @@ export function AgentDockComposer(props: {
             onValueChange={(value) => props.onDraftChange(value)}
             onSubmit={submit}
             onPasteFiles={props.onPasteFiles}
+            onFolderNotice={props.onFolderNotice}
           />
         </div>
         <div class="composer-primary-actions">
