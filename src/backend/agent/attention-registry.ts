@@ -1967,7 +1967,9 @@ export class AttentionRegistry {
   surfaceApproval(client: AgentClient, request: AppServerRequest, kind: AgentApprovalKind): void {
     const threadId = getString(request.params, "threadId");
     const turnId = getString(request.params, "turnId") ?? (kind === "file-change" ? String(request.id) : null);
-    const agentId = threadId ? this.#conversation.agentForThread(threadId) : undefined;
+    const openAgentId = threadId ? this.#conversation.agentForThread(threadId) : undefined;
+    const startingChat = openAgentId ? null : getRecord(request.params, "startingChat");
+    const agentId = openAgentId ?? getString(startingChat, "agentId");
     if (!threadId || !turnId || !agentId) {
       this.#respondToMalformedApproval(client, request);
       return;
@@ -1976,7 +1978,7 @@ export class AttentionRegistry {
     const approval: AgentApproval = {
       requestId: request.id,
       agentId,
-      threadId: this.#conversation.publicThreadId(agentId, threadId),
+      threadId: getString(startingChat, "threadId") ?? this.#conversation.publicThreadId(agentId, threadId),
       turnId,
       kind,
       command: commandText(request.params),
@@ -3861,6 +3863,10 @@ export class AttentionRegistry {
     if (!client.running) return;
     if (!hostedSiteMutation) {
       try {
+        if (getRecord(pending.params, "startingChat")) {
+          client.respondError(id, { code: -32800, message: "This approval request is no longer pending." });
+          return;
+        }
         const response = approvalReply(
           pending.method,
           pending.params,
