@@ -77,7 +77,7 @@ const answer = (message) => {
         const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
         write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
-      }, 50);
+      }, JSON.stringify(params.input).includes("Long task") ? 3000 : 50);
       return;
     }
     default:
@@ -129,6 +129,8 @@ interface Report {
     stuckPid: number;
     restartedPid: number;
     failedDeliveryError: string | null;
+    otherTurn: { aliveAtFailure: boolean; status: string | null; restartedDuringTurn: boolean };
+    waitedForRestart: boolean;
     nextTurnPid: number;
   };
   error?: string;
@@ -296,7 +298,9 @@ try {
 
   const stuckPid = restarted.pid;
   const earlierPids = new Set(protocol().flatMap((line) => (line.start ? [line.pid] : [])));
-  setMode(stuckPid, "start-hung");
+  const startedAgain = () => protocol().find((line) => line.start && !earlierPids.has(line.pid));
+  const deliveryStatus = (agentId: string, id: string | undefined) =>
+    agents.listQueue(agentId).deliveries.find((delivery) => delivery.id === id)?.status ?? null;
   const newAgent = await runCauseEffect(
     agents.createAgent({
       name: "Codex start hang",
@@ -306,26 +310,49 @@ try {
       initialMessage: "Open a new chat.",
     }),
   );
-  const startFailed = await waitFor(
-    "the new chat message to fail",
-    () =>
-      agents
-        .listQueue(newAgent.id)
-        .deliveries.find((delivery) => delivery.status === "failed" && delivery.error !== null),
-    40_000,
+  await waitFor("the new agent to answer", () =>
+    agents.listQueue(newAgent.id).deliveries.every((delivery) => delivery.status === "completed"),
   );
-  const startRestarted = await waitFor("Codex to start again after the stuck chat start", () =>
-    protocol().find((line) => line.start && !earlierPids.has(line.pid)),
+  await runCauseEffect(
+    agents.updateAgent({ agentId: newAgent.id, description: "A changed profile opens a new chat." }),
   );
-  await waitFor("the provider to be ready after the stuck chat start", () => agents.getStatus().phase === "ready");
-  await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "Try the new chat again." }));
+  setMode(stuckPid, "start-hung");
+  const turnsBefore = protocol().filter((line) => line.method === "turn/start").length;
+  const long = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Long task." }));
+  await waitFor(
+    "the long turn to start",
+    () => protocol().filter((line) => line.method === "turn/start").length > turnsBefore,
+  );
+  await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "Open another chat." }));
+  const startFailed = await waitFor("the new chat message to fail", () =>
+    agents
+      .listQueue(newAgent.id)
+      .deliveries.find((delivery) => delivery.status === "failed" && delivery.error !== null),
+  );
+  const aliveAtFailure = alive(stuckPid);
+  const next = await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "Try the new chat again." }));
+  const waitedForRestart = deliveryStatus(newAgent.id, next.deliveries[0]?.id) === "queued";
+  let restartedDuringTurn = false;
+  await waitFor("the long turn to end", () => {
+    const status = deliveryStatus(agent.id, long.deliveries[0]?.id);
+    if (status === "running" && startedAgain()) restartedDuringTurn = true;
+    return status !== "running" && status !== "starting" && status !== "queued";
+  });
+  const startRestarted = await waitFor("Codex to start again after the stuck chat start", startedAgain);
   const startTurn = await waitFor("a turn of the new chat", () =>
     protocol().find((line) => line.pid === startRestarted.pid && line.method === "turn/start"),
   );
+  await waitFor("the stuck process to exit", () => !alive(stuckPid));
   report.sessionStart = {
     stuckPid,
     restartedPid: startRestarted.pid,
     failedDeliveryError: startFailed.error,
+    otherTurn: {
+      aliveAtFailure,
+      status: deliveryStatus(agent.id, long.deliveries[0]?.id),
+      restartedDuringTurn,
+    },
+    waitedForRestart,
     nextTurnPid: startTurn.pid,
   };
 
@@ -339,7 +366,11 @@ try {
     report.service.secondTurnPid === restarted.pid &&
     report.service.nextTurnPid === restarted.pid &&
     report.sessionStart.failedDeliveryError ===
-      sourceText("error.provider.sessionStartTimedOut", { provider: providerLabel("codex") }) &&
+      sourceText("error.provider.sessionStartStuck", { provider: providerLabel("codex") }) &&
+    report.sessionStart.otherTurn.aliveAtFailure &&
+    report.sessionStart.otherTurn.status === "completed" &&
+    !report.sessionStart.otherTurn.restartedDuringTurn &&
+    report.sessionStart.waitedForRestart &&
     report.sessionStart.nextTurnPid === report.sessionStart.restartedPid &&
     !alive(report.sessionStart.stuckPid);
 } catch (error) {

@@ -17,7 +17,6 @@ import {
   ProviderSessionBusyError,
   ProviderStoppedError,
   RequestTimeoutError,
-  SessionStartStuckError,
   type ThreadMcpTools,
 } from "./agent-client";
 import { cliSpawnTarget, codexReportsThreadMcpTools } from "./cli";
@@ -1006,7 +1005,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       Effect.timeoutOrElse({
         duration: timeoutMs,
         orElse: () =>
-          Effect.sync(() => this.#checkAnswering(child, timeoutMs, method)).pipe(
+          Effect.sync(() => this.#checkAnswering(child, timeoutMs)).pipe(
             Effect.andThen(
               Effect.fail(new ProviderClientOperationError({ cause: new RequestTimeoutError("Codex", method) })),
             ),
@@ -1978,13 +1977,8 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     }
   }
 
-  #checkAnswering(child: StreamedProcess | null, timeoutMs: number, method: string): void {
-    if (!child || this.#process !== child || timeoutMs < this.#requestTimeoutMs) return;
-    if (method === "thread/start") {
-      this.#fail(new SessionStartStuckError(sourceText("error.provider.codexUnresponsive")), child);
-      return;
-    }
-    if (this.#probing) return;
+  #checkAnswering(child: StreamedProcess | null, timeoutMs: number): void {
+    if (this.#probing || !child || this.#process !== child || timeoutMs < this.#requestTimeoutMs) return;
     this.#probing = true;
     Effect.runFork(
       this.request("config/read", { includeLayers: false }, decodeRecordResponse).pipe(

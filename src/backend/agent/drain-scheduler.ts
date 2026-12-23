@@ -167,6 +167,7 @@ export interface DrainHooks {
   ): Effect.Effect<void> | null;
   orphanedDeliveryRecovery(agentId: string): Effect.Effect<void> | null;
   forgetRequeuedProviderExit(deliveryId: string): void;
+  sessionDidNotOpen(agentId: string, provider: AgentProvider): void;
   startEnded(agentId: string, deliveryIds: readonly string[]): void;
   turnRestarting(turnId: string): void;
   stopNote(threadId: string): StopNote | undefined;
@@ -630,7 +631,7 @@ export class DrainScheduler {
     agentId: string,
     batch: readonly { readonly delivery: { readonly id: string } }[],
   ): boolean {
-    if (!this.#providers.agentProcessHoldsRetiredMcpServers(agentId)) return false;
+    if (!this.#providers.agentProcessRetired(agentId)) return false;
     const own = new Set(batch.map((item) => item.delivery.id));
     return (
       this.#runsTurnOrCompaction(agentId) ||
@@ -644,7 +645,7 @@ export class DrainScheduler {
 
   retiredAgentProcessInUse(agentId: string): boolean {
     return (
-      this.#providers.agentProcessHoldsRetiredMcpServers(agentId) &&
+      this.#providers.agentProcessRetired(agentId) &&
       (this.#runsTurnOrCompaction(agentId) || [...this.#drainingLanes].some((key) => laneOf(key).agentId === agentId))
     );
   }
@@ -1743,6 +1744,8 @@ export class DrainScheduler {
             return;
           }
           const sessionStartTimedOut = isRequestTimeout(error, "thread/start");
+          if (recipient && (sessionStartTimedOut || isRequestTimeout(error, "thread/resume")))
+            this.#hooks.sessionDidNotOpen(recipient.id, providerForAgent(recipient));
           const sessionOpenTimedOut = sessionStartTimedOut || error instanceof ProviderSessionOpenTimedOutError;
           const sessionSetupFailed =
             delivery.sender.kind === "routine" &&
@@ -1761,10 +1764,8 @@ export class DrainScheduler {
             const provider = providerForAgent(recipient);
             if (this.#startRetry.schedule(delivery.id, delivery.recipientAgentId, provider)) {
               keepsStartRetry = true;
-              for (const item of batch) {
+              for (const item of batch)
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
-                this.#hooks.forgetRequeuedProviderExit(item.delivery.id);
-              }
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
               logger.warn(
                 sessionOpenTimedOut || sessionSetupFailed || signInUnreachable
@@ -1844,10 +1845,7 @@ export class DrainScheduler {
               model: requestedModel,
               reason: this.#hooks.redactMcp(timeout),
             });
-            for (const item of batch) {
-              yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
-              this.#hooks.forgetRequeuedProviderExit(item.delivery.id);
-            }
+            for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
             this.#followBackup({ agentId: delivery.recipientAgentId, taskId: laneId }, requestedModel, requestedRun);
             return;
@@ -1858,7 +1856,7 @@ export class DrainScheduler {
             providerStopped && !signInUnreachable
               ? "error.provider.stoppedBeforeStart"
               : sessionStartTimedOut
-                ? "error.provider.sessionStartTimedOut"
+                ? "error.provider.sessionStartStuck"
                 : isRequestTimeout(error, "thread/resume")
                   ? "error.provider.acpSessionOpenTimedOut"
                   : null;

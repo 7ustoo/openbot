@@ -2658,6 +2658,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             : this.#unsavedTurnEndRecovery(agentId),
         waitsForPersonInTurn: (agentId, turnId) => this.#attention.waitsForPersonInTurn(agentId, turnId),
         forgetRequeuedProviderExit: (deliveryId) => this.#boot.forgetRequeuedProviderExit(deliveryId),
+        sessionDidNotOpen: (agentId, provider) => {
+          Effect.runFork(
+            this.#providers.restartStuckProvider(agentId, provider).pipe(
+              Effect.catch((failure) =>
+                Effect.sync(() =>
+                  logger.warn("Could not restart a stuck provider.", { provider, error: failure.cause }),
+                ),
+              ),
+              Effect.forkIn(this.#scope),
+            ),
+          );
+        },
         startEnded: (agentId, deliveryIds) => {
           if (this.#boot.startEnded(deliveryIds, (turnId) => this.#turn.turnStartedAt(turnId) !== null))
             Effect.runFork(

@@ -53,13 +53,7 @@ import { Deferred, Effect, Exit, Fiber, Result, Schema, Scope, Semaphore } from 
 import { PARTIAL_LIST_RECHECK_MS } from "./../acp-flavor";
 import { isOpenCodeInternalFailure, isOpenCodeStarting, OPENCODE_INTERNAL_FAILURE } from "./../acp-flavor-opencode";
 import { devinSignInPageRelayed, googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
-import {
-  type AgentClient,
-  AgentProcessExitError,
-  type AgentProvider,
-  knownProcessExitText,
-  SessionStartStuckError,
-} from "./../agent-client";
+import { type AgentClient, AgentProcessExitError, type AgentProvider, knownProcessExitText } from "./../agent-client";
 import { CodexAppServerClient } from "./../app-server-client";
 import {
   type AgentCliInfo,
@@ -506,6 +500,8 @@ export class ProviderRuntime implements ProviderPort {
   readonly #restartsWhenIdle = new Map<AgentProvider, NodeJS.Timeout | null>();
   readonly #restartsKeepingTurns = new Set<AgentProvider>();
   readonly #restartWaitsSince = new Map<AgentProvider, number>();
+  readonly #stuckRestartAt = new Map<AgentProvider, number>();
+  readonly #stuckProcesses = new WeakSet<AgentClient>();
   readonly #updatesWhenIdle = new Set<AgentProvider>();
   #customAgentsReloadPending = false;
   readonly #environmentReloadPending = new Set<AgentProvider>();
@@ -3434,7 +3430,7 @@ export class ProviderRuntime implements ProviderPort {
         current &&
         current.key === key &&
         !(yield* this.#mustReplace(current.client)) &&
-        !this.#confinedHoldsRetiredMcpServers(agent.id, current.client)
+        !this.#mayReplaceRetired(agent.id, current.client)
       ) {
         current.lastUsed = Date.now();
         return current.client;
@@ -3589,6 +3585,22 @@ export class ProviderRuntime implements ProviderPort {
     return yield* this.#restartWhenIdle(provider, true);
   }).bind(this);
 
+  readonly restartStuckProvider = Effect.fn("ProviderRuntime.restartStuckProvider")(function* (
+    this: ProviderRuntime,
+    agentId: string,
+    provider: AgentProvider,
+  ) {
+    const own = this.#confined.get(agentId);
+    if (own) {
+      this.#stuckProcesses.add(own.client);
+      return;
+    }
+    if (Date.now() - (this.#stuckRestartAt.get(provider) ?? 0) < STABLE_RUN_MS) return;
+    this.#stuckRestartAt.set(provider, Date.now());
+    logger.warn("A session did not open in time. OpenBot restarts the provider when it is idle.", { provider });
+    yield* this.restartProviderWhenIdle(provider);
+  }).bind(this);
+
   readonly restartForRetiredMcpServers = Effect.fn("ProviderRuntime.restartForRetiredMcpServers")(function* (
     this: ProviderRuntime,
   ) {
@@ -3596,12 +3608,17 @@ export class ProviderRuntime implements ProviderPort {
       if (client.holdsRetiredMcpServers?.() === true) yield* this.restartProviderWhenIdle(provider);
   }).bind(this);
 
-  agentProcessHoldsRetiredMcpServers(agentId: string): boolean {
-    return this.#confined.get(agentId)?.client.holdsRetiredMcpServers?.() === true;
+  agentProcessRetired(agentId: string): boolean {
+    const client = this.#confined.get(agentId)?.client;
+    return client !== undefined && this.#processRetired(client);
   }
 
-  #confinedHoldsRetiredMcpServers(agentId: string, client: AgentClient): boolean {
-    return client.holdsRetiredMcpServers?.() === true && !this.#hooks.isAgentBusy(agentId);
+  #processRetired(client: AgentClient): boolean {
+    return client.holdsRetiredMcpServers?.() === true || this.#stuckProcesses.has(client);
+  }
+
+  #mayReplaceRetired(agentId: string, client: AgentClient): boolean {
+    return this.#processRetired(client) && !this.#hooks.isAgentBusy(agentId);
   }
 
   readonly #restartWhenIdle = Effect.fn("ProviderRuntime.restartWhenIdle")(function* (
@@ -5134,10 +5151,7 @@ export class ProviderRuntime implements ProviderPort {
     const ranFor = Date.now() - (this.#activatedAt.get(client.provider) ?? 0);
     const startedWell = ranFor >= STABLE_RUN_MS || this.#servedTurn.has(client);
     if (startedWell) this.#startFailures.delete(client.provider);
-    const startStopped =
-      !startedWell &&
-      !(exit instanceof SessionStartStuckError) &&
-      this.#countStartFailure(client.provider, error.message);
+    const startStopped = !startedWell && this.#countStartFailure(client.provider, error.message);
     const attempts = this.#restartAttempts.get(client.provider) ?? 0;
     const stopped = startStopped || attempts >= 3;
     const providers = updateProviderStatus(this.#status.providers, client.provider, {
