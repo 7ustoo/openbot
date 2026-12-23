@@ -104,6 +104,17 @@ const CHOSEN_MODEL = "chosen-model";
 const LISTED_EFFORTS: readonly string[] = ["low", "high", "max"];
 const VISION_MODEL = "vision-model";
 const TEXT_MODEL = "text-model";
+const USER_ENDPOINT = "user-listed";
+const USER_TEXT_MODEL = "text-in-user-config";
+const USER_PDF_MODEL = "pdf-in-user-config";
+const CATALOG_ENDPOINT = "anthropic";
+const CATALOG_PDF_MODEL = "claude-sonnet-4-6";
+const DEFAULT_INPUT_CASES = [
+  { provider: ENDPOINT, model: AGENT_MODEL, pdf: false },
+  { provider: USER_ENDPOINT, model: USER_TEXT_MODEL, pdf: false },
+  { provider: USER_ENDPOINT, model: USER_PDF_MODEL, pdf: true },
+  { provider: CATALOG_ENDPOINT, model: CATALOG_PDF_MODEL, pdf: true },
+] as const;
 const VENDOR_MODELS = ["@cf/openai/gpt-oss-120b", "OpenAI GPT OSS 120B"] as const;
 const READ_PDF = "Read report.pdf.";
 const PDF = Buffer.from(
@@ -144,12 +155,13 @@ interface Report {
   ollamaRequests: string[];
   turns: { reply: string; error: string | null; status: string | null }[];
   refusals: { name: string; status: number; error: string | null }[];
+  defaultInputs: { version: string; model: string; image: boolean; pdf: boolean }[];
   longestRefusal?: Record<string, number>;
   paymentRefusals?: { endpoint: string; error: string | null; cause: string | null }[];
   error?: string;
 }
 
-const report: Report = { passed: false, requests: [], ollamaRequests: [], turns: [], refusals: [] };
+const report: Report = { passed: false, requests: [], ollamaRequests: [], turns: [], refusals: [], defaultInputs: [] };
 let endpointRefusal = jsonRefusal(401, "The API key is invalid");
 const originalDirectory = process.cwd();
 const root = await mkdtemp(join(tmpdir(), "openbot-opencode-model-e2e-"));
@@ -193,7 +205,7 @@ function readCall(model: string, path: string): string {
     index: 0,
     id: "call_read_pdf",
     type: "function",
-    function: { name: "read", arguments: JSON.stringify({ path }) },
+    function: { name: "read", arguments: JSON.stringify({ path, filePath: path }) },
   };
   const start = { index: 0, delta: { role: "assistant", tool_calls: [call] }, finish_reason: null };
   const end = { index: 0, delta: {}, finish_reason: "tool_calls" };
@@ -341,6 +353,16 @@ try {
         model: `${ENDPOINT}/${DEFAULT_MODEL}`,
         agent: { build: { prompt: "Answer in one sentence." } },
         permission: { skill: "deny" },
+        provider: {
+          [USER_ENDPOINT]: {
+            npm: "@ai-sdk/openai-compatible",
+            options: { baseURL: baseUrl },
+            models: {
+              [USER_TEXT_MODEL]: { modalities: { input: ["text"], output: ["text"] } },
+              [USER_PDF_MODEL]: { modalities: { input: ["text", "image", "pdf"], output: ["text"] } },
+            },
+          },
+        },
         small_model: `${ENDPOINT}/${DEFAULT_MODEL}`,
       },
       null,
@@ -554,6 +576,67 @@ try {
     "OpenCode must refuse the PDF for that model.",
   );
 
+  const checkDefaultInputs = async (inputsCli: typeof cli) => {
+    const inputsClient = requireProviderDriver("opencode").createClient(inputsCli, 60_000, {
+      apiKey: () => null,
+      customProviders: () =>
+        [...new Set(DEFAULT_INPUT_CASES.map(({ provider }) => provider))].map((provider) => ({
+          id: provider,
+          name: provider,
+          baseUrl,
+          apiKey: "e2e",
+          headers: [],
+          models: DEFAULT_INPUT_CASES.filter((entry) => entry.provider === provider).map(({ model }) => ({
+            id: model,
+            name: model,
+          })),
+        })),
+      mcpServers: () => [],
+      providerStateDirectory: join(root, "provider-state"),
+    });
+    clients.push(inputsClient);
+    inputsClient.start();
+    const requestsOf = async (provider: string, model: string, input: { text: string; images?: string[] }) => {
+      const start = report.requests.length;
+      const thread = await startThread(inputsClient, { cwd: workspace, model: `${provider}/${model}` });
+      const turn = await runTurn(inputsClient, thread, { ...input, timeoutMs: 120_000 });
+      report.turns.push(turn);
+      assert.equal(turn.error, null, `The turn on ${provider}/${model} failed: ${turn.error}`);
+      return report.requests.slice(start).filter((request) => request.model === model);
+    };
+    for (const { provider, model } of DEFAULT_INPUT_CASES) {
+      const pictures = await requestsOf(provider, model, { text: "What is in the image?", images: [image] });
+      const documents = await requestsOf(provider, model, { text: READ_PDF });
+      report.defaultInputs.push({
+        version: inputsCli.version,
+        model: `${provider}/${model}`,
+        image: pictures.some((request) => request.images === 1),
+        pdf: documents.some((request) => request.pdf),
+      });
+    }
+    assert.deepEqual(
+      report.defaultInputs.filter(({ version }) => version === inputsCli.version),
+      DEFAULT_INPUT_CASES.map(({ provider, model, pdf }) => ({
+        version: inputsCli.version,
+        model: `${provider}/${model}`,
+        image: true,
+        pdf,
+      })),
+      "Check the inputs of the models with no saved input kinds.",
+    );
+  };
+  await checkDefaultInputs(cli);
+  if (process.env.OPENCODE_FIRST_MAJOR_CLI) {
+    const dataFolder = process.env.XDG_DATA_HOME;
+    process.env.XDG_DATA_HOME = join(root, "first-major-data");
+    const firstMajor = await runCauseEffect(
+      resolveOpencodeCli({ bundledExecutable: process.env.OPENCODE_FIRST_MAJOR_CLI }),
+    );
+    await run(firstMajor.executable, ["models", "--refresh"], { env: process.env });
+    await checkDefaultInputs(firstMajor);
+    process.env.XDG_DATA_HOME = dataFolder;
+  }
+
   assert.ok(report.requests.length > 0, "The endpoint got no request.");
   const known = new Set([
     AGENT_MODEL,
@@ -563,6 +646,7 @@ try {
     VISION_MODEL,
     TEXT_MODEL,
     ...VENDOR_MODELS,
+    ...DEFAULT_INPUT_CASES.map(({ model }) => model),
     ...modelLimits.map(({ config }) => config.id),
   ]);
   const others = report.requests.filter(

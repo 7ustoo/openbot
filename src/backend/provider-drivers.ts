@@ -131,6 +131,7 @@ import {
   openCodeSignInMessage,
 } from "./opencode-config";
 import { openCodeGoKeyPlugin, openCodeKeepsOwnGoKey } from "./opencode-go-key-plugin";
+import { withOpenCodeDefaultInputs } from "./opencode-model-inputs";
 import {
   checkOpenCodeGoKey,
   hasOpenCodeMediaSignIn,
@@ -1133,7 +1134,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             ),
             ...openCodeConfigEnv(
               openCodeAgentConfig(mediaSignIn, openCodeUserExperimental(processEnv)),
-              openCodeEndpoints(context),
+              withOpenCodeDefaultInputs(
+                openCodeEndpoints(context),
+                cli.version,
+                confinement ? { ...processEnv, ...OPENCODE_CONFINED_ENV } : processEnv,
+              ),
               openCodeGoKey(context),
               savedGoKeyPlugin(cli, context),
             ),
@@ -1211,7 +1216,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
           ...opencodeEnv(cli),
           ...openCodeConfigEnv(
             OPENCODE_PROFILE_CONFIG,
-            openCodeEndpoints(context),
+            withOpenCodeDefaultInputs(openCodeEndpoints(context), cli.version, process.env),
             openCodeGoKey(context),
             savedGoKeyPlugin(cli, context),
           ),

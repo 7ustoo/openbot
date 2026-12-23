@@ -237,6 +237,38 @@ export function openCodeUserConfigHasMediaSetup(
   });
 }
 
+const InputList = Schema.optional(Schema.Struct({ input: Schema.optional(Schema.Array(Schema.String)) }));
+const UserModels = Schema.optional(
+  Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      models: Schema.optional(
+        Schema.Record(Schema.String, Schema.Struct({ modalities: InputList, capabilities: InputList })),
+      ),
+    }),
+  ),
+);
+const decodeUserModels = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ provider: UserModels, providers: UserModels })),
+);
+
+export function openCodeUserModelInputs(
+  env: NodeJS.ProcessEnv,
+  home = homedir(),
+): (provider: string, model: string) => readonly string[] | undefined {
+  const configs = openCodeUserConfigFiles(env, home).flatMap((file) => {
+    const text = readTextOrNull(file);
+    return text === null ? [] : Option.toArray(decodeUserModels(stripJsonc(text)));
+  });
+  return (provider, model) =>
+    configs
+      .flatMap((config) => [
+        config.provider?.[provider]?.models?.[model]?.modalities?.input,
+        config.providers?.[provider]?.models?.[model]?.capabilities?.input,
+      ])
+      .findLast((input) => input !== undefined);
+}
+
 const OPENCODE_SECOND_MAJOR_CONFIG_FILES = ["opencode.json", "opencode.jsonc"] as const;
 
 const UserExperimental = Schema.Struct({ experimental: Schema.optional(Schema.JsonObject) });

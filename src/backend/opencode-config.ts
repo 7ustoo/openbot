@@ -1,5 +1,4 @@
 import {
-  CUSTOM_PROVIDER_DEFAULT_INPUTS,
   type CustomProviderHarness,
   type CustomProviderHeader,
   type CustomProviderModel,
@@ -89,7 +88,7 @@ interface OpenCodeModelEntry {
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
   readonly variants?: Readonly<Record<string, { readonly reasoningEffort: string }>>;
-  readonly modalities: { readonly input: readonly string[]; readonly output: readonly string[] };
+  readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly provider?: { readonly npm: string };
 }
 
@@ -104,7 +103,7 @@ interface OpenCodeNativeModelEntry {
   readonly modelID?: string;
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
-  readonly capabilities: { readonly input: readonly string[]; readonly output: readonly string[] };
+  readonly capabilities?: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly variants?: readonly { readonly id: string; readonly settings: { readonly reasoningEffort: string } }[];
 }
 
@@ -232,7 +231,7 @@ function modelEntry(
     ...(efforts === undefined
       ? {}
       : { variants: Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }])) }),
-    modalities: { input: ["text", ...(model.inputs ?? CUSTOM_PROVIDER_DEFAULT_INPUTS.opencode)], output: ["text"] },
+    ...(model.inputs === undefined ? {} : { modalities: { input: ["text", ...model.inputs], output: ["text"] } }),
   };
 }
 
@@ -289,7 +288,7 @@ function nativeModelEntry({ id, name, limit, modalities, variants }: OpenCodeMod
     ...(id ? { modelID: id } : {}),
     name,
     ...(limit ? { limit } : {}),
-    capabilities: modalities,
+    ...(modalities ? { capabilities: modalities } : {}),
     ...(variants ? { variants: Object.entries(variants).map(([id, settings]) => ({ id, settings })) } : {}),
   };
 }
