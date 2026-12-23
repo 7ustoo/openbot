@@ -167,7 +167,7 @@ export function changedShare(
       if (before.hashes[index] !== after.hashes[index]) changed++;
     }
   }
-  return seen ? changed / seen : 0;
+  return changed / Math.max(1, seen);
 }
 
 function regionChanged(before: ScreenTiles, after: ScreenTiles, region: ScreenRegion) {
