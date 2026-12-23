@@ -485,7 +485,8 @@ the global HID queue. Without `window_id`, the driver sends a foreground click i
 element that does not list `press` gets a click at its centre that has the wrong time, also in the
 foreground. So the macOS agent instructions, and the turn note for a shared Mac, name the two safe
 clicks for Chromium and Electron apps (`MACOS_CHROMIUM_CLICK_RULE`). The other clicks bring the app to the
-front for a moment. When a driver release with trycua/cua#8132 is pinned, the rule can go.
+front for a moment. The instructions permit pixels only on the main display, so the agent first moves
+a window on another display there. When a driver release with trycua/cua#8132 is pinned, the rule can go.
 
 Drivers 0.52.9 to 0.78.0 read an empty `screenshot_out_file` as a file path: `get_window_state` then takes a
 screenshot also with `include_screenshot: false`, fails to write the PNG to `""`, and fails the
