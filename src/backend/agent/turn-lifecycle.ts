@@ -2859,6 +2859,7 @@ export class TurnLifecycle {
         const sentAt = starting ? Date.parse(starting.createdAt) : Number.NaN;
         const start = starting ? (this.#deliveryStarts.get(starting.id) ?? null) : null;
         for (const [id, candidate] of this.#deliveryStarts) if (candidate === start) this.#deliveryStarts.delete(id);
+        this.#attention.takeUserDecline(agentId, threadId);
         this.#runningTurns.set(turnId, {
           client: source,
           agentId,
@@ -4256,6 +4257,7 @@ export class TurnLifecycle {
       this.#markEnded(turnId);
       this.#completingTurns.add(turnId);
       this.#keepStopNote(agentId, threadId, turnId, status);
+      const userDeclined = this.#attention.takeUserDecline(agentId, threadId);
       const toolOutcomes = this.#traces.toolOutcomes(turnId);
       const trace = this.#finishTrace(
         agentId,
@@ -4852,6 +4854,7 @@ export class TurnLifecycle {
       const requestTurns = turnIdsOfRequest(turnId, deliveries);
       const planMode: FinishCheckMode =
         outcome === "completed" &&
+        !userDeclined &&
         reportedFailure === undefined &&
         running !== undefined &&
         !silentUpdate &&
