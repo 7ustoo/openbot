@@ -136,6 +136,73 @@ const server = createServer((request, response) => {
     response.end(`<script>opener.parent.postMessage('signed-in', location.origin); window.close();</script>`);
     return;
   }
+  if (url.pathname === "/select-navigates") {
+    const kind = url.searchParams.get("kind") ?? "";
+    const opened = url.searchParams.get("country");
+    const framed = kind === "same-origin-frame" || kind === "cross-origin-frame";
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    if (opened === null && framed && !url.searchParams.has("framed")) {
+      const frame = new URL(url.href);
+      frame.host = request.headers.host ?? "";
+      if (kind === "cross-origin-frame") frame.hostname = "localhost";
+      frame.searchParams.set("framed", "");
+      response.end(
+        `<h1>Frame parent</h1><iframe width="600" height="300" src="${frame.href.replaceAll("&", "&amp;")}"></iframe>`,
+      );
+      return;
+    }
+    if (opened !== null && kind === "download") {
+      response.setHeader("content-disposition", 'attachment; filename="openbot-select.txt"');
+      response.end(opened);
+      return;
+    }
+    const select =
+      opened !== null && kind === "page-without-select"
+        ? ""
+        : `<select aria-label="Country" onchange="location.assign('/select-navigates?kind=${kind}&delay=${url.searchParams.get("delay")}&country=' + this.value)">
+            ${["", "ca", "cl", "de"].map((value, index) => `<option value="${value}"${value === opened ? " selected" : ""}>${["Pick", "Canada", "Chile", "Germany"][index]}</option>`).join("")}</select>`;
+    setTimeout(
+      () => response.end(`<h1>${opened === null ? "Nothing yet" : `Opened ${opened}`}</h1>${select}`),
+      opened === null ? 0 : Number(url.searchParams.get("delay")),
+    );
+    return;
+  }
+  if (url.pathname === "/select-postback") {
+    let body = "";
+    request.on("data", (chunk) => {
+      body += chunk;
+    });
+    request.on("end", () => {
+      const posted = new URLSearchParams(body);
+      const country = posted.get("country") ?? "";
+      const tags = posted.getAll("tags");
+      const option = (value: string, label: string, chosen: boolean) =>
+        `<option value="${value}"${chosen ? " selected" : ""}>${label}</option>`;
+      const countries = [
+        ["", "Pick a country"],
+        ["ca", "Canada"],
+        ["cl", "Chile"],
+        ["de", "Germany"],
+        ["none", ""],
+      ];
+      const tagOptions = [
+        ["a", "Alpha"],
+        ["b", "Beta"],
+        ["c", "Gamma"],
+      ];
+      response.setHeader("content-type", "text/html; charset=utf-8");
+      response.end(`<form id="postback" method="POST" action="/select-postback">
+        <label>Country <select id="country" name="country" onchange="setTimeout(() => this.form.submit(), 0)">${countries
+          .map(([value = "", label = ""]) => option(value, label, value === country))
+          .join("")}</select></label>
+        <label>Tags <select id="tags" name="tags" multiple size="3" onchange="setTimeout(() => this.form.submit(), 0)">${tagOptions
+          .map(([value = "", label = ""]) => option(value, label, tags.includes(value)))
+          .join("")}</select></label>
+        <p id="posted">Posted ${request.method === "POST" ? `${country}|${tags.join(",")}` : "nothing"}</p>
+      </form>`);
+    });
+    return;
+  }
   if (url.pathname === "/popup-post") {
     let body = "";
     request.on("data", (chunk) => {
@@ -564,6 +631,7 @@ const SCENARIOS = [
   "cookie-banner",
   "takeover-stuck-page",
   "slow-script-page",
+  "select-postback",
 ];
 
 void main().catch((error) => {
@@ -671,6 +739,8 @@ async function main(): Promise<void> {
           await runSlowScriptPageScenario(origin, temporaryRoot);
         } else if (scenario === "cookie-banner") {
           await runCookieBannerScenario(browser, origin);
+        } else if (scenario === "select-postback") {
+          await runSelectPostbackScenario(browser, origin);
         } else {
           const { tab, contents } = await openTabWithContents(browser, `${origin}/v2`, "smoke-thread", "smoke-bot");
           try {
@@ -763,6 +833,7 @@ async function main(): Promise<void> {
 
     await runDoubleClickScenario(browser, origin);
     await runRedirectNavigationScenario(browser, origin);
+    await runSelectPostbackScenario(browser, origin);
     await runStalledOpenScenario(browser, origin);
     const v2Tab = await runCauseEffect(browser.open(`${origin}/v2`, "smoke-thread", "smoke-bot"));
     const v2Contents = webContents
@@ -3017,6 +3088,131 @@ async function runRedirectNavigationScenario(browser: BrowserHost, origin: strin
   const failed = outcomes.filter((outcome) => !outcome.success);
   if (failed.length > 0) throw new Error(`${failed.length} redirecting navigations failed: ${failed[0]?.error}`);
   process.stdout.write(`BrowserHost: ${outcomes.length} redirecting navigations kept the process alive.\n`);
+}
+
+async function runSelectPostbackScenario(browser: BrowserHost, origin: string): Promise<void> {
+  const { tab, contents } = await openTabWithContents(
+    browser,
+    `${origin}/select-postback`,
+    "smoke-thread",
+    "smoke-bot",
+  );
+  const otherOption =
+    "The page reloaded after the select changed, and the select now shows another option. Call select_option again on the new page.";
+  const country = { kind: "css", selector: "#country" };
+  const tags = { kind: "css", selector: "#tags" };
+  const steps: Array<{ step: string; success: boolean; error: string | null; posted: string }> = [];
+  const run = async (step: string, tool: string, argumentsValue: DynamicRecord) => {
+    const result = await callBrowserTool(browser, tool, { tabId: tab.id, ...argumentsValue });
+    const posted: string = await contents.executeJavaScript(
+      "document.getElementById('posted')?.textContent ?? ''",
+      true,
+    );
+    const outcome = { step, success: result.success, error: result.success ? null : toolError(result), posted };
+    steps.push(outcome);
+    return { result, outcome };
+  };
+  try {
+    await waitForPresentedFrame(contents);
+    const typeahead = await run("typeahead", "select_option", { target: country, values: ["cl"] });
+    const intermediate = typeahead.outcome.error?.includes(otherOption) && typeahead.outcome.posted === "Posted ca|";
+    const final = intermediate
+      ? await run("typeahead-retry", "select_option", { target: country, values: ["cl"] })
+      : typeahead;
+    if (!final.outcome.success || final.outcome.posted !== "Posted cl|") {
+      throw new Error(`A postback select did not reach the option: ${JSON.stringify(steps)}`);
+    }
+    const direct = await run("typeahead-snapshot", "select_option", {
+      target: country,
+      values: ["Germany"],
+      snapshot: true,
+    });
+    const directSnapshot = toolTextPayload(direct.result);
+    if (
+      !direct.outcome.success ||
+      direct.outcome.posted !== "Posted de|" ||
+      !Array.isArray(directSnapshot?.elements) ||
+      directSnapshot.elements.length === 0
+    ) {
+      throw new Error(`A postback select left the tab without the new page: ${JSON.stringify(steps)}`);
+    }
+    const multiple = await run("multiple", "select_option", { target: tags, values: ["b"] });
+    if (!multiple.outcome.success || multiple.outcome.posted !== "Posted de|b") {
+      throw new Error(`A postback multi-select did not reach the option: ${JSON.stringify(steps)}`);
+    }
+    const several = await run("multiple-two-options", "select_option", { target: tags, values: ["a", "c"] });
+    const severalReached = several.outcome.success && several.outcome.posted === "Posted de|a,c";
+    if (!severalReached && !several.outcome.error?.includes("could not reach the requested selection")) {
+      throw new Error(`A postback multi-select did not report its limit: ${JSON.stringify(steps)}`);
+    }
+    const unlabeled = await run("arrow-keys", "select_option", { target: country, values: ["none"] });
+    if (
+      !unlabeled.outcome.posted.startsWith("Posted ") ||
+      unlabeled.outcome.error?.includes("does not belong to the document")
+    ) {
+      throw new Error(`An arrow-key postback select left the tab blank: ${JSON.stringify(steps)}`);
+    }
+  } finally {
+    await runCauseEffect(browser.close(tab.id));
+    await mkdir(".openbot-build", { recursive: true });
+    await writeFile(".openbot-build/browser-select-postback-report.json", JSON.stringify(steps, null, 2));
+  }
+  await runSelectNavigationKinds(browser, origin);
+  process.stdout.write("BrowserHost: postback selects followed the reload.\n");
+}
+
+async function runSelectNavigationKinds(browser: BrowserHost, origin: string): Promise<void> {
+  const outcomes: Array<{
+    kind: string;
+    delay: number;
+    wanted: string;
+    success: boolean;
+    answer: string;
+    page: string;
+  }> = [];
+  const kinds = ["same-origin-frame", "cross-origin-frame", "no-id-or-name", "page-without-select", "download"];
+  try {
+    for (const kind of kinds) {
+      for (const delay of [0, 80]) {
+        for (const wanted of ["cl", "de"]) {
+          const { tab, contents } = await openTabWithContents(
+            browser,
+            `${origin}/select-navigates?kind=${kind}&delay=${delay}`,
+            "smoke-thread",
+            "smoke-bot",
+          );
+          try {
+            await waitForPresentedFrame(contents);
+            const result = await callBrowserTool(browser, "select_option", {
+              tabId: tab.id,
+              target: { kind: "role", role: "combobox", name: "Country", exact: true },
+              values: [wanted],
+            });
+            let page = "";
+            await waitFor(async () => {
+              const snapshot = toolTextPayload(await callBrowserTool(browser, "snapshot", { tabId: tab.id }));
+              page = `${String(snapshot?.text)} ${JSON.stringify(snapshot?.elements)}`;
+              return kind === "download" || page.includes("Opened ");
+            }, `the ${kind} page that ${wanted} opened`);
+            const answer = result.success ? String(toolTextPayload(result)?.note ?? "") : toolError(result);
+            outcomes.push({ kind, delay, wanted, success: result.success, answer, page });
+          } finally {
+            await runCauseEffect(browser.close(tab.id));
+          }
+        }
+      }
+    }
+  } finally {
+    await mkdir(".openbot-build", { recursive: true });
+    await writeFile(".openbot-build/browser-select-navigation-report.json", JSON.stringify(outcomes, null, 2));
+  }
+  const labels: Record<string, string> = { cl: "Chile", de: "Germany" };
+  const wrong = outcomes.filter(({ kind, wanted, success, answer, page }) => {
+    const reached = kind === "download" ? page.includes(`${labels[wanted]}`) : page.includes(`Opened ${wanted}`);
+    const directOrSamePage = wanted === "de" || kind === "download";
+    return success ? !reached : directOrSamePage || !answer.includes("The page reloaded before select_option reached");
+  });
+  if (wrong.length > 0) throw new Error(`A select that navigates gave a wrong answer: ${JSON.stringify(wrong)}`);
 }
 
 const STALLED_OPEN_LIMIT_SECONDS = 45;
