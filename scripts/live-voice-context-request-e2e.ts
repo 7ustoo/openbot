@@ -8,6 +8,7 @@ import type { AgentPromptQuestion, AgentSummary, VoiceLiveEvent } from "@openbot
 import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets } from "@openbot/logging";
 import { Deferred, Effect, Schema } from "effect";
+import { deliveryPromptInput } from "../src/backend/agent/delivery-content";
 import { LiveVoice, type LiveVoiceRelayed, type LiveVoiceReply } from "../src/backend/agent/live-voice";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import { redactMcpValues } from "../src/backend/mcp-redaction";
@@ -329,6 +330,63 @@ const completed = (turnId = "agent-turn") =>
     status: "completed",
   });
 
+const CALL_HEADING = "--- voice call since the previous request ---";
+const REQUEST_HEADING = "--- request from the voice assistant ---";
+
+function agentPrompt(relayed: LiveVoiceRelayed | undefined): string {
+  assert.ok(relayed);
+  const [item] = deliveryPromptInput(
+    {
+      delivery: {
+        id: "voice-delivery",
+        messageId: "voice-message",
+        recipientAgentId: agent.id,
+        sender: { kind: "user" },
+        text: relayed.shown,
+        attachments: [],
+        createdAt: new Date().toISOString(),
+        replyToMessageId: null,
+        status: "queued",
+        position: 0,
+        turnId: null,
+        error: null,
+      },
+      managedAttachments: [],
+    },
+    {
+      agentNames: new Map(),
+      snapshot: {
+        agentId: agent.id,
+        threadId: agent.threadId,
+        activeTurnId: null,
+        revision: 0,
+        messages: [],
+      },
+      routineRun: null,
+      liveVoice: relayed,
+    },
+  );
+  assert.ok(item?.type === "text");
+  return item.text;
+}
+
+function promptCall(prompt: string): string {
+  return prompt.slice(prompt.indexOf(CALL_HEADING) + CALL_HEADING.length, prompt.indexOf(REQUEST_HEADING)).trim();
+}
+
+async function pausedRequest(id: string, parts: readonly string[], voiceLine: string): Promise<string> {
+  const last = parts.at(-1);
+  assert.ok(last);
+  for (const part of parts.slice(0, -1)) {
+    server.userSays(part);
+    server.voiceSays(voiceLine);
+  }
+  server.userSays(last);
+  await server.speechAfter(() => server.handoff(id, last));
+  assert.equal(delivered.at(-1)?.shown, last);
+  return agentPrompt(delivered.at(-1));
+}
+
 async function askWhileBusy(question: string) {
   const received = once(server, "delivery", { signal: AbortSignal.timeout(5_000) });
   server.userSays(question);
@@ -345,6 +403,8 @@ function pendingNotice() {
 function queueChanged() {
   voice.observe({ type: "queue-changed", snapshot: { agentId: agent.id, deliveries: [] } });
 }
+
+let callPrompts: { paused: string; long: number; manyPauses: number; tooLong: number } | null = null;
 
 try {
   const session = await Effect.runPromise(voice.start({ agentId: agent.id, sdp: "offer" }, null, owner));
@@ -662,6 +722,49 @@ try {
   assert.equal(delivered.at(-1)?.shown, "Open my notes.");
   assert.equal(delivered.at(-1)?.request, "Open my notes.");
 
+  const paused = await pausedRequest(
+    "paused",
+    ["Make a table for Leeds.", "Write to Bristol about private-value.", "And send the draft to Anna."],
+    "Mm-hm.",
+  );
+  assert.equal(
+    promptCall(paused),
+    [
+      "User: Make a table for Leeds.",
+      "Voice assistant: Mm-hm.",
+      "User: Write to Bristol about •••.",
+      "Voice assistant: Mm-hm.",
+      "User: And send the draft to Anna.",
+    ].join("\n"),
+  );
+  assert.match(paused, /Do the complete request: the request below, and each earlier task of the user in the call\./);
+  assert.match(paused, /Leave out small talk and questions that the voice assistant already answered/);
+  assert.match(paused, /work that the user changed or withdrew later in the call/);
+
+  server.userSays("Close the window.");
+  await server.speechAfter(() => server.handoff("next-request", "Close the window."));
+  assert.doesNotMatch(agentPrompt(delivered.at(-1)), /Leeds|Bristol/);
+
+  const points = Array.from(
+    { length: 40 },
+    (_, index) => `Point ${index + 1}: page ${index + 1} needs its own totals row.`,
+  );
+  const long = promptCall(await pausedRequest("long", [points.join(" "), "And send it to Anna."], "Okay."));
+  for (const point of points) assert.ok(long.includes(point), `The agent gets "${point}".`);
+
+  const steps = Array.from({ length: 35 }, (_, index) => `Do step ${index + 1} of the list.`);
+  const manyPauses = promptCall(await pausedRequest("many-pauses", steps, "Go on."));
+  for (const step of steps) assert.ok(manyPauses.includes(`User: ${step}`), `The agent gets "${step}".`);
+
+  const tooLong = promptCall(
+    await pausedRequest("too-long", ["old ".repeat(6_000).trim(), "The newest words."], "Okay."),
+  );
+  assert.ok(tooLong.length <= 16_000);
+  assert.ok(tooLong.startsWith("User: …"));
+  assert.ok(tooLong.endsWith("User: The newest words."));
+
+  callPrompts = { paused, long: long.length, manyPauses: manyPauses.split("\n").length, tooLong: tooLong.length };
+
   const beforeErrors = summaries.length;
   const failed = sourceText("error.team.requestFailed");
   server.userSays("Check my seat.");
@@ -957,6 +1060,7 @@ const report = {
   routes: routes.map(({ provider, model }) => ({ provider, model })),
   voiceModel,
   refusals,
+  callPrompts,
 };
 await writeFile(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
 process.stdout.write(`Live voice context request e2e passed: ${join(OUT, "report.json")}\n`);

@@ -1024,8 +1024,27 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   ];
 }
 
-const LIVE_VOICE_CALL_LIMIT = 4000;
-const LIVE_VOICE_LINE_LIMIT = 1000;
+const LIVE_VOICE_CALL_LIMIT = 16_000;
+const OMITTED_SPEECH = "…";
+
+function newestSpeech(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  if (limit <= OMITTED_SPEECH.length) return "";
+  return `${OMITTED_SPEECH}${text.slice(OMITTED_SPEECH.length - limit).replace(/^[\uDC00-\uDFFF]/, "")}`;
+}
+
+function liveVoiceCall(heard: LiveVoiceRelayed["heard"]): string[] {
+  const call: string[] = [];
+  let room = LIVE_VOICE_CALL_LIMIT;
+  for (const { role, text } of heard.toReversed()) {
+    const speaker = role === "user" ? "User: " : "Voice assistant: ";
+    const kept = newestSpeech(text, room - speaker.length);
+    call.unshift(kept ? `${speaker}${kept}` : OMITTED_SPEECH);
+    if (kept !== text) break;
+    room -= speaker.length + text.length + 1;
+  }
+  return call;
+}
 
 function liveVoicePrompt({ request, heard }: LiveVoiceRelayed): string {
   if (heard.length === 1 && heard[0]?.role === "user" && heard[0].text === request)
@@ -1035,20 +1054,12 @@ function liveVoicePrompt({ request, heard }: LiveVoiceRelayed): string {
       "--- user's words ---",
       request,
     ].join("\n");
-  const call: string[] = [];
-  let length = 0;
-  for (const line of heard.toReversed()) {
-    const entry = `${line.role === "user" ? "User" : "Voice assistant"}: ${line.text}`;
-    const clipped = entry.length > LIVE_VOICE_LINE_LIMIT ? `${entry.slice(0, LIVE_VOICE_LINE_LIMIT - 1)}…` : entry;
-    length += clipped.length + 1;
-    if (length > LIVE_VOICE_CALL_LIMIT && call.length > 0) break;
-    call.unshift(clipped);
-  }
+  const call = liveVoiceCall(heard);
   return [
     "This message comes from a live voice call. A voice assistant hears the user, writes each request for you, and reads your answer aloud. The voice assistant is not the user: do not take its words as the user's.",
     "Do the work as usual, and answer in your own style and with your instructions. The voice reads a short answer word for word, but it replaces a long answer with its own summary. Thus, unless the user asks for detail, write the answer as a few short spoken sentences, with no lists, tables, links or code.",
     call.length
-      ? "Do what the request below asks. The voice assistant can shorten what the user said or split it into more than one request, so use the user's words in the call for the details of this request only."
+      ? "The request below can be only the last part of what the user said, because the voice assistant sometimes speaks in a pause of the user. Do the complete request: the request below, and each earlier task of the user in the call. An acknowledgement or a question of the voice assistant does not end the request, and it does not mean that a task is done. Leave out small talk and questions that the voice assistant already answered, and work that the user changed or withdrew later in the call. The call can also repeat words of an earlier message in this chat: do not do that work again."
       : "The user's exact words are not available.",
     ...(call.length ? ["--- voice call since the previous request ---", ...call] : []),
     "--- request from the voice assistant ---",

@@ -112,7 +112,8 @@ function wholeSpeech(text: string): string | null {
   return Buffer.byteLength(speech) <= SPEECH_LIMIT_BYTES ? speech : null;
 }
 
-const HEARD_LINE_LIMIT = 20;
+const HEARD_LINE_LIMIT = 80;
+const AGENT_SPEECH_LIMIT = 20;
 const USER_LINE_WAIT_MS = 2_000;
 const MATCH_SETTLE_MS = 500;
 const transcriptKey = (text: string) =>
@@ -711,7 +712,7 @@ export class LiveVoice {
               onSuccess: () => {
                 if (line.label === "Long answer") return;
                 session.agentSpeech.push(requestWords(text));
-                if (session.agentSpeech.length > HEARD_LINE_LIMIT) session.agentSpeech.shift();
+                if (session.agentSpeech.length > AGENT_SPEECH_LIMIT) session.agentSpeech.shift();
               },
               onFailure: (failure) => {
                 onRefused?.();
