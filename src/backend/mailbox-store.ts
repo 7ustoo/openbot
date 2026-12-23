@@ -90,6 +90,7 @@ export interface MessagingOrigin {
 export interface TurnTrace {
   origins: MessagingOrigin[];
   routineDeliveryIds: string[];
+  personAsked: boolean;
   untraced: boolean;
 }
 
@@ -2813,7 +2814,7 @@ export class MailboxStore {
     const sourceTurnIds = this.#sourceTurnIds();
     const messages = this.#messagesById();
     const seen = new Set<string>();
-    const trace: TurnTrace = { origins: [], routineDeliveryIds: [], untraced: false };
+    const trace: TurnTrace = { origins: [], routineDeliveryIds: [], personAsked: false, untraced: false };
     const collect = (agent: string, turn: string, activeOnly: boolean): void => {
       const key = `${agent}:${turn}`;
       if (seen.has(key)) return;
@@ -2838,7 +2839,8 @@ export class MailboxStore {
         const origin = message.messaging ?? message.messagingReturn;
         if (origin) trace.origins.push(structuredClone(origin));
         else if (message.sender.kind === "routine") trace.routineDeliveryIds.push(delivery.id);
-        else if (message.sender.kind === "agent") {
+        else if (message.sender.kind === "user") trace.personAsked ||= message.channelId === undefined;
+        else {
           const sourceTurn = sourceTurnIds.get(message.id);
           if (sourceTurn === undefined) trace.untraced = true;
           else collect(message.sender.agentId, sourceTurn, false);

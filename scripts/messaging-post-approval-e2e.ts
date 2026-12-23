@@ -59,14 +59,14 @@ const finish = (threadId, turnId) => {
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
 };
 const runCall = (threadId, turnId, text) => {
-  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}/g)].map(
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)?/g)].map(
     ([mark, plain, packed]) =>
       plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
   );
   const step = steps.filter((candidate) => !doneSteps.has(candidate)).at(-1);
   if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
   doneSteps.add(step);
-  if (step === ${JSON.stringify(HOLD_MARK)}) return;
+  if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
   const id = "tool-" + turnId;
   waiting.set(id, { threadId, turnId });
   const { __tool, ...args } = JSON.parse(step);
@@ -109,6 +109,9 @@ const answer = (message) => {
     case "turn/steer": {
       const text = (params.input || []).map((item) => item.text || "").join("\\n");
       write({ id: message.id, result: { turnId: params.expectedTurnId } });
+      const item = { type: "userMessage", id: "user-" + message.id, clientId: params.clientUserMessageId, content: params.input };
+      write({ method: "item/started", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
+      write({ method: "item/completed", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
       return runCall(params.threadId, params.expectedTurnId, text);
     }
     case "turn/interrupt": {
@@ -451,6 +454,19 @@ try {
   const askWriter = (text: string) => callText("send_message", { recipientAgentIds: [agent.id], text });
   const settled = () => Promise.all([idle(planner.id), idle(agent.id)]);
 
+  const steerIntoLongTurn = async (text: string) => {
+    const longTurn = await waitFor("the long turn of the teammate", () => {
+      const running = agents.listQueue(agent.id).deliveries.find((delivery) => delivery.status === "running");
+      return running?.turnId;
+    });
+    const sent = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }, PERSON));
+    const delivery = sent.deliveries[0];
+    assert.ok(delivery, "The person's message has no delivery.");
+    await runCauseEffect(
+      agents.steerQueuedMessage({ agentId: agent.id, deliveryId: delivery.id, expectedTurnId: longTurn }),
+    );
+  };
+
   const beforeTeammate = toolLogs().length;
   await runRoutine(planner.id, "Post through Writer", askWriter(packedCallText("messaging_post", post("Team update"))));
   await logged("routine asks a teammate", beforeTeammate);
@@ -465,18 +481,7 @@ try {
   const beforeSteer = toolLogs().length;
   await runRoutine(planner.id, "Work through Writer", askWriter(HOLD_MARK));
   await logged("routine gives a teammate long work", beforeSteer);
-  const longTurn = await waitFor("the long turn of the teammate", () => {
-    const running = agents.listQueue(agent.id).deliveries.find((delivery) => delivery.status === "running");
-    return running?.turnId;
-  });
-  const steered = await runCauseEffect(
-    agents.sendMessage({ agentId: agent.id, text: callText("messaging_post", post("Steered update")) }, PERSON),
-  );
-  const steeredDelivery = steered.deliveries[0];
-  assert.ok(steeredDelivery, "The person's message has no delivery.");
-  await runCauseEffect(
-    agents.steerQueuedMessage({ agentId: agent.id, deliveryId: steeredDelivery.id, expectedTurnId: longTurn }),
-  );
+  await steerIntoLongTurn(callText("messaging_post", post("Steered update")));
   const steeredCard = await waitFor("the card of the steered post", () => approvals[3]);
   pass(
     "A person's message in a turn that serves a routine still shows the card",
@@ -487,13 +492,36 @@ try {
   await logged("steered post declined", beforeSteer + 1);
   await settled();
 
+  const editor = await runCauseEffect(
+    agents.createAgentProfile({ name: "Editor", description: "Editor", avatarSeed: "editor", avatarHue: null }),
+  );
+  const beforeRelay = toolLogs().length;
+  await runRoutine(planner.id, "Relay through Writer", askWriter(`${HOLD_MARK} again`));
+  await logged("routine gives a teammate more long work", beforeRelay);
+  await steerIntoLongTurn(
+    callText("send_message", {
+      recipientAgentIds: [editor.id],
+      text: packedCallText("messaging_post", post("Relayed update")),
+    }),
+  );
+  const relayedCard = await waitFor("the card of the relayed post", () => approvals[4]);
+  pass(
+    "A teammate that a person asked in a turn that serves a routine still shows the card",
+    relayedCard.reason?.includes("Relayed update") === true && !slackPosts.includes("Relayed update"),
+    JSON.stringify({ reason: relayedCard.reason, slackPosts }),
+  );
+  await runCauseEffect(agents.respondToApproval({ requestId: relayedCard.requestId, decision: "decline" }));
+  await logged("relayed post declined", beforeRelay + 2);
+  await settled();
+  await idle(editor.id);
+
   const imageUrl = "https://example.com/launch.png";
   const imageCall = await fromChat("image embed", agent.id, "messaging_post", {
     connection: record.connectionId,
     place: PLACE,
     embeds: [{ image: { url: imageUrl } }],
   });
-  const imageCard = await waitFor("the card of the image embed", () => approvals[4]);
+  const imageCard = await waitFor("the card of the image embed", () => approvals[5]);
   pass("The card shows the link of an embed image", imageCard.reason?.includes(imageUrl) === true);
   await runCauseEffect(agents.respondToApproval({ requestId: imageCard.requestId, decision: "decline" }));
   await imageCall.result;

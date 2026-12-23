@@ -4472,22 +4472,16 @@ export class OpenBotToolRouter {
     executionThreadId: string,
   ) {
     if (this.#messaging.store.linkForThread(executionThreadId)) return false;
-    const channelId = this.#channels.store.channelForThread(executionThreadId);
-    if (!channelId && this.#personAskedInTurn(agentId, turnId)) return true;
-    const { origins, routineDeliveryIds } = this.#mailbox.turnTrace(agentId, turnId);
+    const { personAsked, origins, routineDeliveryIds } = this.#mailbox.turnTrace(agentId, turnId);
+    if (personAsked) return true;
     if (origins.length > 0 || routineDeliveryIds.length > 0) return false;
+    const channelId = this.#channels.store.channelForThread(executionThreadId);
     if (!channelId) return true;
     const routineRun = yield* this.#channels
       .routineRunPart(channelId, agentId, turnId)
       .pipe(Effect.catch(() => Effect.succeed(null)));
     return routineRun === null;
   });
-
-  #personAskedInTurn(agentId: string, turnId: string): boolean {
-    return this.#mailbox
-      .findDeliveriesByTurn(agentId, turnId)
-      .some(({ delivery }) => delivery.sender.kind === "user" && !this.#mailbox.messagingOrigin(delivery.id));
-  }
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {
     return (
