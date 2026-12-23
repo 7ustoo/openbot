@@ -91,6 +91,10 @@ export const messages = {
     "O provedor não conseguiu compactar este chat e está tentando de novo. As novas mensagens deste chat esperam até a compactação terminar. Se ela não terminar logo, o OpenBot a interrompe e envia suas mensagens.",
   "error.backend.contextCompactionFailed":
     "A compactação deste chat falhou. O chat não mudou. As mensagens em espera vão agora para o agente.",
+  "error.backend.contextCompactionRefused":
+    'O {provider} recusou compactar este chat. O chat não mudou. As mensagens em espera vão agora para o agente. Selecione "Compactar agora" para tentar de novo ou inicie um novo chat.',
+  "error.backend.contextCompactionRefusedStopped":
+    'O {provider} recusou compactar este chat. Duas compactações seguidas deste chat falharam, então o OpenBot para de compactá-lo automaticamente. Selecione "Compactar agora" para tentar de novo ou inicie um novo chat.',
   "error.backend.contextCompactionTimedOut":
     "A compactação deste chat demorou demais, então o OpenBot a interrompeu. O chat não mudou. As mensagens em espera vão agora para o agente.",
   "error.backend.providerModelAtCapacity":
@@ -360,7 +364,9 @@ export const messages = {
   "error.backend.googleAppsLimitReached":
     "{service} parou: este servidor usou o limite mensal de créditos para os apps do Google. Um proprietário ou administrador pode alterar o limite em Configurações do servidor > Apps do Google.",
   "error.backend.googleAppsNoCredits":
-    "{service} parou: este servidor usou as chamadas grátis aos apps do Google deste mês e não tem créditos suficientes para mais. Novas chamadas grátis começam no próximo mês. Um proprietário ou administrador pode comprar créditos em Configurações do servidor > Apps do Google.",
+    "{service} parou: este servidor não tem créditos suficientes para mais chamadas aos apps do Google. Um proprietário ou administrador pode comprar créditos em Configurações do servidor > Apps do Google.",
+  "error.backend.googleAppsBuyOnComputer":
+    "{service} parou: este servidor usou as chamadas grátis aos apps do Google deste mês e não tem créditos suficientes para mais. Novas chamadas grátis começam no próximo mês. Em um computador, um proprietário ou administrador pode comprar créditos em Configurações do servidor > Apps do Google.",
   "error.backend.googleAppsCreditsUnavailable":
     "O OpenBot não consegue obter créditos para as chamadas ao {service} agora. Tente de novo mais tarde.",
   "error.backend.googleAppsMonthlyLimit":
@@ -427,6 +433,8 @@ export const messages = {
   "error.backend.mcpServerStoppedDuringCall": "O servidor MCP parou antes de responder a esta chamada.",
   "error.backend.mcpToolSchemaRefused":
     "A ferramenta {tool} dele tem um formato de entrada que este provedor não consegue ler. Agentes de outros provedores continuam recebendo o servidor.",
+  "error.backend.mcpServerToolFormatRefusedByModel":
+    "O modelo de um agente do OpenCode não consegue ler o formato de entrada da ferramenta {tool} de {name}, então o agente funciona sem {name} nesse chat. Para usar {name}, escolha outro modelo e inicie um novo chat.",
   "error.backend.mcpServerSignInForProvider":
     "{provider} não conseguiu usar o servidor MCP {name} porque o servidor pede que você entre. Abra {name} na Loja, Apps, e escolha Entrar.",
   "error.backend.mcpServerKeyForProvider":

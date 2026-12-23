@@ -87,6 +87,10 @@ export const messages = {
     "Dostawca nie mógł skompaktować tego czatu i próbuje ponownie. Nowe wiadomości w tym czacie czekają, aż kompaktowanie się skończy. Jeśli nie skończy się wkrótce, OpenBot je zatrzyma i wyśle Twoje wiadomości.",
   "error.backend.contextCompactionFailed":
     "Kompaktowanie tego czatu nie powiodło się. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta.",
+  "error.backend.contextCompactionRefused":
+    "{provider} odmówił skompaktowania tego czatu. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta. Wybierz „Kompaktuj”, aby spróbować ponownie, albo zacznij nowy czat.",
+  "error.backend.contextCompactionRefusedStopped":
+    "{provider} odmówił skompaktowania tego czatu. Dwa kompaktowania tego czatu z rzędu się nie udały, więc OpenBot przestaje go kompaktować automatycznie. Wybierz „Kompaktuj”, aby spróbować ponownie, albo zacznij nowy czat.",
   "error.backend.contextCompactionTimedOut":
     "Kompaktowanie tego czatu trwało zbyt długo, więc OpenBot je zatrzymał. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta.",
   "error.backend.providerModelAtCapacity":
@@ -347,7 +351,9 @@ export const messages = {
   "error.backend.googleAppsLimitReached":
     "{service} zatrzymano: ten serwer wykorzystał miesięczny limit kredytów na aplikacje Google. Właściciel lub administrator może zmienić limit w Ustawieniach serwera > Aplikacje Google.",
   "error.backend.googleAppsNoCredits":
-    "{service} zatrzymano: ten serwer wykorzystał bezpłatne wywołania aplikacji Google na ten miesiąc i nie ma wystarczającej liczby kredytów na kolejne. Nowe bezpłatne wywołania będą dostępne w następnym miesiącu. Właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
+    "{service} zatrzymano: ten serwer nie ma wystarczającej liczby kredytów na kolejne wywołania aplikacji Google. Właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
+  "error.backend.googleAppsBuyOnComputer":
+    "{service} zatrzymano: ten serwer wykorzystał bezpłatne wywołania aplikacji Google na ten miesiąc i nie ma wystarczającej liczby kredytów na kolejne. Nowe bezpłatne wywołania będą dostępne w następnym miesiącu. Na komputerze właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
   "error.backend.googleAppsCreditsUnavailable":
     "OpenBot nie może teraz uzyskać kredytów na wywołania {service}. Spróbuj ponownie później.",
   "error.backend.googleAppsMonthlyLimit":
@@ -414,6 +420,8 @@ export const messages = {
   "error.backend.mcpServerStoppedDuringCall": "Serwer MCP zatrzymał się, zanim odpowiedział na to wywołanie.",
   "error.backend.mcpToolSchemaRefused":
     "Jego narzędzie {tool} ma format danych wejściowych, którego ten dostawca nie umie odczytać. Agenci u innych dostawców nadal dostają serwer.",
+  "error.backend.mcpServerToolFormatRefusedByModel":
+    "Model agenta OpenCode nie może odczytać formatu danych wejściowych narzędzia {tool} z {name}, więc agent działa w tym czacie bez {name}. Aby użyć {name}, wybierz inny model i rozpocznij nowy czat.",
   "error.backend.mcpServerSignInForProvider":
     "{provider} nie może użyć serwera MCP {name}, ponieważ serwer wymaga zalogowania. Otwórz {name} w Marketplace, Aplikacje i wybierz Zaloguj się.",
   "error.backend.mcpServerKeyForProvider":

@@ -679,6 +679,7 @@ the person asks for another member or for help, or when a part clearly needs ano
 | Instruction of a task this task waits for | 500 characters (`DEPENDENCY_INSTRUCTION_CHARACTERS`) | `channel-history.ts` |
 | Compaction stops | after 2 compactions in a row that leave 70% or more; a `context_compaction_ineffective` notice. A session under 70% starts the count again | `ContextCompaction` |
 | Compaction stops after failures | after 2 compactions in a row that fail or time out; a `context_compaction_stopped` notice. A completed compaction or a session under 80% starts the count again | `ContextCompaction` |
+| New session after a refused compaction | one time for a message, when ChatGPT refuses (HTTP 403) the compaction that Codex runs in the turn of that message. The session stays when it refuses a compaction that OpenBot started | `TurnLifecycle` |
 | Retry notice | at the 3rd provider retry; at 50% or more, a compaction before the next turn | `TurnLifecycle` |
 
 - The packet starts with the current assignment. A short assignment comes again at the end, because
@@ -959,7 +960,9 @@ must not reach any host. Only Signal has it (`TELEGRAM_BOT_TOKENS`), and the con
   capability, because Signal closes a socket on a frame it does not know. Signal accepts only the
   methods and parameters of `TelegramCallParams`, as strict objects, only for a chat routed to that
   socket, and `answerCallbackQuery` only for a press it delivered to it. It returns only message IDs
-  and tokens. `getFile` and `sendDocument` give signed one-use tokens for
+  and tokens. A refused call gives the error code, the text and, when the group became a supergroup,
+  the new chat ID in the optional `migratedTo`. The host then stops that connection. A Signal without
+  the field gives the same stop, from the error text, but the host does not know the new chat. `getFile` and `sendDocument` give signed one-use tokens for
   `GET /v1/telegram/files/<token>` and `POST /v1/telegram/uploads/<token>` (20 MB).
 - **Conversations.** In a supergroup, each reply chain is one conversation: Telegram gives it a
   `message_thread_id`, the ID of its first message. A forum topic is one conversation, a direct chat
@@ -1058,19 +1061,25 @@ transport for its events. `messaging-types.ts` is the seam; the core never reads
   left to its `app_mention` event, so the order of the two events does not decide the route.
 - **Quiet answer.** In Slack threads the guidance lets the agent answer only `NO_REPLY` when a
   message needs no answer. In WhatsApp chats it does so when the agent must not answer, for example
-  when its instructions say not to answer a contact. `finalPost` then keeps the reaction and posts
+  when its instructions say not to answer a contact. On a personal number it also does so when a
+  contact asks for a human. In each WhatsApp chat with another person, the prompt says that a post to the
+  "Message yourself" chat does not alert the owner, so the agent says only that it left a note. The
+  routine marker `[[no-update]]` works the same way here (`isQuietLine`), because users put it in the
+  instructions of an agent, and `messaging_post` refuses a text that is only one of these tokens.
+  `finalPost` then keeps the reaction and posts
   nothing, and the adapter's `remove` deletes the status post. An adapter without `remove` edits it
   to the no-answer text.
 - **Quiet end.** On a personal WhatsApp number, a post in another person's chat shows as the
   owner's own message (`WhatsAppConnect.postsAsOwner`). There OpenBot posts no waiting or
   "Working on it…" post: WhatsApp shows "This message was deleted" for each deleted post, and a
   quiet answer would delete it. The reactions show the progress, and the answer comes as a new
-  message. A request that fails or stops keeps its reaction and posts no "could not finish" or
-  "Stopped." text, also when a restart ends the request. The failure shows in OpenBot. A status
-  post that an earlier version made is still deleted at the end. When a later part of an answer
-  that replaced such a post fails, the WhatsApp adapter reports `WhatsAppAnswerPartlySent`: the
-  post holds the first part, so OpenBot leaves it. The owner's "Message yourself" chat, a number
-  only for OpenBot, Slack, Telegram and Discord still get the status post and the text.
+  message. A request that fails, stops, ends without an answer or goes to a teammate keeps its
+  reaction and posts no text about it, also when a restart ends the request. The end shows in
+  OpenBot. A status post that an earlier version made is still deleted at the end. When a later part
+  of an answer that replaced such a post fails, the WhatsApp adapter reports
+  `WhatsAppAnswerPartlySent`: the post holds the first part, so OpenBot leaves it. The owner's
+  "Message yourself" chat, a number only for OpenBot, Slack, Telegram and Discord still get the
+  status post and the text.
 - **Order.** The external conversations of an agent run one turn at a time in `MESSAGING_LANE`, beside
   its own chat. On a provider that runs one turn at a time (`concurrentTurns: false`) they keep the own
   chat's lane, so Slack requests wait behind the agent's own work, in queue order, and behind its
@@ -1218,7 +1227,12 @@ is one linked number (`workspace_id` is the number in digits).
   OpenBot still keeps the post in the chat history, its thread and the agent's ping, so a post that
   arrives late is in the agent's context and a reply to it reaches the agent. OpenBot does not send it
   again by itself, so a post that arrives late is not doubled. File uploads and other posts still count
-  as sent after a slow ack. Posts wait up to 5 minutes
+  as sent after a slow ack. Before each post, Baileys asks WhatsApp for the devices of the recipient and
+  of this number. When no answer comes in 60 seconds, or the answer has no device of the recipient,
+  nothing goes out and the send fails with `WhatsAppNoDeviceList` (`no_device_list`). It never goes to
+  only some of the devices. The agent's tool says that nothing was sent, a routine result waits and is
+  tried again, and an answer is tried up to 5 times, with its files after it, before the agent's chat says
+  that the person did not get it. Posts wait up to 5 minutes
   for the socket, keep at least a second between posts to one chat, and get their message id before
   the send, so an echo in the owner's own chat is never read as a request.
 - **Link.** `WhatsAppConnect` pairs a new device in a new store (QR code, or a pairing code for a
