@@ -172,7 +172,8 @@ import {
   watchSavedSignIn,
 } from "./provider-status";
 import { hasZeroRealtimeLimit } from "./realtime-limit";
-import { providerForAgent, providerLabel } from "./thread-items";
+import { SUBAGENT_MCP_FAILED_METHOD } from "./subagent-updates";
+import { busyMcpServer, providerForAgent, providerLabel } from "./thread-items";
 import { UsageReadGate } from "./usage-read-gate";
 import { checkAgentFolders, workspaceExcludedFolders, workspaceWritableRoots } from "./workspace-sandbox";
 
@@ -4979,6 +4980,13 @@ export class ProviderRuntime implements ProviderPort {
       if (notification.method === "configWarning") this.#reportConfigWarning(client, notification.params);
       if (notification.method === "mcpServer/startupStatus/updated") {
         this.#reportMcpStartupStatus(client, notification.params);
+        const name = getString(notification.params, "name");
+        if (name && getString(notification.params, "status") === "failed")
+          this.#releaseMcpHolds(providerMcpServerName(name), getString(notification.params, "threadId"));
+      }
+      if (notification.method === "item/completed" || notification.method === SUBAGENT_MCP_FAILED_METHOD) {
+        const busy = busyMcpServer(notification.params);
+        if (busy) this.#releaseMcpHolds(busy.server, getString(notification.params, "threadId"));
       }
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
@@ -4987,6 +4995,19 @@ export class ProviderRuntime implements ProviderPort {
       if (notification.method === CUSTOM_AGENT_MODELS_LISTED) this.#relistLateModels(client);
     });
     client.once("exit", (error) => this.#handleExit(client, error));
+  }
+
+  #releaseMcpHolds(server: string | null, askingThreadId: string | null): void {
+    const clients = [...this.#clients.values(), ...Array.from(this.#confined.values(), (entry) => entry.client)];
+    Effect.runFork(
+      Effect.forEach(
+        clients,
+        (client) => client.releaseMcpHolds?.(server, askingThreadId).pipe(Effect.ignore) ?? Effect.void,
+        {
+          discard: true,
+        },
+      ).pipe(Effect.forkIn(this.#scope)),
+    );
   }
 
   #reportTurnSignedOut(client: AgentClient, params: unknown): void {

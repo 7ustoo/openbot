@@ -614,12 +614,18 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
 - A stdio MCP server of a Claude chat stops with its `claude` process, and so does the state that
   it holds, such as the open pages of a Playwright browser (#26121). So when an agent or its
   subagent called a tool of a stdio MCP server of the chat in the last 4 hours, the idle `claude`
-  process stays for 30 minutes after the turn, not 5, and does not count toward the limit of one
-  idle Claude chat
-  (`IdleThreadPool` `held`). While it stays, `ProviderRuntime` does not stop the Claude client. When
-  memory is low, `releaseQuietBackgroundThreads` closes it after 10 idle minutes, and when memory is
-  critical, `releaseIdleThreads` closes it at once. OpenBot's own servers and the computer use server
-  do not hold the process.
+  process stays for 30 minutes after the turn, not 5 (`IdleThreadPool` `held`). It does not count
+  toward the limit of one idle Claude chat. Each Claude client keeps at most 2 such chats and closes
+  the oldest first. This limit is the only memory limit of the desktop app. On a server,
+  `releaseQuietBackgroundThreads` also closes such a chat after 10 idle minutes when memory is low,
+  and `releaseIdleThreads` closes it at once when memory is critical. While such a chat stays,
+  `ProviderRuntime` does not stop the Claude client. OpenBot's own servers and the computer use
+  server do not hold the process.
+- A held chat can keep something that only one process can use, such as a browser profile. When an MCP
+  tool of another chat fails because a browser, profile, port, address, file or database is in use
+  (`busyMcpServer`), or its MCP server does not start, `ProviderRuntime` closes each idle Claude chat
+  that used that server (`releaseMcpHolds`), also in the clients of Workspace only agents and extra
+  accounts. The other chat can then use it on its next try.
 - One Codex app server holds every thread of its account, and stops the MCP servers of a thread only
   when it unloads that thread. `CodexIdleSessions` (`src/backend/agent/codex-idle-sessions.ts`)
   releases an agent session 5 minutes after its last turn ends. When a turn ends, it releases at once

@@ -83,6 +83,7 @@ import {
   foldClaudeSubagentResult,
   foldClaudeTaskMessage,
   newSubagentState,
+  SUBAGENT_MCP_FAILED_METHOD,
   SUBAGENTS_UPDATED_METHOD,
   type SubagentChange,
   type SubagentState,
@@ -585,7 +586,8 @@ interface ThreadRuntime {
   skillsLeftOut: boolean;
   starting: Deferred.Deferred<void> | null;
   stdioMcpServers: readonly string[];
-  stdioMcpUsedAt: number | null;
+  stdioMcpUses: Map<string, number>;
+  subagentMcpCalls: Map<string, string>;
 }
 
 interface ClaudeMcpRecovery {
@@ -642,6 +644,8 @@ const CLAUDE_BACKGROUND_QUIET_RELEASE_MS = 30 * 60_000;
 const CLAUDE_STDIO_MCP_HOLD_RELEASE_MS = 30 * 60_000;
 
 const CLAUDE_STDIO_MCP_HOLD_MAX_MS = 4 * 60 * 60_000;
+
+const CLAUDE_STDIO_MCP_HOLD_LIMIT = 2;
 
 const CLAUDE_STDIO_MCP_HOLD_QUIET_RELEASE_MS = 10 * 60_000;
 
@@ -1068,6 +1072,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     releaseAfterMs: CLAUDE_THREAD_IDLE_RELEASE_MS,
     heldReleaseAfterMs: CLAUDE_STDIO_MCP_HOLD_RELEASE_MS,
     idleLimit: CLAUDE_IDLE_THREAD_LIMIT,
+    heldLimit: CLAUDE_STDIO_MCP_HOLD_LIMIT,
     canRelease: (runtime) => claudeReleasePolicy(runtime) === "idle",
     held: (runtime) => holdsStdioMcpServers(runtime),
     snapshot: (runtime) => runtime.config,
@@ -1261,6 +1266,23 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   releaseIdleThreads(): Effect.Effect<void, ProviderClientOperationError> {
     return this.#threads.releaseIdle();
   }
+
+  readonly releaseMcpHolds = Effect.fn("ClaudeAgentClient.releaseMcpHolds")(function* (
+    this: ClaudeAgentClient,
+    server: string | null,
+    askingThreadId: string | null,
+  ): Effect.fn.Return<void, ProviderClientOperationError> {
+    const closed = yield* this.#threads.releaseWhere(
+      (runtime) =>
+        runtime.id !== askingThreadId &&
+        claudeReleasePolicy(runtime) === "idle" &&
+        [...runtime.stdioMcpUses.keys()].some((used) => server === null || server.includes(used)),
+    );
+    for (const runtime of closed)
+      queryLogger.info("Closed an idle Claude thread, because another chat needs its MCP server.", {
+        threadId: runtime.id,
+      });
+  });
 
   readonly releaseQuietBackgroundThreads = Effect.fn("ClaudeAgentClient.releaseQuietBackgroundThreads")(function* (
     this: ClaudeAgentClient,
@@ -2627,7 +2649,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       skillsLeftOut: sideloadFlagsRefused && skillPlugins.length > 0,
       starting: plugins.length > 0 || Object.keys(claudeServers ?? {}).length > 0 ? Deferred.makeUnsafe<void>() : null,
       stdioMcpServers: usable ? stdioMcpServerNames(usable) : [],
-      stdioMcpUsedAt: null,
+      stdioMcpUses: new Map(),
+      subagentMcpCalls: new Map(),
     };
     runtime.consume = yield* Effect.forkIn(this.#consume(runtime), this.#scope, { startImmediately: true });
     const initialization = mcpConfigFile ? claudeQuery.initializationResult?.() : undefined;
@@ -3999,7 +4022,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
 
     if (message.type === "assistant" && message.parent_tool_use_id && message.uuid) {
       if (message.error === "rate_limit") this.#holdSubagentLimit(runtime, message);
-      markStdioMcpUse(runtime, messageToolCalls(message.message));
+      const toolCalls = messageToolCalls(message.message);
+      markStdioMcpUse(runtime, toolCalls);
+      for (const { id, name } of toolCalls) if (stdioMcpServerOf(runtime, name)) runtime.subagentMcpCalls.set(id, name);
       this.#emitSubagents(
         runtime,
         foldClaudeSubagentMessage(runtime.subagents, message.parent_tool_use_id, message.uuid, message.message),
@@ -4090,6 +4115,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     }
 
     if (message.type === "user") {
+      if (message.parent_tool_use_id) this.#reportSubagentMcpFailures(runtime, message.message);
       const turn = runtime.activeTurn;
       if (!turn) return;
       if (!message.parent_tool_use_id && messageText(message.message).startsWith(CLAUDE_STOP_HOOK_FEEDBACK)) {
@@ -4431,6 +4457,21 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         },
       },
     });
+  }
+
+  #reportSubagentMcpFailures(runtime: ThreadRuntime, message: unknown): void {
+    for (const { id, text, isError } of messageToolResults(message)) {
+      const name = runtime.subagentMcpCalls.get(id);
+      runtime.subagentMcpCalls.delete(id);
+      if (!name || !isError) continue;
+      this.emit("notification", {
+        method: SUBAGENT_MCP_FAILED_METHOD,
+        params: {
+          threadId: runtime.id,
+          item: { id, type: "toolCall", name, status: "failed", error: textEnds(text) },
+        },
+      });
+    }
   }
 
   #emitSubagents(runtime: ThreadRuntime, change: SubagentChange | null): void {
@@ -5803,16 +5844,20 @@ function readWriteAreas(params: unknown): string[] | null {
 function holdsStdioMcpServers(runtime: ThreadRuntime): boolean {
   return (
     runtime.config.persistSession &&
-    runtime.stdioMcpUsedAt !== null &&
-    Date.now() - runtime.stdioMcpUsedAt < CLAUDE_STDIO_MCP_HOLD_MAX_MS
+    [...runtime.stdioMcpUses.values()].some((usedAt) => Date.now() - usedAt < CLAUDE_STDIO_MCP_HOLD_MAX_MS)
   );
 }
 
+function stdioMcpServerOf(runtime: ThreadRuntime, toolName: string): string | null {
+  const owners = runtime.stdioMcpServers.filter((server) => toolName.startsWith(`mcp__${server}__`));
+  return owners.sort((left, right) => right.length - left.length)[0] ?? null;
+}
+
 function markStdioMcpUse(runtime: ThreadRuntime, toolCalls: readonly { name: string }[]): void {
-  if (
-    toolCalls.some((toolCall) => runtime.stdioMcpServers.some((server) => toolCall.name.startsWith(`mcp__${server}__`)))
-  )
-    runtime.stdioMcpUsedAt = Date.now();
+  for (const { name } of toolCalls) {
+    const server = stdioMcpServerOf(runtime, name);
+    if (server) runtime.stdioMcpUses.set(server, Date.now());
+  }
 }
 
 function threadConfigKey({ writeAreas: _, ...config }: ThreadConfig, withModel: boolean): string {

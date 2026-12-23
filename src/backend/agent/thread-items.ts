@@ -538,6 +538,20 @@ export function toolUsage(item: ThreadItem): ToolUsage | null {
   return { kind: "mcp", server: mcp[1], tool: mcp[2], failed };
 }
 
+const MCP_RESOURCE_IN_USE =
+  /\b(?:browser|profile|address|port|database|file)\b[^\n\\]{0,80}?\b(?:already (?:in use|running|open)|is locked)\b|\bEADDRINUSE\b/iu;
+
+export function busyMcpServer(params: unknown): { server: string | null } | null {
+  const item = getRecord(params, "item");
+  const type = getString(item, "type");
+  if (!item || !type || !["toolCall", "mcpToolCall", "dynamicToolCall"].includes(type)) return null;
+  const usage = toolUsage({ ...item, type });
+  if (!usage?.failed || (usage.kind !== "mcp" && usage.kind !== "other")) return null;
+  if (!MCP_RESOURCE_IN_USE.test(JSON.stringify([item.error, item.result, item.contentItems]))) return null;
+  const name = getString(item, "name");
+  return { server: usage.server ?? (name?.startsWith("mcp__") ? name : null) };
+}
+
 const WEB_SEARCH_NAME = /^(?:[a-z]+_)*web[ _-]?search|^search(?:ing|ed)?(?: the)?[ _-]?web\b/iu;
 const APP_SEARCH_NAME = /^[\w.-]*(?:(?<![A-Za-z])[Ss]earch|(?<=[a-z])Search)[\w.-]*$/u;
 const TOOL_DISCOVERY_NAME = /tools?[_-]?search|search[_-]?tool(?![a-z])|search[\w-]*tools(?![a-z])/iu;
