@@ -111,8 +111,7 @@ export default function BrowserFullView(props: BrowserFullViewProps) {
   );
 
   createEffect(
-    () =>
-      viewOpen() && settled() && covers().size === 0 && !overlapped() && !props.pageShownElsewhere && !loadFailure(),
+    () => viewOpen() && settled() && covers().size === 0 && !overlapped() && !props.pageShownElsewhere,
     (shown) => props.onSurface(shown ? surfaceElement : undefined),
   );
 

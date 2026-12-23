@@ -453,17 +453,62 @@ async function main(): Promise<void> {
         await new Promise<void>((resolve) => site.close(() => resolve()));
       };
       const refused = { host: siteHost, reason: "refused" };
+      let shownPage: string | undefined;
+      host.setMainPageListener((page) => {
+        shownPage = page?.tabId;
+      });
+      const look = (visible: boolean) =>
+        runCauseEffect(host.setVisible({ visible, target: "main", bounds: { x: 0, y: 0, width: 800, height: 600 } }));
+      const sleepIdleTabs = () => runCauseEffect(host.releaseIdleTabs(new Set()));
       await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/`));
+      await runCauseEffect(host.activate(tab.id));
+      await look(true);
+      assert.equal(shownPage, tab.id, "The open page is not shown.");
       await stopSite();
       await assert.rejects(runCauseEffect(host.reload(tab.id)), "The reload of a stopped site did not fail.");
       assert.deepEqual(listed(tab.id)?.loadFailure, refused);
+      assert.equal(shownPage, undefined, "The blank page covers the reason.");
+      await sleepIdleTabs();
+      assert.deepEqual(listed(tab.id)?.loadFailure, refused, "A failed tab went to sleep while the person looked.");
       await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
       await runCauseEffect(host.reload(tab.id));
       assert.equal(listed(tab.id)?.loadFailure, undefined, "The load failure stayed after the page opened.");
+      assert.equal(shownPage, tab.id, "The page is not shown again after it opened.");
+      await stopSite();
+      await assert.rejects(runCauseEffect(host.reload(tab.id)));
+      await look(false);
+      const failedPage = webContents.getAllWebContents().find((item) => item.getURL() === `http://${siteHost}/`);
+      assert(failedPage, "Missing the failed page.");
+      const unloaded = new Promise<void>((resolve) => failedPage.once("destroyed", () => resolve()));
+      await sleepIdleTabs();
+      await unloaded;
+      assert.equal(listed(tab.id)?.loadFailure, undefined, "A sleeping tab kept its old load failure.");
+      await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
+      const reopened = new Promise<void>((resolve) => {
+        const unsubscribe = host.onChanged((tabs) => {
+          const current = tabs.find((item) => item.id === tab.id);
+          if (current?.title !== "Site" || current.loading) return;
+          unsubscribe();
+          resolve();
+        });
+      });
+      await look(true);
+      await reopened;
+      assert.equal(shownPage, tab.id, "The browser view did not load the sleeping tab again.");
+      await look(false);
+      host.setMainPageListener(null);
       await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/cut`)).catch(() => undefined);
       assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
       await stopSite();
-      recordCases("stopped-site-sets-load-failure", "reload-clears-load-failure", "cut-page-has-no-load-failure");
+      await runCauseEffect(host.close(tab.id));
+      recordCases(
+        "stopped-site-sets-load-failure",
+        "failed-page-is-hidden-until-it-opens",
+        "watched-failed-tab-stays-awake",
+        "reload-clears-load-failure",
+        "sleeping-failed-tab-loads-again-on-view",
+        "cut-page-has-no-load-failure",
+      );
     }
 
     {

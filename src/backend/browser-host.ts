@@ -94,6 +94,7 @@ import {
   hasHistoryEntry,
   type KeepQueueBlocked,
   restoreWebContentsFocus,
+  shownLoadFailure,
   toPublicTab,
 } from "./browser-host-tab";
 import { BrowserHintRequests, sessionBrowserUserAgent } from "./browser-identity";
@@ -1172,8 +1173,13 @@ export class BrowserHost {
     );
   }
 
+  #tabShown(tab: BrowserHostTab): boolean {
+    if (this.#activeTabId !== tab.id) return false;
+    return this.#viewShown(tab.view) || (this.#visible && shownLoadFailure(tab) !== undefined);
+  }
+
   #tabWatched(tab: BrowserHostTab): boolean {
-    return (this.#activeTabId === tab.id && this.#viewShown(tab.view)) || tab.viewInvalidations.size > 0;
+    return this.#tabShown(tab) || tab.viewInvalidations.size > 0;
   }
 
   #pageWatched(): boolean {
@@ -1181,7 +1187,7 @@ export class BrowserHost {
   }
 
   #tabInUse(tab: BrowserHostTab): boolean {
-    return (this.#activeTabId === tab.id && this.#viewShown(tab.view)) || this.#tabBusy(tab);
+    return this.#tabShown(tab) || this.#tabBusy(tab);
   }
 
   #tabBusy(tab: BrowserHostTab): boolean {
@@ -1248,6 +1254,7 @@ export class BrowserHost {
       tab.view = next;
       tab.contents = next.webContents;
       tab.engine = engine.forContents(next.webContents);
+      tab.loadFailure = undefined;
       this.#bindTabEvents(tab);
       this.#unmountView(view);
       if (!contents.isDestroyed()) contents.close();
@@ -4941,7 +4948,10 @@ export class BrowserHost {
       if (tab.contents === contents) this.#releaseLeftDocument(tab);
       if (tab.secret || tab.keptSecrets) return;
       const errorPageShown = description !== "";
-      if (errorPageShown && tab.contents === contents) tab.loadFailure = browserLoadFailure(code, url);
+      if (errorPageShown && tab.contents === contents) {
+        tab.loadFailure = browserLoadFailure(code, url);
+        this.#hideFailedPage(tab);
+      }
       tab.diagnostics.add({
         kind: "load",
         level: "error",
@@ -5003,7 +5013,10 @@ export class BrowserHost {
       if (this.#locations.navigated(tab.id, locationOrigin(url)) && this.#sharedLocations.delete(tab.id))
         void runCauseEffect(tab.engine.setLocation(null)).catch(() => {});
       tab.documents += 1;
-      tab.loadFailure = undefined;
+      if (tab.loadFailure) {
+        tab.loadFailure = undefined;
+        this.#syncAttachedView();
+      }
       this.#releaseScriptedDocument(tab);
       if (tab.secretDocument) {
         tab.secretDocument = false;
@@ -5261,6 +5274,7 @@ export class BrowserHost {
       tab.closing ||
       tab.contents.isDestroyed() ||
       (tab.secret?.submitted && !this.#takeoverTabIds.has(tab.id)) ||
+      shownLoadFailure(tab) !== undefined ||
       !targetWindow ||
       targetWindow.isDestroyed()
     ) {
@@ -5297,6 +5311,13 @@ export class BrowserHost {
       tab.focusOnVisible = false;
       tab.contents.focus();
     }
+  }
+
+  #hideFailedPage(tab: BrowserHostTab): void {
+    const pageFocused = this.#attachedView === tab.view && tab.contents.isFocused();
+    this.#syncAttachedView();
+    const window = this.#target === "picture-in-picture" ? this.#pictureInPictureWindow : this.#window;
+    if (pageFocused && window && !window.isDestroyed()) window.webContents.focus();
   }
 
   #hideAttachedView(): void {
