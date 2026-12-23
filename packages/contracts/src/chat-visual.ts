@@ -458,17 +458,27 @@ if(rule.styleSheet)adaptRules(rule.styleSheet.cssRules);else if(rule.cssRules)ad
 const adaptScopes=(scopes)=>{for(const scope of scopes)for(const sheet of [...scope.styleSheets,...(scope.adoptedStyleSheets||[])]){try{adaptRules(sheet.cssRules);}catch{}}};
 const scopesOf=(target)=>{const scopes=target.shadowRoot?[target.shadowRoot]:[];for(let scope=target.getRootNode();scope;scope=scope.host&&scope.host.getRootNode())scopes.push(scope);return scopes;};
 const hasStyle=(node)=>node instanceof Element&&(node.matches("style")||node.querySelector("style")!==null);
+const adaptSelectorCalls=()=>{
+const restores=[];
+for(const [owner,names] of [[Element.prototype,["matches","closest","querySelector","querySelectorAll"]],[Document.prototype,["querySelector","querySelectorAll"]],[DocumentFragment.prototype,["querySelector","querySelectorAll"]]])for(const name of names){
+const native=owner[name],adapted=new Proxy(native,{apply:(target,self,args)=>Reflect.apply(target,self,args.map((selector)=>markedSelector(selector)))});
+owner[name]=adapted;
+restores.push(()=>{if(owner[name]===adapted)owner[name]=native;});
+}
+return()=>{for(const restore of restores)restore();};
+};
 let releaseScopes=null;
 const holdScopes=(target)=>{
 const scopes=scopesOf(target),own=target.getRootNode();
 adaptScopes(scopes);
+const restoreSelectorCalls=adaptSelectorCalls();
 const watcher=new MutationObserver((records)=>{if(records.some((record)=>record.target.nodeName==="STYLE"||[...record.addedNodes].some(hasStyle)))adaptScopes(scopes);});
 for(const scope of scopes)watcher.observe(scope,{childList:true,subtree:true});
 const loaded=(event)=>{if(event.target.nodeName==="LINK")adaptScopes(scopes);};
 document.addEventListener("load",loaded,true);
 let sheet;
 if(own!==document){sheet=new CSSStyleSheet();sheet.replaceSync(${JSON.stringify(FULLSCREEN_STYLE)});own.adoptedStyleSheets=[...own.adoptedStyleSheets,sheet];}
-releaseScopes=()=>{releaseScopes=null;watcher.disconnect();document.removeEventListener("load",loaded,true);if(sheet)own.adoptedStyleSheets=own.adoptedStyleSheets.filter((other)=>other!==sheet);};
+releaseScopes=()=>{releaseScopes=null;restoreSelectorCalls();watcher.disconnect();document.removeEventListener("load",loaded,true);if(sheet)own.adoptedStyleSheets=own.adoptedStyleSheets.filter((other)=>other!==sheet);};
 };
 let lowerTarget=null;
 const raise=(target)=>{
@@ -511,7 +521,6 @@ for(const name of ["requestFullscreen","webkitRequestFullscreen","webkitRequestF
 for(const name of ["exitFullscreen","webkitExitFullscreen","webkitCancelFullScreen"])define(Document.prototype,name,{writable:true,value:exitPageFullscreen});
 const fullscreenElementIn=(scope)=>{let element=fullscreenTarget;while(element&&element.getRootNode()!==scope)element=element.getRootNode().host;return element||null;};
 for(const owner of [Document.prototype,ShadowRoot.prototype])for(const name of ["fullscreenElement","webkitFullscreenElement","webkitCurrentFullScreenElement"])define(owner,name,{get(){return fullscreenElementIn(this);}});
-for(const [owner,names] of [[Element.prototype,["matches","closest","querySelector","querySelectorAll"]],[Document.prototype,["querySelector","querySelectorAll"]],[DocumentFragment.prototype,["querySelector","querySelectorAll"]]])for(const name of names){const native=owner[name];define(owner,name,{writable:true,value(selector){return native.call(this,markedSelector(selector));}});}
 for(const name of ["fullscreenEnabled","webkitFullscreenEnabled"])define(Document.prototype,name,{get:()=>true});
 for(const name of ["fullscreen","webkitIsFullScreen"])define(Document.prototype,name,{get:()=>fullscreenTarget!==null});
 }
@@ -529,7 +538,7 @@ if(!escape&&!event.metaKey&&!event.ctrlKey)return;
 const target=event.composedPath()[0];
 if(!escape&&target instanceof Element&&(fields.has(target.tagName)||target.isContentEditable))return;
 const forward=()=>send({method:"${CHAT_VISUAL_KEY_DOWN}",params:{key:event.key,code:event.code,metaKey:event.metaKey,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,modifierAltGraph:event.getModifierState("AltGraph")}});
-if(escape&&fullscreenTarget)return forward();
+if(escape&&fullscreenTarget){event.preventDefault();event.stopImmediatePropagation();return forward();}
 const late=(next)=>{
 removeEventListener("keydown",late);
 if(next===event&&!event.defaultPrevented)forward();

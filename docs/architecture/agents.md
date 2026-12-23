@@ -2416,9 +2416,10 @@ inside the page also goes in the top layer of the frame as a manual popover, so 
 `transform` or a `backdrop-filter` does not hold it; the script restores its `popover` attribute on
 exit, and exits when the page removes the element. The browser does not match `:fullscreen` in this
 view, so the script changes `:fullscreen` and its prefixed forms to that attribute in the readable
-style sheets of the page and in `matches`, `closest` and `querySelector`. It cannot read a style sheet
-from another origin. The promise rejects when the app stays inline. Escape leaves this full screen
-also when the page cancels or stops the key. A page without scripts gets no focus when full screen
+style sheets of the page and, only during full screen, in `matches`, `closest` and `querySelector`.
+These methods stay native at load, because jQuery 3.6 and older checks them. It cannot read a style
+sheet from another origin. The promise rejects when the app stays inline. Escape leaves this full screen,
+and the page does not get the key, as in a browser. A page without scripts gets no focus when full screen
 opens, so Escape reaches the app.
 Only the renderer's allowlist of shortcuts (`chat-visual-shortcuts.ts`)
 leaves the page, as a key event on the frame element. Mobile runs the
