@@ -3897,7 +3897,7 @@ export class ChannelService {
           (item) =>
             task.dependencies.includes(item.id) &&
             item.state !== "cancelled" &&
-            (!settled(item) || !assignment.awaitedTaskIds.includes(item.id)) &&
+            !assignment.awaitedTaskIds.includes(item.id) &&
             givenForThisRequest(item),
         ),
       );

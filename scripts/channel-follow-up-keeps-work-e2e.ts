@@ -545,6 +545,18 @@ const cases: Record<string, (channel: Channel) => Promise<void>> = {
     assert.equal(channel.task(channel.rootId).state, "completed", "The lead started again on the finished request.");
     assert.equal(channel.starts(lead), false);
   },
+  questionToAFinishedPartDuringTheLastTurn: async (channel) => {
+    const { anaTurn, benTurn } = await twoParts(channel);
+    await anaTurn.end("The text is written.");
+    await benTurn.end("The numbers are correct.");
+    const last = await channel.start(lead);
+    await channel.replyTo(channel.messageId("The text is written."), "Which font did you use?");
+    await last.end("The report is ready.");
+    assert.ok(channel.shows("The report is ready."), "The last answer of the lead is lost.");
+    await (await channel.start(ana)).end("I used Inter.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+    assert.equal(channel.starts(lead), false);
+  },
   messageToAPartDuringTheFirstTurn: async (channel) => {
     const anaTaskId = await channel.first.assign(ana, "Write the text.");
     const anaTurn = await channel.start(ana);
