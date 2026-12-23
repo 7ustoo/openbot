@@ -8,14 +8,13 @@ import {
   type SpeechModelStatus,
   VOICE_AUDIO_LIMITS,
   VOICE_MODELS,
-  VOICE_STREAM_LIMITS,
   type VoiceModelId,
   type VoiceModelStatus,
 } from "@openbot/contracts/ipc";
 import { GOODBYE_LIMIT_MS, type VoiceCallEnding, voiceCallEnding } from "@openbot/contracts/voice-call-ending";
 import type { VoicePhase } from "@openbot/ui/features/conversation/VoicePill";
 import { currentText } from "@openbot/ui/text";
-import { encodePcm16, isDigitallySilent, recordingToSamples, recordingToWav } from "@openbot/ui/voice-recording";
+import { isDigitallySilent, recordingToSamples, recordingToWav } from "@openbot/ui/voice-recording";
 import { createEffect, createStore, onCleanup } from "solid-js";
 import { desktopAnalytics } from "../../../analytics";
 import { holdSpeech, releaseSpeech, speechReading } from "../../speech/speech-playback";
@@ -180,7 +179,6 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   let turn: Turn | undefined;
   let preparation: "idle" | "loading" | "ready" = "idle";
   let releaseWhenListening = false;
-  let streamed = false;
   let cloud = false;
   let smartTurnEnabled = false;
   let turnEndSilenceMs: number = DEFAULT_SPEECH_SETTINGS.turnPauseMs;
@@ -489,7 +487,6 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       const selected = VOICE_MODELS.find((candidate) => candidate.id === settings.modelId);
       ownServer = server?.routes.dictation === true;
       cloud = !ownServer && selected?.kind === "cloud";
-      streamed = selected?.kind === "cloud" && selected.provider === "elevenlabs" && !ownServer;
       preparation = "ready";
       if (!model) {
         checking = true;
@@ -647,7 +644,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   }
 
   function turnMaximumSeconds() {
-    return talk.holding() && !streamed ? VOICE_AUDIO_LIMITS.maximumSeconds : TURN_MAXIMUM_SECONDS;
+    return talk.holding() ? VOICE_AUDIO_LIMITS.maximumSeconds : TURN_MAXIMUM_SECONDS;
   }
 
   function record(current: Turn, recorder: MediaRecorder): void {
@@ -1192,37 +1189,12 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   }
 
   async function transcribe(recording: Blob, own = generation): Promise<string> {
-    if (streamed) return (await transcribeStreamed(recording, own)).text.trim();
     const audio = await recordingToWav(recording);
     try {
       if (deps.screenCommand && (own !== generation || disposed)) return "";
       return (await deps.voice.transcribe({ audio })).text.trim();
     } finally {
       audio.fill(0);
-    }
-  }
-
-  async function transcribeStreamed(recording: Blob, own: number): Promise<{ text: string }> {
-    const pcm = encodePcm16(await recordingToSamples(recording));
-    const cancelled = () => deps.screenCommand && (own !== generation || disposed);
-    let streamId: string | undefined;
-    try {
-      if (cancelled()) return { text: "" };
-      streamId = (await deps.voice.startStream()).streamId;
-      for (let offset = 0; offset < pcm.byteLength; offset += VOICE_STREAM_LIMITS.maximumChunkBytes) {
-        if (cancelled()) break;
-        await deps.voice.appendStream({
-          streamId,
-          pcm: pcm.slice(offset, offset + VOICE_STREAM_LIMITS.maximumChunkBytes),
-        });
-      }
-      if (cancelled()) return { text: "" };
-      const result = deps.voice.finishStream({ streamId });
-      streamId = undefined;
-      return result;
-    } finally {
-      pcm.fill(0);
-      if (streamId) void deps.voice.cancelStream({ streamId }).catch(() => {});
     }
   }
 
