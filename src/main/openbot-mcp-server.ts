@@ -47,7 +47,11 @@ function reject(response: ServerResponse, status: number): void {
   response.end();
 }
 
-type LinkCallFailure = "error.mcp.linkCallNotSent" | "error.mcp.linkCallUnconfirmed" | "error.mcp.linkCallUnlinked";
+type LinkCallFailure =
+  | "error.mcp.linkCallNotSent"
+  | "error.mcp.linkCallUnconfirmed"
+  | "error.mcp.linkCallUnlinked"
+  | "error.mcp.linkDataTooLarge";
 
 function linkFailed(cause: Cause.Cause<unknown>, failure: LinkCallFailure): LinkCallFailure {
   const error = Cause.squash(cause);
@@ -62,7 +66,8 @@ function linkFailed(cause: Cause.Cause<unknown>, failure: LinkCallFailure): Link
 
 function emptyLinkAnswer(status: number): LinkCallFailure {
   if (status === 401) return "error.mcp.linkCallUnlinked";
-  return status === 403 ? "error.mcp.linkCallNotSent" : "error.mcp.linkCallUnconfirmed";
+  if (status === 403) return "error.mcp.linkCallNotSent";
+  return status === 502 ? "error.mcp.linkDataTooLarge" : "error.mcp.linkCallUnconfirmed";
 }
 
 function rejectLinkCall(
@@ -182,13 +187,18 @@ export class OpenBotMcpServer {
     if (!forward || !expected || !token || !sameToken(token, expected)) return reject(response, 401);
     if (request.method !== "POST") return reject(response, 405);
     const body = yield* mcpCall(() => readBodyWithin(request, LINK_BODY_LIMIT));
-    if (!body) return reject(response, 413);
+    if (!body) {
+      response.writeHead(413, { "content-type": "text/plain; charset=utf-8" });
+      response.end(sourceText("error.mcp.linkDataTooLarge"));
+      return;
+    }
     const text = body.toString("utf8");
     const message = yield* jsonMessage(text);
-    const connected = yield* Effect.exit(this.#options.linkConnect?.(hostId) ?? Effect.void);
+    const joinExpiringSession = message?.method !== "tools/call";
+    const connected = yield* Effect.exit(this.#options.linkConnect?.(hostId, joinExpiringSession) ?? Effect.void);
     if (Exit.isFailure(connected))
       return rejectLinkCall(response, message, 502, linkFailed(connected.cause, "error.mcp.linkCallNotSent"));
-    const answered = yield* Effect.exit(forward(hostId, text));
+    const answered = yield* Effect.exit(forward(hostId, text, joinExpiringSession));
     if (Exit.isFailure(answered))
       return rejectLinkCall(response, message, 502, linkFailed(answered.cause, "error.mcp.linkCallUnconfirmed"));
     const result = answered.value;

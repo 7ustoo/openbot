@@ -239,7 +239,7 @@ async function linkedServers() {
   const identity = team.getIdentity();
   assert.ok(identity);
   const target = identity.serverId;
-  const state = { sessionMs: HOUR_MS, workMs: 0, ran: 0, started: Promise.withResolvers<void>() };
+  const state = { sessionMs: HOUR_MS, workMs: 0, ran: 0, tooLarge: false, started: Promise.withResolvers<void>() };
   const linked = mcpServer(join(dir, "linked"), target);
   const wire = new LinkWire(target, (owner, peerId) => {
     return new TeamWebRtcHostPeer(
@@ -262,7 +262,7 @@ async function linkedServers() {
               yield* Effect.sleep(workMs);
               const answer = yield* linked.server.handleLink(peerHostId, body);
               state.ran += 1;
-              return answer;
+              return state.tooLarge ? { status: 502, body: "" } : answer;
             }),
         },
       },
@@ -312,10 +312,15 @@ async function linkedServers() {
   transport.on("error", () => undefined);
   transport.pinHostKey(target, identity.publicKey);
   const calling = mcpServer(join(dir, "calling"), own, {
-    linkConnect: (hostId) => transport.connect(hostId, false),
-    linkRequest: (hostId, body) =>
+    linkConnect: (hostId, joinExpiringSession) => transport.connect(hostId, false, joinExpiringSession),
+    linkRequest: (hostId, body, joinExpiringSession) =>
       transport
-        .request(hostId, OPENBOT_MCP_LINK_ROUTE, { method: "POST", body: { body }, timeoutMs: 60_000 })
+        .request(hostId, OPENBOT_MCP_LINK_ROUTE, {
+          method: "POST",
+          body: { body },
+          timeoutMs: 60_000,
+          joinExpiringSession,
+        })
         .pipe(Effect.flatMap((result) => Effect.try(() => decodeMcpLinkResult(result)))),
   });
   await Effect.runPromise(linked.server.manage({ action: "link", peerHostId: own, peerName: "Calling" }));
@@ -378,16 +383,33 @@ const cases: Record<string, (servers: LinkedServers) => Promise<unknown>> = {
     assert.equal(state.ran, 1);
     return { ran: state.ran };
   },
-  "a session renewal lets running and new calls finish": async ({ state, wire, call, startCall }) => {
+  "a session renewal lets running and new calls finish": async ({ state, wire, post, call, startCall }) => {
     state.sessionMs = RENEWAL_IN_3_SECONDS_MS;
     const running = await startCall(6_000);
     state.sessionMs = HOUR_MS;
     await sleep(4_000);
     assert.equal(wire.dials, 1);
+    const listedAt = Date.now();
+    assert.equal((await post("tools/list", {})).status, 200);
+    const listMs = Date.now() - listedAt;
+    assert.ok(listMs < 1_500, `The tool list waited ${listMs} ms for the renewal.`);
+    assert.equal(wire.dials, 1);
     assert.deepEqual(await Promise.all([running.answer, call(), call()]), ["ok", "ok", "ok"]);
     assert.equal(wire.dials, 2, "New calls share one new session.");
     assert.equal(state.ran, 3);
-    return { ran: state.ran, dials: wire.dials };
+    return { ran: state.ran, dials: wire.dials, listMs };
+  },
+  "a too large answer says so": async ({ state, call }) => {
+    state.tooLarge = true;
+    assert.equal(await call(), sourceText("error.mcp.linkDataTooLarge"));
+    return { ran: state.ran };
+  },
+  "a too large request says so": async ({ state, post }) => {
+    const response = await post("tools/call", { name: "x".repeat(600_000) });
+    assert.equal(response.status, 413);
+    assert.equal(await response.text(), sourceText("error.mcp.linkDataTooLarge"));
+    assert.equal(state.ran, 0);
+    return { ran: state.ran };
   },
   "an idle session renews without an error": async ({ state, wire, call }) => {
     state.sessionMs = RENEWAL_IN_3_SECONDS_MS;

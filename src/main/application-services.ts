@@ -3257,10 +3257,16 @@ export async function createApplicationServices({
             authApiErrorCode(cause) === "host_not_found" ? ("ineligible" as const) : ("unverified" as const),
         }),
       ),
-    linkConnect: (hostId) => pinLinkHostKey(hostId).pipe(Effect.andThen(linkTransport.connect(hostId, false))),
-    linkRequest: (hostId, body) =>
+    linkConnect: (hostId, joinExpiringSession) =>
+      pinLinkHostKey(hostId).pipe(Effect.andThen(linkTransport.connect(hostId, false, joinExpiringSession))),
+    linkRequest: (hostId, body, joinExpiringSession) =>
       linkTransport
-        .request(hostId, OPENBOT_MCP_LINK_ROUTE, { method: "POST", body: { body }, timeoutMs: 60_000 })
+        .request(hostId, OPENBOT_MCP_LINK_ROUTE, {
+          method: "POST",
+          body: { body },
+          timeoutMs: 60_000,
+          joinExpiringSession,
+        })
         .pipe(Effect.flatMap((result) => Effect.try(() => decodeMcpLinkResult(result)))),
     resources: () => [
       ...libraryFoldersService.snapshot().folders.map(({ id, name }) => ({ id, name, action: "library" })),

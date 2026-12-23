@@ -261,6 +261,7 @@ interface TeamWebRtcRequestInit {
   readonly fileProgress?: RemoteFileProgress | undefined;
   readonly uploadProgress?: ((sent: number, total: number) => void) | undefined;
   readonly uploadIdleMs?: number | undefined;
+  readonly joinExpiringSession?: boolean | undefined;
 }
 
 interface TeamWebRtcResponse {
@@ -577,8 +578,8 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     return yield* this.#owned(this.#sendEventControlEffect(hostId, control));
   }).bind(this);
 
-  connect(hostId: string, retryNow = true): Effect.Effect<void, RemoteWorkflowError> {
-    return this.#owned(this.#ensureConnected(hostId, retryNow));
+  connect(hostId: string, retryNow = true, joinExpiringSession = false): Effect.Effect<void, RemoteWorkflowError> {
+    return this.#owned(this.#ensureConnected(hostId, retryNow, joinExpiringSession));
   }
 
   provideInitialSync(provider: (hostId: string) => SyncClientMessage[]): void {
@@ -649,6 +650,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       preserveSemanticTags?: boolean | undefined;
       agentCreateModel?: boolean | undefined;
       timeoutMs?: number | undefined;
+      joinExpiringSession?: boolean | undefined;
     } = {},
   ): Effect.fn.Return<TeamProtocolV2Json | undefined, RemoteWorkflowError> {
     return yield* this.#owned(
@@ -690,7 +692,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     let profile: RemoteRequestProfile | null = null;
     return yield* this.#owned(
       Effect.gen({ self: this }, function* () {
-        yield* this.#ensureConnected(hostId);
+        yield* this.#ensureConnected(hostId, false, init.joinExpiringSession);
         const method = (init.method ?? "GET").toUpperCase();
         const timeoutMs = init.timeoutMs ?? remoteWorkspaceReadTimeout(method, path);
         const startedAt = Date.now();
@@ -949,7 +951,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     requestTimeoutMs: number | undefined,
   ): Effect.fn.Return<void> {
     const active = this.#active.get(hostId);
-    if (!active || this.#hostSupport.get(hostId)?.queueWelcome !== undefined) return;
+    if (!active || active.retiring || this.#hostSupport.get(hostId)?.queueWelcome !== undefined) return;
     if (active.protocolProbe) return yield* Deferred.await(active.protocolProbe);
     const probe = Deferred.makeUnsafe<void>();
     active.protocolProbe = probe;
@@ -1187,12 +1189,15 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     this: TeamWebRtcClientTransport,
     hostId: string,
     retryNow = false,
+    joinExpiringSession = false,
   ): Effect.fn.Return<void, RemoteWorkflowError, TeamClientBridge> {
     const options = this.#options;
     if (options.sessionCache) yield* options.sessionCache.load();
     const expiring = this.#active.get(hostId);
-    if (options.finishRequestsBeforeExpiry && expiring && (expiring.retiring || sessionExpires(expiring)))
+    if (options.finishRequestsBeforeExpiry && expiring && (expiring.retiring || sessionExpires(expiring))) {
+      if (joinExpiringSession && expiring.connected && this.#runningRequests(hostId).length > 0) return;
       yield* Deferred.await(this.#retire(hostId, expiring));
+    }
     const principalId = options.getPrincipalId();
     const candidate = this.#sessionCandidate(hostId, principalId);
     let current = candidate.current;
@@ -1780,13 +1785,17 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     active.expirationTimer.unref?.();
   }
 
+  #runningRequests(hostId: string) {
+    return [...this.#pending.values()].filter((request) => request.hostId === hostId);
+  }
+
   #retire(hostId: string, active: ActiveHost): Deferred.Deferred<void> {
     if (active.retiring) return active.retiring;
     const retired = Deferred.makeUnsafe<void>();
     active.retiring = retired;
     const finishRequests = Effect.gen({ self: this }, function* () {
       for (;;) {
-        const running = [...this.#pending.values()].filter((request) => request.hostId === hostId);
+        const running = this.#runningRequests(hostId);
         if (running.length === 0) return;
         yield* Effect.forEach(running, ({ result }) => Effect.exit(Deferred.await(result)), {
           concurrency: "unbounded",
