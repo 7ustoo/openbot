@@ -57,6 +57,7 @@ let turns = 0;
 const waiting = new Map();
 const quiet = new Set();
 const held = new Set();
+const afterReport = new Map();
 const lastRun = new Map();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
@@ -90,12 +91,19 @@ const work = async (turn, text) => {
     }
     if (held.has(threadId) && !fs.existsSync(RELEASE)) return;
     const [, workflowId, runId] = /workflowId ([^,]+), runId ([^)]+)\\)/.exec(current);
-    return end(turn, "Result: " + outputOf(await call(turn, "read_workflow_runs", { workflowId, runId })));
+    const output = outputOf(await call(turn, "read_workflow_runs", { workflowId, runId }));
+    const next = afterReport.get(threadId);
+    if (!next) return end(turn, "Result: " + output);
+    if (!next.always) afterReport.delete(threadId);
+    const done = await call(turn, next.tool, next.args);
+    return end(turn, "Result: " + output + (done.error ? " Refused." : " Next step done."));
   }
   const start = /RUN (\\S+)/.exec(current);
   if (start) {
     if (current.includes("QUIET")) quiet.add(threadId);
     if (current.includes("HOLD")) held.add(threadId);
+    const then = /THEN (\\S+) (.+?) END/.exec(current);
+    if (then) afterReport.set(threadId, { tool: then[1], args: JSON.parse(then[2]), always: current.includes("ALWAYS") });
     const started = await call(turn, "run_workflow", { workflowId: start[1] });
     lastRun.set(threadId, { workflowId: start[1], runId: started.runId });
     return end(turn, started.status === "done" ? "The workflow is done." : "I started the workflow. It still runs.");
@@ -182,6 +190,11 @@ const browser: AgentBrowserHost = {
   unshareThread: () => undefined,
   agentTab: () => null,
 };
+
+interface NextCall {
+  workflowId: string;
+  ops?: { op: "update"; node: string; fields: { prompt: string } }[];
+}
 
 interface LogEntry {
   method: "turn" | "check" | "tool";
@@ -439,6 +452,65 @@ try {
     return { answers: before };
   });
 
+  const thenCall = (tool: string, args: NextCall) => `THEN ${tool} ${JSON.stringify(args)} END`;
+  const lastToolText = (tool: string) =>
+    logged()
+      .filter((entry) => entry.tool === tool)
+      .at(-1)?.text ?? "";
+
+  await check("a request for one workflow and then another runs both", async () => {
+    const agent = await createAgent("Two");
+    const first = await createWorkflow();
+    const second = await createWorkflow();
+    await send(agent.id, `RUN ${first.workflowId} ${thenCall("run_workflow", { workflowId: second.workflowId })}`);
+    finish(first.job, "First result");
+    await waitFor("the second run", () => answersOf(agent.id).includes("Result: First result Next step done."));
+    finish(second.job, "Second result");
+    await waitFor("the second result", () => answersOf(agent.id).includes("Result: Second result"));
+    await idle(agent.id);
+    assert.deepEqual(continuationRows(agent.id), []);
+    return { answers: answersOf(agent.id) };
+  });
+
+  await check("a request to test and fix a workflow can change it after a failed run", async () => {
+    const agent = await createAgent("Fixer");
+    const { workflowId, job } = await createWorkflow();
+    const ops = [{ op: "update" as const, node: "work", fields: { prompt: "Fixed." } }];
+    await send(agent.id, `RUN ${workflowId} ${thenCall("edit_workflow", { workflowId, ops })}`);
+    fail(job, "The prompt is wrong.");
+    await waitFor("the fix", () => answersOf(agent.id).some((text) => text.endsWith("Next step done.")));
+    await idle(agent.id);
+    const { graph } = await runCauseEffect(current.workflows.get(workflowId));
+    assert.equal(graph.nodes.find((node) => node.id === "work")?.fields.prompt, "Fixed.");
+    return { answers: answersOf(agent.id) };
+  });
+
+  await check("runs that follow each other stop at the limit", async () => {
+    const agent = await createAgent("Loop");
+    const { workflowId, job } = await createWorkflow();
+    await send(agent.id, `RUN ${workflowId} ${thenCall("run_workflow", { workflowId })} ALWAYS`);
+    finish(job, "Again");
+    await waitFor("the refusal", () => answersOf(agent.id).includes("Result: Again Refused."));
+    await idle(agent.id);
+    const { runs } = await runCauseEffect(current.workflows.runs({ workflowId, limit: 20 }));
+    assert.equal(runs.length, 10);
+    assert.ok(lastToolText("run_workflow").includes("Only a person's message"));
+    return { runs: runs.length };
+  });
+
+  await check("a run that a person stops starts no other run", async () => {
+    const agent = await createAgent("Stopped");
+    const { workflowId } = await createWorkflow();
+    await send(agent.id, `RUN ${workflowId} ${thenCall("run_workflow", { workflowId })}`);
+    const [open] = (await runCauseEffect(current.workflows.runs({ workflowId, limit: 1 }))).runs;
+    assert.ok(open);
+    await runCauseEffect(current.workflows.stopRun(open.run.id));
+    await waitFor("the refusal", () => answersOf(agent.id).some((text) => text.endsWith("Refused.")));
+    await idle(agent.id);
+    assert.equal((await runCauseEffect(current.workflows.runs({ workflowId, limit: 5 }))).runs.length, 1);
+    return { answers: answersOf(agent.id) };
+  });
+
   await check("a run started in a side thread reports in that thread only", async () => {
     const agent = await createAgent("Side");
     const { workflowId, job } = await createWorkflow();
@@ -475,7 +547,7 @@ try {
   await check("a run that a person starts sends no report, also with a key made to look like an agent's", async () => {
     const agent = await createAgent("Person");
     const { workflowId, title, job } = await createWorkflow();
-    const starter = { agentId: agent.id, taskId: null, turnId: "turn-1", requesterIds: [] };
+    const starter = { agentId: agent.id, taskId: null, turnId: "turn-1", requesterIds: [], runsInRequest: 1 };
     await runCauseEffect(
       current.workflows.startRun({ workflowId, requestId: `agent:${JSON.stringify({ requestId: "1", starter })}` }),
     );

@@ -1924,7 +1924,10 @@ When the run ends, `AgentService.reportWorkflowRun` queues a message from the ag
 times. The message has the title and the status but no output: the agent reads the output with
 `read_workflow_runs`, which checks the access of the requesters. A run that ends inside the tool call sends no
 report, because the tool result has the status. The report of a done run can end with `routine_no_update`, and
-a report turn starts no plan continuation. A run of only one step (`only`) sends no report.
+a report turn starts no plan continuation. A report of a done or failed run continues the request of the person, so
+its turn can run, change or delete a workflow with the access of that person, for example to run a second workflow or
+to fix the first one. At most `MAX_RUNS_IN_REQUEST` runs can follow each other. The report of a run that a person
+stopped cannot start or change a workflow. A run of only one step (`only`) sends no report.
 
 The short answer of a single task shows in the main chat at once, and its report also wakes the agent
 (#32278), because only the agent knows whether its work waited for that answer. The key

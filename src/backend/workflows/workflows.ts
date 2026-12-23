@@ -323,7 +323,14 @@ export interface WorkflowRunEnd {
 export interface StartedWorkflowRunEnd {
   starter: WorkflowRunStarter;
   reportKey: string;
-  report: { workflowId: string; runId: string; number: number; title: string; status: WorkflowRunEnd["status"] };
+  report: {
+    workflowId: string;
+    runId: string;
+    number: number;
+    title: string;
+    status: WorkflowRunEnd["status"];
+    runsInRequest: number;
+  };
 }
 
 type WorkflowToolAnswer =
@@ -1532,7 +1539,14 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           yield* dependencies.reportToStarter({
             starter,
             reportKey: `workflow-run-report:${run.id}:${runs.steps(run.id).length}`,
-            report: { workflowId: run.workflowId, runId: run.id, number: run.number, title, status },
+            report: {
+              workflowId: run.workflowId,
+              runId: run.id,
+              number: run.number,
+              title,
+              status,
+              runsInRequest: starter.runsInRequest,
+            },
           });
         });
 

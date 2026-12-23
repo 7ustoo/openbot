@@ -190,6 +190,7 @@ import type { StoredStateFailure } from "../stored-state-effects";
 import { type VaultItems, vaultClosedText } from "../vault-items";
 import type { WorkflowMemberAccess } from "../workflows/workflow-access";
 import { WORKFLOW_ANSWER_TOOL } from "../workflows/workflow-answers";
+import { MAX_RUNS_IN_REQUEST } from "../workflows/workflow-run-starter";
 import {
   handleWorkflowAnswerTool,
   handleWorkflowTool,
@@ -3387,7 +3388,7 @@ export class OpenBotToolRouter {
 
     if (
       WORKFLOW_CHANGE_TOOL_NAMES.has(params.tool) &&
-      !this.#requestedInPersonChat(senderAgentId, params.turnId, executionThreadId)
+      !this.#requestedInPersonChat(senderAgentId, params.turnId, executionThreadId, true)
     )
       return openBotToolFailure(
         "Only a person's message, in your OpenBot chat or a thread they opened, can change, delete or run a workflow. This turn did not start with one, and an answer to ask_user or ask_ui does not change that. Do not retry in this turn: ask the user to send the request there as a new message.",
@@ -3430,6 +3431,7 @@ export class OpenBotToolRouter {
           taskId: this.#tasks.taskForThread(executionThreadId),
           turnId: params.turnId,
           requesterIds: this.#memberRequesters(senderAgentId, params.turnId),
+          runsInRequest: this.#workflowRunsBefore(senderAgentId, params.turnId) + 1,
         },
       );
       if (workflowResult) return workflowResult;
@@ -4475,12 +4477,24 @@ export class OpenBotToolRouter {
     return this.#turnRequesters(agentId, turnId).every((personId) => this.#personCanAdminister(personId));
   }
 
-  #requestedInPersonChat(agentId: string, turnId: string, threadId: string): boolean {
+  #workflowRunsBefore(agentId: string, turnId: string): number {
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    return Math.max(0, ...deliveries.map(({ workflowRunReport }) => workflowRunReport?.runsInRequest ?? 0));
+  }
+
+  #requestedInPersonChat(agentId: string, turnId: string, threadId: string, afterWorkflowRun = false): boolean {
     const executionThreadId = this.#conversation.publicThreadId(agentId, threadId);
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
     return (
       deliveries.length > 0 &&
-      deliveries.every(({ delivery }) => delivery.sender.kind === "user") &&
+      deliveries.every(
+        ({ delivery, workflowRunReport }) =>
+          delivery.sender.kind === "user" ||
+          (afterWorkflowRun &&
+            workflowRunReport !== undefined &&
+            workflowRunReport.status !== "stopped" &&
+            workflowRunReport.runsInRequest < MAX_RUNS_IN_REQUEST),
+      ) &&
       (!this.#conversation.isExecutionThread(executionThreadId) ||
         (this.#tasks.isPersonThread(agentId, executionThreadId) &&
           !this.#messaging.store.linkForThread(executionThreadId) &&
