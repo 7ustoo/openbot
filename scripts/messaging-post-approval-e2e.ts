@@ -502,18 +502,19 @@ try {
   const askWriter = (text: string) => callText("send_message", { recipientAgentIds: [agent.id], text });
   const settled = () => Promise.all([idle(planner.id), idle(agent.id)]);
 
-  const steerIntoLongTurn = async (text: string) => {
+  const steerDelivery = async (send: () => Promise<{ deliveries: { id: string }[] }>) => {
     const longTurn = await waitFor("the long turn of the teammate", () => {
       const running = agents.listQueue(agent.id).deliveries.find((delivery) => delivery.status === "running");
       return running?.turnId;
     });
-    const sent = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }, PERSON));
-    const delivery = sent.deliveries[0];
-    assert.ok(delivery, "The person's message has no delivery.");
+    const delivery = (await send()).deliveries[0];
+    assert.ok(delivery, "The message has no delivery.");
     await runCauseEffect(
       agents.steerQueuedMessage({ agentId: agent.id, deliveryId: delivery.id, expectedTurnId: longTurn }),
     );
   };
+  const steerIntoLongTurn = (text: string) =>
+    steerDelivery(() => runCauseEffect(agents.sendMessage({ agentId: agent.id, text }, PERSON)));
 
   const beforeTeammate = toolLogs().length;
   await runRoutine(planner.id, "Post through Writer", askWriter(packedCallText("messaging_post", post("Team update"))));
@@ -869,6 +870,26 @@ try {
       longTransfer.includes("Give fewer source messages") &&
       agents.channels.store.tasks(channelId).some((task) => task.requestMessageId === longTransferId),
     longTransfer,
+  );
+  await waitsForCard(
+    "A message with no known source in a routine's turn shows the card",
+    "Unknown update",
+    async () => {
+      await runRoutine(planner.id, "Unknown source", askWriter(`${HOLD_MARK}${" again".repeat(7)}`));
+      await steerDelivery(() =>
+        runCauseEffect(
+          mailbox.enqueue({
+            sender: { kind: "agent", agentId: agent.id },
+            recipientAgentIds: [agent.id],
+            text: postStep("Unknown update"),
+            draftIds: [],
+            replyToMessageId: null,
+            expectsReply: false,
+            idempotencyKey: "start-task:from-an-older-version",
+          }),
+        ),
+      );
+    },
   );
   const failsWith = (update: string) => askWriter(packedCallText("fail", { __error: postStep(update) }));
   await postsWithNoCard("A routine posts with no card after its teammate failed", ["Failed update"], () =>

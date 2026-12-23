@@ -4474,12 +4474,12 @@ export class OpenBotToolRouter {
   #postNeedsApproval(agentId: string, turnId: string, executionThreadId: string): boolean {
     if (this.#messaging.store.linkForThread(executionThreadId) && !this.#store.ownsThread(executionThreadId))
       return false;
-    const { personAsked, origins, routine } = this.#mailbox.turnTrace(agentId, turnId, {
+    const { personAsked, untraced, origins, routine } = this.#mailbox.turnTrace(agentId, turnId, {
       continuedTurns: (id) => this.#hooks.selfStartedOrigins(id),
       channelRequest: (requestMessageId) => this.#channels.handoffOrigins(requestMessageId),
       channelDelivery: (channelId, deliveryId) => this.#channels.deliveryOrigins(channelId, deliveryId),
     });
-    return personAsked || (origins.length === 0 && !routine);
+    return personAsked || untraced || (origins.length === 0 && !routine);
   }
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {
