@@ -4,7 +4,6 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { RequestError } from "@agentclientprotocol/sdk";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
-import { createOpenBotLogger } from "@openbot/logging";
 import { Effect, Option, Schema } from "effect";
 import type { AcpProviderRefusal } from "./acp-flavor";
 import { unreadableContentDiagnostic } from "./agent/provider-diagnostics";
@@ -24,8 +23,6 @@ const OPENCODE_GO_USAGE_TIMEOUT_MS = 10_000;
 const ROLLING_WINDOW_MINS = 300;
 const WEEKLY_WINDOW_MINS = 10_080;
 const MONTHLY_WINDOW_MINS = 43_200;
-
-const logger = createOpenBotLogger("opencode-usage");
 
 const NO_USAGE: AccountRateLimitsReadResult = { rateLimits: null, rateLimitsByLimitId: null };
 
@@ -315,20 +312,25 @@ function refusesContent(status: number): boolean {
   return status >= 400 && status < 500 && !ACCOUNT_OR_RETRY_STATUSES.has(status);
 }
 
-const NEWEST_IMAGE_UNANSWERED_QUERY = `SELECT 1 FROM message AS holder
-  JOIN part ON part.message_id = holder.id AND part.data LIKE '%"mime":"image/%'
-  WHERE holder.session_id = ? AND NOT EXISTS (
-    SELECT 1 FROM message AS answer
-    WHERE answer.session_id = holder.session_id AND answer.time_created > holder.time_created
-      AND json_extract(answer.data, '$.role') = 'assistant' AND json_extract(answer.data, '$.error') IS NULL
-  ) LIMIT 1`;
-
-const EARLIER_REQUEST_QUERY = `SELECT 1 FROM message WHERE session_id = ? AND (
-    (json_extract(data, '$.role') = 'assistant' AND json_extract(data, '$.error') IS NULL)
-    OR json_extract(data, '$.role') = 'user'
-  ) LIMIT 1 OFFSET 1`;
+const REFUSED_IMAGE_QUERY = `WITH newest AS (
+    SELECT
+      (SELECT max(message.time_created) FROM message JOIN part ON part.message_id = message.id
+        WHERE message.session_id = $session AND part.data LIKE '%"mime":"image/%') AS image,
+      (SELECT max(time_created) FROM message WHERE session_id = $session
+        AND json_extract(data, '$.role') = 'assistant' AND json_extract(data, '$.error') IS NULL) AS answer,
+      (SELECT max(time_created) FROM message WHERE session_id = $session
+        AND json_extract(data, '$.role') = 'user') AS request
+  )
+  SELECT request > image AS sentAgain FROM newest WHERE image IS NOT NULL AND coalesce(answer, 0) <= image`;
 
 const OPENCODE_REFUSED_INPUT = "Invalid input";
+
+function refusedImageReason(message: string, body: string, status: number, sentAgain: boolean): string {
+  if (unreadableContentDiagnostic(message)) return message;
+  const reason = unreadableContentDiagnostic(body);
+  if (reason) return reason;
+  return sentAgain && status !== 404 ? OPENCODE_REFUSED_INPUT : message;
+}
 
 export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(function* (
   sessionId: string,
@@ -345,14 +347,10 @@ export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(f
         const refused = Schema.decodeUnknownOption(Schema.fromJsonString(RefusedRequest))(newest?.data);
         if (Option.isNone(refused)) return null;
         const { message, statusCode, responseBody } = refused.value.error.data;
-        if (!refusesContent(statusCode) || !database.prepare(NEWEST_IMAGE_UNANSWERED_QUERY).get(sessionId)) return null;
-        const namesImage = unreadableContentDiagnostic(message) !== null;
-        const imageReason = namesImage ? message : unreadableContentDiagnostic(responseBody ?? "");
-        const imageIsLikelyCause =
-          statusCode !== 404 && database.prepare(EARLIER_REQUEST_QUERY).get(sessionId) !== undefined;
-        if (!imageReason && imageIsLikelyCause)
-          logger.warn("A model refused a chat that holds an image.", { provider: "opencode", status: statusCode });
-        const reason = imageReason ?? (imageIsLikelyCause ? OPENCODE_REFUSED_INPUT : message);
+        if (!refusesContent(statusCode)) return null;
+        const image = database.prepare(REFUSED_IMAGE_QUERY).get({ session: sessionId });
+        if (!image) return null;
+        const reason = refusedImageReason(message, responseBody ?? "", statusCode, image.sentAgain === 1);
         return new RequestError(-32603, `Internal error: ${reason}`, {
           errorName: "provider.invalid-request",
           status: statusCode,
