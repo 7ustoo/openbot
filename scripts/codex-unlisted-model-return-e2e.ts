@@ -235,13 +235,37 @@ try {
   record("listed again while Codex runs");
   assert.deepEqual(see("first account"), chosen);
 
+  const returning = ["first account", "second account", withBackups];
   await restartWith(WITHOUT_CHOSEN);
-  await onModel("the agent to move again", REPLACEMENT, ["first account"]);
+  await onModel("the agents to move again", REPLACEMENT, returning);
   await restartWith(WITHOUT_BOTH);
-  await onModel("the replacement to leave the list too", PICKED_BY_HAND, ["first account"]);
+  await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
+  record("the replacement is gone too");
+  await restartWith(COMPLETE);
+  await onModel("the agents to go back to their first model", CHOSEN, returning);
+  record("both models are listed again");
+  assert.deepEqual(see("first account"), chosen);
+  assert.deepEqual(see("second account"), chosen);
+
   await restartWith(WITHOUT_CHOSEN);
-  await onModel("the agent to go back to the replacement", REPLACEMENT, ["first account"]);
-  record("the first model is gone and the replacement is listed again");
+  await onModel("the agents to move again", REPLACEMENT, returning);
+  await restartWith(WITHOUT_BOTH);
+  await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
+  await runCauseEffect(app.service.updateAgent({ agentId: ids["first account"] ?? "", reasoningEffort: "low" }));
+  await restartWith(WITHOUT_CHOSEN);
+  await onModel("the agents to go back to the replacement", REPLACEMENT, returning);
+  record("only the replacement is listed again");
+  assert.deepEqual(see("first account"), {
+    model: REPLACEMENT,
+    reasoningEffort: "low",
+    fast: true,
+    returnsTo: CHOSEN,
+  });
+  await restartWith(COMPLETE);
+  await onModel("the agents to go back to their first model", CHOSEN, returning);
+  record("the first model is listed again after the replacement");
+  assert.deepEqual(see("first account"), { ...chosen, reasoningEffort: "low" });
+  assert.deepEqual(see("second account"), chosen);
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

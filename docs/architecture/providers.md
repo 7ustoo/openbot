@@ -1237,8 +1237,9 @@ fast mode as the return model, with the cause `model-removed`. A move from a mod
 suffix to the same model with that effort saves nothing, because the model stays the same. The agent
 goes back when a provider start, the list of its own account or a read while the provider runs lists
 the model again, or before its next turn. A model that the user selects clears the return model. When
-the replacement also leaves the list while the first model is still gone, the replacement becomes the
-return model. An agent that moved to a model of the same family does not move up its backup order.
+the replacement also leaves the list while the first model is still gone, the return model keeps the
+replacement in `replacements`. The agent goes to the first of them that is listed, and still goes back
+to the first model later. An agent that moved to a model of the same family does not move up its backup order.
 `scripts/codex-unlisted-model-return-e2e.ts` checks this with a fake Codex.
 
 The same partial list is the session's model list right after a start. Before a turn, `applyConfig`
