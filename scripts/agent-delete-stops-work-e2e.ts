@@ -6,17 +6,20 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
+import type { MessagingOrigin } from "../src/backend/mailbox-store";
 import { getString, isRecord } from "../src/backend/protocol";
 import { completeLines } from "./complete-lines";
 import { idleAgentBrowser as browser } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/agent-delete-stops-work-e2e");
 const PERSON = { id: "owner-e2e", name: "Owner" };
+const CODEX_GIVES_UP_MS = 9_000;
 const root = await mkdtemp(join(tmpdir(), "openbot-delete-stops-work-"));
 const userData = join(root, "user-data");
 const home = join(root, "home");
 const logPath = join(root, "protocol.jsonl");
 const silentStartPath = `${logPath}.silent-start`;
+const failedStopPath = `${logPath}.failed-stop`;
 const fakeCodex = join(root, "codex");
 
 process.env.HOME = home;
@@ -92,6 +95,10 @@ const answer = (message) => {
       return write({ method: "item/completed", params: { threadId, turnId, item } }, endTurn(threadId, turnId, "completed"));
     }
     case "turn/interrupt": {
+      if (fs.existsSync(logPath + ".failed-stop")) {
+        fs.rmSync(logPath + ".failed-stop");
+        return write({ id: message.id, error: { code: -32603, message: "The stop failed." } });
+      }
       reply({});
       log({ stopped: params.turnId });
       if (held.delete(params.turnId)) write(endTurn(params.threadId, params.turnId, "interrupted"));
@@ -228,12 +235,18 @@ async function sendToChannel(channelId: string, text: string, recipientAgentId: 
   );
 }
 
-async function ask(senderId: string, recipientId: string, text: string): Promise<string> {
+async function ask(
+  senderId: string,
+  recipientId: string,
+  text: string,
+  messagingReturn?: MessagingOrigin,
+): Promise<string> {
   const receipt = await runCauseEffect(
     mailbox.enqueue({
       sender: { kind: "agent", agentId: senderId },
       recipientAgentIds: [recipientId],
       text,
+      ...(messagingReturn ? { messagingReturn } : {}),
       replyToMessageId: null,
       expectsReply: true,
     }),
@@ -285,6 +298,21 @@ try {
   await waitFor("HOLD-SLACK to run", () => turnOf("HOLD-SLACK"));
   await runCauseEffect(agents.sendMessage({ agentId: builder, text: "HOLD-LATER" }));
   const requestId = await ask(chief, builder, "Build the page.");
+  const chatLink = agents.messaging.store.ensureLink({
+    connectionId: connection.connectionId,
+    agentId: chief,
+    platformChannelId: "chief-channel-e2e",
+    threadKey: "chief-thread-e2e",
+    isDirect: true,
+    title: "Slack",
+  });
+  const chatOrigin = {
+    linkId: chatLink.linkId,
+    platformMessageId: "slack-message-2",
+    authorId: "slack-author",
+    authorName: "Ada",
+  };
+  const chatRequest = await ask(chief, builder, "Build the shop.", chatOrigin);
   const works = ["HOLD-MAIN", "HOLD-THREAD", "HOLD-CHANNEL", "HOLD-SLACK"];
 
   const olderClient = await refusal(runCauseEffect(agents.deleteAgent(builder)));
@@ -336,6 +364,12 @@ try {
     answersTo(chief, requestId).length === 1 && Boolean(note?.text.includes("a person deleted the agent Builder")),
     JSON.stringify(note),
   );
+  const chatNote = mailbox.deliveryForKey(`failed-request:deleted:${builder}:${chatRequest}`)?.delivery;
+  pass(
+    "The note for a request from a chat app goes back to that chat",
+    chatNote !== undefined && mailbox.messagingOrigin(chatNote.id)?.platformMessageId === chatOrigin.platformMessageId,
+    JSON.stringify(chatNote),
+  );
   await waitFor("the asking agent to read the note", () => answersTo(chief, requestId)[0]?.status === "completed");
 
   const late = await createAgent("Late");
@@ -345,6 +379,34 @@ try {
   rmSync(silentStartPath);
   await lateDelete;
   pass("A turn that starts during the delete is stopped too", !exists(late) && wasStopped("HOLD-LATE"));
+
+  const retried = await createAgent("Retried");
+  await startHeld(retried, "HOLD-RETRIED");
+  await writeFile(failedStopPath, "");
+  const retriedAt = Date.now();
+  await runCauseEffect(agents.deleteAgent(retried, "delete", true));
+  const retriedMs = Date.now() - retriedAt;
+  pass(
+    "A stop that fails once is sent again",
+    !exists(retried) && wasStopped("HOLD-RETRIED") && retriedMs < CODEX_GIVES_UP_MS,
+    `${retriedMs} ms`,
+  );
+
+  const locked = await createAgent("Locked");
+  await startHeld(locked, "HOLD-LOCKED");
+  const lockedRequest = await ask(chief, locked, "Open the file.");
+  store.database.connection.exec(
+    "CREATE TRIGGER e2e_keep_agent BEFORE DELETE ON projection_agents BEGIN SELECT RAISE(ABORT, 'kept by the test'); END",
+  );
+  const failedDelete = await refusal(runCauseEffect(agents.deleteAgent(locked, "delete", true)));
+  pass(
+    "A delete that fails after the stop tells no agent that its teammate is deleted",
+    failedDelete !== "no refusal" && exists(locked) && answersTo(chief, lockedRequest).length === 0,
+    JSON.stringify({ failedDelete, answers: answersTo(chief, lockedRequest).length }),
+  );
+  store.database.connection.exec("DROP TRIGGER e2e_keep_agent");
+  await runCauseEffect(agents.deleteAgent(locked, "delete", true));
+  pass("The delete works when the cause is gone", !exists(locked));
 
   const stubborn = await createAgent("Stubborn");
   await sendWithoutStart(stubborn, "HOLD-STUBBORN");

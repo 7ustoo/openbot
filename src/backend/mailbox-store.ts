@@ -3438,34 +3438,38 @@ export class MailboxStore {
       : requesterId;
   }
 
-  answerDeletedTeammateRequest = Effect.fn("MailboxStore.answerDeletedTeammateRequest")(function* (
-    this: MailboxStore,
+  deletedTeammateNotes(
     teammate: { id: string; name: string },
-    requestId: string,
+    requestIds: readonly string[],
     taskOpen: (taskId: string) => boolean,
     agentExists: (agentId: string) => boolean,
-  ): Effect.fn.Return<string | null, StoredStateFailure> {
-    const request = this.#messageById(requestId);
-    const requesterId = this.#requesterAwaiting(teammate.id, request, agentExists);
-    if (!request || !requesterId) return null;
-    const answerTaskId = this.answerTaskId(teammate.id, request.id, [requesterId]);
-    yield* this.enqueue({
-      sender: { kind: "agent", agentId: teammate.id },
-      ...(request.requesterIds ? { requesterIds: request.requesterIds } : {}),
-      recipientAgentIds: [requesterId],
-      text: [
-        "Status: blocked",
-        `Result: OpenBot note, not written by this teammate: a person deleted the agent ${teammate.name} before it answered. Part of the work can be done.`,
-        "Evidence: none",
-        "Unblock: Do not wait for this agent and do not send the request to it again. If you still need the result, do the work, ask another agent, or tell the user.",
-      ].join("\n"),
-      replyToMessageId: request.id,
-      ...(answerTaskId && taskOpen(answerTaskId) ? { taskId: answerTaskId } : {}),
-      expectsReply: false,
-      idempotencyKey: `${FAILED_REQUEST_KEY_PREFIX}deleted:${teammate.id}:${request.id}`,
+  ): Array<EnqueueInput & { recipientAgentIds: [string] }> {
+    return requestIds.flatMap((requestId) => {
+      const request = this.#messageById(requestId);
+      const requesterId = this.#requesterAwaiting(teammate.id, request, agentExists);
+      if (!request || !requesterId) return [];
+      const taskId = this.answerTaskId(teammate.id, request.id, [requesterId]);
+      const messaging = this.answerReturn([request.id], [requesterId], teammate.id);
+      return [
+        {
+          sender: { kind: "agent", agentId: teammate.id },
+          ...(request.requesterIds ? { requesterIds: request.requesterIds } : {}),
+          ...(messaging ? { messaging } : {}),
+          ...(taskId && taskOpen(taskId) ? { taskId } : {}),
+          recipientAgentIds: [requesterId],
+          text: [
+            "Status: blocked",
+            `Result: OpenBot note, not written by this teammate: a person deleted the agent ${teammate.name} before it answered. Part of the work can be done.`,
+            "Evidence: none",
+            "Unblock: Do not wait for this agent and do not send the request to it again. If you still need the result, do the work, ask another agent, or tell the user.",
+          ].join("\n"),
+          replyToMessageId: request.id,
+          expectsReply: false,
+          idempotencyKey: `${FAILED_REQUEST_KEY_PREFIX}deleted:${teammate.id}:${request.id}`,
+        },
+      ];
     });
-    return requesterId;
-  }, Effect.uninterruptible).bind(this);
+  }
 
   hasSentResultFor(deliveryId: string): boolean {
     const delivery = this.#deliveryById(deliveryId);

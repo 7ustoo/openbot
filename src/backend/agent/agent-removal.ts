@@ -52,7 +52,7 @@ export interface AgentRemovalHooks {
   usageLimitHolds(agentId: string): boolean;
   settleModelMoves(agentId: string): Effect.Effect<void>;
   stopTurns(agentId: string, stopped: Set<string>): void;
-  answerRequests(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void>;
+  requestNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void>;
 }
 
 export interface AgentRemovalOptions {
@@ -167,9 +167,12 @@ export class AgentRemoval {
             this.#assertIdle(agentId, stopWork);
             return this.#store.list().find((entry) => entry.id === agentId) ?? agent;
           });
-          if (current) yield* this.#hooks.answerRequests(current, requestIds);
+          const sendNotes = current
+            ? yield* removalStep(() => this.#hooks.requestNotes(current, requestIds))
+            : Effect.void;
           yield* removalStep(() => this.#routines.arm());
           yield* this.deleteData(current ?? { id: agentId, threadId: null }, "delete", providerHistory);
+          yield* sendNotes;
           yield* removalStep(() => {
             this.#channels.removeDeletedMembers(new Set(this.#store.list().map((candidate) => candidate.id)));
             this.#duplication.forget(agentId);

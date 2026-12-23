@@ -805,6 +805,7 @@ function agentCreateKey(sender: ConversationMessageSender | undefined, operation
 }
 const MAX_SECTION_TEAMMATES = 32;
 const TASK_STOP_WAIT_MS = 15_000;
+const DELETE_STOP_RETRY_MS = 1_000;
 const FEEDBACK_SENT_CHECK_MS = 75_000;
 const IDLE_THREAD_SWEEP_INTERVAL_MS = 60 * 60_000;
 const RETENTION_FIRST_RUN = Duration.minutes(5);
@@ -3008,10 +3009,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
         stopTurns: (agentId, stopped) => this.#stopTurnsForDelete(agentId, stopped),
-        answerRequests: (agent, requestIds) =>
-          Effect.forEach(requestIds, (requestId) => this.#answerDeletedTeammateRequest(agent, requestId), {
-            discard: true,
-          }),
+        requestNotes: (agent, requestIds) => this.#deletedTeammateNotes(agent, requestIds),
       },
     });
     this.#tools = new OpenBotToolRouter({
@@ -7376,6 +7374,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           Effect.catch((failure) =>
             Effect.sync(() =>
               logger.warn("Could not stop a turn of an agent before its delete.", { agentId, error: failure.cause }),
+            ).pipe(
+              Effect.andThen(Effect.sleep(DELETE_STOP_RETRY_MS)),
+              Effect.andThen(Effect.sync(() => stopped.delete(turnId))),
             ),
           ),
           Effect.forkIn(this.#scope, { startImmediately: true }),
@@ -7384,28 +7385,32 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
-  #answerDeletedTeammateRequest(agent: Pick<AgentSummary, "id" | "name">, requestId: string): Effect.Effect<void> {
-    return this.#mailbox
-      .answerDeletedTeammateRequest(
-        agent,
-        requestId,
-        (taskId) => this.#tasks.threadId(taskId) !== null,
-        (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
-      )
-      .pipe(
-        Effect.match({
-          onFailure: (failure) =>
-            logger.warn("Could not tell an agent that its teammate is deleted.", {
-              agentId: agent.id,
-              error: failure.cause,
-            }),
-          onSuccess: (requesterId) => {
-            if (!requesterId) return;
-            this.#mailboxSync.emitQueue(requesterId);
-            this.#drain.scheduleDrain(requesterId);
-          },
-        }),
-      );
+  #deletedTeammateNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void> {
+    const notes = this.#mailbox.deletedTeammateNotes(
+      agent,
+      requestIds,
+      (taskId) => this.#tasks.threadId(taskId) !== null,
+      (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
+    );
+    return Effect.forEach(
+      notes,
+      (note) =>
+        this.#mailbox.enqueue(note).pipe(
+          Effect.match({
+            onFailure: (failure) =>
+              logger.warn("Could not tell an agent that its teammate is deleted.", {
+                agentId: agent.id,
+                error: failure.cause,
+              }),
+            onSuccess: () => {
+              const [requesterId] = note.recipientAgentIds;
+              this.#mailboxSync.emitQueue(requesterId);
+              this.#drain.scheduleDrain(requesterId);
+            },
+          }),
+        ),
+      { discard: true },
+    );
   }
 
   #removeAgentMemoryApps(agentId: string): Effect.Effect<void> {
