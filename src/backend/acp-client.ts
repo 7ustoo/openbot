@@ -6612,6 +6612,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           ...(turn.failureCause === null && this.#flavor.continuesAfterWork?.(error)
             ? { continuesAfterWork: true }
             : {}),
+          ...(this.#flavor.refusedRequest?.(error, message, detail) ? { refusedRequest: true } : {}),
         },
       });
     }
