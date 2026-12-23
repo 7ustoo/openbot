@@ -106,11 +106,15 @@ function see(name: string): Seen {
   };
 }
 
+const accountOf = (name: string) => app.store.get(ids[name] ?? "")?.providerAccountId;
+
 function record(step: string): void {
   report.steps[step] = Object.fromEntries(Object.keys(ids).map((name) => [name, see(name)]));
 }
 
+let secondRemoved = false;
 const accountListed = () =>
+  secondRemoved ||
   app.service
     .getStatus()
     .providers?.find(({ id }) => id === "codex")
@@ -172,6 +176,10 @@ try {
     );
     ids[name] = agent.id;
     await runCauseEffect(app.service.updateAgent({ agentId: agent.id, fastMode: true }));
+    if (providerAccountId) {
+      const onFirstAccount = { automatic: true, order: [{ provider: "codex" as const, model: PICKED_BY_HAND }] };
+      await runCauseEffect(app.service.updateAgent({ agentId: agent.id, backupModels: onFirstAccount }));
+    }
     await settled(name);
     assert.deepEqual(see(name), chosen);
   }
@@ -241,9 +249,11 @@ try {
   await restartWith(WITHOUT_BOTH);
   await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
   record("the replacement is gone too");
+  assert.equal(accountOf("second account"), undefined, "The backup model runs on the first account.");
   await restartWith(COMPLETE);
   await onModel("the agents to go back to their first model", CHOSEN, returning);
   record("both models are listed again");
+  assert.equal(accountOf("second account"), second.id, "The first model runs on its own account again.");
   assert.deepEqual(see("first account"), chosen);
   assert.deepEqual(see("second account"), chosen);
 
@@ -252,6 +262,8 @@ try {
   await restartWith(WITHOUT_BOTH);
   await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
   await runCauseEffect(app.service.updateAgent({ agentId: ids["first account"] ?? "", reasoningEffort: "low" }));
+  await runCauseEffect(app.service.removeProviderAccount("codex", second.id));
+  secondRemoved = true;
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to go back to the replacement", REPLACEMENT, returning);
   record("only the replacement is listed again");
