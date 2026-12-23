@@ -348,9 +348,9 @@ function BrowserView({
   const reload = () => {
     if (!tab) return;
     void haptics.impact("soft");
-    void controlBrowserTab(agent.serverId, { type: "reload", tabId: tab.id }).catch((error: unknown) => {
-      if (!loadFailure) showFailureAlert(error, "browser", t("mobile.browser.notice.navigateFailed"));
-    });
+    void controlBrowserTab(agent.serverId, { type: "reload", tabId: tab.id }).catch((error: unknown) =>
+      showFailureAlert(error, "browser", t("mobile.browser.notice.navigateFailed")),
+    );
   };
 
   const loadUrl = (url: string) => {
