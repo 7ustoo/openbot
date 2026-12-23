@@ -219,6 +219,7 @@ import {
   parseBrowserToolCall,
 } from "./browser-tools";
 import { pageHoldsUnsentText, watchUserEdits } from "./browser-unsent-text";
+import { styleViewSelects } from "./browser-view-select";
 import { coalescedPasses } from "./coalesced-passes";
 import { runCauseEffect } from "./effect-boundary";
 import {
@@ -258,20 +259,10 @@ const DOCUMENT_ENUMERATION_TIMEOUT_MS = 10_000;
 const PREVIEW_STALE_AFTER_MS = 1_000;
 const PAGE_CHANGE_INTERVAL_MS = 250;
 const VIEW_FRAME_QUALITY = 85;
-const VIEW_SELECT_FIELD = ':is(select:not([multiple], [size]), select:is([size="0"], [size="1"]):not([multiple]))';
-const VIEW_SELECT_LIST_CSS = inPageSelectCss(`${VIEW_SELECT_FIELD}:is(:active, :open)`);
-const VIEW_SELECT_FOCUS_CSS = inPageSelectCss(`${VIEW_SELECT_FIELD}:focus-visible`);
-const VIEW_SELECT_STYLE_WAIT_MS = 1_000;
 const VIEW_FRAME_MAX_WIDTH = 1_280;
 const VIEW_FRAME_MAX_HEIGHT = 800;
 const VIEW_FRAME_LIMIT = 2_048;
 const VIEW_FRAME_MAX_PIXELS = 2_048 * 1_080;
-
-function inPageSelectCss(field: string): string {
-  return `${field} { appearance: base-select !important; white-space: nowrap !important; overflow: clip !important; }
-${field}::picker(select) { appearance: base-select !important; pointer-events: auto !important; }
-${field}::picker-icon { display: none !important; }`;
-}
 
 function viewFrameBox(asked: BrowserViewViewport | undefined): { maxWidth: number; maxHeight: number } {
   if (!asked) return { maxWidth: VIEW_FRAME_MAX_WIDTH, maxHeight: VIEW_FRAME_MAX_HEIGHT };
@@ -2902,7 +2893,7 @@ export class BrowserHost {
                   );
                   return;
                 case "key":
-                  yield* this.#withPlainSelectKeys(tab, "press", tab.engine.press(action.key, undefined, deadline));
+                  yield* tab.engine.press(action.key, undefined, deadline);
                   return;
                 case "scroll":
                   yield* tab.engine.scroll(undefined, 0, action.deltaY, deadline);
@@ -3101,45 +3092,9 @@ export class BrowserHost {
     return capture;
   });
 
-  #syncViewSelectStyles(tab: BrowserHostTab): Promise<unknown> {
-    const watched = tab.viewInvalidations.size > 0 && !tab.closing && !tab.contents.isDestroyed();
-    const list = this.#setViewSelectStyle(tab, VIEW_SELECT_LIST_CSS, watched && tab.agentKeyAction !== "select-option");
-    const focus = this.#setViewSelectStyle(tab, VIEW_SELECT_FOCUS_CSS, watched && !tab.agentKeyAction);
-    return Promise.all([list, focus]);
-  }
-
-  async #setViewSelectStyle(tab: BrowserHostTab, css: string, wanted: boolean): Promise<void> {
-    const { contents } = tab;
-    const inserted = tab.viewSelectStyles.get(css);
-    if (wanted === (inserted !== undefined)) return;
-    if (wanted) {
-      tab.viewSelectStyles.set(
-        css,
-        contents.insertCSS(css, { cssOrigin: "user" }).catch(() => undefined),
-      );
-      return;
-    }
-    tab.viewSelectStyles.delete(css);
-    const key = await inserted;
-    if (key && !contents.isDestroyed()) await contents.removeInsertedCSS(key).catch(() => undefined);
-  }
-
-  #withPlainSelectKeys<E>(tab: BrowserHostTab, action: string, run: Effect.Effect<void, E>) {
-    if ((action !== "press" && action !== "select-option") || tab.viewInvalidations.size === 0) return run;
-    return Effect.gen({ self: this }, function* () {
-      tab.agentKeyAction = action;
-      yield* Effect.promise(() => this.#syncViewSelectStyles(tab)).pipe(
-        Effect.timeoutOption(VIEW_SELECT_STYLE_WAIT_MS),
-      );
-      yield* run;
-    }).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          tab.agentKeyAction = undefined;
-          void this.#syncViewSelectStyles(tab);
-        }),
-      ),
-    );
+  #showViewSelects(tab: BrowserHostTab): void {
+    if (tab.closing || tab.contents.isDestroyed()) return;
+    Effect.runFork(tab.engine.showViewSelects(() => tab.viewInvalidations.size > 0).pipe(Effect.ignore));
   }
 
   #invalidateViews(tab: BrowserHostTab): void {
@@ -3197,7 +3152,7 @@ export class BrowserHost {
     const stopDialog = onDialog ? dialogEngine.onDialogChange(reportDialog) : () => undefined;
     const stopEvents = () => {
       stopDialog();
-      void this.#syncViewSelectStyles(tab);
+      this.#showViewSelects(tab);
       if (onCursor && !tab.contents.isDestroyed()) tab.contents.off("cursor-changed", cursorChanged);
     };
     const end = (reason: string) => {
@@ -3273,7 +3228,7 @@ export class BrowserHost {
       pauseUntilProtectionEnds(stopStream);
     };
     tab.viewInvalidations.add(invalidate);
-    void this.#syncViewSelectStyles(tab);
+    this.#showViewSelects(tab);
     if (onCursor) tab.contents.on("cursor-changed", cursorChanged);
     reportDialog();
     return yield* Effect.gen({ self: this }, function* () {
@@ -4017,11 +3972,7 @@ export class BrowserHost {
         action.name,
         action.target,
         (tab, deadline, markDispatched, keepPageLoading) =>
-          this.#withPlainSelectKeys(
-            tab,
-            action.name,
-            action.run(tab.engine, deadline, markDispatched, keepPageLoading),
-          ),
+          action.run(tab.engine, deadline, markDispatched, keepPageLoading),
         readResult,
         browserToolTimeout(call.args.timeoutMs),
         call.tool === "upload_files" ? hooks.onUploadOperationStarted : undefined,
@@ -4232,7 +4183,7 @@ export class BrowserHost {
       action.name,
       action.target,
       (tab, deadline, markDispatched, keepPageLoading) =>
-        this.#withPlainSelectKeys(tab, action.name, action.run(tab.engine, deadline, markDispatched, keepPageLoading)),
+        action.run(tab.engine, deadline, markDispatched, keepPageLoading),
       skipActionResult,
       browserToolTimeout(call.args.timeoutMs),
     );
@@ -4659,7 +4610,6 @@ export class BrowserHost {
       loadGeneration: 0,
       documents: 0,
       viewInvalidations: new Set(),
-      viewSelectStyles: new Map(),
       viewContextMenu: null,
       lastUsedAt: Date.now(),
     };
@@ -5070,12 +5020,13 @@ export class BrowserHost {
     this.#bindUserBrowsing(tab);
     contents.on("did-start-loading", () => this.#emitPageChange());
     contents.on("did-navigate", () => {
-      if (tab.contents === contents) tab.viewSelectStyles.clear();
+      if (tab.contents !== contents) return;
+      styleViewSelects(contents);
+      if (tab.viewInvalidations.size > 0) this.#showViewSelects(tab);
     });
     contents.on("dom-ready", () => {
       watchUserEdits(contents);
       void contents.insertCSS(":where(html) { scrollbar-gutter: stable; }").catch(() => undefined);
-      if (tab.contents === contents) void this.#syncViewSelectStyles(tab);
       if (this.#agentRunsTab(tab)) refuseCookieBanners(contents);
       if (this.#tabs.get(tab.id) === tab) this.#elementNotes.pageLoaded(tab);
     });

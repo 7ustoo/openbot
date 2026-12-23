@@ -136,6 +136,7 @@ import {
 } from "./browser-settle";
 import { elementBody } from "./browser-snapshot-delivery";
 import { CLICK_READ_TIMEOUT_MS, readClickTarget } from "./browser-user-click";
+import { CLOSE_IN_PAGE_LIST, viewSelectScript } from "./browser-view-select";
 import { BROWSER_VALUE_TOO_LARGE } from "./model-text-limit";
 import type { VaultCardSecret } from "./vault-items";
 
@@ -1990,6 +1991,7 @@ export class BrowserCdpEngine {
           resolved.backendNodeId,
           `function(values) {
           if (this.localName !== 'select') throw new Error('Target is not a select element.');
+          ${CLOSE_IN_PAGE_LIST}
           if (!this.multiple && values.length > 1) throw new Error('A single-select accepts only one requested value.');
           const desiredIndices = [];
           const enabledIndices = [];
@@ -3562,6 +3564,20 @@ export class BrowserCdpEngine {
   viewPress(): PointerPoint | null {
     return this.#viewPress;
   }
+
+  readonly showViewSelects = Effect.fn("BrowserCdp.showViewSelects")(function* (
+    this: BrowserCdpEngine,
+    watched: () => boolean,
+  ): Effect.fn.Return<void, BrowserOperationError> {
+    yield* this.#leaseEffect(
+      (send) =>
+        Effect.gen(function* () {
+          const contextId = yield* automationContextId(send);
+          yield* send("Runtime.evaluate", { expression: viewSelectScript(watched()), contextId });
+        }),
+      false,
+    );
+  });
 
   readonly viewportSelectionText = Effect.fn("BrowserCdp.viewportSelectionText")(function* (
     this: BrowserCdpEngine,

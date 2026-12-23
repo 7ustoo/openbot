@@ -3381,18 +3381,22 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
   const page = `${origin}/select-postback`;
   const firstPage = page.replace("127.0.0.1", "first-watched-select.localhost");
   const { tab, contents } = await openTabWithContents(browser, firstPage, "smoke-thread", "smoke-bot");
-  const country = `${WATCHED_SELECT_STYLE}(document.getElementById('country'))`;
+  const country = "document.getElementById('country')";
+  const openAndClose = async (step: string) => {
+    await liveViewClickElement(browser, tab.id, contents, country);
+    await waitForPage(contents, selectListInPage(country), `the select list to open in the page ${step}`);
+    await liveViewKey(browser, tab.id, "Escape", "Escape");
+    await waitForPage(contents, `!${country}.matches(':open')`, `the select list to close ${step}`);
+  };
   try {
     await waitForPresentedFrame(contents);
     const stopView = await runCauseEffect(browser.startView(tab.id, () => undefined));
     try {
-      await waitForPage(contents, `${country} === 'base-select'`, "the watched select to get the in-page list style");
+      await openAndClose("on the first site");
       for (const url of [page.replace("127.0.0.1", "watched-select.localhost"), page]) {
         const moved = await callBrowserTool(browser, "navigate", { tabId: tab.id, url });
         if (!moved.success) throw new Error(`A watched tab did not open the other site: ${toolError(moved)}`);
-        await waitForPage(contents, `${country} === 'base-select'`, `the in-page list style on ${url}`);
-        const kept = await contents.executeJavaScript(country, true);
-        if (kept !== "base-select") throw new Error(`A watched tab lost the in-page list style on ${url}.`);
+        await openAndClose(`on ${url}`);
       }
       await contents.executeJavaScript(
         "document.documentElement.style.scrollBehavior = 'smooth'; document.body.style.paddingTop = '3000px'; scrollTo({ top: 0, behavior: 'instant' });",
@@ -3412,7 +3416,6 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
     } finally {
       await Effect.runPromise(stopView());
     }
-    await waitForPage(contents, `${country} === 'auto'`, "the select to lose the in-page list style");
   } finally {
     await runCauseEffect(browser.close(tab.id));
   }
@@ -3823,12 +3826,14 @@ async function runLiveViewScenario(browser: BrowserHost, tabId: string, contents
   if (frames.length !== afterStop) {
     throw new Error(`The live view sent ${frames.length - afterStop} frames after it was stopped.`);
   }
+  await liveViewClickElement(browser, tabId, contents, "document.getElementById('live-view-select')");
   await waitForPage(
     contents,
-    `${WATCHED_SELECT_STYLE}(document.getElementById('live-view-select')) === 'none'`,
-    "the select to lose the in-page list style after the last live view stopped",
+    "getComputedStyle(document.getElementById('live-view-select')).appearance === 'none'",
+    "a select to keep its own list after the last live view stopped",
   );
-  await contents.executeJavaScript("document.getElementById('live-view-select').remove()", true);
+  await liveViewKey(browser, tabId, "Escape", "Escape");
+  await contents.executeJavaScript("document.getElementById('live-view-popover').remove()", true);
   await contents.executeJavaScript(
     `(() => {
     cancelAnimationFrame(window.__liveViewProbe);
@@ -3964,72 +3969,107 @@ async function waitForPage(contents: WebContents, expression: string, waitedFor:
   await waitFor(async () => (await contents.executeJavaScript(expression, true)) === true, waitedFor);
 }
 
-const WATCHED_SELECT_STYLE = `(select => {
-  select.blur();
-  select.focus({ focusVisible: true });
-  const { appearance } = getComputedStyle(select);
-  select.blur();
-  return appearance;
-})`;
+function selectListInPage(select: string): string {
+  return `${select}.matches(':open') && ${select}.options[1].getBoundingClientRect().height > 0`;
+}
+
+async function liveViewClickElement(
+  browser: BrowserHost,
+  tabId: string,
+  contents: WebContents,
+  element: string,
+): Promise<void> {
+  const [x, y] = await contents.executeJavaScript(
+    `(r => [r.left + r.width / 2, r.top + r.height / 2])(${element}.getBoundingClientRect())`,
+    true,
+  );
+  await liveViewClick(browser, tabId, x, y);
+}
+
+async function liveViewKey(browser: BrowserHost, tabId: string, key: string, code: string): Promise<void> {
+  for (const action of key.length === 1 ? (["down", "char", "up"] as const) : (["down", "up"] as const)) {
+    const text = action === "char" ? key : "";
+    await runCauseEffect(browser.dispatchViewInput(tabId, { type: "key", action, key, code, text, modifiers: 0 }));
+  }
+}
 
 async function runLiveViewSelect(browser: BrowserHost, tabId: string, contents: WebContents): Promise<void> {
   const select = "document.getElementById('live-view-select')";
   await contents.executeJavaScript(
     `(() => {
-    ${select}?.remove();
+    const popover = document.createElement('div');
+    popover.id = 'live-view-popover';
+    popover.style.cssText = 'position:fixed;left:10px;top:230px;width:600px;padding:10px;z-index:2147483647;background:#111';
+    const style = document.createElement('style');
+    style.textContent = '#live-view-popover * { color: #fff } #live-view-popover select { background: #222; appearance: none }';
     const select = document.createElement('select');
     select.id = 'live-view-select';
     select.setAttribute('aria-label', 'Live view country');
-    select.style.cssText = 'position:fixed;left:10px;top:230px;width:120px;height:40px;appearance:none;z-index:2147483647';
-    for (let index = 0; index < 30; index++) select.add(new Option('Country ' + index + ' with a long name that does not fit', 'c' + index));
-    select.addEventListener('change', event => { select.dataset.trusted = String(event.isTrusted); });
-    document.body.append(select);
+    for (let index = 0; index < 30; index++) select.add(new Option('Country ' + index, 'c' + index));
+    select.add(new Option('The longest country name, which sets the width of the whole field', 'long'));
+    window.liveViewSelectEvents = [];
+    for (const type of ['focus', 'blur', 'change', 'click']) select.addEventListener(type, event => {
+      if (event.target === select) window.liveViewSelectEvents.push(type + (event.isTrusted ? '' : ':untrusted'));
+    });
+    document.addEventListener('click', event => { if (!popover.contains(event.target)) popover.dataset.closed = 'true'; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') popover.dataset.closed = 'true'; });
+    popover.append(style, select);
+    document.body.append(popover);
+    select.dataset.size = select.offsetWidth + 'x' + select.offsetHeight;
   })()`,
     true,
   );
-  const centre = (expression: string) =>
-    contents.executeJavaScript(
-      `(r => [r.left + r.width / 2, r.top + r.height / 2])(${expression}.getBoundingClientRect())`,
-      true,
+  const sameField = `${select}.dataset.size === ${select}.offsetWidth + 'x' + ${select}.offsetHeight`;
+  const opened = async (step: string) => {
+    await waitForPage(contents, `${selectListInPage(select)} && ${sameField}`, `the select list to open ${step}`);
+  };
+  const chosen = async (value: string, events: string, step: string) => {
+    await waitForPage(
+      contents,
+      `${select}.value === '${value}' && getComputedStyle(${select}).appearance === 'none' && ${sameField}`,
+      `${step} to choose ${value} and give the field its own look again`,
     );
-  const listOpen = `${select}.matches(':open') && ${select}.options[3].getBoundingClientRect().height > 0`;
-  const closedField = `getComputedStyle(${select}).appearance === 'none'`;
-  const [x, y] = await centre(select);
-  await waitForPage(contents, closedField, "a closed select in a watched page to keep the style of the site");
-  await liveViewClick(browser, tabId, x, y);
-  await waitForPage(contents, listOpen, "the select list to open in the page after a live view click");
-  const overflow = await contents.executeJavaScript(
-    `getComputedStyle(${select}).overflow === 'clip' && ${select}.getBoundingClientRect().height === 40`,
+    const seen = await contents.executeJavaScript("window.liveViewSelectEvents.splice(0).join(' ')", true);
+    if (seen !== events) throw new Error(`The page saw "${seen}" and not "${events}" after ${step}.`);
+  };
+  await liveViewClickElement(browser, tabId, contents, select);
+  await opened("in the page after a live view click");
+  const readable = await contents.executeJavaScript(
+    `getComputedStyle(${select}.options[1]).color !== getComputedStyle(${select}, '::picker(select)').backgroundColor`,
     true,
   );
-  if (!overflow) throw new Error("The long label of an open select in a watched page left its field.");
-  const [optionX, optionY] = await centre(`${select}.options[3]`);
-  await liveViewClick(browser, tabId, optionX, optionY);
-  await waitForPage(
-    contents,
-    `${select}.value === 'c3' && ${select}.dataset.trusted === 'true' && ${closedField}`,
-    "a live view click on an option to choose it and close the list",
-  );
+  if (!readable) throw new Error("The options of a select on a dark page have the color of their list.");
+  await liveViewClickElement(browser, tabId, contents, `${select}.options[3]`);
+  await chosen("c3", "focus click change", "a live view click on an option");
+  await liveViewClickElement(browser, tabId, contents, select);
+  await opened("in a field that has the focus");
+  await liveViewKey(browser, tabId, "ArrowDown", "ArrowDown");
+  await liveViewKey(browser, tabId, "Enter", "Enter");
+  await chosen("c4", "click change", "the keyboard in an open list");
+  await liveViewKey(browser, tabId, " ", "Space");
+  await opened("with the space key");
+  await liveViewKey(browser, tabId, "Escape", "Escape");
+  await chosen("c4", "", "Escape");
+
   const target = { kind: "role", role: "combobox", name: "Live view country", exact: true };
   const agent = async (tool: string, argumentsValue: DynamicRecord, value: string) => {
     const result = await callBrowserTool(browser, tool, { tabId, target, ...argumentsValue });
     if (!result.success) throw new Error(`${tool} failed on a watched select: ${toolError(result)}`);
     await waitForPage(contents, `${select}.value === '${value}'`, `${tool} on a watched select to choose ${value}`);
   };
-  if (process.platform !== "darwin") await agent("press", { key: "ArrowDown" }, "c4");
-  await agent("select_option", { values: ["c5"] }, "c5");
-  await liveViewClick(browser, tabId, x, y);
-  await waitForPage(contents, listOpen, "the select list to open again");
-  await agent("press", { key: "ArrowDown" }, "c5");
-  await agent("press", { key: "Enter" }, "c6");
-  await liveViewClick(browser, tabId, x, y);
-  await waitForPage(contents, listOpen, "the select list to open for the agent");
+  await agent("select_option", { values: ["c6"] }, "c6");
+  await liveViewClickElement(browser, tabId, contents, select);
+  await opened("for the select_option tool");
   await agent("select_option", { values: ["c9"] }, "c9");
-  await waitForPage(
-    contents,
-    `${WATCHED_SELECT_STYLE}(${select}) === 'base-select'`,
-    "a watched select with the keyboard focus to open its list in the page",
+  await liveViewClickElement(browser, tabId, contents, select);
+  await opened("for the press tool");
+  await agent("press", { key: "ArrowDown" }, "c9");
+  await agent("press", { key: "Enter" }, "c10");
+  const closed = await contents.executeJavaScript(
+    "document.getElementById('live-view-popover').dataset.closed === 'true'",
+    true,
   );
+  if (closed) throw new Error("A click or a key for a select list in a watched page closed its popover.");
 }
 
 async function runLiveViewDigitTyping(browser: BrowserHost, tabId: string, contents: WebContents): Promise<void> {
