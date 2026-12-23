@@ -51,7 +51,8 @@ export interface AgentRemovalHooks {
   sessionHistoryClient(provider: AgentProvider): Effect.Effect<AgentClient | null>;
   usageLimitHolds(agentId: string): boolean;
   settleModelMoves(agentId: string): Effect.Effect<void>;
-  stopTurns(agentId: string, stopped: Set<string>): void;
+  endLostWork(agentId: string): Effect.Effect<void>;
+  stopTurns(agentId: string, stopped: Set<string>, inChannels: boolean): void;
   requestNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): DeletedTeammateNote[];
   sendNotes(agentId: string, notes: readonly DeletedTeammateNote[]): Effect.Effect<void>;
 }
@@ -222,7 +223,8 @@ export class AgentRemoval {
     const channelTasks = yield* Effect.forkDetach(this.#channels.stopAgentTasks(agentId), { startImmediately: true });
     const stopped = new Set<string>();
     while (this.#working(agentId) || this.#drain.taskFor(agentId)) {
-      this.#hooks.stopTurns(agentId, stopped);
+      yield* this.#hooks.endLostWork(agentId);
+      this.#hooks.stopTurns(agentId, stopped, channelTasks.pollUnsafe() !== undefined);
       yield* Effect.sleep(WORK_STOP_POLL_MS);
     }
     yield* Fiber.join(channelTasks).pipe(

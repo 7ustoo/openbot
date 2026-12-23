@@ -2744,7 +2744,18 @@ export class ChannelService {
             }),
           );
           this.publish(channelId);
-          yield* this.interruptTasks(channelId, tasks);
+          for (const task of tasks)
+            yield* this.interruptTasks(channelId, [task]).pipe(
+              Effect.catch((failure) =>
+                Effect.sync(() =>
+                  logger.warn("Could not stop the turn of a paused channel task.", {
+                    channelId,
+                    agentId,
+                    error: failure.cause,
+                  }),
+                ),
+              ),
+            );
           yield* this.wake(channelId);
         }),
       );

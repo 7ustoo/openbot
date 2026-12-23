@@ -18,6 +18,7 @@ const CODEX_GIVES_UP_MS = 9_000;
 const root = await mkdtemp(join(tmpdir(), "openbot-delete-stops-work-"));
 const userData = join(root, "user-data");
 const home = join(root, "home");
+const crashedData = join(root, "crashed-user-data");
 const logPath = join(root, "protocol.jsonl");
 const silentStartPath = `${logPath}.silent-start`;
 const failedStopPath = `${logPath}.failed-stop`;
@@ -28,6 +29,7 @@ process.env.CODEX_HOME = join(home, ".codex");
 process.env.OPENBOT_CODEX_PATH = fakeCodex;
 process.env.OPENBOT_FAKE_CODEX_LOG = logPath;
 mkdirSync(home, { recursive: true });
+mkdirSync(crashedData, { recursive: true });
 writeFileSync(logPath, "");
 
 const { AgentService } = await import("../src/backend/agent-service");
@@ -93,7 +95,15 @@ const answer = (message) => {
       );
       if (work) return void held.add(turnId);
       const item = { type: "agentMessage", id: "message-" + turnId, text: "Noted.", phase: "final_answer" };
-      return write({ method: "item/completed", params: { threadId, turnId, item } }, endTurn(threadId, turnId, "completed"));
+      write({ method: "item/completed", params: { threadId, turnId, item } }, endTurn(threadId, turnId, "completed"));
+      const own = text.match(/OWN-[A-Z0-9]+/);
+      if (own) setTimeout(() => {
+        const ownTurnId = "own-" + turnId;
+        held.add(ownTurnId);
+        log({ started: own[0], threadId, turnId: ownTurnId });
+        write({ method: "turn/started", params: { threadId, turn: { id: ownTurnId } } });
+      }, 200);
+      return;
     }
     case "turn/interrupt": {
       if (fs.existsSync(logPath + ".failed-stop")) {
@@ -157,17 +167,22 @@ const turnOf = (work: string) => protocol("started").find((entry) => entry.value
 const wasStopped = (work: string) => protocol("stopped").some((entry) => entry.value === turnOf(work));
 
 await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
-const database = new OpenBotDatabase(userData);
-const store = new AgentStore(userData, home, database);
-const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
-const agents = new AgentService({
-  store,
-  mailbox,
-  browser,
-  preferredProvider: "codex",
-  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-  busyMessageMode: () => "queue",
-});
+function openService(folder: string) {
+  const database = new OpenBotDatabase(folder);
+  const store = new AgentStore(folder, home, database);
+  const mailbox = new MailboxStore(folder, store.sharedRoot, store.database);
+  const agents = new AgentService({
+    store,
+    mailbox,
+    browser,
+    preferredProvider: "codex",
+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
+    busyMessageMode: () => "queue",
+  });
+  return { database, store, mailbox, agents };
+}
+
+const { database, store, mailbox, agents } = openService(userData);
 
 const exists = (agentId: string) => agents.listAgents().some((agent) => agent.id === agentId);
 
@@ -317,6 +332,7 @@ try {
   const handoff = await ask(chief, builder, "Clean the old pages.", { expectsReply: false });
   const works = ["HOLD-MAIN", "HOLD-THREAD", "HOLD-CHANNEL", "HOLD-SLACK"];
 
+  database.connection.exec(`VACUUM INTO '${join(crashedData, "openbot.db")}'`);
   const olderClient = await refusal(runCauseEffect(agents.deleteAgent(builder)));
   pass(
     "A delete without the new choice refuses a busy agent and stops nothing",
@@ -397,6 +413,36 @@ try {
     "A stop that fails once is sent again",
     !exists(retried) && wasStopped("HOLD-RETRIED") && retriedMs < CODEX_GIVES_UP_MS,
     `${retriedMs} ms`,
+  );
+
+  const roomy = await createAgent("Roomy");
+  const roomyChannel = await createChannel("Room", [roomy, chief]);
+  await sendToChannel(roomyChannel, "HOLD-ROOMY", roomy);
+  await waitFor("HOLD-ROOMY to run", () => turnOf("HOLD-ROOMY"));
+  await writeFile(failedStopPath, "");
+  const roomyAt = Date.now();
+  await runCauseEffect(agents.deleteAgent(roomy, "delete", true));
+  const roomyMs = Date.now() - roomyAt;
+  pass(
+    "A stop that fails once in a channel is sent again",
+    !exists(roomy) && wasStopped("HOLD-ROOMY") && roomyMs < CODEX_GIVES_UP_MS,
+    `${roomyMs} ms`,
+  );
+
+  const starter = await createAgent("Starter");
+  const starterChannel = await createChannel("Own work", [starter, chief]);
+  await sendToChannel(starterChannel, "Watch the build. OWN-CHANNEL", starter);
+  await waitFor("the turn that the provider starts itself", () => turnOf("OWN-CHANNEL"));
+  await waitFor("the channel task to complete", () =>
+    agents.channels.store.tasks(starterChannel).every((candidate) => candidate.state === "completed"),
+  );
+  const starterAt = Date.now();
+  await runCauseEffect(agents.deleteAgent(starter, "delete", true));
+  const starterMs = Date.now() - starterAt;
+  pass(
+    "A turn that the provider started itself in a channel is stopped",
+    !exists(starter) && wasStopped("OWN-CHANNEL") && starterMs < CODEX_GIVES_UP_MS,
+    `${starterMs} ms`,
   );
 
   const locked = await createAgent("Locked");
@@ -484,6 +530,31 @@ try {
   const idle = await createAgent("Idle");
   await runCauseEffect(agents.deleteAgent(idle, "delete", true));
   pass("An idle agent is deleted", !exists(idle));
+
+  await runCauseEffect(agents.stop());
+  process.env.OPENBOT_CODEX_PATH = join(root, "missing-codex");
+  const crashed = openService(crashedData);
+  try {
+    await runCauseEffect(crashed.agents.initialize());
+    await runCauseEffect(crashed.agents.readConversation(builder));
+    const unfinished = crashed.mailbox.hasStartedDelivery(builder);
+    const crashedAt = Date.now();
+    const crashedDelete = await refusal(runCauseEffect(crashed.agents.deleteAgent(builder, "delete", true)));
+    const crashedMs = Date.now() - crashedAt;
+    const leftTasks = crashed.agents.channels.store.tasks(channelId).filter((entry) => entry.ownerAgentId === builder);
+    pass(
+      "Work that a crash left open is ended when its provider is gone",
+      unfinished &&
+        crashedDelete === "no refusal" &&
+        !crashed.agents.listAgents().some((agent) => agent.id === builder) &&
+        leftTasks.every((entry) => entry.state === "paused") &&
+        crashedMs < 20_000,
+      JSON.stringify({ unfinished, crashedDelete, crashedMs, leftTasks }),
+    );
+  } finally {
+    await runCauseEffect(crashed.agents.stop()).catch(() => {});
+    crashed.database.close();
+  }
 
   report.passed = true;
 } catch (error) {

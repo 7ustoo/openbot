@@ -3019,7 +3019,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
-        stopTurns: (agentId, stopped) => this.#stopTurnsForDelete(agentId, stopped),
+        endLostWork: (agentId) =>
+          this.#boot.endOrphanedDeliveries(agentId).pipe(
+            Effect.flatMap((ended) => (ended ? this.channels.settleAgentDeliveries(agentId) : Effect.void)),
+            Effect.catch((failure) =>
+              Effect.sync(() =>
+                logger.warn("Could not end the lost work of an agent before its delete.", {
+                  agentId,
+                  error: failure.cause,
+                }),
+              ),
+            ),
+          ),
+        stopTurns: (agentId, stopped, inChannels) => this.#stopTurnsForDelete(agentId, stopped, inChannels),
         requestNotes: (agent, requestIds) =>
           mailbox.deletedTeammateNotes(
             agent,
@@ -7411,10 +7423,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
-  #stopTurnsForDelete(agentId: string, stopped: Set<string>): void {
+  #stopTurnsForDelete(agentId: string, stopped: Set<string>, inChannels: boolean): void {
     for (const [id, { activeTurnId: turnId, threadId }] of this.#conversation.activeSnapshots()) {
       if (id !== agentId || !turnId || stopped.has(turnId)) continue;
-      if (this.#conversation.channelForThread(threadId) !== null) continue;
+      if (!inChannels && this.#conversation.channelForThread(threadId) !== null) continue;
       stopped.add(turnId);
       const executionThreadId = threadId && this.#conversation.isExecutionThread(threadId) ? threadId : undefined;
       const taskId = executionThreadId ? this.#tasks.taskForThread(executionThreadId) : null;
