@@ -199,6 +199,8 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
 
   canReleaseProcess = () => this.#real.canReleaseProcess();
 
+  runsBackgroundWork = () => this.#real.runsBackgroundWork();
+
   holdsBackgroundWork(threadId: string) {
     return this.#real.holdsBackgroundWork(threadId);
   }
@@ -539,6 +541,13 @@ try {
     assert.deepEqual(reopened, { pid: refused.pid, event: "page-opened" });
   });
 
+  await runCauseEffect(standIn.releaseMcpHolds("playwright-work", null));
+  await runCauseEffect(standIn.releaseMcpHolds("mcp__playwright-work__browser_navigate", null));
+  step("a busy server with a longer name keeps the page of this one", () => {
+    assert.equal(standIn.canReleaseProcess(), false, "Another server's refusal closed this page.");
+    assert.ok(live().includes(reopened.pid));
+  });
+
   const refusedSubagent = await waiting.open("Open the subagent page");
   await waitFor("the second page to close", () => !live().includes(reopened.pid));
   const subagentPage = await waiting.open("Open the subagent page");
@@ -554,12 +563,27 @@ try {
     assert.ok(live().includes(third.pid) && live().includes(fourth.pid), "The two newest pages must stay.");
   });
 
-  await runCauseEffect(standIn.releaseIdleThreads());
-  await waitFor(
-    "critical memory to close the pages",
-    () => !live().includes(third.pid) && !live().includes(fourth.pid),
+  const reporting = await pageAgent("Reporting page");
+  const reportingPage = await reporting.open("Open an own page");
+  await ended(reporting.id, "Start a background task.");
+  await waitFor("the task to run", () => standIn.runsBackgroundWork());
+  writeFileSync(join(root, `finish-${reportingPage.pid}`), "");
+  await waitFor("the task to end", () => !standIn.runsBackgroundWork());
+  await runCauseEffect(standIn.releaseMcpHolds("playwright", null));
+  await waitFor("the other kept pages to close", () => !live().includes(third.pid) && !live().includes(fourth.pid));
+  step("a chat that waits for the result of its task keeps its process", () => {
+    assert.ok(live().includes(reportingPage.pid), "The release closed a chat before its own result turn.");
+  });
+  writeFileSync(join(root, `answer-${reportingPage.pid}`), "");
+  await waitFor("the result turn of the page chat", async () =>
+    JSON.stringify((await runCauseEffect(agents.readConversation(reporting.id))).messages).includes(
+      "Background work done.",
+    ),
   );
-  step("critical memory closes the kept pages", () => {
+
+  await runCauseEffect(standIn.releaseIdleThreads());
+  await waitFor("critical memory to close the page", () => !live().includes(reportingPage.pid));
+  step("critical memory closes a kept page", () => {
     assert.equal(standIn.canReleaseProcess(), true);
   });
   report.passed = report.steps.every((entry) => entry.passed);

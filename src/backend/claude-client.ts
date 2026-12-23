@@ -1276,7 +1276,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       (runtime) =>
         runtime.id !== askingThreadId &&
         claudeReleasePolicy(runtime) === "idle" &&
-        [...runtime.stdioMcpUses.keys()].some((used) => server === null || server.includes(used)),
+        !claudeThreadBusy(runtime) &&
+        [...runtime.stdioMcpUses.keys()].some((used) => server === null || namesMcpServer(server, used)),
     );
     for (const runtime of closed)
       queryLogger.info("Closed an idle Claude thread, because another chat needs its MCP server.", {
@@ -1301,7 +1302,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const quietHolds = yield* this.#threads.releaseWhere(
       (runtime) =>
         holdsStdioMcpServers(runtime) &&
-        runtime.backgroundTasks === 0 &&
+        !claudeThreadBusy(runtime) &&
         runtime.idleSince > 0 &&
         now - runtime.idleSince >= CLAUDE_STDIO_MCP_HOLD_QUIET_RELEASE_MS,
     );
@@ -5851,6 +5852,10 @@ function holdsStdioMcpServers(runtime: ThreadRuntime): boolean {
 function stdioMcpServerOf(runtime: ThreadRuntime, toolName: string): string | null {
   const owners = runtime.stdioMcpServers.filter((server) => toolName.startsWith(`mcp__${server}__`));
   return owners.sort((left, right) => right.length - left.length)[0] ?? null;
+}
+
+function namesMcpServer(reported: string, used: string): boolean {
+  return reported === used || reported === `openbot_${used}` || reported.startsWith(`mcp__${used}__`);
 }
 
 function markStdioMcpUse(runtime: ThreadRuntime, toolCalls: readonly { name: string }[]): void {
