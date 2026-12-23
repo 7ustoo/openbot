@@ -546,7 +546,7 @@ import { WorkflowMediaCatalogCache } from "./workflows/media-catalog";
 import { generateSunraMedia, readSunraCredits, SUNRA_MCP_HOST } from "./workflows/sunra-media";
 import type { WorkflowTools } from "./workflows/workflow-tools";
 import { type MediaImageRole, type MediaPictureRole, mediaInputText } from "./workflows/workflow-walk";
-import type { WorkflowRunEnd } from "./workflows/workflows";
+import type { StartedWorkflowRunEnd, WorkflowRunEnd } from "./workflows/workflows";
 import {
   findWorkspacePath,
   listWorkspaceDirectory,
@@ -2752,6 +2752,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         awaitsChannelResult: (agentId, taskId, turnIds) =>
           this.#channelRequestReturns.awaitsResult(agentId, taskId, turnIds),
         briefedTaskWorks: (agentId, taskId, turnIds) => this.#tasks.briefedTaskWorks(agentId, taskId, turnIds),
+        workflowRunWorks: (agentId, taskId, turnIds) =>
+          this.#workflowTools?.().agentRunWorks(agentId, taskId, turnIds) === true,
         waitOpenInChat: (agentId, taskId) => this.#waits.openInChat(agentId, taskId),
         waitServesRequests: (agentId, deliveryIds) => this.#waits.servesDeliveries(agentId, deliveryIds),
         emitToolUsage: (usage) => this.emit("toolUsage", usage),
@@ -4019,6 +4021,38 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   notifyWorkflowRunEnded(end: WorkflowRunEnd): void {
     this.emit("workflowRun", end);
   }
+
+  readonly reportWorkflowRun = Effect.fn("AgentService.reportWorkflowRun")(function* (
+    this: AgentService,
+    { starter, reportKey, report }: StartedWorkflowRunEnd,
+  ): Effect.fn.Return<void> {
+    const { agentId, taskId, requesterIds } = starter;
+    if (!this.#store.has(agentId) || (taskId !== null && this.#tasks.threadId(taskId) === null)) return;
+    const queued = yield* this.#mailbox
+      .enqueue({
+        sender: { kind: "agent", agentId },
+        requesterIds,
+        ...(taskId === null ? {} : { taskId }),
+        recipientAgentIds: [agentId],
+        text: report.title,
+        replyToMessageId: null,
+        expectsReply: false,
+        workflowRunReport: report,
+        idempotencyKey: reportKey,
+      })
+      .pipe(
+        Effect.as(true),
+        Effect.catch((failure) =>
+          Effect.sync(() => {
+            logger.warn("Could not queue a workflow run report.", { agentId, error: failure.cause });
+            return false;
+          }),
+        ),
+      );
+    if (!queued) return;
+    this.#mailboxSync.emitQueue(agentId);
+    this.#drain.scheduleDrain(agentId);
+  }).bind(this);
 
   listModels(): AgentModelOption[] {
     return this.#endpoints.available();
