@@ -122,6 +122,7 @@ import {
   registerSecretValue,
   toLogValue,
 } from "@openbot/logging";
+import { skillEditsFileList } from "@openbot/team-client/skill-edits-approval";
 import { Duration, Effect, Fiber, Option, Result } from "effect";
 import { z } from "zod";
 import { type AgentApiKeys, apiKeyFailureLog, type SavedApiKey } from "../agent-api-keys";
@@ -389,7 +390,12 @@ import {
   SIDEBAR_TOOL_NAMES,
   type SidebarChatUnpin,
 } from "./sidebar-tools";
-import { LOCAL_SKILL_TOOL_DEFINITIONS, type LocalSkillTools, runLocalSkillTool } from "./skill-tools";
+import {
+  LOCAL_SKILL_TOOL_DEFINITIONS,
+  type LocalSkillTools,
+  runLocalSkillTool,
+  type SkillEditsQuestion,
+} from "./skill-tools";
 import { handleStartNewChatTool, type NewChatStart } from "./start-new-chat-tool";
 import { keepTeammateApprovals, teammateLimits } from "./teammate-limits";
 import { ANSWER_TEAMMATE_QUESTION_TOOL, type TeammateQuestionRelay } from "./teammate-question-relay";
@@ -2592,12 +2598,25 @@ export class OpenBotToolRouter {
     };
   }
 
+  #skillEditsReason(senderAgentId: string, question: SkillEditsQuestion): string {
+    const name = redactText(question.name);
+    const skill =
+      question.agentId === senderAgentId
+        ? name
+        : `${name} (${redactText(this.#requireAgent(question.agentId, senderAgentId).name)})`;
+    const files = skillEditsFileList(question.files.map((file) => redactText(file)));
+    return question.replaceWith === null
+      ? sourceText("status.agent.skillRemoveEdits", { skill, files })
+      : sourceText("status.agent.skillReplaceEdits", { skill, version: question.replaceWith, files });
+  }
+
   #ownerApproval(
     client: AgentClient,
     request: AppServerRequest,
     params: DynamicToolCallParams,
     senderAgentId: string,
     reason: string,
+    subject?: string,
   ) {
     return this.#attention.awaitToolApproval(
       client,
@@ -2614,7 +2633,7 @@ export class OpenBotToolRouter {
         grantRoot: null,
         permissions: null,
       },
-      { ownerOnly: true, callAgain: true },
+      { ownerOnly: true, callAgain: true, ...(subject === undefined ? {} : { subject }) },
     );
   }
 
@@ -2891,6 +2910,17 @@ export class OpenBotToolRouter {
               this.#conversation.setSnapshot(senderAgentId, persisted);
               this.#conversation.publishConversation(persisted);
             },
+            this.#requestedByAdministrator(senderAgentId, params.turnId, params.threadId)
+              ? (question) =>
+                  this.#ownerApproval(
+                    client,
+                    request,
+                    params,
+                    senderAgentId,
+                    this.#skillEditsReason(senderAgentId, question),
+                    question.fingerprint,
+                  )
+              : undefined,
           ),
         );
         return {
