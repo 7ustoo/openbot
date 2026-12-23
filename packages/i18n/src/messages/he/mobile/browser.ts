@@ -51,6 +51,8 @@ export const messages = {
   "mobile.browser.notice.copyFailed": "לא ניתן להעתיק מהדף.",
   "mobile.browser.notice.copyTooLarge": "הבחירה ארוכה מדי להעתקה.",
   "mobile.browser.notice.clipboardEmpty": "הלוח ריק.",
+  "mobile.browser.notice.appLink":
+    "הדף הזה ניסה לפתוח אפליקציה, אבל הדפדפן של OpenBot לא יכול לפתוח אפליקציות. אם יש בדף אפשרות להמשיך בדפדפן, יש להשתמש בה. אחרת, יש להתחיל מחדש במכשיר שבו האפליקציה מותקנת.",
   "mobile.browser.notice.pasteFailed": "לא ניתן לקרוא את הלוח.",
   "mobile.browser.notice.handBackFailed": "לא ניתן להחזיר את הדפדפן. יש לנסות שוב.",
   "mobile.browser.notice.navigateFailed": "הדף לא הגיב. יש לנסות שוב.",
