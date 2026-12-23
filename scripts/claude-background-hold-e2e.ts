@@ -155,7 +155,7 @@ process.stdin.on("data", (chunk) => {
       if (line.includes("Open the shared page")) openPage();
       if (line.includes("Open the subagent page")) openPage("toolu_agent");
       if (line.includes("Open the work page")) openPage(null, "playwright-work");
-      if (line.includes("Open the strange page")) openPage(null, "playwright", "The operation did not complete.");
+      if (line.includes("Open the strange page")) openPage(null, "playwright", "The operation was aborted due to timeout");
       if (line.includes("List and then call the tool")) callTool(null, "playwright", "browser_tabs", null);
       if (line.includes("Then open it")) openPage(null, "playwright", "The operation did not complete.");
       if (line.includes("first stop a call"))
