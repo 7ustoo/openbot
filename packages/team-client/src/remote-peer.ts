@@ -524,6 +524,8 @@ interface PeerState {
   iceRestartAt: number | null;
   reconnectGraceMs: number;
   preparedSocket: WebSocket | null;
+  secondSocket: WebSocket | null;
+  secondSocketTimer: ClientTimer | null;
   preparedOffer: Deferred.Deferred<void> | null;
   preparedAt: number;
   preparedIceServersAt: number;
@@ -538,6 +540,7 @@ const ICE_RESTART_DELAY_MS = 2_000;
 const ICE_RESTART_PROBE_MS = 6_000;
 const TYPING_REFRESH_MILLISECONDS = 2_000;
 const SIGNAL_RENEW_DELAY_MS = 8_000;
+const SECOND_SIGNAL_SOCKET_DELAY_MS = 3_000;
 const HOST_WAIT_RENEW_MS = 60_000;
 const FAILED_OPENS_BEFORE_NEW_TICKET = 2;
 const HOST_WAIT_TICKET_MS = 10_000;
@@ -808,6 +811,7 @@ export function createRemoteTeamPeer(
         if (state.hostWaitTimer !== null) clientRuntime.clearTimeout(state.hostWaitTimer);
         if (state.hostWaitTicketTimer !== null) clientRuntime.clearTimeout(state.hostWaitTicketTimer);
         if (state.goAwayTimer !== null) clientRuntime.clearTimeout(state.goAwayTimer);
+        closeSecondSocket(state);
         stopPathWatch(state);
         state.hostWaitTimer = null;
         state.hostWaitTicketTimer = null;
@@ -997,6 +1001,7 @@ export function createRemoteTeamPeer(
     state.restartIceOnReady = true;
     state.iceRestartAt = Date.now();
     state.socket = null;
+    closeSecondSocket(state);
     socket?.close();
     reopenSignal(state, actions);
   }
@@ -1344,6 +1349,8 @@ export function createRemoteTeamPeer(
         iceRestartAt: null,
         reconnectGraceMs: DEFAULT_RECONNECT_GRACE_MS,
         preparedSocket: usableSocket,
+        secondSocket: null,
+        secondSocketTimer: null,
         preparedOffer: null,
         preparedAt: 0,
         preparedIceServersAt: 0,
@@ -1436,6 +1443,39 @@ export function createRemoteTeamPeer(
     const reusable = prepared !== null && prepared.readyState <= WebSocket.OPEN;
     if (prepared && !reusable) prepared.close();
     const socket = reusable ? prepared : new WebSocket(state.signalUrl);
+    listenToSignal(state, socket, actions);
+    if (socket.readyState === WebSocket.CONNECTING) scheduleSecondSocket(state, socket, actions);
+  }
+
+  function scheduleSecondSocket(state: PeerState, first: WebSocket, actions: ActionsRef): void {
+    state.secondSocketTimer = clientRuntime.setTimeout(() => {
+      state.secondSocketTimer = null;
+      if (state.socket !== first || first.readyState !== WebSocket.CONNECTING || Date.now() < signalRetryAt) return;
+      const second = prepareSignalSocket(state.signalUrl);
+      if (!second) return;
+      state.secondSocket = second;
+      second.onopen = () => {
+        if (state.secondSocket !== second) return;
+        state.secondSocket = null;
+        listenToSignal(state, second, actions, true);
+        first.close();
+      };
+    }, SECOND_SIGNAL_SOCKET_DELAY_MS);
+  }
+
+  function takeSecondSocket(state: PeerState): WebSocket | null {
+    if (state.secondSocketTimer !== null) clientRuntime.clearTimeout(state.secondSocketTimer);
+    state.secondSocketTimer = null;
+    const second = state.secondSocket;
+    state.secondSocket = null;
+    return second;
+  }
+
+  function closeSecondSocket(state: PeerState): void {
+    takeSecondSocket(state)?.close();
+  }
+
+  function listenToSignal(state: PeerState, socket: WebSocket, actions: ActionsRef, isSecond = false): void {
     state.socket = socket;
     state.signalReady = false;
     state.signalAnswered = false;
@@ -1443,11 +1483,12 @@ export function createRemoteTeamPeer(
     let refusal: Extract<SignalServerMessage, { type: "error" }>["code"] | null = null;
     const opened = () => {
       if (state.closed || peer !== state || state.socket !== socket) return;
+      closeSecondSocket(state);
       state.signalOpenedAt = Date.now();
       diagnose(
         state,
         "signal-open",
-        `${state.resumeToken ? "resume" : "ticket"}${waitForHost ? ", wait for host" : ""}`,
+        `${state.resumeToken ? "resume" : "ticket"}${waitForHost ? ", wait for host" : ""}${isSecond ? ", second socket" : ""}`,
       );
       const hello: SignalClientMessage = {
         type: "hello",
@@ -1512,6 +1553,12 @@ export function createRemoteTeamPeer(
       if (state.hostWaitTimer !== null) clientRuntime.clearTimeout(state.hostWaitTimer);
       state.hostWaitTimer = null;
       if (state.closed || peer !== state) return;
+      const second = takeSecondSocket(state);
+      if (second?.readyState === WebSocket.CONNECTING) {
+        diagnose(state, "signal-closed", `code ${event?.code ?? "unknown"}, not opened, second socket continues`);
+        listenToSignal(state, second, actions, true);
+        return;
+      }
       if (!state.signalAnswered) state.failedOpens += 1;
       if (event) state.lastSignalClose = event.code;
       if (event?.code === 1008 && (refusal === null || refusal === "rate_limited") && Date.now() >= signalRetryAt)
@@ -3284,6 +3331,7 @@ export function createRemoteTeamPeer(
       state.socket?.close();
       state.preparedSocket?.close();
       state.preparedSocket = null;
+      closeSecondSocket(state);
       state.connection?.close();
       for (const decoder of Object.values(state.decoders)) decoder?.reset();
       rejectRequests(new Error(sourceText("error.remote.serverDisconnected")));
@@ -3335,9 +3383,15 @@ export function createRemoteTeamPeer(
     );
   }
 
+  function signalSocketState(state: PeerState): string {
+    if (!state.socket) return "closed";
+    if (state.signalReady) return "ready";
+    return state.socket.readyState === WebSocket.CONNECTING ? "opening" : "open, no ready";
+  }
+
   function connectionSnapshot(state: PeerState): string {
     const connection = state.connection;
-    const signal = `Signal ${state.socket ? (state.signalReady ? "ready" : "open, no ready") : "closed"}`;
+    const signal = `Signal ${signalSocketState(state)}`;
     if (!connection) return `${signal}, no connection`;
     const open = CHANNELS.filter((kind) => state.channels[kind]?.readyState === "open").length;
     return [

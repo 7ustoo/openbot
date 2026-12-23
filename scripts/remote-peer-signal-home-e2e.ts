@@ -14,6 +14,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, ".openbot-build", "remote-peer-signal-home-e2e");
 const SIGNAL_CONNECT_DELAY_MS = 300;
 const STEP_LIMIT_MS = 10_000;
+const CONNECT_DEADLINE_LIMIT_MS = 40_000;
 const HOST_ID = "host-e2e";
 
 const checks: { name: string; passed: boolean; detail?: unknown }[] = [];
@@ -29,10 +30,10 @@ function settled<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   return { promise, resolve };
 }
 
-async function within<T>(promise: Promise<T>): Promise<T | null> {
+async function within<T>(promise: Promise<T>, limitMs = STEP_LIMIT_MS): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<null>((done) => {
-    timer = setTimeout(() => done(null), STEP_LIMIT_MS);
+    timer = setTimeout(() => done(null), limitMs);
   });
   const reached = await Promise.race([promise, limit]);
   clearTimeout(timer);
@@ -45,7 +46,7 @@ interface SocketData {
 }
 
 interface SignalEvent {
-  readonly kind: "open" | "hello" | "close";
+  readonly kind: "request" | "open" | "hello" | "close";
   readonly socket: number;
   readonly home: string;
   readonly at: number;
@@ -72,14 +73,26 @@ function nextEvent(test: (event: SignalEvent) => boolean, after: number): Promis
   return waiter.promise;
 }
 
+type Gate = "open" | "refuse";
+const socketGates = new Map<string, readonly Promise<Gate>[]>();
+const STALLED = new Promise<Gate>(() => {});
+const OPENS = Promise.resolve<Gate>("open");
+const socketsByHome = new Map<string, number>();
+
 const server = Bun.serve<SocketData>({
   port: 0,
   hostname: "127.0.0.1",
+  idleTimeout: 120,
   async fetch(request, bunServer) {
-    await Bun.sleep(SIGNAL_CONNECT_DELAY_MS);
     const home = new URL(request.url).pathname.slice(1);
     nextSocket += 1;
-    if (bunServer.upgrade(request, { data: { id: nextSocket, home } })) return undefined;
+    const id = nextSocket;
+    const place = socketsByHome.get(home) ?? 0;
+    socketsByHome.set(home, place + 1);
+    record({ kind: "request", socket: id, home, at: performance.now() });
+    const gate = await (socketGates.get(home)?.[place] ?? Bun.sleep(SIGNAL_CONNECT_DELAY_MS));
+    if (gate === "refuse") return new Response("unavailable", { status: 503 });
+    if (bunServer.upgrade(request, { data: { id, home } })) return undefined;
     return new Response("upgrade required", { status: 426 });
   },
   websocket: {
@@ -90,7 +103,7 @@ const server = Bun.serve<SocketData>({
       const hello = JSON.parse(String(message));
       if (hello.type !== "hello") return;
       record({ kind: "hello", socket: socket.data.id, home: socket.data.home, at: performance.now() });
-      if (socket.data.home === "moved" || socket.data.home === "changed") return;
+      if (["moved", "changed", "silent"].includes(socket.data.home)) return;
       if (socket.data.home === "closed") {
         socket.close(1011);
         return;
@@ -223,6 +236,158 @@ async function cancelBeforeTicket(action: "background" | "disconnect" | "reject"
   }
 }
 
+async function withGatedPeer(
+  home: string,
+  gates: readonly Promise<Gate>[],
+  test: (gated: {
+    connecting: Promise<{ ok: boolean; reference?: string | null } | null>;
+    peer: ReturnType<typeof createRemoteTeamPeer>;
+    next: (kind: SignalEvent["kind"], place: number) => Promise<SignalEvent | null>;
+    count: (kind: SignalEvent["kind"]) => number;
+    steps: string[];
+    stepWith: (text: string) => Promise<true | null>;
+  }) => Promise<void>,
+) {
+  socketGates.set(home, gates);
+  const steps: string[] = [];
+  const stepWaiters = new Set<{ text: string; resolve: (value: true) => void }>();
+  const mine = (kind: SignalEvent["kind"]) => events.filter((event) => event.home === home && event.kind === kind);
+  const peer = createRemoteTeamPeer(
+    {
+      current: {
+        async getBootstrap() {
+          return { sessionId: home, signalUrl: homeUrl(home), ticket: `ticket-${home}` };
+        },
+        async endSession() {},
+        async onConnectionUpdate() {},
+        async onTeamEvent() {},
+        async onDiagnostic({ step, detail }) {
+          const line = `${step}: ${detail ?? ""}`;
+          steps.push(line);
+          for (const waiter of stepWaiters) if (line.includes(waiter.text)) waiter.resolve(true);
+        },
+      },
+    },
+    { clientKind: "phone" },
+  );
+  const connecting = peer
+    .execute({ id: home, type: "connect", hostId: HOST_ID, hostPublicKey: "host-key" })
+    .catch(() => null);
+  try {
+    await test({
+      connecting,
+      peer,
+      next: (kind, place) =>
+        within(nextEvent((event) => event.home === home && event.kind === kind && mine(kind)[place] === event, 0)),
+      count: (kind) => mine(kind).length,
+      steps,
+      stepWith(text) {
+        const waiter = settled<true>();
+        if (steps.some((line) => line.includes(text))) waiter.resolve(true);
+        else stepWaiters.add({ text, resolve: waiter.resolve });
+        return within(waiter.promise);
+      },
+    });
+  } finally {
+    await peer.dispose();
+    await within(connecting);
+  }
+}
+
+async function stalledFirstSocket() {
+  await withGatedPeer("stalled-first", [STALLED, OPENS], async ({ next, count, steps }) => {
+    const first = await next("request", 0);
+    const second = await next("request", 1);
+    const hello = await next("hello", 0);
+    check(
+      "a second socket connects when the first one stalls, and only it sends the ticket",
+      !!first && !!second && hello?.socket === second.socket && count("request") === 2 && count("hello") === 1,
+      { waitedMs: first && hello ? Math.round(hello.at - first.at) : null, requests: count("request"), steps },
+    );
+    check(
+      "the log names the second socket",
+      steps.some((step) => step.startsWith("signal-open: ticket, second socket")),
+      steps,
+    );
+  });
+}
+
+async function slowFirstSocket() {
+  const open = settled<Gate>();
+  await withGatedPeer("slow-first", [open.promise, STALLED], async ({ next, count }) => {
+    const first = await next("request", 0);
+    const second = await next("request", 1);
+    open.resolve("open");
+    const hello = await next("hello", 0);
+    check(
+      "a slow first socket still connects while the second one stalls",
+      !!first && !!second && hello?.socket === first.socket && count("request") === 2 && count("hello") === 1,
+      { requests: count("request"), hellos: count("hello") },
+    );
+  });
+}
+
+async function refusedFirstSocket() {
+  const refuse = settled<Gate>();
+  const open = settled<Gate>();
+  await withGatedPeer("refused-first", [refuse.promise, open.promise], async ({ next, count, steps, stepWith }) => {
+    const second = await next("request", 1);
+    refuse.resolve("refuse");
+    const continued = await stepWith("second socket continues");
+    open.resolve("open");
+    const hello = await next("hello", 0);
+    check(
+      "the second socket continues the attempt when the first one fails",
+      !!second && !!continued && hello?.socket === second.socket && count("request") === 2 && count("hello") === 1,
+      { requests: count("request"), steps },
+    );
+  });
+}
+
+async function answeredHello(home: string): Promise<boolean> {
+  const socket = new WebSocket(homeUrl(home));
+  const answer = settled<true>();
+  socket.onopen = () => socket.send(JSON.stringify({ type: "hello" }));
+  socket.onmessage = () => answer.resolve(true);
+  const answered = await within(answer.promise);
+  socket.close();
+  return answered === true;
+}
+
+async function leaveWithTwoSockets(action: "background" | "disconnect") {
+  const open = settled<Gate>();
+  const home = `two-pending-${action}`;
+  await withGatedPeer(home, [open.promise, open.promise], async ({ connecting, peer, next, count }) => {
+    const second = await next("request", 1);
+    if (action === "background") peer.setActive(false);
+    else await peer.execute({ id: "disconnect", type: "disconnect" });
+    const result = await within(connecting);
+    open.resolve("open");
+    const answered = await answeredHello(`${home}-control`);
+    check(
+      `${action} with two sockets pending sends no ticket`,
+      !!second && answered && result?.ok === false && count("hello") === 0 && count("request") === 2,
+      { requests: count("request"), hellos: count("hello") },
+    );
+  });
+}
+
+async function connectDeadline(home: "both-stalled" | "silent", expected: string, sockets: number) {
+  const gates = home === "both-stalled" ? [STALLED, STALLED] : [OPENS];
+  await withGatedPeer(home, gates, async ({ connecting, count, steps }) => {
+    const result = await within(connecting, CONNECT_DEADLINE_LIMIT_MS);
+    const stalled = steps.find((step) => step.startsWith("stalled: "));
+    check(
+      `the connect deadline of ${home} says "${expected}"`,
+      result?.ok === false &&
+        result.reference === "timeout/connect/signal" &&
+        stalled?.startsWith(`stalled: connect deadline: Signal ${expected}, `) === true &&
+        count("request") === sockets,
+      { stalled, reference: result?.reference, requests: count("request") },
+    );
+  });
+}
+
 async function mobileFailures() {
   const sent: SafeProperties[] = [];
   const analytics = new MobileAnalytics(() => ({
@@ -350,6 +515,15 @@ async function run() {
 
   for (const action of ["background", "disconnect", "reject"] as const) await cancelBeforeTicket(action);
   await mobileFailures();
+  await Promise.all([
+    stalledFirstSocket(),
+    slowFirstSocket(),
+    refusedFirstSocket(),
+    leaveWithTwoSockets("background"),
+    leaveWithTwoSockets("disconnect"),
+    connectDeadline("both-stalled", "opening", 2),
+    connectDeadline("silent", "open, no ready", 1),
+  ]);
   server.stop(true);
   const passed = checks.every((entry) => entry.passed);
   await mkdir(OUT, { recursive: true });
