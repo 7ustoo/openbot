@@ -283,7 +283,7 @@ function AccountRow(props: {
   const [removing, setRemoving] = createSignal(false);
   const busy = () => model().appBusy(props.app.id);
   const signInAgain = () => void model().reconnectApp(props.app, props.entry.id, props.account.id);
-  const signInNeeded = () => props.account.signInNeeded || !props.account.signedIn;
+  const signInNeeded = () => props.account.signInNeeded;
   const above = () => props.account.renamable || signInNeeded();
   return (
     <Item class="settings-modal-row">

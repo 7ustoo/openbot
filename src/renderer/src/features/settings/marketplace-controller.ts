@@ -26,6 +26,7 @@ import {
   assignedSkillCount,
   DEFAULT_MCP_SERVER_ACCESS,
   githubSkillDetail,
+  hasMcpCredentialHeader,
   isGithubSkillId,
   isOtherGithubCommit,
   isRemovableSkill,
@@ -901,8 +902,8 @@ export function createMarketplaceController(
   const accountSignInNeeded = (app: MarketplacePluginApp, row: McpServerConfig) => {
     const state = signIns()[row.id];
     if (state?.needsSignIn === true) return true;
-    const signsInWithBrowser = app.server.auth?.[0]?.kind === "link" && savedKeyFlow(app.server.auth, row) === null;
-    return signsInWithBrowser && state?.signedIn === false;
+    const keySaved = hasMcpCredentialHeader(row) || savedKeyFlow(app.server.auth, row) !== null;
+    return app.server.auth?.[0]?.kind === "link" && !keySaved && state?.signedIn === false;
   };
   const accountRenamable = (app: MarketplacePluginApp, row: McpServerConfig) =>
     mcpAccountFragment(row.url) !== null ||
@@ -913,7 +914,6 @@ export function createMarketplaceController(
       id: row.id,
       name: accountName(app, row),
       signInNeeded: accountSignInNeeded(app, row),
-      signedIn: signIns()[row.id]?.signedIn ?? true,
       renamable: accountRenamable(app, row),
     }));
     return {
