@@ -166,8 +166,13 @@ async function runTurn(threadId, turnId, input) {
     while (!(await callTool("child-z", "child-z-turn", "read_agent")).success) await step(20);
     write({ method: "item/completed", params: { threadId: "child-z", turnId: "child-z-turn", item: { type: "agentMessage", id: "z-answer", text: "RESULT_Z that the wait returned." } } });
     write({ method: "turn/completed", params: { threadId: "child-z", turn: { id: "child-z-turn", status: "completed" } } });
+    write({ method: "turn/started", params: { threadId: "child-2", turn: { id: "child-2-turn", status: "inProgress" } } });
+    write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, id: "spawn-2", status: "completed", receiverThreadIds: ["child-2"], agentsStates: { "child-2": { status: "running", message: null } } } } });
+    while (!(await callTool("child-2", "child-2-turn", "read_agent")).success) await step(20);
+    write({ method: "item/completed", params: { threadId: "child-2", turnId: "child-2-turn", item: { type: "agentMessage", id: "2-answer", text: "RESULT_Z2 of the failed subagent." } } });
+    write({ method: "turn/completed", params: { threadId: "child-2", turn: { id: "child-2-turn", status: "failed" } } });
     await step(100);
-    write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, id: "wait-z", tool: "wait", status: "completed", receiverThreadIds: ["child-z"], agentsStates: { "child-z": { status: "completed", message: "RESULT_Z that the wait returned." } } } } });
+    write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, id: "wait-z", tool: "wait", status: "failed", receiverThreadIds: ["child-z", "child-2"], agentsStates: { "child-z": { status: "completed", message: "RESULT_Z that the wait returned." }, "child-2": { status: "errored", message: "It failed." } } } } });
     usage();
     write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
     finish(threadId, turnId, "The subagent is done.");

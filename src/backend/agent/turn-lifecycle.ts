@@ -5959,10 +5959,11 @@ export class TurnLifecycle {
 
   #dropWaitedCodexChildReports(agentId: string, threadId: string, item: DynamicRecord): void {
     const states = getRecord(item, "agentsStates");
-    if (item.tool !== "wait" || item.status !== "completed" || !states) return;
+    if (item.tool !== "wait" || item.status === "inProgress" || !states) return;
     const key = codexChildReportKey({ agentId, threadId });
     const waiting = this.#heldCodexChildReports(agentId, threadId).filter(
-      ({ childThreadId }) => getString(getRecord(states, childThreadId), "status") !== "completed",
+      ({ childThreadId }) =>
+        !["completed", "errored"].includes(getString(getRecord(states, childThreadId), "status") ?? ""),
     );
     if (waiting.length > 0) this.#codexChildReports.set(key, waiting);
     else this.#codexChildReports.delete(key);
