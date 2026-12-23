@@ -35,12 +35,14 @@ import {
 } from "./browser-card-fill";
 import {
   buttonMask,
+  dispatchComposition,
   dispatchKeyedText,
   dispatchMouseClick,
   dispatchPointerMove,
   dispatchShortcut,
   dispatchText,
   dispatchTextKey,
+  focusedTextPieces,
   modifierMask,
   namedKey,
   type PointerPoint,
@@ -300,6 +302,7 @@ const SAVE_TYPED_TEXT_FUNCTION = `function() {
 }`;
 const PASTE_APPLY_WAIT_MS = 1000;
 const PASTE_HANDLER_WAIT_MS = 50;
+const COMPOSITION_APPLY_WAIT_MS = 50;
 const PASTE_TEXT_FUNCTION = `function(text) {
   if ('value' in this || !this.isContentEditable) return false;
   let host = this;
@@ -359,6 +362,10 @@ const FOCUSED_TEXT_FIELD_SCRIPT = `(() => {${FOCUSED_SELECTION}
   if (!isField || active.readOnly || active.disabled) return null;
   const types = ["text", "search", "tel", "url", "email", "password", "number"];
   return active.tagName === "TEXTAREA" || types.includes(active.type) ? active : null;
+})()`;
+
+const FOCUS_IS_RICH_TEXT_SCRIPT = `(() => {${FOCUSED_SELECTION}
+  return active?.isContentEditable === true;
 })()`;
 
 const MIN_VISIBLE_FIELD_SIZE = 8;
@@ -1619,12 +1626,23 @@ export class BrowserCdpEngine {
         if (field) return yield* this.#insertAtFocus(send, field, typed, submit, deadline, onDispatch);
         onDispatch?.();
         let sent = 0;
-        for (const character of characters) {
-          yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
-          if (character === "\n") yield* dispatchShortcut(send, "Enter");
-          else if (character === "\t") yield* dispatchShortcut(send, "Tab");
-          else yield* dispatchTextKey(send, character);
-          sent += 1;
+        const pieces = focusedTextPieces(typed);
+        for (const [index, piece] of pieces.entries()) {
+          const richText = piece.combining ? yield* this.#focusedRichText(send) : undefined;
+          if (richText) {
+            yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
+            yield* dispatchComposition(send, piece.text, richText.sessionId);
+            if (/^(?:[\n\t]|$)/.test(pieces[index + 1]?.text ?? "")) yield* this.#compositionApplied(send, richText);
+            sent += [...piece.text].length;
+            continue;
+          }
+          for (const character of piece.text) {
+            yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
+            if (character === "\n") yield* dispatchShortcut(send, "Enter");
+            else if (character === "\t") yield* dispatchShortcut(send, "Tab");
+            else yield* dispatchTextKey(send, character);
+            sent += 1;
+          }
         }
         if (submit) {
           yield* browserSync(() => assertTypingProgressBeforeDeadline(deadline, sent, characters.length));
@@ -1632,6 +1650,35 @@ export class BrowserCdpEngine {
         }
       }),
     );
+  });
+
+  readonly #focusedRichText = Effect.fn("BrowserCdp.focusedRichText")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+  ) {
+    const { contextId, sessionId } = yield* this.#focusedWorld(send);
+    const probe = yield* send(
+      "Runtime.evaluate",
+      { expression: FOCUS_IS_RICH_TEXT_SCRIPT, contextId, returnByValue: true },
+      sessionId,
+    );
+    return recordValue(probe.result)?.value === true ? { contextId, sessionId } : undefined;
+  });
+
+  readonly #compositionApplied = Effect.fn("BrowserCdp.compositionApplied")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+    { contextId, sessionId }: { contextId: number; sessionId: string | undefined },
+  ) {
+    yield* send(
+      "Runtime.evaluate",
+      {
+        expression: `new Promise((resolve) => setTimeout(resolve, ${COMPOSITION_APPLY_WAIT_MS}))`,
+        contextId,
+        awaitPromise: true,
+      },
+      sessionId,
+    ).pipe(Effect.ignore);
   });
 
   readonly #visibleFocusedField = Effect.fn("BrowserCdp.visibleFocusedField")(function* (
