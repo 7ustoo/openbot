@@ -38,7 +38,9 @@ const START_SCRIPT = `(() => {
   if (globalThis.openbotStopViewSelects) return;
   const stop = new AbortController();
   const capture = { capture: true, signal: stop.signal };
-  const listKeys = navigator.platform.startsWith("Mac") ? [" ", "ArrowDown", "ArrowUp"] : [" "];
+  const mac = navigator.platform.startsWith("Mac");
+  const nativeOnlyKeys = mac ? [] : ["Enter", "F4"];
+  const listKeys = [" ", ...nativeOnlyKeys, ...(mac ? ["ArrowDown", "ArrowUp"] : [])];
   let field = null;
   const release = () => {
     field?.removeAttribute("${WIDTH}");
@@ -65,6 +67,11 @@ const START_SCRIPT = `(() => {
     const opens = listKeys.includes(event.key) || (event.altKey && /^Arrow(?:Down|Up)$/.test(event.key));
     if (event.isTrusted && opens && !event.ctrlKey && !event.metaKey) prepare(event.target);
   }, capture);
+  addEventListener("keydown", (event) => {
+    if (event.target !== field || event.defaultPrevented || !nativeOnlyKeys.includes(event.key)) return;
+    event.preventDefault();
+    if (!field.matches(":open")) field.showPicker();
+  }, { signal: stop.signal });
   for (const type of ["blur", "focus", "focusin", "focusout"]) {
     addEventListener(type, (event) => {
       const select = fieldOf(event.target);

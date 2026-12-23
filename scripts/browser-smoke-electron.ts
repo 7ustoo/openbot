@@ -4046,10 +4046,12 @@ async function runLiveViewSelect(browser: BrowserHost, tabId: string, contents: 
   await liveViewKey(browser, tabId, "ArrowDown", "ArrowDown");
   await liveViewKey(browser, tabId, "Enter", "Enter");
   await chosen("c4", "click change", "the keyboard in an open list");
-  await liveViewKey(browser, tabId, " ", "Space");
-  await opened("with the space key");
-  await liveViewKey(browser, tabId, "Escape", "Escape");
-  await chosen("c4", "", "Escape");
+  for (const key of process.platform === "darwin" ? [" "] : [" ", "Enter", "F4"]) {
+    await liveViewKey(browser, tabId, key, key === " " ? "Space" : key);
+    await opened(`with the key "${key}"`);
+    await liveViewKey(browser, tabId, "Escape", "Escape");
+    await chosen("c4", "", "Escape");
+  }
 
   const target = { kind: "role", role: "combobox", name: "Live view country", exact: true };
   const agent = async (tool: string, argumentsValue: DynamicRecord, value: string) => {
