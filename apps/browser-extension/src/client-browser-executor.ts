@@ -1898,10 +1898,12 @@ function pageLocate(input: {
     const inputButton = "input:is([type=submit], [type=button], [type=reset])";
     const inputWithoutText =
       "input:is([type=checkbox], [type=radio], [type=file], [type=image], [type=range], [type=color])";
-    const exactName = (control: Element) =>
-      (control instanceof HTMLInputElement && !control.matches(inputButton)) || control instanceof HTMLTextAreaElement
-        ? control.getAttribute("aria-label") || control.placeholder || control.title
-        : searchName(control);
+    const editor = (node: Element) => node instanceof HTMLElement && node.isContentEditable;
+    const formField = (node: Element) => node.matches("input, textarea, select") && !node.matches(inputButton);
+    const exactName = (control: Element) => {
+      if (control instanceof HTMLSelectElement || !(formField(control) || editor(control))) return searchName(control);
+      return ["aria-label", "placeholder", "title"].map((name) => control.getAttribute(name)).find(Boolean) ?? "";
+    };
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
     const namedControl = (node: Element) => node.closest(`${input.interactive}, a, [role=treeitem], [role^=menuitem]`);
     const controlOf = (node: Element) => namedControl(node) ?? (pointer(node) ? pointerRoot(node) : null);
@@ -1926,7 +1928,12 @@ function pageLocate(input: {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const part = clean(node.textContent ?? "");
       const parent = node.parentElement;
-      if (!parent || !part || !wanted.includes(part) || !visible(parent)) continue;
+      if (!parent || !part || !visible(parent) || !shown(parent).text) continue;
+      if (part !== wanted && onlyWithNumbers(part)) {
+        const near = controlOf(parent);
+        if (near) partOfControl.add(near);
+      }
+      if (!wanted.includes(part)) continue;
       let holder: Element | null = parent;
       while (holder && visible(holder) && shown(holder).text !== wanted)
         holder = wanted.includes(shown(holder).text) ? holder.parentElement : null;
@@ -1949,14 +1956,17 @@ function pageLocate(input: {
       ...clickable,
     ];
     if (input.purpose === "click") {
-      const editor = (node: Element) => node instanceof HTMLElement && node.isContentEditable;
+      const field = whole.find(formField);
+      const isLabel = (node: Element) => whole.some((named) => node.closest("label")?.control === named);
       const single = [
+        ...(field ? [field] : []),
         ...whole.filter(editor).map((node) => namedControl(node) ?? node),
         ...inLongerControl.values(),
-        ...inert,
+        ...[...inert].filter((node) => !isLabel(node)),
       ];
       const unsure = new Set([...single, ...partOfControl]);
-      element = whole.find((node) => !editor(node)) ?? (unsure.size === 1 ? single[0] : null) ?? null;
+      const sure = whole.find((node) => !editor(node) && !formField(node));
+      element = sure ?? (unsure.size === 1 ? single[0] : null) ?? null;
       if (!element && unsure.size) {
         const names = [...unsure].slice(0, 5).map((node) => {
           const control = namedControl(node) ?? node;
@@ -1968,7 +1978,9 @@ function pageLocate(input: {
         };
       }
     } else {
-      const exact = [...whole, ...inLongerControl.values(), ...inert];
+      const onlyContent = (node: Element) =>
+        (editor(node) || node instanceof HTMLTextAreaElement) && clean(exactName(node)) !== wanted;
+      const exact = [...whole, ...inLongerControl.values(), ...inert].filter((node) => !onlyContent(node));
       const suits = (node: Element) =>
         input.purpose === "select"
           ? fieldOf(node) instanceof HTMLSelectElement

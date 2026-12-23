@@ -102,7 +102,7 @@ const framed = Bun.serve({
     ),
 });
 const framedOrigin = `http://localhost:${framed.port}`;
-const EXACT_LABELS = `<h1>Email</h1><h3>Contact</h3><h2>Country</h2><label for="work">Email at work</label><input id="work"><label for="mail">Email</label><input id="mail"><input aria-label="Search all"><input aria-label="Search"><input type="submit" value="Find"><label for="find">Find</label><input id="find">
+const EXACT_LABELS = `<h1>Email</h1><h3>Contact</h3><div contenteditable="true" aria-label="Notes"><p>Agenda</p><p>Budget</p></div><h2>Country</h2><label for="work">Email at work</label><input id="work"><label for="mail">Email</label><input id="mail"><input aria-label="Search all"><input aria-label="Search"><input type="submit" value="Find"><label for="find">Find</label><input id="find">
 <label>Country code <select><option>+1</option><option>+55</option></select></label><label for="land">Country</label><select id="land"><option>Canada</option><option>Brazil</option></select>`;
 const LONG_BUTTON = `<button onclick="hit('long')">帮我分析监控数据</button>`;
 const exact = { text: "监控", exact: true } as const;
@@ -215,6 +215,7 @@ const exactCases: Record<string, ExactCase> = {
     body: `<button onclick="hit('step')">Step 2</button>`,
     target: { text: "Step", exact: true },
     hits: [],
+    refusal: /The page shows it in: button "Step 2"/u,
   },
   numberInBadge: {
     body: `<div style="cursor:pointer" onclick="hit('third')"><span>3</span><span>12</span></div><div style="cursor:pointer" onclick="hit('twelfth')">12</div>`,
@@ -237,6 +238,33 @@ const exactCases: Record<string, ExactCase> = {
     body: `<div contenteditable="true" onclick="hit('editor')"><p>Ana</p></div>`,
     target: { text: "Ana", exact: true },
     hits: ["editor"],
+  },
+  filledFieldAndButton: {
+    body: `<input placeholder="Search" value="eggs" onclick="hit('field')"><button onclick="hit('button')">Search</button>`,
+    target: { text: "Search", exact: true },
+    hits: ["button"],
+  },
+  commentBoxAndButton: {
+    body: `<textarea placeholder="Comment" onclick="hit('field')"></textarea><button onclick="hit('button')">Comment</button>`,
+    target: { text: "Comment", exact: true },
+    hits: ["button"],
+  },
+  fieldOnly: {
+    body: `<input placeholder="Search" value="eggs" onclick="hit('field')"><button onclick="hit('button')">Go</button>`,
+    target: { text: "Search", exact: true },
+    hits: ["field"],
+  },
+  fieldAndPlainText: {
+    body: `<input placeholder="Orders" onclick="hit('field')"><div onclick="hit('tab')">Orders</div>`,
+    target: { text: "Orders", exact: true },
+    hits: [],
+    refusal: /The page shows it in: input "Orders", div "Orders"/u,
+  },
+  headingAndLinkWithCount: {
+    body: `<h1 onclick="hit('heading')">Inbox</h1><a href="#inbox" onclick="hit('link')">Inbox (3)</a>`,
+    target: { text: "Inbox", exact: true },
+    hits: [],
+    refusal: /The page shows it in: h1 "Inbox", a "Inbox \(3\)"/u,
   },
   inlineTabs: {
     body: `<div><span style="cursor:pointer" onclick="hit('first')">概览</span> <span style="cursor:pointer" onclick="hit('tab')">监控</span></div>`,
@@ -674,6 +702,17 @@ try {
     }),
     /^Error: No text field has exactly the name "Contact"/u,
   );
+  assert.match(
+    await command("exact text: type at a line of an editor", {
+      kind: "type",
+      tabId,
+      target: exactly("Agenda"),
+      text: "wrong field",
+      submit: false,
+    }),
+    /^Error: No (element|text field) has exactly the/u,
+  );
+  assert.equal(await page.locator("[contenteditable]").innerText(), "Agenda\n\nBudget", "The editor keeps its text.");
   await command("exact text: type next to a button", {
     kind: "type",
     tabId,
