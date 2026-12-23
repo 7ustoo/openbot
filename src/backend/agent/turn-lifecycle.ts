@@ -84,7 +84,7 @@ import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } fro
 import type { BrowserUploadTarget } from "./browser-uploads";
 import { type ContextCompaction, compactsOnRequest } from "./context-compaction";
 import type { ConversationRuntime } from "./conversation-runtime";
-import { HANDOFF_START, isPastedTextFile } from "./delivery-content";
+import { type AcknowledgedRequest, HANDOFF_START, isPastedTextFile } from "./delivery-content";
 import type { DeltaBuffer } from "./delta-buffer";
 import { type OpenBotStop, openBotStopNote, type StopNote } from "./developer-instructions";
 import type { FailureContext, FailureSignal } from "./failure-signal";
@@ -115,10 +115,12 @@ import type { MailboxSync } from "./mailbox-sync";
 import { memoryChangesMessage } from "./memory-changes-message";
 import { isAnnouncement, moveAnnouncementsToSteps, turnAnswerOrAnnouncement } from "./next-step-note";
 import {
+  asksOnlyForAnswer,
   continuationPlan,
   earlierPlanOf,
   type FinishCheckMode,
   leavesWorkUndone,
+  onlyAcknowledgesRequest,
   type PlanContinuation,
   type TurnPlanMark,
   usedToolsInRecentRequests,
@@ -1446,15 +1448,86 @@ export class TurnLifecycle {
     deliveries: readonly DeliveryContext[],
   ): boolean {
     return (
+      this.#mayContinueNow(agentId, taskId, turnId, deliveries) &&
+      this.#mailbox.laneQueuedIds(agentId, taskId).length === 0
+    );
+  }
+
+  #mayContinueNow(
+    agentId: string,
+    taskId: string | null,
+    turnId: string,
+    deliveries: readonly DeliveryContext[],
+  ): boolean {
+    return (
       !this.#hooks.turnStopped(agentId, taskId, turnId) &&
       !this.#hooks.hasOpenWait(
         agentId,
         deliveries.map(({ delivery }) => delivery.id),
       ) &&
-      !this.#attention.hasAttentionFor(agentId) &&
-      this.#mailbox.laneQueuedIds(agentId, taskId).length === 0
+      !this.#attention.hasAttentionFor(agentId)
     );
   }
+
+  #acknowledgedRequest(
+    agentId: string,
+    turnId: string,
+    snapshot: ConversationSnapshot,
+    deliveries: readonly DeliveryContext[],
+    toolSteps: readonly ConversationTraceStep[],
+    answer: ConversationMessage | undefined,
+  ): (AcknowledgedRequest & { deliveryId: string }) | null {
+    const [context] = deliveries;
+    if (!context || deliveries.length !== 1 || context.channelId !== undefined || context.planContinuation) return null;
+    const { sender, id: deliveryId, messageId, replyToMessageId } = context.delivery;
+    if (sender.kind !== "agent" || sender.agentId === agentId || replyToMessageId !== null) return null;
+    if (asksOnlyForAnswer(context.delivery.text)) return null;
+    const requesterId = sender.agentId;
+    const requester = this.#store.get(requesterId);
+    const onlyToRequester = (recipientIds: readonly string[] | undefined) =>
+      recipientIds?.every((id) => id === requesterId) === true;
+    const sent = this.#mailbox.sentFromTurn(agentId, turnId);
+    if (
+      !requester ||
+      !this.#mailbox.expectsReply(messageId) ||
+      this.#mailbox.heldByTask(agentId, messageId) ||
+      this.#mailbox.isTeammateQuestion(deliveryId) ||
+      this.#mailbox.steeredIntoOtherWork(deliveryId) ||
+      this.#conversation.isExecutionThread(snapshot.threadId) ||
+      (snapshot.threadId !== null && this.#hooks.inMessagingLane(agentId, snapshot.threadId)) ||
+      !toolSteps.every((step) => onlyToRequester(step.recipientAgentIds)) ||
+      !sent.every(
+        ({ recipientAgentIds, text }) => onlyToRequester(recipientAgentIds) && onlyAcknowledgesRequest(text),
+      ) ||
+      (sent.length > 0 ? waitsForUser(answer?.text) : !answer || !acknowledgesOnly(answer)) ||
+      !this.#mailbox.onlyAcknowledged(agentId, messageId)
+    )
+      return null;
+    return { deliveryId, messageId, requesterId, requesterName: requester.name };
+  }
+
+  readonly relayUncontinuedAcknowledgement = Effect.fn("TurnLifecycle.relayUncontinuedAcknowledgement")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    deliveryId: string,
+  ) {
+    const context = this.#mailbox.getDelivery(deliveryId);
+    const turnId = context?.planContinuation?.turnIds.at(-1);
+    if (!context || turnId === undefined || context.delivery.sender.kind !== "agent") return;
+    const { messages } = this.#conversation.ensureSnapshot(agentId, null);
+    const answer = latestTurnAnswer(messages, turnId);
+    const acknowledged = this.#mailbox.hasReplyFrom(agentId, context.delivery.messageId);
+    if (!acknowledged && !(answer && acknowledgesOnly(answer))) return;
+    const note = noResultNote(
+      messages,
+      turnId,
+      null,
+      undefined,
+      (text) => redactText(this.#hooks.redactMcp(text)),
+      null,
+    );
+    yield* this.#relayAgentResult(agentId, turnId, context, [context], acknowledged ? undefined : answer?.text, note);
+  });
 
   #onlyRepliesToWaitedRequest(agentId: string, deliveries: readonly DeliveryContext[]): boolean {
     return (
@@ -4916,7 +4989,7 @@ export class TurnLifecycle {
           routineDelivery = this.#mailbox.routineDeliveryOfTurns(agentId, running.continues, laneTaskId)?.delivery.id;
       }
       const requestTurns = turnIdsOfRequest(turnId, deliveries);
-      const planMode: FinishCheckMode =
+      const mayContinueAlone =
         outcome === "completed" &&
         !userDeclined &&
         reportedFailure === undefined &&
@@ -4930,9 +5003,10 @@ export class TurnLifecycle {
         !this.#hooks.awaitsChannelResult(agentId, laneTaskId, requestTurns) &&
         !this.#hooks.briefedTaskWorks(agentId, laneTaskId, requestTurns) &&
         !this.#hooks.workflowRunWorks(agentId, laneTaskId, requestTurns) &&
-        !this.#onlyRepliesToWaitedRequest(agentId, deliveries)
-          ? this.#planContinues(agentId, laneTaskId, turnId, deliveries, judgedAnswer)
-          : "no";
+        !this.#onlyRepliesToWaitedRequest(agentId, deliveries);
+      const planMode: FinishCheckMode = mayContinueAlone
+        ? this.#planContinues(agentId, laneTaskId, turnId, deliveries, judgedAnswer)
+        : "no";
       const continueMode: FinishCheckMode =
         planMode !== "no" &&
         (taskStarted ||
@@ -5059,9 +5133,20 @@ export class TurnLifecycle {
           : NO_VERDICT;
       const considered =
         proposed?.kind !== "check" ? proposed : this.#continuationAfterCheck(agentId, laneTaskId, checked);
+      const acknowledged =
+        mayContinueAlone &&
+        !taskStarted &&
+        running.startedBackgroundWork !== true &&
+        !this.#otherRequestWorkOpen(agentId, laneTaskId) &&
+        this.#mayContinueNow(agentId, laneTaskId, turnId, deliveries) &&
+        !(yield* this.#waitsOnOwnSubagent(agentId, threadId, running))
+          ? this.#acknowledgedRequest(agentId, turnId, snapshot, deliveries, toolSteps, latestAssistant)
+          : null;
       const continuation =
         compactionContinuation ??
-        (considered && considered.kind !== "stopped" && considered.kind !== "limitReached" ? considered : null);
+        (considered && considered.kind !== "stopped" && considered.kind !== "limitReached" ? considered : null) ??
+        (acknowledged &&
+          this.#planContinuation.continueAcknowledged(agentId, laneTaskId, acknowledged.deliveryId, acknowledged));
       const planStopped = considered?.kind === "stopped";
       const limitReached = considered?.kind === "limitReached";
       if (!continuation) {
@@ -5114,17 +5199,21 @@ export class TurnLifecycle {
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
           const resultText = quiet ? answerText : latestAssistant?.text;
           const noResultFor = (withoutEvidence: string | null) =>
-            resultText !== undefined
-              ? ""
-              : noResultNote(
-                  snapshot.messages,
-                  turnId,
-                  trace,
-                  subagents?.subagents,
-                  (text) => redactText(this.#hooks.redactMcp(text)),
-                  withoutEvidence,
-                );
+            noResultNote(
+              snapshot.messages,
+              turnId,
+              trace,
+              subagents?.subagents,
+              (text) => redactText(this.#hooks.redactMcp(text)),
+              withoutEvidence,
+            );
           const noResult = noResultFor(null);
+          const newResultFor = ({ delivery }: DeliveryContext) =>
+            resultText !== undefined &&
+            addsNoResult(resultText) &&
+            this.#mailbox.hasReplyFrom(agentId, delivery.messageId)
+              ? undefined
+              : resultText;
           for (const delivery of deliveries)
             if (
               yield* this.#relayAgentResult(
@@ -5132,7 +5221,7 @@ export class TurnLifecycle {
                 turnId,
                 delivery,
                 deliveries,
-                resultText,
+                newResultFor(delivery),
                 resultText === undefined && this.#unaskedTeammateMessage(agentId, delivery)
                   ? noResultFor(NO_REPLY_NOTE)
                   : noResult,
@@ -5920,7 +6009,7 @@ export class TurnLifecycle {
       !originAgentId ||
       originAgentId === agentId ||
       !this.#mailbox.expectsReply(messageId) ||
-      this.#mailbox.hasReplyFrom(agentId, messageId) ||
+      this.#mailbox.hasResultFrom(agentId, messageId) ||
       this.#mailbox.heldByTask(agentId, messageId) ||
       this.#mailbox.hasAgentReplyOrRequestFromTurnTo(agentId, turnId, recipientAgentId, requestIds) ||
       (text === undefined && this.#mailbox.hasRequestFromTurn(agentId, turnId)) ||
@@ -5986,7 +6075,7 @@ export class TurnLifecycle {
       if (
         !requesterId ||
         !this.#store.has(requesterId) ||
-        this.#mailbox.hasReplyFrom(agentId, requestId) ||
+        this.#mailbox.hasResultFrom(agentId, requestId) ||
         this.#mailbox.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds) ||
         this.#mailbox.heldByTask(agentId, requestId, finishedTaskIds)
       )
@@ -6539,6 +6628,19 @@ function answeredRequestTurn(
     deliveries.length > 0 &&
     deliveries.every(({ delivery }) => teammateRequest(delivery)) &&
     writesNoAnswer(snapshot, turnId)
+  );
+}
+
+function addsNoResult(text: string): boolean {
+  return isFillerAnswer(text) || isNoUpdateAnswer(text) || onlyAcknowledgesRequest(text);
+}
+
+function acknowledgesOnly(answer: ConversationMessage): boolean {
+  return (
+    !answer.attachments?.length &&
+    !answer.imageGeneration &&
+    !answer.videoGeneration &&
+    onlyAcknowledgesRequest(answer.text)
   );
 }
 
