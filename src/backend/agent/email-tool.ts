@@ -381,6 +381,8 @@ export interface EmailSendCard {
 
 type EmailMissingPart = "no-signature" | "signature-unread" | "quote-new-people" | "quote-too-long";
 
+type EmailSentBy = "person" | "countdown";
+
 type EmailSendPlan =
   | { kind: "result"; response: OpenBotToolResponse }
   | { kind: "confirm"; card: EmailSendCard; letter: EmailSendInput; note?: string };
@@ -484,6 +486,7 @@ export class AgentEmailTools {
   send(
     letter: EmailSendInput,
     note?: string,
+    sentBy: EmailSentBy = "person",
   ): Effect.Effect<Readonly<Record<string, string>>, { readonly cause: unknown }> {
     const email = this.email();
     if (!email) return Effect.fail({ cause: new Error(sourceText(FAILURE_KEYS.missing)) });
@@ -493,6 +496,7 @@ export class AgentEmailTools {
         result.ok
           ? Effect.succeed({
               status: "sent",
+              sentBy,
               from: letter.from,
               to: letter.to.join(", "),
               ...(note ? { note } : {}),
@@ -515,7 +519,7 @@ export class AgentEmailTools {
   ): Effect.Effect<Readonly<Record<string, string>>, { readonly cause: unknown }> {
     return this.sendsWithoutAsking(agentId).pipe(
       Effect.flatMap((allowed) =>
-        allowed ? this.send(letter, note) : Effect.fail({ cause: new Error(AUTOMATIC_SEND_OFF) }),
+        allowed ? this.send(letter, note, "countdown") : Effect.fail({ cause: new Error(AUTOMATIC_SEND_OFF) }),
       ),
     );
   }
