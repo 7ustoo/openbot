@@ -2895,6 +2895,9 @@ export const ChatMessageList = memo(function ChatMessageList({
     onViewportLayout,
     onScrollBeginDrag,
     onScrollEndDrag,
+    onUserScroll,
+    onMomentumScrollBegin,
+    onMomentumScrollEnd,
   } = motion;
   const followArrival = motion.followArrival;
   const firstRowId = useLatest(listRows[0]?.id);
@@ -2959,7 +2962,9 @@ export const ChatMessageList = memo(function ChatMessageList({
         onLayout={onViewportLayout}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
-        onMomentumScrollEnd={onScrollEndDrag}
+        onUserScroll={onUserScroll}
+        onMomentumScrollBegin={onMomentumScrollBegin}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={LIST_HEADER}
         ListFooterComponent={LIST_FOOTER}
@@ -2990,6 +2995,9 @@ export const ChatMessageList = memo(function ChatMessageList({
       onViewportLayout,
       onScrollBeginDrag,
       onScrollEndDrag,
+      onUserScroll,
+      onMomentumScrollBegin,
+      onMomentumScrollEnd,
     ],
   );
   const listHeader = (
