@@ -39,6 +39,7 @@ if (process.argv.includes("--version")) {
   process.stdout.write("codex-cli 0.160.1\\n");
   process.exit(0);
 }
+if (process.argv.includes("sandbox")) process.exit(0);
 const log = (entry) => fs.appendFileSync(process.env.OPENBOT_FAKE_CODEX_LOG, JSON.stringify({ pid: process.pid, ...entry }) + "\\n");
 const mode = () => {
   try { return JSON.parse(fs.readFileSync(process.env.OPENBOT_FAKE_CODEX_MODES, "utf8"))[process.pid] ?? null; } catch { return null; }
@@ -47,6 +48,7 @@ log({ start: true });
 const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
 let buffer = "";
 let turns = 0;
+let threads = 0;
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -62,7 +64,7 @@ const answer = (message) => {
     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
     case "config/read": return write({ id: message.id, result: config });
     case "config/batchWrite": return write({ id: message.id, result: {} });
-    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + process.pid, turns: [] } } });
+    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + process.pid + "-" + (++threads), turns: [] } } });
     case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
     case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
     case "thread/archive": return write({ id: message.id, result: {} });
@@ -73,11 +75,20 @@ const answer = (message) => {
       const turnId = "turn-" + process.pid + "-" + (++turns);
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
+      const long = JSON.stringify(params.input).includes("Long task");
+      const job = { type: "commandExecution", id: "job-" + turnId, command: "build", cwd: "/", processId: "1", status: "inProgress" };
+      if (long) {
+        write({ method: "item/started", params: { threadId: params.threadId, turnId, item: job } });
+        setTimeout(() => {
+          log({ jobEnded: true });
+          write({ method: "item/completed", params: { threadId: params.threadId, turnId, item: { ...job, status: "completed", exitCode: 0 } } });
+        }, 6000);
+      }
       setTimeout(() => {
         const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
         write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
-      }, JSON.stringify(params.input).includes("Long task") ? 3000 : 50);
+      }, long ? 3000 : 50);
       return;
     }
     default:
@@ -110,6 +121,7 @@ setInterval(() => {}, 1000);
 interface ProtocolLine {
   pid: number;
   start?: boolean;
+  jobEnded?: boolean;
   method?: string | null;
   mode?: string | null;
 }
@@ -130,6 +142,7 @@ interface Report {
     restartedPid: number;
     failedDeliveryError: string | null;
     otherTurn: { aliveAtFailure: boolean; status: string | null; restartedDuringTurn: boolean };
+    otherJob: { answeredMeanwhile: boolean; endedBeforeRestart: boolean };
     waitedForRestart: boolean;
     nextTurnPid: number;
   };
@@ -316,6 +329,12 @@ try {
   await runCauseEffect(
     agents.updateAgent({ agentId: newAgent.id, description: "A changed profile opens a new chat." }),
   );
+  await runCauseEffect(agents.updateAgent({ agentId: agent.id, access: "workspace" }));
+  const limited = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Work in the workspace." }));
+  await waitFor(
+    "the limited agent to answer",
+    () => deliveryStatus(agent.id, limited.deliveries[0]?.id) === "completed",
+  );
   setMode(stuckPid, "start-hung");
   const turnsBefore = protocol().filter((line) => line.method === "turn/start").length;
   const long = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Long task." }));
@@ -338,7 +357,14 @@ try {
     if (status === "running" && startedAgain()) restartedDuringTurn = true;
     return status !== "running" && status !== "starting" && status !== "queued";
   });
+  const quick = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Quick question." }));
+  await waitFor("the quick answer", () => deliveryStatus(agent.id, quick.deliveries[0]?.id) === "completed");
+  const answeredMeanwhile = !startedAgain() && !protocol().some((line) => line.jobEnded);
   const startRestarted = await waitFor("Codex to start again after the stuck chat start", startedAgain);
+  const afterRestart = protocol();
+  const jobEndedAt = afterRestart.findIndex((line) => line.jobEnded && line.pid === stuckPid);
+  const endedBeforeRestart =
+    jobEndedAt >= 0 && jobEndedAt < afterRestart.findIndex((line) => line.start && line.pid === startRestarted.pid);
   const startTurn = await waitFor("a turn of the new chat", () =>
     protocol().find((line) => line.pid === startRestarted.pid && line.method === "turn/start"),
   );
@@ -352,6 +378,7 @@ try {
       status: deliveryStatus(agent.id, long.deliveries[0]?.id),
       restartedDuringTurn,
     },
+    otherJob: { answeredMeanwhile, endedBeforeRestart },
     waitedForRestart,
     nextTurnPid: startTurn.pid,
   };
@@ -370,6 +397,8 @@ try {
     report.sessionStart.otherTurn.aliveAtFailure &&
     report.sessionStart.otherTurn.status === "completed" &&
     !report.sessionStart.otherTurn.restartedDuringTurn &&
+    report.sessionStart.otherJob.answeredMeanwhile &&
+    report.sessionStart.otherJob.endedBeforeRestart &&
     report.sessionStart.waitedForRestart &&
     report.sessionStart.nextTurnPid === report.sessionStart.restartedPid &&
     !alive(report.sessionStart.stuckPid);

@@ -327,6 +327,7 @@ function signInForMissingCodexWorkspace(failure: ProviderOperationFailed): Provi
 const PROVIDER_RESTART_POLL_MS = 1_000;
 const REPLACED_CLIENT_STOP_WARN_MS = 30_000;
 export const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
+export const STUCK_START_HOLD_MS = 5 * 60_000;
 const FAILED_MODEL_LIST_RETRY_DELAYS_MS = [2_000, 15_000];
 const MODEL_LIST_REREAD_MS = PROVIDER_IDLE_RELEASE_MS;
 const KILLED = /\bsignal SIGKILL\b/u;
@@ -501,7 +502,8 @@ export class ProviderRuntime implements ProviderPort {
   readonly #restartsKeepingTurns = new Set<AgentProvider>();
   readonly #restartWaitsSince = new Map<AgentProvider, number>();
   readonly #stuckRestartAt = new Map<AgentProvider, number>();
-  readonly #stuckProcesses = new WeakSet<AgentClient>();
+  readonly #stuckHolds = new Map<string, { provider: AgentProvider; until: number }>();
+  readonly #stuckProcesses = new WeakMap<AgentClient, number>();
   readonly #updatesWhenIdle = new Set<AgentProvider>();
   #customAgentsReloadPending = false;
   readonly #environmentReloadPending = new Set<AgentProvider>();
@@ -3592,14 +3594,24 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     const own = this.#confined.get(agentId);
     if (own) {
-      this.#stuckProcesses.add(own.client);
-      return;
+      if (!this.#stuckProcesses.has(own.client)) this.#stuckProcesses.set(own.client, Date.now());
+      return false;
     }
-    if (Date.now() - (this.#stuckRestartAt.get(provider) ?? 0) < STABLE_RUN_MS) return;
-    this.#stuckRestartAt.set(provider, Date.now());
-    logger.warn("A session did not open in time. OpenBot restarts the provider when it is idle.", { provider });
-    yield* this.restartProviderWhenIdle(provider);
+    if (!this.#restartsWhenIdle.has(provider)) {
+      if (Date.now() - (this.#stuckRestartAt.get(provider) ?? 0) < STABLE_RUN_MS) return false;
+      this.#stuckRestartAt.set(provider, Date.now());
+      logger.warn("A session did not open in time. OpenBot restarts the provider when it is idle.", { provider });
+    }
+    this.#stuckHolds.set(agentId, { provider, until: Date.now() + STUCK_START_HOLD_MS });
+    yield* this.#restartWhenIdle(provider, false);
+    this.#hooks.onProviderHeld?.(provider);
+    return true;
   }).bind(this);
+
+  awaitsStuckRestart(agentId: string, provider: AgentProvider): boolean {
+    const hold = this.#stuckHolds.get(agentId);
+    return hold?.provider === provider && this.#restartsWhenIdle.has(provider) && Date.now() < hold.until;
+  }
 
   readonly restartForRetiredMcpServers = Effect.fn("ProviderRuntime.restartForRetiredMcpServers")(function* (
     this: ProviderRuntime,
@@ -3618,7 +3630,12 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #mayReplaceRetired(agentId: string, client: AgentClient): boolean {
-    return this.#processRetired(client) && !this.#hooks.isAgentBusy(agentId);
+    const stuckSince = this.#stuckProcesses.get(client);
+    const keepsBackgroundWork =
+      stuckSince !== undefined &&
+      Date.now() - stuckSince < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
+      client.runsBackgroundWork?.() === true;
+    return this.#processRetired(client) && !keepsBackgroundWork && !this.#hooks.isAgentBusy(agentId);
   }
 
   readonly #restartWhenIdle = Effect.fn("ProviderRuntime.restartWhenIdle")(function* (
@@ -3746,6 +3763,7 @@ export class ProviderRuntime implements ProviderPort {
     this.#restartsWhenIdle.delete(provider);
     this.#restartWaitsSince.delete(provider);
     this.#restartsKeepingTurns.delete(provider);
+    for (const [agentId, hold] of this.#stuckHolds) if (hold.provider === provider) this.#stuckHolds.delete(agentId);
     this.#setStatus({});
     this.#hooks.onProviderResumed(provider);
   }
