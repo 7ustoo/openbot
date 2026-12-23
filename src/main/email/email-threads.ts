@@ -87,13 +87,16 @@ function groupMessages(messages: readonly ListedMessage[], own: EmailOwner): Lis
   return [...grouped.values()];
 }
 
-export function uidsGroupedWith(
+export function messagesGroupedWith(
   messages: readonly ListedMessage[],
   own: EmailOwner,
-  uids: ReadonlySet<number>,
-): Set<number> {
-  const groups = groupMessages(messages, own).filter((group) => group.some((message) => uids.has(message.uid)));
-  return new Set(groups.flat().map((message) => message.uid));
+  given: ReadonlySet<ListedMessage>,
+): Set<ListedMessage> {
+  return new Set(
+    groupMessages(messages, own)
+      .filter((group) => group.some((message) => given.has(message)))
+      .flat(),
+  );
 }
 
 function summarizeThread(

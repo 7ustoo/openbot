@@ -376,7 +376,7 @@ const mail: AgentEmail = {
     return Effect.succeed({ messages: found.flatMap((entry) => (entry ? [entry.message] : [])) });
   },
   conversationRefs: (input) => {
-    if (live.conversationFails) return Effect.fail(missing());
+    if (live.conversationFails) return Effect.fail({ code: "server", message: sourceText("error.email.server") });
     return Effect.sync(() => {
       const given = new Set(input.refs.flatMap((ref) => findStored(input.accountId, ref) ?? []));
       const conversations = new Set([...given].map((entry) => entry.serverThread ?? entry.threadId));
@@ -388,7 +388,7 @@ const mail: AgentEmail = {
           folders.has(entry.ref.folderPath) &&
           conversations.has(entry.serverThread ?? entry.threadId),
       );
-      return { joined: joined.map((entry) => entry.ref), separate: [] };
+      return { joined: joined.map((entry) => entry.ref), unlisted: joined.length, separate: [] };
     });
   },
   apply: (change) =>

@@ -59,6 +59,14 @@ class GmailServer {
     return message;
   }
 
+  label(message: GmailMessage, folder: string): void {
+    message.places.set(folder, this.#nextUid++);
+  }
+
+  removeFrom(message: GmailMessage, folder: string): void {
+    message.places.delete(folder);
+  }
+
   inFolder(folder: string): string[] {
     return this.#sorted(folder).map((message) => message.name);
   }
@@ -255,7 +263,7 @@ const answerSchema = z.strictObject({
         id: z.string(),
         alsoArchived: z.number().optional(),
         otherIds: z.array(z.string()).optional(),
-        leftInFolder: z.number().optional(),
+        leftInInbox: z.number().optional(),
       }),
     )
     .optional(),
@@ -268,6 +276,7 @@ type UpdateAnswer = z.infer<typeof answerSchema>;
 
 interface FindArgs {
   query?: string;
+  folder?: string;
 }
 
 interface UpdateArgs {
@@ -385,8 +394,8 @@ const CASES: Record<string, MailboxCase> = {
     assert.equal(threads.length, 2);
     const id = idOf(threads, "bob@");
     const answer = await update({ ids: [id], action: "archive" });
-    assert.deepEqual(answer.conversations, [{ id, leftInFolder: 1 }]);
-    assert.match(String(answer.note), /leftInFolder/u);
+    assert.deepEqual(answer.conversations, [{ id, leftInInbox: 1 }]);
+    assert.match(String(answer.note), /leftInInbox/u);
     assert.deepEqual(gmail.inFolder("INBOX"), ["carol"]);
   },
   "archive of both replies in one call reports nothing left": async (gmail, find, update) => {
@@ -411,6 +420,45 @@ const CASES: Record<string, MailboxCase> = {
     await update({ ids: [idOf(threads, "bob@")], action: "move", folder: "Receipts" });
     await update({ ids: [idOf(threads, "carol@")], action: "trash" });
     assert.deepEqual([gmail.inFolder("Receipts"), gmail.inFolder(TRASH)], [["bob"], ["carol"]]);
+  },
+  "archive of an id found in All Mail clears the Inbox": async (gmail, find, update) => {
+    gmail.deliver("first", "ann@client.test", "Topic", 1);
+    gmail.deliver("second", "ann@client.test", "Re: Topic invoice", 1, ["first"]);
+    gmail.deliver("other", "ann@client.test", "Lunch", 2);
+    const id = idOf(await find({ folder: "all", query: "invoice" }), "invoice");
+    const answer = await update({ ids: [id], action: "archive" });
+    assert.deepEqual(answer, { done: 1, conversations: [{ id, alsoArchived: 1 }] });
+    assert.deepEqual(gmail.inFolder("INBOX"), ["other"]);
+  },
+  "archive of an id found under a label clears the Inbox": async (gmail, find, update) => {
+    gmail.label(gmail.deliver("first", "ann@client.test", "Topic", 1), "Receipts");
+    gmail.deliver("second", "ann@client.test", "Re: Topic", 1, ["first"]);
+    const id = idOf(await find({ folder: "Receipts" }), "Topic");
+    const answer = await update({ ids: [id], action: "archive" });
+    assert.deepEqual(answer, { done: 1, conversations: [{ id, alsoArchived: 1 }] });
+    assert.deepEqual(gmail.inFolder("INBOX"), []);
+  },
+  "archive again takes a later reply out of the Inbox": async (gmail, find, update) => {
+    gmail.deliver("first", "ann@client.test", "Topic", 1);
+    const id = idOf(await find(), "Topic");
+    assert.deepEqual(await update({ ids: [id], action: "archive" }), { done: 1 });
+    gmail.deliver("later", "ann@client.test", "Re: Topic", 1, ["first"]);
+    const answer = await update({ ids: [id], action: "archive" });
+    assert.deepEqual(answer, { done: 1, conversations: [{ id, alsoArchived: 1 }] });
+    assert.deepEqual(gmail.inFolder("INBOX"), []);
+  },
+  "archive fails when the listed email is not there now": async (gmail, find, update) => {
+    gmail.deliver("first", "ann@client.test", "Topic", 1);
+    const second = gmail.deliver("second", "ann@client.test", "Re: Topic invoice", 1, ["first"]);
+    const id = idOf(await find({ query: "invoice" }), "invoice");
+    gmail.removeFrom(second, "INBOX");
+    const answer = await update({ ids: [id], action: "archive" });
+    assert.equal(answer.done, 0);
+    assert.deepEqual(
+      answer.failed?.map((entry) => entry.id),
+      [id],
+    );
+    assert.deepEqual(gmail.inFolder("INBOX"), ["first"]);
   },
   "a failed conversation search archives the listed email and says so": async (gmail, find, update) => {
     gmail.deliver("first", "ann@client.test", "Topic", 1);

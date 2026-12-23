@@ -141,6 +141,7 @@ export interface EmailWorkflowSend {
 
 export interface EmailConversationRefs {
   joined: EmailMessageRef[];
+  unlisted: number;
   separate: EmailMessageRef[];
 }
 

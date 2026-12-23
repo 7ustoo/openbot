@@ -69,7 +69,6 @@ import {
   type PreferenceChange,
   placesAfterDelete,
   placesAfterRename,
-  refsByFolder,
   renameFolder,
   rulesAfterDelete,
   rulesAfterRename,
@@ -87,10 +86,10 @@ import { enhanceDictation } from "./email-dictation";
 import { draftReplyHeaders, draftsFolder, knownDraftsFolder, removeDraft, writeDraft } from "./email-drafts";
 import { emailError } from "./email-errors";
 import { type FolderList, folderWithRole, listFolders, versionTracksChanges, versionValidity } from "./email-folders";
+import { gmailConversationRefs } from "./email-gmail";
 import { closeImap, connectImap, ImapPool, type ImapSession, type MailAccess } from "./email-imap";
 import {
   type CachedListing,
-  gmailConversation,
   type ListedPage,
   listMessages,
   locateThreadMessages,
@@ -1526,14 +1525,13 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     yield* load;
     return yield* withSession(input.accountId, (session, access) =>
       Effect.gen(function* () {
-        const found: EmailConversationRefs = { joined: [], separate: [] };
-        if (!isGmailSession(session)) return found;
-        for (const [folderPath, uids] of refsByFolder(input.refs)) {
-          const conversation = yield* gmailConversation(session, folderPath, uids, access.account);
-          found.joined.push(...conversation.joined.map((uid) => ({ folderPath, uid })));
-          found.separate.push(...conversation.separate.map((uid) => ({ folderPath, uid })));
-        }
-        return found;
+        if (!isGmailSession(session)) return { joined: [], unlisted: 0, separate: [] } satisfies EmailConversationRefs;
+        const folders = yield* knownFolders(
+          session,
+          input.accountId,
+          input.refs.map((ref) => ref.folderPath),
+        );
+        return yield* gmailConversationRefs(session, folders, input.refs, access.account);
       }),
     );
   });
