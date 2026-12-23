@@ -350,14 +350,14 @@ const MISSING_ADDRESS =
 const MISSING_MODEL =
   /^(?:the )?(?:requested )?models?[:/ ]\s*\S+ (?:(?:is|was) not found|not found|does(?: not|n't) exist)\b|^model: \S+$|^(?:unknown|no such) model\b|^no endpoints found for \S/iu;
 
+const UNREAD_NOT_FOUND_BODY = /^Provider request failed with HTTP 404\b/u;
+
+const REFUSED_CHAT_CONTENT = /\bwith id\b|\bno endpoints (?:found|available)\b(?! for\b)/iu;
+
 function namesMissingModelOrAddress(error: RequestError, reason: string): boolean {
   if (!isOpenCodeInvalidRequest(error) || !isRecord(error.data) || error.data.status !== 404) return false;
-  if (reason.startsWith("Provider request failed with HTTP 404 (")) return true;
-  const providerReason = reason.replace(OPENCODE_STATUS_PREFIX, "").trim();
-  return (
-    (MISSING_ADDRESS.test(providerReason) || MISSING_MODEL.test(providerReason)) &&
-    refusedSessionFailure("opencode", reason) === null
-  );
+  if (refusedSessionFailure("opencode", reason) !== null || REFUSED_CHAT_CONTENT.test(reason)) return false;
+  return UNREAD_NOT_FOUND_BODY.test(reason) || MISSING_ADDRESS.test(reason) || MISSING_MODEL.test(reason);
 }
 
 const NOT_FOUND_REASON_LIMIT = 100;

@@ -333,6 +333,9 @@ try {
     [
       "Provider request failed with HTTP 404: 404 page not found",
       "Provider request failed with HTTP 404 (POST https://models.example/v1/chat/completions)",
+      "Provider request failed with HTTP 404: <h1>Not Found</h1>",
+      "Provider request failed with HTTP 404: {'msg':'no such page'}",
+      "Provider request failed with HTTP 404",
       "Not Found",
       "Resource not found",
       "Invalid URL (POST /v1/chat/completions)",
@@ -354,6 +357,7 @@ try {
   }
   const refused = await Promise.all([
     runInvalidRequestTurn(404, "Item with id 'rs_1' not found. Items are not persisted when store is set to false."),
+    runInvalidRequestTurn(404, "Provider request failed with HTTP 404: {'msg':'Item with id rs_1 not found.'}"),
     runInvalidRequestTurn(404, "No endpoints found that support input audio"),
     runInvalidRequestTurn(404, "Encrypted payloads can only be replayed to the endpoint that created them."),
     runInvalidRequestTurn(400, "Encrypted reasoning for this model is not supported"),
