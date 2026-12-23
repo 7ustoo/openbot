@@ -4022,6 +4022,14 @@ export class ChannelService {
       return refuse(
         "Each dependency must be the id of another task in this channel that does not depend on this task.",
       );
+    const earlierRequests = task.sourceMessageIds.filter(
+      (id) => (this.store.message(channelId, id)?.author.kind ?? "member") === "member",
+    );
+    const transferSources = [...new Set([...sourceMessageIds, ...earlierRequests])];
+    if (tool === "channel_transfer" && transferSources.length > INPUT_LIMITS.agents)
+      return refuse(
+        `Give fewer source messages. A task holds at most ${INPUT_LIMITS.agents}, with its earlier requests.`,
+      );
     const next =
       tool === "channel_transfer"
         ? {
@@ -4029,7 +4037,7 @@ export class ChannelService {
             ownerAgentId: args.recipientAgentId,
             instruction: args.task,
             expectedResult: args.expectedResult,
-            sourceMessageIds: [...new Set([...sourceMessageIds, ...task.sourceMessageIds])],
+            sourceMessageIds: transferSources,
             resources,
             dependencies: [...new Set([...task.dependencies, ...dependencies])],
             state: "queued" as const,

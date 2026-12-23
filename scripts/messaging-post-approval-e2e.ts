@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { localizeSourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -840,6 +841,31 @@ try {
         editor.id,
         `${MERGE_MARK} again`,
       ),
+  );
+  for (let index = 0; index < INPUT_LIMITS.agents; index += 1)
+    await runCauseEffect(
+      agents.channels.postNote({ operationId: randomUUID(), channelId, author: PERSON, text: `Note ${index}` }),
+    );
+  const noteIds = agents.channels.store
+    .messages(channelId)
+    .flatMap((message) => (message.message.text.startsWith("Note ") ? [message.id] : []));
+  const beforeLongTransfer = toolLogs().length;
+  const longTransferId = await channelRoutine(() =>
+    callText("channel_transfer", {
+      recipientAgentId: agent.id,
+      task: "Read all notes.",
+      expectedResult: "The notes are read.",
+      sourceMessageIds: noteIds,
+    }),
+  );
+  const longTransfer = await logged("transfer with too many sources", beforeLongTransfer);
+  await Promise.all([settled(), idle(editor.id)]);
+  pass(
+    "A transfer with too many sources is refused, and the channel stays readable",
+    noteIds.length === INPUT_LIMITS.agents &&
+      longTransfer.includes("Give fewer source messages") &&
+      agents.channels.store.tasks(channelId).some((task) => task.requestMessageId === longTransferId),
+    longTransfer,
   );
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
     ask(callText("start_task", { title: "Asked digest", brief: postStep("Asked task update") })),
