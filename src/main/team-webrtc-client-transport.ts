@@ -102,6 +102,8 @@ function connectRetryDelayMs(failures: number): number {
 }
 
 const CONNECT_LIMIT_MILLISECONDS = 30_000;
+const SESSION_RENEWAL_MILLISECONDS = 30_000;
+const SESSION_CLOSE_MARGIN_MILLISECONDS = 2_000;
 const HOST_WAIT_LIMIT_MILLISECONDS = 60_000;
 const HOST_WAIT_TICKET_MILLISECONDS = 60 * 60_000;
 const HOST_WAIT_TICKET_SPREAD = 0.3;
@@ -172,6 +174,7 @@ interface TeamWebRtcClientTransportOptions {
     version: string,
   ) => Effect.Effect<{ bytes: Uint8Array; mimeType: string }, CentralAuthOperationError>;
   transferDirectory: string;
+  finishRequestsBeforeExpiry?: boolean;
   connectTrace?: TransportConnectTrace;
   sessionCache?: Pick<RemoteSessionCache, "load" | "canPersist" | "get" | "set" | "delete" | "clear" | "signalUrl">;
   developmentRoundTripMs?: number;
@@ -217,6 +220,7 @@ interface ActiveHost {
   onClose: "keep" | "end";
   cancelConnectionWait: ((cause?: Error) => void) | null;
   expirationTimer: ReturnType<typeof setTimeout> | null;
+  retiring: Deferred.Deferred<void> | null;
   protocolProbe: Deferred.Deferred<void> | null;
   capabilityListAcknowledged: string | null;
   hostWait: HostWait | null;
@@ -305,6 +309,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     string,
     {
       hostId: string;
+      result: Deferred.Deferred<TeamProtocolV2Json, RemoteWorkflowError>;
       resolve: (value: TeamProtocolV2Json) => void;
       reject: (error: Error) => void;
       timer: ReturnType<typeof setTimeout>;
@@ -572,8 +577,8 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     return yield* this.#owned(this.#sendEventControlEffect(hostId, control));
   }).bind(this);
 
-  connect(hostId: string): Effect.Effect<void, RemoteWorkflowError> {
-    return this.#owned(this.#ensureConnected(hostId, true));
+  connect(hostId: string, retryNow = true): Effect.Effect<void, RemoteWorkflowError> {
+    return this.#owned(this.#ensureConnected(hostId, retryNow));
   }
 
   provideInitialSync(provider: (hostId: string) => SyncClientMessage[]): void {
@@ -988,6 +993,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       };
       const entry = {
         hostId,
+        result,
         resolve,
         reject,
         profile,
@@ -1033,6 +1039,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
           if (pending) {
             clearTimeout(pending.timer);
             this.#pending.delete(requestId);
+            Deferred.doneUnsafe(result, Effect.interrupt);
           }
         }),
       ),
@@ -1183,10 +1190,13 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
   ): Effect.fn.Return<void, RemoteWorkflowError, TeamClientBridge> {
     const options = this.#options;
     if (options.sessionCache) yield* options.sessionCache.load();
+    const expiring = this.#active.get(hostId);
+    if (options.finishRequestsBeforeExpiry && expiring && (expiring.retiring || sessionExpires(expiring)))
+      yield* Deferred.await(this.#retire(hostId, expiring));
     const principalId = options.getPrincipalId();
     const candidate = this.#sessionCandidate(hostId, principalId);
     let current = candidate.current;
-    if (current?.expiresAt && current.expiresAt <= Date.now() + 30_000) {
+    if (current && sessionExpires(current)) {
       yield* this.disconnect(hostId);
       current = undefined;
     }
@@ -1211,6 +1221,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       onClose: "end",
       cancelConnectionWait: null,
       expirationTimer: null,
+      retiring: null,
       protocolProbe: null,
       capabilityListAcknowledged: null,
       hostWait: null,
@@ -1755,17 +1766,46 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
   #scheduleExpiration(hostId: string, active: ActiveHost): void {
     if (active.expirationTimer) clearTimeout(active.expirationTimer);
     if (!active.expiresAt) return;
-    const remaining = Math.max(0, active.expiresAt - Date.now() - 30_000);
+    const remaining = Math.max(0, active.expiresAt - Date.now() - SESSION_RENEWAL_MILLISECONDS);
     active.expirationTimer = setTimeout(
       () => {
         active.expirationTimer = null;
         if (this.#active.get(hostId) !== active) return;
         if (remaining > MAXIMUM_TIMER_DELAY_MILLISECONDS) this.#scheduleExpiration(hostId, active);
+        else if (this.#options.finishRequestsBeforeExpiry) this.#retire(hostId, active);
         else void Effect.runPromise(this.disconnect(hostId)).catch(() => undefined);
       },
       Math.min(remaining, MAXIMUM_TIMER_DELAY_MILLISECONDS),
     );
     active.expirationTimer.unref?.();
+  }
+
+  #retire(hostId: string, active: ActiveHost): Deferred.Deferred<void> {
+    if (active.retiring) return active.retiring;
+    const retired = Deferred.makeUnsafe<void>();
+    active.retiring = retired;
+    const finishRequests = Effect.gen({ self: this }, function* () {
+      for (;;) {
+        const running = [...this.#pending.values()].filter((request) => request.hostId === hostId);
+        if (running.length === 0) return;
+        yield* Effect.forEach(running, ({ result }) => Effect.exit(Deferred.await(result)), {
+          concurrency: "unbounded",
+          discard: true,
+        });
+      }
+    });
+    const limitMs = Math.max(0, active.expiresAt - Date.now() - SESSION_CLOSE_MARGIN_MILLISECONDS);
+    Effect.runFork(
+      this.#owned(
+        finishRequests.pipe(
+          Effect.timeoutOption(limitMs),
+          Effect.andThen(
+            Effect.suspend(() => (this.#active.get(hostId) === active ? this.disconnect(hostId) : Effect.void)),
+          ),
+        ),
+      ).pipe(Effect.ignore, Effect.ensuring(Deferred.succeed(retired, undefined))),
+    );
+    return retired;
   }
 
   #mark(hostId: string, phase: "signal-socket" | "signal" | "channels" | "auth"): void {
@@ -2206,6 +2246,10 @@ function binaryBody(value: unknown): Uint8Array | null {
 
 function isCapabilitiesRequiredError(error: unknown): boolean {
   return error instanceof TeamWebRtcRequestError && isCapabilityListRefusalCode(error.code);
+}
+
+function sessionExpires({ expiresAt }: { expiresAt: number }): boolean {
+  return expiresAt > 0 && expiresAt <= Date.now() + SESSION_RENEWAL_MILLISECONDS;
 }
 
 function isClosedChannelError(error: unknown): boolean {

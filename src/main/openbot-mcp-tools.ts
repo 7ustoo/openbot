@@ -90,6 +90,7 @@ export interface OpenBotMcpOptions {
   listServers?: () => McpServerConfig[];
   hostId?: () => string | null;
   checkLink?: (own: string, peer: string) => Effect.Effect<McpLinkIssue | null>;
+  linkConnect?: (hostId: string) => Effect.Effect<void, unknown>;
   linkRequest?: (hostId: string, body: string) => Effect.Effect<McpLinkResponse, unknown>;
 }
 

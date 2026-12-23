@@ -138,6 +138,9 @@ publishing it. Keep the grant and receipt records on the receiving host.
   agents that are not hidden, also with Full access or Computer Use, and all actions except
   delegation. A exposes B to its agents as an MCP server at `http://127.0.0.1:<port>/link/<B>/mcp`
   with a local bearer token. A response is limited to 1.5 MiB.
+  A link session lasts 10 minutes. A starts to renew it 30 seconds before the end: running calls get
+  until 2 seconds before the end, and new calls wait for the next session. A does not repeat a
+  failed call, because it cannot know if B completed it.
 - **Private hosts.** A local adapter or peer needs an encrypted path to a joined host.
   Evaluate [Team transport](team-api.md) for this path. Its [current ticket](../../src/main/team-webrtc-host-peer.ts)
   opens a member session. A restricted ticket and routing for MCP calls are new work. Never
