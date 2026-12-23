@@ -5072,6 +5072,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ? `${turn.text ? update.content.text.slice(0, update.content.text.length - body.length) : ""}${body.slice(reasoningBlock.length)}`
         : update.content.text;
       if (this.#flavor.noiseChunk?.test(update.content.text)) return;
+      if (turn.stallCancel !== null && this.#flavor.stallCancelNotice?.test(update.content.text)) return;
       if (this.#flavor.signInLostChunk?.test(update.content.text)) {
         turn.receivedOutput = true;
         turn.signInLost = true;
