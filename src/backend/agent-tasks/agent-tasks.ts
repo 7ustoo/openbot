@@ -446,6 +446,10 @@ export class AgentTasks implements TaskLanes {
     return this.#store.task(thread.taskId) ?? thread;
   }
 
+  title(taskId: string): string | null {
+    return this.#store.task(taskId)?.title ?? null;
+  }
+
   taskReport(taskId: string, messageId: string): TaskReportState | null {
     const task = this.#store.task(taskId);
     if (!task || !isStartedTask(task)) return null;

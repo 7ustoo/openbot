@@ -1657,7 +1657,13 @@ export class MailboxStore {
     const turnIds = this.#sourceTurnIds();
     const openTaskIds = new Set<string>();
     for (const message of this.#state.messages) {
-      if (message.sender.kind === "user" && !message.reminder && message.taskId && openTaskIds.has(message.taskId))
+      if (
+        message.sender.kind === "user" &&
+        !message.reminder &&
+        message.taskId &&
+        openTaskIds.has(message.taskId) &&
+        this.#deliveriesOfMessage(message.id).some((delivery) => delivery.status !== "cancelled")
+      )
         return true;
       if (message.sender.kind !== "agent" || message.sender.agentId !== agentId) continue;
       if (message.taskId && message.openAfterReplyRequestIds?.includes(requestId)) openTaskIds.add(message.taskId);
@@ -1669,6 +1675,17 @@ export class MailboxStore {
         return true;
     }
     return openTaskIds.size === 0;
+  }
+
+  taskReportsFor(agentId: string, requestId: string): { taskId: string; text: string }[] {
+    return this.#state.messages.flatMap((message) =>
+      message.sender.kind === "agent" &&
+      message.sender.agentId === agentId &&
+      message.senderTaskId &&
+      message.heldRequestIds?.includes(requestId)
+        ? [{ taskId: message.senderTaskId, text: message.text }]
+        : [],
+    );
   }
 
   endTaskHold = Effect.fn("MailboxStore.endTaskHold")(function* (

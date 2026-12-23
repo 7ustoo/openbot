@@ -442,6 +442,7 @@ export interface TurnHooks {
   isRoutineThread(threadId: string): boolean;
   startedThread(agentId: string, taskId: string): boolean;
   taskOpen(taskId: string): boolean;
+  taskTitle(taskId: string): string | null;
   taskBackgroundLost(taskId: string): void;
   taskReporting(taskId: string): boolean;
   taskFailed(taskId: string, message: string): void;
@@ -5469,7 +5470,7 @@ export class TurnLifecycle {
       );
       const joined = deliveries.filter((delivery) => !reports.includes(delivery));
       const result =
-        replies.length > 0 && !comesOnlyFrom(joined, requesterId) ? (reports.at(-1)?.delivery.text ?? "") : text;
+        replies.length > 0 && !comesOnlyFrom(joined, requesterId) ? this.#taskAnswers(agentId, requestId) : text;
       if (
         requesterId &&
         this.#store.has(requesterId) &&
@@ -5481,6 +5482,16 @@ export class TurnLifecycle {
       yield* this.#mailbox.endTaskHold(agentId, requestId).pipe(toTurnOperationFailed);
     }
   });
+
+  #taskAnswers(agentId: string, requestId: string): string {
+    const answers = new Map(
+      this.#mailbox
+        .taskReportsFor(agentId, requestId)
+        .filter(({ taskId, text }) => text !== this.#hooks.taskTitle(taskId))
+        .map(({ taskId, text }) => [taskId, text]),
+    );
+    return answers.size > 0 ? [...answers.values()].join("\n\n") : TASK_WITHOUT_RESULT_NOTE;
+  }
 
   readonly #sendResult = Effect.fn("TurnLifecycle.sendResult")(function* (
     this: TurnLifecycle,
@@ -6350,6 +6361,13 @@ function subagentStates(subagents: readonly ConversationSubagent[]): string {
 }
 
 const ENDED_TASK_REPORT_REASON_LIMIT = 2_000;
+
+const TASK_WITHOUT_RESULT_NOTE = [
+  "Status: blocked",
+  "Result: OpenBot note, not written by this teammate: the task for this request ended with no written result. The requested work can be unfinished.",
+  "Evidence: none",
+  "Unblock: Check what is done, then finish the rest yourself or send the teammate a narrower request.",
+].join("\n");
 
 function endedTaskReportNote(reason: string | null, fallback: string): string {
   return [

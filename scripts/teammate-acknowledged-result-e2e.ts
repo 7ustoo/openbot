@@ -44,6 +44,14 @@ const OPENBOT_TOOL_TITLES = [
 const PRIVATE_REQUEST = "FOR-ME-ONLY";
 const PRIVATE_ANSWER = "This is the private answer.";
 const SLOW_TASK = "SLOW-TASK";
+const SECOND_TASK = "SECOND-WORK";
+const SECOND_RESULT = "The average is 5.";
+const NO_TASK_RESULT = [
+  "Status: blocked",
+  "Result: OpenBot note, not written by this teammate: the task for this request ended with no written result. The requested work can be unfinished.",
+  "Evidence: none",
+  "Unblock: Check what is done, then finish the rest yourself or send the teammate a narrower request.",
+].join(NL);
 
 type Step = { reply: string } | { tool: string; input?: { name: string } } | { task: string } | { say: string };
 
@@ -54,6 +62,8 @@ interface Case {
   inTask?: "write" | "close";
   taskSteps?: Step[];
   reportSteps?: Step[];
+  reportStepsFor?: string;
+  cancelsMessage?: true;
   drawsPicture?: true;
   replies: string[];
 }
@@ -191,6 +201,27 @@ const CASES: Case[] = [
     taskSteps: [{ tool: WRITE_TOOL }, { say: RESULT }],
     replies: [ACK],
   },
+  {
+    name: "person-cancels-message-while-task-works",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
+    taskSteps: [{ tool: WRITE_TOOL }, { say: RESULT }],
+    cancelsMessage: true,
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "message-joins-last-of-two-reports",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { task: SECOND_TASK }, { say: "Started." }],
+    reportSteps: [{ tool: JOIN_TOOL }, { say: PRIVATE_ANSWER }],
+    reportStepsFor: SECOND_RESULT,
+    replies: [ACK, `${RESULT}${NL}${NL}${SECOND_RESULT}`],
+  },
+  {
+    name: "message-joins-report-of-closed-task",
+    steps: [{ reply: ACK }, { task: SLOW_TASK }, { say: "Started." }],
+    inTask: "close",
+    reportSteps: [{ tool: JOIN_TOOL }, { say: PRIVATE_ANSWER }],
+    replies: [ACK, NO_TASK_RESULT],
+  },
 ];
 
 process.env.HOME = home;
@@ -280,7 +311,9 @@ function prompt(message, params, text) {
     return sendMessage(sessionId, { recipientAgentIds: [recipient], text: "PING-NOW", expectsReply: true }).then(() => done("Asked."));
   }
   const teammateCase = CASES.find(({ name }) => name === model);
-  if (teammateCase?.reportSteps && latest.includes("Task report from OpenBot"))
+  if (teammateCase && latest.includes(${JSON.stringify(SECOND_TASK)}) && !latest.includes("Task report from OpenBot"))
+    return void setTimeout(() => done(${JSON.stringify(SECOND_RESULT)}), 2500);
+  if (teammateCase?.reportSteps && latest.includes("Task report from OpenBot") && latest.includes(teammateCase.reportStepsFor ?? ""))
     return runSteps(message, sessionId, teammateCase.reportSteps, latest);
   if (teammateCase?.taskSteps && latest.includes("TASK-WORK") && !latest.includes("Task report from OpenBot"))
     return runSteps(message, sessionId, teammateCase.taskSteps, latest);
@@ -416,7 +449,9 @@ async function joinTurn(turnId: string, steers: boolean): Promise<void> {
     .tasks.find((task) => agents.readTask(teammate.id, task.id).activeTurnId === turnId)?.id;
   if (!steers) {
     assert.ok(taskId, "The person writes in a task that works.");
-    await runCauseEffect(agents.sendMessage({ agentId: teammate.id, taskId, text: PRIVATE_REQUEST }));
+    const sent = await runCauseEffect(agents.sendMessage({ agentId: teammate.id, taskId, text: PRIVATE_REQUEST }));
+    if (!CASES.find(({ name }) => name === teammate.name)?.cancelsMessage) return;
+    for (const { id } of sent.deliveries) await runCauseEffect(mailbox.cancel(teammate.id, id));
     return;
   }
   const receipt = await runCauseEffect(
@@ -576,7 +611,7 @@ try {
   await Promise.all(CASES.slice(0, half).map(runCase));
   await Promise.all(CASES.slice(half).map(runCase));
   await Promise.all(joins);
-  assert.equal(joins.length, 5, "Five messages join or follow a running turn.");
+  assert.equal(joins.length, 8, "Eight messages join or follow a running turn.");
   report.cases.sort((left, right) => left.name.localeCompare(right.name));
   assert.deepEqual(
     report.cases.filter(({ passed }) => !passed),
