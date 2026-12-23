@@ -84,7 +84,7 @@ const PERSON_CHOOSES_OPTION =
 const PERSON_TYPES_SECRETS =
   "On a Chrome tab, the person types passwords and other secrets. Ask the person to type it in that tab, then go on.";
 const NO_EXACT_TEXT =
-  "The OpenBot extension in this Chrome is an older version that cannot match exact text, so this action did not run. Do not try the same text without exact: it can match a different element that contains the text. Take a snapshot and use the ref of the element, or use a css or point target.";
+  "The OpenBot extension in this Chrome is an older version that cannot match exact text, so this action did not run. Use a ref only when the whole name of the element is this text. An element without a ref is still on the page: find it in a picture of the page (openbot_browser.screenshot) and use a point target with its x and y there. Do not use the same text without exact, or an element whose name only contains it: that is a different element.";
 const NOT_SHARED =
   "No Chrome tabs are shared in this turn. Use the OpenBot browser: call open without browser. Do not ask the person to install or set up anything for Chrome.";
 const SHARING_STOPPED =
@@ -232,6 +232,28 @@ function readAfter(call: ChromeCall, tabId: string, memberId: string, chrome: st
   );
 }
 
+const refuseExactText = Effect.fn("refuseExactText")(function* (
+  call: ChromeCall,
+  tabId: string,
+  memberId: string,
+  chrome: string,
+  explain: ExplainFailure,
+) {
+  const reason = (error: ClientBrowserFailed) =>
+    Effect.succeed([{ type: "inputText" as const, text: JSON.stringify({ snapshotError: explain(error) }) }]);
+  const shown = yield* call({ kind: "snapshot", tabId }).pipe(
+    Effect.flatMap((page) =>
+      call({ kind: "screenshot", tabId }).pipe(
+        Effect.map((picture) => toolResult(memberId, chrome, picture)),
+        Effect.catchTag("ClientBrowserFailed", reason),
+        Effect.map((picture) => [...toolResult(memberId, chrome, { ...page, tab: null }), ...picture]),
+      ),
+    ),
+    Effect.catchTag("ClientBrowserFailed", reason),
+  );
+  return { success: false, contentItems: [...failure(NO_EXACT_TEXT).contentItems, ...shown] };
+});
+
 function stepOutcome(error: ClientBrowserFailed, explain: ExplainFailure): BrowserStepOutcome {
   return error.code === "not-found" ? { status: "tab_closed" } : { status: "error", error: explain(error) };
 }
@@ -342,6 +364,7 @@ export const runClientBrowserTool = Effect.fn("runClientBrowserTool")(function* 
     return yield* runChromeScript(call, explain, runs, script, tabId, member, chrome, firstUrl);
   }
   const command = clientCommand(tool, args, tabId, runs);
+  if (command === NO_EXACT_TEXT) return yield* refuseExactText(call, tabId, member, chrome, explain);
   if (isString(command)) return failure(command);
   const reads =
     (READS_PAGE.has(tool) && !(command.kind === "wait_for" && "ms" in command)) ||

@@ -1224,9 +1224,11 @@ The extension is a remote client, so no new data channel is necessary:
   the text, but the dropdown does not change.
 - **Exact text.** The first release of `client-browser-v1` had no `exact` for a text target, and its
   extension refuses a target with a key that it does not know. So the host sends `exact` only to a Chrome
-  that announced `exact_text` in `commands`. For another Chrome, `click`, `type`, `select_option` and a
-  script step with an exact text send nothing, and the answer tells the agent to use a ref. The
-  extension first looks for a control with the exact name or text, then for a plain element with the
+  that announced `exact_text` in `commands`. For another Chrome, `click`, `type` and `select_option` with
+  an exact text do not act. The host sends `snapshot` and `screenshot` instead and returns the page and
+  the picture with the refusal, because a plain element has no ref and the agent needs its place for a
+  point target. When Chrome refuses the read, the answer has the reason. A script step gets the refusal
+  only. The refusal tells the agent not to use the same text without `exact`. The extension first looks for a control with the exact name or text, then for a plain element with the
   exact text, and prefers one with the pointer cursor. `type` and `select_option` prefer an exact match
   that has a field of their kind. It never uses an element that only contains the text. Text inside a
   control counts only on a line of its own, such as the title of a linked card. A text target without
