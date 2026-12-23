@@ -610,7 +610,7 @@ export const messages = {
     "Mem0 为助手在你的 Mem0 账户中提供长期记忆。助手可以添加事实和偏好，按语义搜索，并更新或删除它们。你连接到 Mem0 的其他 AI 工具共用同一份记忆。若要让 Mem0 成为某个助手唯一的记忆，请在该助手的设置中关闭 OpenBot 记忆。助手保存的内容会进入你的 Mem0 账户。",
   "marketplace.plugin.mem0.app":
     "通过 Mem0 的 MCP 服务器，用浏览器登录后在你的 Mem0 账户中添加、搜索、更新和删除记忆。",
-  "marketplace.plugin.mem0.prompt.recall": "开始之前，先在 Mem0 里搜索你了解的我当前的项目。",
+  "marketplace.plugin.mem0.prompt.recall": "开始之前，先在 Mem0 里搜索你对我当前项目的了解。",
   "marketplace.plugin.mem0.prompt.save": "在 Mem0 里记一下：我喜欢简短的进展汇报，并且把未解决的问题放在最前面。",
   "marketplace.plugin.mem0.prompt.clean": "列出我 Mem0 中关于旧办公室的记忆，并删除已经过时的。",
   "marketplace.plugin.appsignal.tagline": "错误、性能与日志",
@@ -732,7 +732,7 @@ export const messages = {
   "marketplace.plugin.algolia.prompt.testQuery": "在 products 索引中搜索“running shoes”，并解释排序结果。",
   "marketplace.plugin.allo.tagline": "企业电话与短信",
   "marketplace.plugin.allo.description":
-    "Allo 让助手可以在已登录的工作区中读取通话记录和短信，查找并更新联系人，以及起草短信。每位用户通过浏览器登录自己的 Allo 账户。",
+    "Allo 让助手可以在已登录的工作区中读取通话转录和短信，查找并更新联系人，以及起草短信。每位用户通过浏览器登录自己的 Allo 账户。",
   "marketplace.plugin.allo.app": "通过 Allo 的 MCP 服务器，用浏览器登录后使用通话、短信和联系人工具。",
   "marketplace.plugin.allo.prompt.missed": "我今天错过了哪些来电？来电的人想说什么？",
   "marketplace.plugin.allo.prompt.transcript": "总结一下我上次和这位客户的通话。",
@@ -750,7 +750,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.app":
     "通过 Amplemarket 的 MCP 服务器，用浏览器登录后查看潜在客户搜索、数据补全和外联数据。",
   "marketplace.plugin.amplemarket.prompt.findLeads": "找出德国物流公司中员工数 200 到 1,000 人的财务负责人。",
-  "marketplace.plugin.amplemarket.prompt.account": "研究这家公司：技术栈、近期招聘和融资情况。",
+  "marketplace.plugin.amplemarket.prompt.account": "研究这家公司：技术栈、近期入职的员工和融资情况。",
   "marketplace.plugin.amplemarket.prompt.touchpoints": "我们过去与这个邮箱地址有过哪些接触？",
   "marketplace.plugin.amplitude.tagline": "产品分析",
   "marketplace.plugin.amplitude.description":
@@ -990,7 +990,7 @@ export const messages = {
   "marketplace.plugin.crustdata.app":
     "通过 Crustdata 的 MCP 服务器，用浏览器登录后搜索公司和人员、补全数据，并查看职位和帖子。",
   "marketplace.plugin.crustdata.prompt.companies": "找出柏林员工数 50 到 200 人的 A 轮金融科技公司。",
-  "marketplace.plugin.crustdata.prompt.profile": "给我这家公司的概况：员工人数、融资和近期招聘。",
+  "marketplace.plugin.crustdata.prompt.profile": "给我这家公司的概况：员工人数、融资和近期入职的员工。",
   "marketplace.plugin.crustdata.prompt.jobs": "这家公司现在在招哪些工程岗位？",
   "marketplace.plugin.customerio.tagline": "客户消息数据",
   "marketplace.plugin.customerio.description":
@@ -1045,7 +1045,7 @@ export const messages = {
   "marketplace.plugin.deepwiki.tagline": "公开 GitHub 仓库的文档",
   "marketplace.plugin.deepwiki.description":
     "DeepWiki 让助手可以阅读公开 GitHub 仓库自动生成的文档，并就其代码提问。不需要账户，也不需要密钥。",
-  "marketplace.plugin.deepwiki.app": "通过 DeepWiki MCP 服务器查看仓库文档并提问代码问题，无需登录。",
+  "marketplace.plugin.deepwiki.app": "通过 DeepWiki MCP 服务器查看仓库文档并就代码提问，无需登录。",
   "marketplace.plugin.deepwiki.prompt.architecture": "解释一下 facebook/react 仓库的架构。",
   "marketplace.plugin.deepwiki.prompt.whereDefined": "在 vercel/next.js 中，路由缓存是在哪里实现的？",
   "marketplace.plugin.deepwiki.prompt.topics": "列出 tokio-rs/tokio 仓库的文档主题。",
@@ -1202,7 +1202,7 @@ export const messages = {
     "GoDaddy 让助手可以检查域名是否可用，并根据关键词或业务描述推荐名称。它只读取公开的域名数据，不能购买域名或更改 DNS。不需要账户，也不需要密钥。",
   "marketplace.plugin.godaddy.app": "通过 GoDaddy MCP 服务器检查域名可用性并推荐名称，无需登录。",
   "marketplace.plugin.godaddy.prompt.availability": "northwind-bakery.com 可用吗？也查一下 .com、.co 和 .shop 的域名。",
-  "marketplace.plugin.godaddy.prompt.suggest": "为一家上门宠物美容的生意推荐十个简短的域名。",
+  "marketplace.plugin.godaddy.prompt.suggest": "为一家上门狗狗美容的生意推荐十个简短的域名。",
   "marketplace.plugin.godaddy.prompt.compare":
     "这五个名称里哪些还能注册：brightdesk、deskly、workbay、tasknest、plannr？",
   "marketplace.plugin.gojiberry.tagline": "B2B 线索信号",
@@ -1266,7 +1266,7 @@ export const messages = {
     "Hevy 让助手可以读取你的训练、训练计划、动作历史和身体测量数据。助手还可以记录或修改训练、训练计划和测量数据，并添加自定义动作和训练计划文件夹。一个社区 MCP 服务器会在运行 OpenBot 的电脑上运行，并使用你的 Hevy 账户的 API 密钥。该 API 密钥需要 Hevy Pro。助手不能删除 Hevy 中的数据。",
   "marketplace.plugin.hevy.app":
     "通过本地 MCP 服务器，用你的 Hevy API 密钥查看训练、训练计划、动作历史和身体测量数据。",
-  "marketplace.plugin.hevy.prompt.week": "总结一下我上周的训练。",
+  "marketplace.plugin.hevy.prompt.week": "总结一下我过去一周的训练。",
   "marketplace.plugin.hevy.prompt.progress": "我的卧推在过去三个月有什么变化？",
   "marketplace.plugin.hevy.prompt.routine": "在 Hevy 里做一个三天的推、拉、腿训练计划。",
   "marketplace.plugin.hex.tagline": "数据项目与分析",
@@ -1358,8 +1358,8 @@ export const messages = {
   "marketplace.plugin.jobtread.prompt.dailyLog": "根据这些记录，起草 Main Street 项目今天的每日日志。",
   "marketplace.plugin.kajabi.tagline": "课程与创作者业务",
   "marketplace.plugin.kajabi.description":
-    "Kajabi 让助手可以在已登录的 Kajabi 站点中读取和管理产品、课程、联系人和优惠。它不能收款，也不能发送邮件群发。",
-  "marketplace.plugin.kajabi.app": "通过 Kajabi 的 MCP 服务器，用浏览器登录后查看产品、课程、联系人和优惠。",
+    "Kajabi 让助手可以在已登录的 Kajabi 站点中读取和管理产品、课程、联系人和销售方案。它不能收款，也不能发送邮件群发。",
+  "marketplace.plugin.kajabi.app": "通过 Kajabi 的 MCP 服务器，用浏览器登录后查看产品、课程、联系人和销售方案。",
   "marketplace.plugin.kajabi.prompt.products": "列出我的产品和课程，以及每个有多少会员。",
   "marketplace.plugin.kajabi.prompt.contacts": "过去 30 天有哪些联系人加入？",
   "marketplace.plugin.kajabi.prompt.courseOutline": "为一个关于定价的新课程模块起草大纲。",
@@ -1397,7 +1397,7 @@ export const messages = {
   "marketplace.plugin.krisp.app": "通过 Krisp 的 MCP 服务器，用浏览器登录后查看会议转录、摘要和待办事项。",
   "marketplace.plugin.krisp.prompt.actionItems": "列出我这周会议中的待办事项。",
   "marketplace.plugin.krisp.prompt.meetingSummary": "总结一下昨天和设计团队的通话。",
-  "marketplace.plugin.krisp.prompt.upcoming": "我明天有哪些会议？每个小组上次我们讨论了什么？",
+  "marketplace.plugin.krisp.prompt.upcoming": "我明天有哪些会议？上次我们和每个小组讨论了什么？",
   "marketplace.plugin.lark.tagline": "文档与团队消息",
   "marketplace.plugin.lark.description":
     "Lark 让助手可以在已登录的 Lark 工作区中搜索、读取、创建和评论文档，读取群聊和消息，并查找用户。每位用户通过浏览器登录自己的 Lark 账户。",
@@ -1653,11 +1653,11 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.databases": "列出我的数据库及其分支。",
   "marketplace.plugin.planetscale.prompt.slowQueries": "这周 main 分支上哪些查询最慢？",
   "marketplace.plugin.planetscale.prompt.schema": "显示 main 分支上 users 表的结构。",
-  "marketplace.plugin.planningcenter.tagline": "教会的人员、服事与小组",
+  "marketplace.plugin.planningcenter.tagline": "教会的人员、礼拜与小组",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center 让助手可以读取用户所在组织的人员、服事计划、小组、报名、签到、日历和奉献数据。每位用户通过浏览器登录自己的 Planning Center 账户。",
+    "Planning Center 让助手可以读取用户所在组织的人员、礼拜计划、小组、报名、签到、日历和奉献数据。每位用户通过浏览器登录自己的 Planning Center 账户。",
   "marketplace.plugin.planningcenter.app":
-    "通过 Planning Center 的 MCP 服务器，用浏览器登录后查看人员、服事、小组和奉献数据。",
+    "通过 Planning Center 的 MCP 服务器，用浏览器登录后查看人员、礼拜、小组和奉献数据。",
   "marketplace.plugin.planningcenter.prompt.sunday": "这个周日安排了谁服事？谁还没有确认？",
   "marketplace.plugin.planningcenter.prompt.checkins": "过去两个月的签到出席人数有什么变化？",
   "marketplace.plugin.planningcenter.prompt.groups": "列出在工作日晚上聚会的小组。",
@@ -1910,7 +1910,7 @@ export const messages = {
   "marketplace.plugin.superme.app": "通过 SuperMe 的 MCP 服务器，用浏览器登录后向专家的 AI 档案提问。",
   "marketplace.plugin.superme.prompt.pricingAdvice": "问问做过 B2B 初创公司的人，他们是怎么给产品定第一版价格的。",
   "marketplace.plugin.superme.prompt.hiring": "资深工程经理们怎么看待招聘第一位平台工程师？",
-  "marketplace.plugin.superme.prompt.fundraise": "找出完成过种子轮融资的人，并总结他们关于投资人更新的建议。",
+  "marketplace.plugin.superme.prompt.fundraise": "找出完成过种子轮融资的人，并总结他们关于如何向投资人汇报进展的建议。",
   "marketplace.plugin.supermemory.tagline": "跨对话的记忆",
   "marketplace.plugin.supermemory.description":
     "Supermemory 让助手可以保存事实和偏好，并在之后的其他对话和工具中回想起来。每位用户通过浏览器登录自己的 Supermemory 账户。",
@@ -1930,7 +1930,7 @@ export const messages = {
     "Syncro 让助手可以在 Syncro PSA 和 RMM 账户中读取和更新工单、客户、资产和发票。每位用户通过浏览器登录自己的 Syncro 账户。",
   "marketplace.plugin.syncro.app": "通过 Syncro 的 MCP 服务器，用浏览器登录后查看工单、客户、资产和发票。",
   "marketplace.plugin.syncro.prompt.openTickets": "哪些未关闭的工单已经三天没有更新？",
-  "marketplace.plugin.syncro.prompt.customerAssets": "列出客户 Acme Dental 的资产及其最近一次签到。",
+  "marketplace.plugin.syncro.prompt.customerAssets": "列出客户 Acme Dental 的资产及其最近一次签入时间。",
   "marketplace.plugin.syncro.prompt.ticketNote": "在打印机工单上起草一条备注，总结到目前为止采取的步骤。",
   "marketplace.plugin.tableau.tagline": "Tableau Cloud 分析",
   "marketplace.plugin.tableau.description":
@@ -1944,7 +1944,7 @@ export const messages = {
   "marketplace.plugin.tavily.description":
     "Tavily 让助手可以搜索网页，提取页面内容，并抓取或绘制站点结构。每位用户通过浏览器登录自己的 Tavily 账户，搜索会使用该账户的额度。",
   "marketplace.plugin.tavily.app": "通过 Tavily 的 MCP 服务器，用浏览器登录后搜索网页、提取页面和抓取站点。",
-  "marketplace.plugin.tavily.prompt.news": "搜索本周关于欧盟 AI 监管的新闻，并附上来源总结。",
+  "marketplace.plugin.tavily.prompt.news": "搜索本周关于欧盟 AI 监管的新闻，总结并附上来源。",
   "marketplace.plugin.tavily.prompt.extract": "从供应商的定价页面提取定价表。",
   "marketplace.plugin.tavily.prompt.siteMap": "绘制文档站点的结构，并列出关于身份验证的页面。",
   "marketplace.plugin.tessie.tagline": "Tesla 车辆数据",

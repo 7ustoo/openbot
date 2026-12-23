@@ -702,7 +702,7 @@ export const messages = {
   "marketplace.plugin.mem0.description":
     "Mem0 geeft agents een langetermijngeheugen in je Mem0-account. Agents voegen feiten en voorkeuren toe, zoeken ze op betekenis en werken ze bij of verwijderen ze. Andere AI-tools die je met Mem0 verbindt, delen dezelfde herinneringen. Om Mem0 het enige geheugen van een agent te maken, zet je het OpenBot-geheugen uit in de instellingen van de agent. Wat agents opslaan, komt in je Mem0-account.",
   "marketplace.plugin.mem0.app":
-    "Voeg herinneringen toe, zoek, werk ze bij en verwijder ze in je Mem0-account, via de MCP-server van Mem0 met browserlogin.",
+    "Voeg herinneringen toe, zoek ze op, werk ze bij en verwijder ze in je Mem0-account, via de MCP-server van Mem0 met browserlogin.",
   "marketplace.plugin.mem0.prompt.recall": "Zoek in Mem0 wat je weet over mijn huidige projecten voordat we beginnen.",
   "marketplace.plugin.mem0.prompt.save":
     "Voeg aan Mem0 toe dat ik korte statusupdates verkies, met de openstaande vragen bovenaan.",
@@ -739,10 +739,10 @@ export const messages = {
     "Wat is de wekelijkse retentie van gebruikers die zich deze maand hebben aangemeld?",
   "marketplace.plugin.bulkpublish.tagline": "Social media inplannen",
   "marketplace.plugin.bulkpublish.description":
-    "Met BulkPublish tonen agents je verbonden social-mediakanalen, uploaden ze afbeeldingen en video en maken ze concepten van berichten, plannen ze in of publiceren ze op 15 netwerken, zoals Instagram, TikTok, YouTube, LinkedIn, X en Pinterest. Agents lezen ook berichtanalyses, en lezen en beantwoorden reacties, directe berichten en recensies in de Inbox. Log via de browser in op je BulkPublish-account. Agents kunnen een bericht direct publiceren, dus controleer elk bericht voordat je het goedkeurt.",
+    "Met BulkPublish tonen agents je verbonden socialmediakanalen, uploaden ze afbeeldingen en video en maken ze concepten van berichten, plannen ze in of publiceren ze op 15 netwerken, zoals Instagram, TikTok, YouTube, LinkedIn, X en Pinterest. Agents lezen ook berichtanalyses, en lezen en beantwoorden reacties, directe berichten en recensies in de Inbox. Log via de browser in op je BulkPublish-account. Agents kunnen een bericht direct publiceren, dus controleer elk bericht voordat je het goedkeurt.",
   "marketplace.plugin.bulkpublish.app":
     "Kanalen, berichten, media, analyses en de Inbox, via de MCP-server van BulkPublish met browserlogin.",
-  "marketplace.plugin.bulkpublish.prompt.channels": "Welke social-mediakanalen zijn met BulkPublish verbonden?",
+  "marketplace.plugin.bulkpublish.prompt.channels": "Welke socialmediakanalen zijn met BulkPublish verbonden?",
   "marketplace.plugin.bulkpublish.prompt.week": "Welke berichten staan gepland voor volgende week?",
   "marketplace.plugin.bulkpublish.prompt.draft":
     "Schrijf een concept voor een LinkedIn-bericht over onze nieuwe release, maar plan het niet in.",
@@ -751,8 +751,7 @@ export const messages = {
     "Met 1inch doorzoeken agents de documentatie van de 1inch Business API en lezen ze SDK-codevoorbeelden voor swaps, limietorders en andere integraties. Zoeken in de documentatie en SDK-voorbeelden vragen geen account en geen sleutel.",
   "marketplace.plugin.1inch.app":
     "Zoeken in de 1inch-documentatie en SDK-voorbeelden, via de 1inch MCP-server zonder login.",
-  "marketplace.plugin.1inch.prompt.swapApi":
-    "Hoe krijg ik een swapofferte met de 1inch API? Toon de requestparameters.",
+  "marketplace.plugin.1inch.prompt.swapApi": "Hoe krijg ik een swapquote met de 1inch API? Toon de requestparameters.",
   "marketplace.plugin.1inch.prompt.sdkExample": "Toon het SDK-voorbeeld voor het maken van een limietorder.",
   "marketplace.plugin.1inch.prompt.chains": "Welke chains ondersteunt de 1inch Swap API?",
   "marketplace.plugin.21st.tagline": "Catalogus van React UI-componenten",
@@ -829,7 +828,7 @@ export const messages = {
   "marketplace.plugin.airwallex.prompt.cardSpend": "Welke kaarten hadden dit kwartaal de meeste uitgaven?",
   "marketplace.plugin.akiflow.tagline": "Taken en agendaplanning",
   "marketplace.plugin.akiflow.description":
-    "Met Akiflow lezen en voegen agents taken toe, plannen ze de dag en controleren ze agenda-afspraken in het ingelogde account. Elke gebruiker logt via de browser in op een eigen Akiflow-account.",
+    "Met Akiflow lezen agents taken, voegen ze taken toe, plannen ze de dag en controleren ze agenda-afspraken in het ingelogde account. Elke gebruiker logt via de browser in op een eigen Akiflow-account.",
   "marketplace.plugin.akiflow.app":
     "Tools voor taken, agenda en planning, via de MCP-server van Akiflow met browserlogin.",
   "marketplace.plugin.akiflow.prompt.today": "Wat staat er vandaag op mijn planning?",
@@ -857,7 +856,7 @@ export const messages = {
     "Zoek in de producten-index naar 'running shoes' en leg de rangschikking uit.",
   "marketplace.plugin.allo.tagline": "Zakelijke telefoon en sms",
   "marketplace.plugin.allo.description":
-    "Met Allo lezen agents gespreksopnames als tekst en sms, zoeken ze contacten op en werken ze bij, en schrijven ze conceptberichten in de ingelogde workspace. Elke gebruiker logt via de browser in op een eigen Allo-account.",
+    "Met Allo lezen agents gesprekstranscripties en sms-berichten, zoeken ze contacten op en werken ze bij, en schrijven ze conceptberichten in de ingelogde workspace. Elke gebruiker logt via de browser in op een eigen Allo-account.",
   "marketplace.plugin.allo.app":
     "Tools voor gesprekken, sms en contacten, via de MCP-server van Allo met browserlogin.",
   "marketplace.plugin.allo.prompt.missed": "Welke gesprekken heb ik vandaag gemist, en wat wilden de bellers?",
@@ -878,7 +877,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.app":
     "Leads zoeken, verrijking en outreachdata, via de MCP-server van Amplemarket met browserlogin.",
   "marketplace.plugin.amplemarket.prompt.findLeads":
-    "Zoek financiële hoofden bij logistieke bedrijven in Duitsland met 200 tot 1.000 medewerkers.",
+    "Zoek hoofden financiën bij logistieke bedrijven in Duitsland met 200 tot 1.000 medewerkers.",
   "marketplace.plugin.amplemarket.prompt.account":
     "Onderzoek dit bedrijf: techstack, recente aanwervingen en financiering.",
   "marketplace.plugin.amplemarket.prompt.touchpoints": "Wat waren onze eerdere contactmomenten met dit e-mailadres?",
@@ -897,7 +896,7 @@ export const messages = {
   "marketplace.plugin.ando.app":
     "Tools voor kanalen, threads en berichten, via de MCP-server van Ando met browserlogin.",
   "marketplace.plugin.ando.prompt.catchUp": "Vat samen wat er vandaag in het productkanaal is gebeurd.",
-  "marketplace.plugin.ando.prompt.mentions": "In welke threads word ik genoemd en wacht er nog een antwoord?",
+  "marketplace.plugin.ando.prompt.mentions": "In welke threads word ik genoemd en is er nog een antwoord nodig?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Schrijf een conceptstatusupdate voor de lanceringsthread.",
   "marketplace.plugin.apify.tagline": "Webscraping en automatisering",
   "marketplace.plugin.apify.description":
@@ -958,14 +957,14 @@ export const messages = {
     "Tools voor projecten, appcode en platform, via de MCP-server van Base44 met browserlogin.",
   "marketplace.plugin.base44.prompt.listApps": "Toon mijn Base44-apps en wanneer elk voor het laatst is gewijzigd.",
   "marketplace.plugin.base44.prompt.newApp": "Maak een Base44-app voor het boeken van vergaderruimtes.",
-  "marketplace.plugin.base44.prompt.fix": "Los de formuliervalidatie op de aanmeldpagina van mijn app op.",
+  "marketplace.plugin.base44.prompt.fix": "Herstel de formuliervalidatie op de aanmeldpagina van mijn app.",
   "marketplace.plugin.basecamp.tagline": "Projecten, to-do's en berichten",
   "marketplace.plugin.basecamp.description":
     "Met Basecamp lezen agents projecten en berichtthreads, voegen ze to-do's toe en plaatsen ze updates met de toegang die de ingelogde gebruiker al heeft. Elke gebruiker logt via de browser in op een eigen Basecamp-account.",
   "marketplace.plugin.basecamp.app":
     "Tools voor projecten, to-do's en berichten, via de MCP-server van Basecamp met browserlogin.",
   "marketplace.plugin.basecamp.prompt.catchUp":
-    "Breng me op de hoogte van het website-herontwerpproject van deze week.",
+    "Breng me op de hoogte van wat er deze week in het website-herontwerpproject is gebeurd.",
   "marketplace.plugin.basecamp.prompt.overdue": "Welke aan mij toegewezen to-do's zijn te laat?",
   "marketplace.plugin.basecamp.prompt.addTodo":
     "Voeg een to-do toe om de lanceringschecklist uiterlijk donderdag te beoordelen.",
@@ -1241,7 +1240,7 @@ export const messages = {
   "marketplace.plugin.deepwiki.prompt.topics": "Toon de documentatieonderwerpen van de repository tokio-rs/tokio.",
   "marketplace.plugin.dida365.tagline": "Taken en lijsten",
   "marketplace.plugin.dida365.description":
-    "Met DIDA (滴答清单) lezen, voegen en wijzigen agents taken en lijsten. Elke gebruiker logt via de browser in op een eigen DIDA-account.",
+    "Met DIDA (滴答清单) lezen agents taken en lijsten, voegen ze taken en lijsten toe en wijzigen ze die. Elke gebruiker logt via de browser in op een eigen DIDA-account.",
   "marketplace.plugin.dida365.app": "Taken en lijsten, via de MCP-server van DIDA met browserlogin.",
   "marketplace.plugin.dida365.prompt.today": "Welke DIDA-taken moeten vandaag klaar zijn?",
   "marketplace.plugin.dida365.prompt.capture": "Voeg deze actiepunten toe aan mijn DIDA Inbox.",
@@ -1327,12 +1326,12 @@ export const messages = {
   "marketplace.plugin.fanvue.app":
     "Toegang tot inkomsten, abonnees, berichten en posts, via de MCP-server van Fanvue met browserlogin.",
   "marketplace.plugin.fanvue.prompt.earnings": "Hoe waren mijn inkomsten deze maand vergeleken met vorige maand?",
-  "marketplace.plugin.fanvue.prompt.unread": "Op welke berichten van abonnees wacht nog een antwoord?",
+  "marketplace.plugin.fanvue.prompt.unread": "Welke berichten van abonnees wachten nog op een antwoord?",
   "marketplace.plugin.fanvue.prompt.draftPost":
     "Schrijf een conceptbijschrift voor een post die mijn nieuwe weekschema aankondigt.",
   "marketplace.plugin.fastmail.tagline": "Mail, agenda en contacten",
   "marketplace.plugin.fastmail.description":
-    "Met Fastmail zoeken en lezen agents e-mail, bekijken ze agenda's en zoeken ze contacten op in het ingelogde Fastmail-account. Elke gebruiker logt via de browser in en kiest welke toegang ze geven, ook voor verzenden.",
+    "Met Fastmail zoeken en lezen agents e-mail, bekijken ze agenda's en zoeken ze contacten op in het ingelogde Fastmail-account. Elke gebruiker logt via de browser in en kiest welke toegang wordt gegeven, ook voor verzenden.",
   "marketplace.plugin.fastmail.app":
     "Toegang tot mail, agenda en contacten, via de MCP-server van Fastmail met browserlogin.",
   "marketplace.plugin.fastmail.prompt.inboxSummary": "Vat de ongelezen e-mail van vandaag in mijn inbox samen.",
@@ -1396,7 +1395,7 @@ export const messages = {
     "Zoek de mensen bij Acme in mijn folk-workspace en wanneer ik hen voor het laatst sprak.",
   "marketplace.plugin.folk.prompt.addNote":
     "Voeg een notitie toe aan het folk-profiel van Jane Doe over het kennismakingsgesprek van vandaag.",
-  "marketplace.plugin.folk.prompt.staleDeals": "Welke deals hadden meer dan 30 dagen geen activiteit?",
+  "marketplace.plugin.folk.prompt.staleDeals": "Welke deals hebben al meer dan 30 dagen geen activiteit?",
   "marketplace.plugin.freee.tagline": "Boekhouding, HR en facturen",
   "marketplace.plugin.freee.description":
     "Met freee lezen en wijzigen agents boekhouding, facturen, HR en salaris, en tijdregistratie in het ingelogde freee-account. Elke gebruiker logt via de browser in op een eigen freee-account.",
@@ -1571,7 +1570,7 @@ export const messages = {
     "Posities, saldo's, orders en marktdata, via de MCP-server van Interactive Brokers met browserlogin.",
   "marketplace.plugin.ibkr.prompt.positions":
     "Vat mijn huidige posities en hun ongerealiseerde winst en verlies samen.",
-  "marketplace.plugin.ibkr.prompt.balances": "Wat zijn mijn kasgeld en koopkracht?",
+  "marketplace.plugin.ibkr.prompt.balances": "Wat zijn mijn cashsaldo en koopkracht?",
   "marketplace.plugin.ibkr.prompt.quote": "Toon de laatste koers en het dagbereik van AAPL.",
   "marketplace.plugin.ifttt.tagline": "Apps en apparaten koppelen",
   "marketplace.plugin.ifttt.description":
@@ -1728,7 +1727,7 @@ export const messages = {
   "marketplace.plugin.localmcp.prompt.unreadMail": "Vat mijn ongelezen e-mails van vandaag samen.",
   "marketplace.plugin.localmcp.prompt.draftMail":
     "Schrijf een conceptantwoord op de laatste e-mail van mijn manager, maar verstuur het niet.",
-  "marketplace.plugin.longbridge.tagline": "Brokerage en marktdata",
+  "marketplace.plugin.longbridge.tagline": "Brokerrekening en marktdata",
   "marketplace.plugin.longbridge.description":
     "Met Longbridge lezen agents koersen, marktdata, posities en rekeningsaldo's voor het ingelogde Longbridge-account. Elke gebruiker logt via de browser in op een eigen Longbridge-account.",
   "marketplace.plugin.longbridge.app":
@@ -1773,7 +1772,7 @@ export const messages = {
   "marketplace.plugin.magnific.app":
     "Afbeeldingen en video's genereren en upscalen, via de MCP-server van Magnific met browserlogin.",
   "marketplace.plugin.magnific.prompt.heroImage":
-    "Genereer een heldenafbeelding van een rustige werkplek bij zonsopgang.",
+    "Genereer een hero-afbeelding van een rustige werkplek bij zonsopgang.",
   "marketplace.plugin.magnific.prompt.upscale": "Upscale deze productfoto naar 4K.",
   "marketplace.plugin.magnific.prompt.variations": "Maak drie stijlvarianten van deze logoschets.",
   "marketplace.plugin.mailerlite.tagline": "E-mailmarketing",
@@ -1800,7 +1799,7 @@ export const messages = {
     "Marktdata voor aandelen, opties, forex en crypto, via de MCP-server van Massive met browserlogin.",
   "marketplace.plugin.massive.prompt.dailyBars": "Toon de dagelijkse slotkoersen van AAPL van de afgelopen maand.",
   "marketplace.plugin.massive.prompt.compare": "Vergelijk het rendement sinds begin dit jaar van SPY, QQQ en IWM.",
-  "marketplace.plugin.massive.prompt.crypto": "Wat zijn de huidige koers en het 24-uurs volume van Bitcoin?",
+  "marketplace.plugin.massive.prompt.crypto": "Wat zijn de huidige koers en het 24-uursvolume van Bitcoin?",
   "marketplace.plugin.mem.tagline": "Notities en collecties",
   "marketplace.plugin.mem.description":
     "Met Mem zoeken, lezen en maken agents notities en ordenen ze die in collecties. Elke gebruiker logt via de browser in op een eigen Mem-account.",
@@ -1829,9 +1828,9 @@ export const messages = {
     "Welke advertentiesets hebben deze maand de hoogste kosten per resultaat?",
   "marketplace.plugin.metaAds.prompt.draftAd":
     "Schrijf drie opties voor kop en hoofdtekst voor een nieuwe advertentie voor de lentesale.",
-  "marketplace.plugin.metricool.tagline": "Social-mediaanalyse en planning",
+  "marketplace.plugin.metricool.tagline": "Socialmedia-analyse en planning",
   "marketplace.plugin.metricool.description":
-    "Met Metricool lezen agents social-media- en advertentieanalyses voor verbonden merken en plannen ze berichten in de contentkalender. Elke gebruiker logt via de browser in op een eigen Metricool-account.",
+    "Met Metricool lezen agents socialmedia- en advertentieanalyses voor verbonden merken en plannen ze berichten in de contentkalender. Elke gebruiker logt via de browser in op een eigen Metricool-account.",
   "marketplace.plugin.metricool.app":
     "Socialmedia-analyse en berichten plannen, via de MCP-server van Metricool met browserlogin.",
   "marketplace.plugin.metricool.prompt.bestPosts":
@@ -1963,7 +1962,7 @@ export const messages = {
     "Zoeken op het web, pagina-extractie en antwoorden op basis van het web, via de Parallel MCP-server zonder login.",
   "marketplace.plugin.parallel.prompt.search":
     "Zoek de nieuwste release notes van PostgreSQL en vat de nieuwe functies samen.",
-  "marketplace.plugin.parallel.prompt.extract": "Haal de prijstabel van deze pagina eruit.",
+  "marketplace.plugin.parallel.prompt.extract": "Haal de prijstabel uit deze pagina.",
   "marketplace.plugin.parallel.prompt.question":
     "Welke Europese landen hebben de digitale wallet van eIDAS 2.0 tot nu toe ingevoerd? Noem je bronnen.",
   "marketplace.plugin.pennylane.tagline": "Boekhouding en facturen",
@@ -2034,12 +2033,12 @@ export const messages = {
   "marketplace.plugin.profound.prompt.visibility":
     "Hoe veranderde de zichtbaarheid van ons merk in AI-antwoorden deze maand?",
   "marketplace.plugin.profound.prompt.citations":
-    "Welke domeinen worden het vaakst genoemd in antwoorden over onze categorie?",
+    "Welke domeinen worden het vaakst als bron vermeld in antwoorden over onze categorie?",
   "marketplace.plugin.profound.prompt.competitors":
     "Vergelijk onze zichtbaarheid met die van onze drie grootste concurrenten.",
   "marketplace.plugin.public.tagline": "Brokerrekeningen en handelen",
   "marketplace.plugin.public.description":
-    "Met Public lezen agents de rekeningen, portfolio, orderhistorie en marktkoersen van een Public-klant, en bekijken en plaatsen ze orders. Elke gebruiker logt via de browser in op een eigen Public-account, en een order die hiermee wordt geplaatst is een echte order met echt geld.",
+    "Met Public lezen agents de rekeningen, portfolio, orderhistorie en marktkoersen van een Public-klant, bekijken ze een voorvertoning van orders en plaatsen ze orders. Elke gebruiker logt via de browser in op een eigen Public-account, en een order die hiermee wordt geplaatst is een echte order met echt geld.",
   "marketplace.plugin.public.app":
     "Rekeningen, portfolio, marktdata en orders, via de MCP-server van Public met browserlogin.",
   "marketplace.plugin.public.prompt.portfolio": "Vat mijn Public-portfolio samen en hoe het vandaag bewoog.",
@@ -2055,7 +2054,7 @@ export const messages = {
   "marketplace.plugin.pylon.prompt.draftReply": "Schrijf een conceptantwoord op het nieuwste ticket over loginfouten.",
   "marketplace.plugin.qonto.tagline": "Zakelijk bankieren en kaarten",
   "marketplace.plugin.qonto.description":
-    "Met Qonto lezen agents zakelijke rekeningen, saldo's, kaarten en transacties, en handelen ze met Qonto-data binnen de rechten van de ingelogde gebruiker. Elke gebruiker logt via de browser in op een eigen Qonto-account.",
+    "Met Qonto lezen agents zakelijke rekeningen, saldo's, kaarten en transacties, en voeren ze acties uit op Qonto-data binnen de rechten van de ingelogde gebruiker. Elke gebruiker logt via de browser in op een eigen Qonto-account.",
   "marketplace.plugin.qonto.app": "Rekeningen, kaarten en transacties, via de MCP-server van Qonto met browserlogin.",
   "marketplace.plugin.qonto.prompt.balances": "Wat is het saldo van elk van mijn Qonto-rekeningen?",
   "marketplace.plugin.qonto.prompt.missingReceipts": "Toon de kaarttransacties van vorige maand zonder bonnetje.",
@@ -2129,11 +2128,11 @@ export const messages = {
     "Zoek waar mijn gast het in de aflevering van vorige week over prijzen had.",
   "marketplace.plugin.riverside.prompt.clipIdeas": "Stel drie korte clips voor uit mijn nieuwste opname.",
   "marketplace.plugin.riverside.prompt.transcriptSummary": "Vat de transcriptie van mijn meest recente opname samen.",
-  "marketplace.plugin.roam.tagline": "Grafieknotities en pagina's",
+  "marketplace.plugin.roam.tagline": "Notities en pagina's in een graph",
   "marketplace.plugin.roam.description":
-    "Met Roam Research zoeken, lezen en voegen agents blokken en pagina's toe in de Roam-grafieken van de ingelogde gebruiker. Elke gebruiker logt via de browser in op een eigen Roam-account.",
+    "Met Roam Research zoeken en lezen agents blokken en pagina's en voegen ze blokken en pagina's toe in de Roam-graphs van de ingelogde gebruiker. Elke gebruiker logt via de browser in op een eigen Roam-account.",
   "marketplace.plugin.roam.app":
-    "Grafiek doorzoeken, pagina's en blokken, via de MCP-server van Roam Research met browserlogin.",
+    "Graph doorzoeken, pagina's en blokken, via de MCP-server van Roam Research met browserlogin.",
   "marketplace.plugin.roam.prompt.dailyNotes": "Wat heb ik deze week in mijn dagnotities geschreven?",
   "marketplace.plugin.roam.prompt.backlinks": "Zoek alle blokken die linken naar [[Project Atlas]].",
   "marketplace.plugin.roam.prompt.addNotes":
@@ -2154,7 +2153,7 @@ export const messages = {
     "Genereer een vierkante productafbeelding van een keramische mok op een houten tafel.",
   "marketplace.plugin.runway.prompt.shortVideo": "Maak een video van 5 seconden van een papieren bootje in de regen.",
   "marketplace.plugin.runway.prompt.imageToVideo":
-    "Maak van deze afbeelding een korte video met een langzame camerabeweging.",
+    "Maak van deze afbeelding een korte video met een langzame panbeweging van de camera.",
   "marketplace.plugin.ryze.tagline": "Analyse van advertentiecampagnes",
   "marketplace.plugin.ryze.description":
     "Met Ryze AI lezen en analyseren agents de prestaties van Google Ads- en Meta Ads-campagnes in de advertentieaccounts die de ingelogde gebruiker met Ryze AI verbindt.",
@@ -2168,7 +2167,7 @@ export const messages = {
     "Met Salesloft lezen agents personen, accounts, cadences, gesprekken en deals in de Salesloft-workspace van de ingelogde gebruiker. Elke gebruiker logt via de browser in op een eigen Salesloft-account.",
   "marketplace.plugin.salesloft.app":
     "Personen, accounts, cadences, gesprekken en deals, via de MCP-server van Salesloft met browserlogin.",
-  "marketplace.plugin.salesloft.prompt.staleDeals": "Welke van mijn deals hadden twee weken geen activiteit?",
+  "marketplace.plugin.salesloft.prompt.staleDeals": "Welke van mijn deals hebben al twee weken geen activiteit?",
   "marketplace.plugin.salesloft.prompt.callSummary": "Vat mijn laatste gesprek met het Acme-account samen.",
   "marketplace.plugin.salesloft.prompt.replies": "Welke personen in mijn cadences hebben deze week gereageerd?",
   "marketplace.plugin.sanity.tagline": "Contentqueries en documenten",
@@ -2181,11 +2180,11 @@ export const messages = {
   "marketplace.plugin.sanity.prompt.groq": "Schrijf een GROQ-query voor alle producten zonder afbeelding.",
   "marketplace.plugin.sanity.prompt.draftDoc":
     'Schrijf een concept voor een nieuw artikeldocument met de titel "Spring release notes".',
-  "marketplace.plugin.scrapecreators.tagline": "Openbare social-mediadata",
+  "marketplace.plugin.scrapecreators.tagline": "Openbare socialmediadata",
   "marketplace.plugin.scrapecreators.description":
     "Met Scrape Creators lezen agents openbare profielen, berichten en reacties van socialmediaplatforms zoals TikTok, Instagram en YouTube. Bij het inloggen voert de gebruiker in de browser een Scrape Creators API-sleutel in, en elk verzoek gebruikt accounttegoed.",
   "marketplace.plugin.scrapecreators.app":
-    "Openbare social-mediaprofielen en berichten, via de MCP-server van Scrape Creators met browserlogin.",
+    "Openbare socialmediaprofielen en berichten, via de MCP-server van Scrape Creators met browserlogin.",
   "marketplace.plugin.scrapecreators.prompt.latestPosts":
     "Haal de laatste 10 berichten van het Instagram-account @nasa op.",
   "marketplace.plugin.scrapecreators.prompt.followers": "Vergelijk het aantal TikTok-volgers van @nike en @adidas.",
@@ -2362,12 +2361,12 @@ export const messages = {
     "Hoe veranderde de metric voor wekelijks actieve gebruikers de afgelopen maand?",
   "marketplace.plugin.tavily.tagline": "Zoeken op het web voor agents",
   "marketplace.plugin.tavily.description":
-    "Met Tavily zoeken agents op het web, halen ze de inhoud van pagina's eruit en crawlen of mappen ze een site. Elke gebruiker logt via de browser in op een eigen Tavily-account, en zoekopdrachten gebruiken het tegoed van dat account.",
+    "Met Tavily zoeken agents op het web, halen ze de inhoud uit pagina's en crawlen of mappen ze een site. Elke gebruiker logt via de browser in op een eigen Tavily-account, en zoekopdrachten gebruiken het tegoed van dat account.",
   "marketplace.plugin.tavily.app":
     "Zoeken op het web, pagina-extractie en sites crawlen, via de MCP-server van Tavily met browserlogin.",
   "marketplace.plugin.tavily.prompt.news":
     "Zoek het nieuws van deze week over EU-regelgeving voor AI en vat het samen met bronnen.",
-  "marketplace.plugin.tavily.prompt.extract": "Haal de prijstabel van de prijspagina van de leverancier eruit.",
+  "marketplace.plugin.tavily.prompt.extract": "Haal de prijstabel uit de prijspagina van de leverancier.",
   "marketplace.plugin.tavily.prompt.siteMap":
     "Maak een kaart van de documentatiesite en toon de pagina's over authenticatie.",
   "marketplace.plugin.tessie.tagline": "Data van Tesla-voertuigen",
@@ -2384,7 +2383,7 @@ export const messages = {
   "marketplace.plugin.tinyfish.app":
     "Zoeken op het web, pagina's ophalen en browseragents, via de MCP-server van TinyFish met browserlogin.",
   "marketplace.plugin.tinyfish.prompt.comparePrices":
-    "Vergelijk de vermelde prijzen van dit laptopmodel op drie webwinkels.",
+    "Vergelijk de vermelde prijzen van dit laptopmodel bij drie webwinkels.",
   "marketplace.plugin.tinyfish.prompt.extractList":
     "Verzamel de namen en data van de komende evenementen van deze conferentiesite.",
   "marketplace.plugin.tinyfish.prompt.search": "Zoek recente reviews van zit-sta-bureaus en vat ze samen.",
@@ -2444,7 +2443,7 @@ export const messages = {
   "marketplace.plugin.typeform.prompt.summarizeResponses":
     "Vat de reacties op het klantfeedbackformulier van deze maand samen.",
   "marketplace.plugin.typeform.prompt.draftForm":
-    "Schrijf een concept voor een aanmeldformulier voor een evenement met vijf vragen.",
+    "Schrijf een concept voor een aanmeldformulier met vijf vragen voor een evenement.",
   "marketplace.plugin.typeform.prompt.lowScores": "Welke respondenten gaven een score lager dan 6, en wat zeiden ze?",
   "marketplace.plugin.typefully.tagline": "Concepten voor socialmediaberichten",
   "marketplace.plugin.typefully.description":
@@ -2463,7 +2462,7 @@ export const messages = {
   "marketplace.plugin.ubersuggest.prompt.keywords":
     "Zoek zoekwoordideeën voor software voor projectbeheer met hun zoekvolume.",
   "marketplace.plugin.ubersuggest.prompt.competitor":
-    "Wat zijn de topagina's van het domein van een concurrent op basis van geschat verkeer?",
+    "Wat zijn de toppagina's van het domein van een concurrent op basis van geschat verkeer?",
   "marketplace.plugin.ubersuggest.prompt.backlinks":
     "Vat de backlinks van mijn site en de sterkste verwijzende domeinen samen.",
   "marketplace.plugin.upwork.tagline": "Freelanceklussen en talent",

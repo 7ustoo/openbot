@@ -1074,7 +1074,7 @@ export const messages = {
   "marketplace.plugin.buildkite.prompt.status": "Tampilkan status build yang masih terbuka untuk cabang ini.",
   "marketplace.plugin.calendly.tagline": "Penjadwalan dan ketersediaan",
   "marketplace.plugin.calendly.description":
-    "Calendly memungkinkan agen memeriksa ketersediaan, melihat acara terjadwal dan undangan, serta mengelola jenis acara dan tautan pemesanan. Setiap pengguna masuk ke akun Calendly sendiri melalui browser.",
+    "Calendly memungkinkan agen memeriksa ketersediaan, melihat acara terjadwal dan orang yang diundang, serta mengelola jenis acara dan tautan pemesanan. Setiap pengguna masuk ke akun Calendly sendiri melalui browser.",
   "marketplace.plugin.calendly.app":
     "Ketersediaan, acara terjadwal, dan tautan pemesanan melalui server MCP Calendly dengan proses masuk di browser.",
   "marketplace.plugin.calendly.prompt.week": "Rapat Calendly apa saja yang saya punya minggu ini?",
@@ -1401,7 +1401,7 @@ export const messages = {
   "marketplace.plugin.floot.description":
     "Floot memungkinkan agen membuat, mengedit, menjalankan, dan memublikasikan aplikasi Floot di akun Floot yang sedang digunakan. Setiap pengguna masuk ke akun Floot sendiri melalui browser.",
   "marketplace.plugin.floot.app":
-    "Pembuatan, pengeditan, menjalankan, dan penerbitan aplikasi melalui server MCP Floot dengan proses masuk di browser.",
+    "Pembuatan, pengeditan, eksekusi, dan penerbitan aplikasi melalui server MCP Floot dengan proses masuk di browser.",
   "marketplace.plugin.floot.prompt.newApp": "Buat aplikasi Floot yang melacak target mingguan tim saya.",
   "marketplace.plugin.floot.prompt.listApps":
     "Buat daftar aplikasi Floot saya beserta kapan masing-masing terakhir diubah.",
@@ -1439,7 +1439,8 @@ export const messages = {
     "Pencarian dokumentasi dan akses halaman melalui server MCP GitBook dengan proses masuk di browser.",
   "marketplace.plugin.gitbook.prompt.searchDocs": "Cari di dokumentasi GitBook kami cara merotasi kunci API.",
   "marketplace.plugin.gitbook.prompt.outdated": "Halaman mana di ruang referensi API yang menyebut endpoint v1 lama?",
-  "marketplace.plugin.gitbook.prompt.draftPage": "Buat draf halaman memulai dari dokumentasi instalasi yang ada.",
+  "marketplace.plugin.gitbook.prompt.draftPage":
+    "Buat draf halaman panduan memulai berdasarkan dokumentasi instalasi yang ada.",
   "marketplace.plugin.godaddy.tagline": "Pencarian nama domain",
   "marketplace.plugin.godaddy.description":
     "GoDaddy memungkinkan agen memeriksa ketersediaan nama domain dan menyarankan nama dari kata kunci atau deskripsi bisnis. GoDaddy hanya membaca data domain publik dan tidak dapat membeli domain atau mengubah DNS. Tidak memerlukan akun dan kunci.",
@@ -1652,18 +1653,18 @@ export const messages = {
   "marketplace.plugin.kajabi.prompt.courseOutline": "Buat draf kerangka modul kursus baru tentang penetapan harga.",
   "marketplace.plugin.kensho.tagline": "Data keuangan S&P Global",
   "marketplace.plugin.kensho.description":
-    "Kensho memungkinkan agen membaca laporan keuangan perusahaan, transkrip panggilan pendapatan, dan data pasar dari S&P Global melalui Kensho LLM-ready API. Kensho memerlukan langganan S&P Global atau Kensho, dan setiap pengguna masuk melalui browser.",
+    "Kensho memungkinkan agen membaca laporan keuangan perusahaan, transkrip earnings call, dan data pasar dari S&P Global melalui Kensho LLM-ready API. Kensho memerlukan langganan S&P Global atau Kensho, dan setiap pengguna masuk melalui browser.",
   "marketplace.plugin.kensho.app":
     "Keuangan perusahaan, transkrip, dan data pasar melalui server MCP Kensho dengan proses masuk di browser.",
   "marketplace.plugin.kensho.prompt.financials":
     "Tampilkan pendapatan dan margin operasi Microsoft selama lima tahun terakhir.",
-  "marketplace.plugin.kensho.prompt.transcript": "Rangkum panggilan pendapatan terbaru Nvidia.",
+  "marketplace.plugin.kensho.prompt.transcript": "Rangkum earnings call terbaru Nvidia.",
   "marketplace.plugin.kensho.prompt.compare": "Bandingkan utang bersih tiga maskapai terbesar di AS.",
   "marketplace.plugin.kit.tagline": "Buletin email untuk kreator",
   "marketplace.plugin.kit.description":
-    "Kit memungkinkan agen membaca pelanggan, tag, segmen, urutan, dan siaran, mengelola pelanggan, serta membuat draf siaran di akun Kit yang sedang digunakan. Kit tidak pernah mengirim siaran, dan memerlukan paket Kit berbayar.",
+    "Kit memungkinkan agen membaca pelanggan, tag, segmen, rangkaian email, dan siaran, mengelola pelanggan, serta membuat draf siaran di akun Kit yang sedang digunakan. Kit tidak pernah mengirim siaran, dan memerlukan paket Kit berbayar.",
   "marketplace.plugin.kit.app":
-    "Pelanggan, tag, urutan, dan draf siaran melalui server MCP Kit dengan proses masuk di browser.",
+    "Pelanggan, tag, rangkaian email, dan draf siaran melalui server MCP Kit dengan proses masuk di browser.",
   "marketplace.plugin.kit.prompt.growth": "Berapa pelanggan yang saya dapatkan bulan ini, dan dari formulir mana?",
   "marketplace.plugin.kit.prompt.broadcastStats": "Bandingkan tingkat buka dan klik lima siaran terakhir saya.",
   "marketplace.plugin.kit.prompt.draftBroadcast": "Buat draf siaran yang mengumumkan lokakarya baru saya.",
@@ -1674,7 +1675,8 @@ export const messages = {
     "Kampanye, flow, segmen, dan laporan melalui server MCP Klaviyo dengan proses masuk di browser.",
   "marketplace.plugin.klaviyo.prompt.campaignReport":
     "Kampanye email mana yang menghasilkan pendapatan tertinggi bulan lalu?",
-  "marketplace.plugin.klaviyo.prompt.flows": "Rangkum kinerja flow sambutan dan keranjang yang ditinggalkan saya.",
+  "marketplace.plugin.klaviyo.prompt.flows":
+    "Rangkum kinerja flow sambutan dan flow keranjang yang ditinggalkan di akun saya.",
   "marketplace.plugin.klaviyo.prompt.draftCampaign":
     "Buat draf kampanye email untuk koleksi musim panas baru, tetapi jangan jadwalkan.",
   "marketplace.plugin.knowify.tagline": "Pengelolaan proyek kontraktor",
@@ -1797,9 +1799,9 @@ export const messages = {
     "Buat draf buletin tentang fitur baru kita, tetapi jangan dikirim.",
   "marketplace.plugin.make.tagline": "Otomatisasi alur kerja visual",
   "marketplace.plugin.make.description":
-    "Make memungkinkan agen mendaftar, membaca, dan menjalankan skenario di organisasi Make yang sedang digunakan. Setiap pengguna masuk ke akun Make sendiri melalui browser.",
+    "Make memungkinkan agen menampilkan daftar, membaca, dan menjalankan skenario di organisasi Make yang sedang digunakan. Setiap pengguna masuk ke akun Make sendiri melalui browser.",
   "marketplace.plugin.make.app":
-    "Pencarian dan menjalankan skenario melalui server MCP Make dengan proses masuk di browser.",
+    "Pencarian dan eksekusi skenario melalui server MCP Make dengan proses masuk di browser.",
   "marketplace.plugin.make.prompt.scenarios": "Buat daftar skenario saya yang aktif dan mana yang gagal minggu ini.",
   "marketplace.plugin.make.prompt.explain":
     "Jelaskan langkah demi langkah apa yang dilakukan skenario penerimaan prospek saya.",
@@ -1962,7 +1964,7 @@ export const messages = {
   "marketplace.plugin.otter.prompt.followUp": "Buat draf email tindak lanjut dari panggilan dengan pelanggan kemarin.",
   "marketplace.plugin.pandadoc.tagline": "Dokumen, proposal, dan tanda tangan elektronik",
   "marketplace.plugin.pandadoc.description":
-    "PandaDoc memungkinkan agen mendaftar dokumen dan templat, memeriksa status dokumen, dan membuat dokumen dari templat. Setiap pengguna masuk ke akun PandaDoc sendiri melalui browser.",
+    "PandaDoc memungkinkan agen menampilkan daftar dokumen dan templat, memeriksa status dokumen, dan membuat dokumen dari templat. Setiap pengguna masuk ke akun PandaDoc sendiri melalui browser.",
   "marketplace.plugin.pandadoc.app":
     "Akses dokumen dan templat serta pembuatan dokumen melalui server MCP PandaDoc dengan proses masuk di browser.",
   "marketplace.plugin.pandadoc.prompt.status": "Dokumen saya mana yang sedang menunggu tanda tangan?",
@@ -2005,7 +2007,7 @@ export const messages = {
     "Tambahkan aktivitas panggilan tindak lanjut untuk deal Acme pada Senin depan.",
   "marketplace.plugin.planetscale.tagline": "Basis data, cabang, dan wawasan kueri",
   "marketplace.plugin.planetscale.description":
-    "PlanetScale memungkinkan agen mendaftar basis data dan cabang, membaca skema dan wawasan kueri, serta menjalankan kueri sesuai izin admin organisasi. Setiap pengguna masuk ke akun PlanetScale sendiri melalui browser.",
+    "PlanetScale memungkinkan agen menampilkan daftar basis data dan cabang, membaca skema dan wawasan kueri, serta menjalankan kueri sesuai izin admin organisasi. Setiap pengguna masuk ke akun PlanetScale sendiri melalui browser.",
   "marketplace.plugin.planetscale.app":
     "Akses basis data, cabang, skema, dan wawasan kueri melalui server MCP PlanetScale dengan proses masuk di browser.",
   "marketplace.plugin.planetscale.prompt.databases": "Buat daftar basis data saya beserta cabangnya.",
@@ -2065,9 +2067,10 @@ export const messages = {
   "marketplace.plugin.pylon.prompt.draftReply": "Buat draf balasan untuk masalah terbaru tentang kesalahan saat login.",
   "marketplace.plugin.qonto.tagline": "Perbankan dan kartu bisnis",
   "marketplace.plugin.qonto.description":
-    "Qonto memungkinkan agen membaca akun bisnis, saldo, kartu, dan transaksi, serta bertindak pada data Qonto sesuai izin pengguna yang masuk. Setiap pengguna masuk ke akun Qonto sendiri melalui browser.",
-  "marketplace.plugin.qonto.app": "Akun, kartu, dan transaksi melalui server MCP Qonto dengan proses masuk di browser.",
-  "marketplace.plugin.qonto.prompt.balances": "Berapa saldo setiap akun Qonto saya?",
+    "Qonto memungkinkan agen membaca rekening bisnis, saldo, kartu, dan transaksi, serta bertindak pada data Qonto sesuai izin pengguna yang masuk. Setiap pengguna masuk ke akun Qonto sendiri melalui browser.",
+  "marketplace.plugin.qonto.app":
+    "Rekening, kartu, dan transaksi melalui server MCP Qonto dengan proses masuk di browser.",
+  "marketplace.plugin.qonto.prompt.balances": "Berapa saldo setiap rekening Qonto saya?",
   "marketplace.plugin.qonto.prompt.missingReceipts": "Tampilkan transaksi kartu bulan lalu yang tidak memiliki struk.",
   "marketplace.plugin.qonto.prompt.spendCategories": "Ringkas pengeluaran kita per kategori pada kuartal ini.",
   "marketplace.plugin.quo.tagline": "Panggilan dan SMS bisnis",
@@ -2174,10 +2177,10 @@ export const messages = {
     "Set iklan mana yang kinerjanya cukup buruk sehingga perlu saya tinjau?",
   "marketplace.plugin.salesloft.tagline": "Pipeline penjualan dan cadence",
   "marketplace.plugin.salesloft.description":
-    "Salesloft memungkinkan agen membaca data orang, akun, cadence, panggilan, dan transaksi di ruang kerja Salesloft milik pengguna yang masuk. Setiap pengguna masuk ke akun Salesloft sendiri melalui browser.",
+    "Salesloft memungkinkan agen membaca data orang, akun, cadence, panggilan, dan deal di ruang kerja Salesloft milik pengguna yang masuk. Setiap pengguna masuk ke akun Salesloft sendiri melalui browser.",
   "marketplace.plugin.salesloft.app":
-    "Data orang, akun, cadence, panggilan, dan transaksi melalui server MCP Salesloft dengan proses masuk di browser.",
-  "marketplace.plugin.salesloft.prompt.staleDeals": "Transaksi saya mana yang tidak ada aktivitas selama dua minggu?",
+    "Data orang, akun, cadence, panggilan, dan deal melalui server MCP Salesloft dengan proses masuk di browser.",
+  "marketplace.plugin.salesloft.prompt.staleDeals": "Deal saya mana yang tidak ada aktivitas selama dua minggu?",
   "marketplace.plugin.salesloft.prompt.callSummary": "Ringkas panggilan terakhir saya dengan akun Acme.",
   "marketplace.plugin.salesloft.prompt.replies": "Siapa saja di cadence saya yang membalas minggu ini?",
   "marketplace.plugin.sanity.tagline": "Kueri konten dan dokumen",
@@ -2222,7 +2225,7 @@ export const messages = {
     "Data kata kunci, backlink, pesaing, dan audit melalui server MCP SE Ranking dengan proses masuk di browser.",
   "marketplace.plugin.seranking.prompt.rankings": "Bagaimana pergerakan kata kunci yang saya pantau minggu ini?",
   "marketplace.plugin.seranking.prompt.competitorKeywords":
-    "Kata kunci apa yang diperingkati pesaing utama saya tetapi tidak oleh saya?",
+    "Untuk kata kunci apa saja pesaing utama saya mendapat peringkat, sedangkan saya tidak?",
   "marketplace.plugin.seranking.prompt.auditErrors": "Tampilkan kesalahan paling serius dari audit situs terbaru saya.",
   "marketplace.plugin.servicem8.tagline": "Pekerjaan layanan lapangan",
   "marketplace.plugin.servicem8.description":
@@ -2231,7 +2234,7 @@ export const messages = {
     "Pekerjaan, klien, penawaran harga, dan penjadwalan melalui server MCP ServiceM8 dengan proses masuk di browser.",
   "marketplace.plugin.servicem8.prompt.tomorrow": "Pekerjaan apa saja yang dijadwalkan besok?",
   "marketplace.plugin.servicem8.prompt.openQuotes":
-    "Tampilkan penawaran harga yang dikirim bulan ini dan belum diterima.",
+    "Tampilkan penawaran harga yang dikirim bulan ini dan belum disetujui.",
   "marketplace.plugin.servicem8.prompt.jobNote": "Buat draf catatan pekerjaan untuk perbaikan pipa di 12 King Street.",
   "marketplace.plugin.smartlead.tagline": "Kampanye cold email",
   "marketplace.plugin.smartlead.description":
@@ -2380,7 +2383,7 @@ export const messages = {
     "Tessie memungkinkan agen membaca kondisi kendaraan Tesla pengguna, seperti baterai, pengisian daya, lokasi, dan riwayat perjalanan, serta mengirim perintah kendaraan yang diizinkan akun tersebut. Setiap pengguna terhubung dengan token akses dari akun Tessie sendiri. Token tersebut dapat mengendalikan kendaraan, jadi berikan hanya kepada agen yang Anda percayai.",
   "marketplace.plugin.tessie.app":
     "Kondisi kendaraan, riwayat perjalanan, dan perintah kendaraan melalui server MCP Tessie dengan token akses.",
-  "marketplace.plugin.tessie.prompt.battery": "Berapa level baterai dan jarak tempuh mobil saya saat ini?",
+  "marketplace.plugin.tessie.prompt.battery": "Berapa level baterai dan sisa jarak tempuh mobil saya saat ini?",
   "marketplace.plugin.tessie.prompt.drives":
     "Rangkum perjalanan saya minggu lalu, beserta jarak dan energi yang terpakai.",
   "marketplace.plugin.tessie.prompt.charging": "Berapa banyak saya mengisi daya di rumah bulan ini?",
@@ -2417,7 +2420,7 @@ export const messages = {
     "Tampilkan daftar video terbaru dari channel ini beserta topiknya.",
   "marketplace.plugin.truthifi.tagline": "Wawasan akun investasi",
   "marketplace.plugin.truthifi.description":
-    "Truthifi memungkinkan agen membaca akun investasi, kepemilikan, biaya, dan kinerja milik pengguna yang sudah ditautkan. Aksesnya hanya baca, dan setiap pengguna masuk ke akun Truthifi sendiri melalui browser.",
+    "Truthifi memungkinkan agen membaca akun investasi pengguna yang sudah ditautkan, beserta kepemilikan aset, biaya, dan kinerjanya. Aksesnya hanya baca, dan setiap pengguna masuk ke akun Truthifi sendiri melalui browser.",
   "marketplace.plugin.truthifi.app":
     "Data akun investasi dengan akses hanya baca melalui server MCP Truthifi dengan proses masuk di browser.",
   "marketplace.plugin.truthifi.prompt.allocation": "Bagaimana alokasi aset saya saat ini di semua akun?",
@@ -2657,7 +2660,7 @@ export const messages = {
   "marketplace.plugin.outer.prompt.rsvpApp":
     "Buat halaman RSVP untuk makan malam ulang tahun saya di Outer, lalu kirimkan tautannya kepada saya.",
   "marketplace.plugin.outer.prompt.appErrors":
-    "Periksa error di aplikasi Outer saya sejak sehari terakhir dan perbaiki yang Anda temukan.",
+    "Periksa error di aplikasi Outer saya dalam sehari terakhir dan perbaiki yang Anda temukan.",
   "marketplace.plugin.outer.prompt.addSignIn":
     "Tambahkan proses masuk ke aplikasi Outer saya agar hanya tim saya yang bisa melihat dasbor.",
   "marketplace.plugin.plugent.tagline": "Analitik, iklan, toko, dan e-faktur Polandia",

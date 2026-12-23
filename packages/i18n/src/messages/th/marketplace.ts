@@ -705,7 +705,7 @@ export const messages = {
     "Adobe Analytics ให้เอเจนต์หา report suite ดิมเมนชัน เมตริก เซกเมนต์ และโปรเจกต์ Workspace และรันรายงานแบบจัดอันดับและแบบแนวโน้ม ผู้ใช้แต่ละคนลงชื่อเข้าใช้ด้วย Adobe ID ของตัวเองผ่านเบราว์เซอร์ และเลือกองค์กร ผู้ดูแลระบบ Adobe ต้องให้สิทธิ์ MCP Read-only Access หรือ MCP Full Access กับบัญชีก่อน เมื่อมี MCP Full Access เอเจนต์สร้างและอัปเดตเซกเมนต์ เมตริกที่คำนวณ ช่วงวันที่ และโปรเจกต์ Workspace ได้ด้วย",
   "marketplace.plugin.adobeAnalytics.app":
     "report suite รายงาน เซกเมนต์ และโปรเจกต์ Workspace ผ่านเซิร์ฟเวอร์ MCP ของ Adobe โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
-  "marketplace.plugin.adobeAnalytics.prompt.topPages": "สัปดาห์ที่แล้วหน้าไหนมีผู้เข้าชมมากที่สุด",
+  "marketplace.plugin.adobeAnalytics.prompt.topPages": "สัปดาห์ที่แล้วหน้าไหนมีการเข้าชมมากที่สุด",
   "marketplace.plugin.adobeAnalytics.prompt.trend": "แสดงคำสั่งซื้อรายวันของเดือนนี้ และเปรียบเทียบกับเดือนที่แล้ว",
   "marketplace.plugin.adobeAnalytics.prompt.segment": "เรามีเซกเมนต์อะไรสำหรับผู้เข้าชมบนมือถือ และกำหนดไว้อย่างไร",
   "marketplace.plugin.adspirer.tagline": "รายงานแคมเปญโฆษณา",
@@ -790,7 +790,7 @@ export const messages = {
     "ค้นหาลีด เพิ่มข้อมูล และข้อมูลการติดต่อ ผ่านเซิร์ฟเวอร์ MCP ของ Amplemarket โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.amplemarket.prompt.findLeads": "หาหัวหน้าฝ่ายการเงินของบริษัทโลจิสติกส์ในเยอรมนีที่มีพนักงาน 200 ถึง 1,000 คน",
   "marketplace.plugin.amplemarket.prompt.account": "ค้นคว้าบริษัทนี้ ได้แก่ tech stack การจ้างงานล่าสุด และเงินทุน",
-  "marketplace.plugin.amplemarket.prompt.touchpoints": "เราเคยติดต่ออีเมลนี้ผ่านช่องทางไหนบ้าง",
+  "marketplace.plugin.amplemarket.prompt.touchpoints": "ที่ผ่านมาเราเคยมีการติดต่อกับอีเมลนี้ครั้งไหนบ้าง",
   "marketplace.plugin.amplitude.tagline": "การวิเคราะห์ผลิตภัณฑ์",
   "marketplace.plugin.amplitude.description":
     "Amplitude ให้เอเจนต์สืบค้นอีเวนต์ แผนภูมิ แดชบอร์ด และการทดลองในโปรเจกต์ที่ผู้ใช้ที่ลงชื่อเข้าใช้เข้าถึงได้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Amplitude ของตัวเองผ่านเบราว์เซอร์",
@@ -868,7 +868,7 @@ export const messages = {
   "marketplace.plugin.basecamp.prompt.addTodo": "เพิ่มรายการงานตรวจรายการตรวจสอบการเปิดตัวภายในวันพฤหัสบดี",
   "marketplace.plugin.beehiiv.tagline": "โพสต์จดหมายข่าวและผู้ติดตาม",
   "marketplace.plugin.beehiiv.description":
-    "beehiiv ให้เอเจนต์อ่านโพสต์ ผู้ติดตาม และข้อมูลผลลัพธ์ และร่างโพสต์ในสิ่งพิมพ์ของบัญชีที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี beehiiv ของตัวเองผ่านเบราว์เซอร์",
+    "beehiiv ให้เอเจนต์อ่านโพสต์ ผู้ติดตาม และข้อมูลผลลัพธ์ และร่างโพสต์ใน publication ของบัญชีที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี beehiiv ของตัวเองผ่านเบราว์เซอร์",
   "marketplace.plugin.beehiiv.app": "เครื่องมือโพสต์ ผู้ติดตาม และสถิติ ผ่านเซิร์ฟเวอร์ MCP ของ beehiiv โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.beehiiv.prompt.topPosts": "ในสิบโพสต์ล่าสุดของฉัน โพสต์ไหนมีอัตราการเปิดและการคลิกดีที่สุด",
   "marketplace.plugin.beehiiv.prompt.growth": "จำนวนผู้ติดตามของฉันเปลี่ยนไปอย่างไรในเดือนนี้ และมาจากแหล่งไหนบ้าง",
@@ -956,7 +956,7 @@ export const messages = {
   "marketplace.plugin.circleback.app":
     "การประชุม บันทึก บทถอดเสียง และรายการสิ่งที่ต้องทำ ผ่านเซิร์ฟเวอร์ MCP ของ Circleback โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.circleback.prompt.lastMeeting": "สรุปการประชุมล่าสุดของฉันกับ Acme และรายการสิ่งที่ต้องทำ",
-  "marketplace.plugin.circleback.prompt.mentions": "หาว่าเรื่องราคาถูกพูดถึงตรงไหนในบทถอดเสียงการประชุมของเดือนนี้",
+  "marketplace.plugin.circleback.prompt.mentions": "หาว่ามีการพูดถึงเรื่องราคาตรงไหนในบทถอดเสียงการประชุมของเดือนนี้",
   "marketplace.plugin.circleback.prompt.openItems": "รายการสิ่งที่ต้องทำไหนที่มอบหมายให้ฉันยังไม่เสร็จ",
   "marketplace.plugin.clarify.tagline": "ข้อมูลและสัญญาณอุตสาหกรรม",
   "marketplace.plugin.clarify.description":
@@ -1141,7 +1141,7 @@ export const messages = {
     "Era ให้เอเจนต์อ่านบัญชี ธุรกรรม และข้อมูลเชิงลึกของบัญชีธนาคารที่ผู้ใช้เชื่อมต่อกับ Era ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Era ของตัวเองผ่านเบราว์เซอร์",
   "marketplace.plugin.era.app": "บัญชี ธุรกรรม และข้อมูลเชิงลึก ผ่านเซิร์ฟเวอร์ MCP ของ Era โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.era.prompt.spending": "เดือนที่แล้วฉันใช้จ่ายกับร้านอาหารไปเท่าไร",
-  "marketplace.plugin.era.prompt.subscriptions": "ฉันจ่ายค่าสมาชิกรายครั้งแบบประจำอะไรอยู่บ้าง",
+  "marketplace.plugin.era.prompt.subscriptions": "ฉันจ่ายค่าสมาชิกแบบเรียกเก็บเป็นประจำอะไรอยู่บ้าง",
   "marketplace.plugin.era.prompt.balances": "สรุปยอดคงเหลือในบัญชีของฉัน",
   "marketplace.plugin.etoro.tagline": "พอร์ตและข้อมูลตลาด",
   "marketplace.plugin.etoro.description":
@@ -1191,7 +1191,7 @@ export const messages = {
     "Fastmail ให้เอเจนต์ค้นหาและอ่านอีเมล ตรวจสอบปฏิทิน และค้นหารายชื่อติดต่อในบัญชี Fastmail ที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้ผ่านเบราว์เซอร์และเลือกสิทธิ์การเข้าถึงที่จะให้ รวมถึงการส่งอีเมล",
   "marketplace.plugin.fastmail.app":
     "เข้าถึงอีเมล ปฏิทิน และรายชื่อติดต่อ ผ่านเซิร์ฟเวอร์ MCP ของ Fastmail โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
-  "marketplace.plugin.fastmail.prompt.inboxSummary": "สรุปอีเมลที่ยังไม่ได้อ่านในกล่องจดหมายของฉันตั้งแต่วันนี้",
+  "marketplace.plugin.fastmail.prompt.inboxSummary": "สรุปอีเมลของวันนี้ที่ยังไม่ได้อ่านในกล่องจดหมายของฉัน",
   "marketplace.plugin.fastmail.prompt.calendar": "พรุ่งนี้ปฏิทินของฉันมีอะไรบ้าง",
   "marketplace.plugin.fastmail.prompt.draftReply": "ร่างข้อความตอบกลับอีเมลล่าสุดจากเจ้าของที่พักของฉัน",
   "marketplace.plugin.fathom.tagline": "บันทึกและบทถอดเสียงการประชุม",
@@ -1316,7 +1316,7 @@ export const messages = {
   "marketplace.plugin.harmonic.prompt.findStartups": "หาสตาร์ตอัปด้านสภาพภูมิอากาศระดับ seed ในยุโรปที่ระดมทุนได้ในหกเดือนที่ผ่านมา",
   "marketplace.plugin.harmonic.prompt.companyProfile": "สรุปประวัติการระดมทุนและการเติบโตของจำนวนพนักงานของ Acme Robotics",
   "marketplace.plugin.harmonic.prompt.founders": "ใครคือผู้ก่อตั้ง Acme Robotics และพวกเขาเคยทำงานที่ไหนมาก่อน",
-  "marketplace.plugin.helium10.tagline": "การวิจัยผู้ขายบน Amazon",
+  "marketplace.plugin.helium10.tagline": "การวิจัยสำหรับผู้ขายบน Amazon",
   "marketplace.plugin.helium10.description":
     "Helium 10 ให้เอเจนต์ค้นคว้าสินค้าและคีย์เวิร์ดบน Amazon และอ่านข้อมูลผู้ขายด้วยบัญชี Helium 10 ที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Helium 10 ของตัวเองผ่านเบราว์เซอร์",
   "marketplace.plugin.helium10.app":
@@ -1451,7 +1451,7 @@ export const messages = {
   "marketplace.plugin.kensho.prompt.compare": "เปรียบเทียบหนี้สินสุทธิของสายการบินสหรัฐฯ สามรายใหญ่ที่สุด",
   "marketplace.plugin.kit.tagline": "จดหมายข่าวอีเมลสำหรับครีเอเตอร์",
   "marketplace.plugin.kit.description":
-    "Kit ให้เอเจนต์อ่านผู้ติดตาม แท็ก เซกเมนต์ sequence และบรอดแคสต์ จัดการผู้ติดตาม และร่างบรอดแคสต์ในบัญชี Kit ที่ลงชื่อเข้าใช้ เอเจนต์ไม่ส่งบรอดแคสต์เอง และต้องใช้แพ็กเกจ Kit แบบเสียเงิน",
+    "Kit ให้เอเจนต์อ่านผู้ติดตาม แท็ก เซกเมนต์ sequence และบรอดแคสต์ จัดการผู้ติดตาม และร่างบรอดแคสต์ในบัญชี Kit ที่ลงชื่อเข้าใช้ เอเจนต์จะไม่ส่งบรอดแคสต์ไม่ว่ากรณีใด และต้องใช้แพ็กเกจ Kit แบบเสียเงิน",
   "marketplace.plugin.kit.app":
     "ผู้ติดตาม แท็ก sequence และฉบับร่างบรอดแคสต์ ผ่านเซิร์ฟเวอร์ MCP ของ Kit โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.kit.prompt.growth": "เดือนนี้ฉันได้ผู้ติดตามเพิ่มกี่คน และมาจากฟอร์มไหน",
@@ -1517,7 +1517,7 @@ export const messages = {
   "marketplace.plugin.localmcp.app":
     "อีเมล ปฏิทิน และไฟล์บนคอมพิวเตอร์ของผู้ใช้ ผ่านเซิร์ฟเวอร์ MCP ของ Colibird โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.localmcp.prompt.calendar": "พรุ่งนี้ปฏิทินของฉันมีอะไรบ้าง",
-  "marketplace.plugin.localmcp.prompt.unreadMail": "สรุปอีเมลที่ฉันยังไม่ได้อ่านตั้งแต่วันนี้",
+  "marketplace.plugin.localmcp.prompt.unreadMail": "สรุปอีเมลของวันนี้ที่ฉันยังไม่ได้อ่าน",
   "marketplace.plugin.localmcp.prompt.draftMail": "ร่างข้อความตอบอีเมลล่าสุดจากหัวหน้าของฉัน แต่ยังไม่ต้องส่ง",
   "marketplace.plugin.longbridge.tagline": "นายหน้าซื้อขายและข้อมูลตลาด",
   "marketplace.plugin.longbridge.description":
@@ -1564,7 +1564,7 @@ export const messages = {
   "marketplace.plugin.mailerlite.prompt.campaignStats": "เปรียบเทียบอัตราการเปิดและการคลิกของห้าแคมเปญล่าสุดของฉัน",
   "marketplace.plugin.mailerlite.prompt.groups": "แต่ละกลุ่มมีผู้ติดตามที่ใช้งานอยู่กี่คน",
   "marketplace.plugin.mailerlite.prompt.draftCampaign": "ร่างจดหมายข่าวเกี่ยวกับฟีเจอร์ใหม่ของเรา แต่ยังไม่ต้องส่ง",
-  "marketplace.plugin.make.tagline": "ระบบอัตโนมัติแบบเวิร์กโฟลว์ภาพ",
+  "marketplace.plugin.make.tagline": "ระบบเวิร์กโฟลว์อัตโนมัติแบบเห็นภาพ",
   "marketplace.plugin.make.description":
     "Make ให้เอเจนต์แสดงรายการ อ่าน และรันสถานการณ์ (scenario) ในองค์กร Make ที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Make ของตัวเองผ่านเบราว์เซอร์",
   "marketplace.plugin.make.app": "ค้นหาและรัน scenario ผ่านเซิร์ฟเวอร์ MCP ของ Make โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
@@ -1593,7 +1593,7 @@ export const messages = {
     "ยอดคงเหลือ ธุรกรรม บัตร และคำขอชำระเงิน ผ่านเซิร์ฟเวอร์ MCP ของ Mercury โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.mercury.prompt.balances": "ตอนนี้ยอดคงเหลือในบัญชี Mercury ของฉันเป็นเท่าไร",
   "marketplace.plugin.mercury.prompt.spend": "สรุปการใช้จ่ายด้วยบัตรของเดือนที่แล้วแยกตามหมวดหมู่",
-  "marketplace.plugin.mercury.prompt.receipts": "ธุรกรรมไหนในเดือนนี้ยังไม่มีใบเสร็จหรือโน้ต",
+  "marketplace.plugin.mercury.prompt.receipts": "ธุรกรรมไหนในเดือนนี้ยังขาดใบเสร็จหรือยังขาดโน้ต",
   "marketplace.plugin.metaAds.tagline": "แคมเปญโฆษณา Facebook และ Instagram",
   "marketplace.plugin.metaAds.description":
     "หาก Facebook แสดง “App inactive” บัญชีของคุณจะเชื่อมต่อผ่านแอปลงชื่อเข้าใช้นี้ไม่ได้ สอบถามผู้ดูแลเซิร์ฟเวอร์ของคุณว่าองค์กรของคุณมีแอป Meta ที่ได้รับอนุมัติหรือไม่ เมื่อมีสิทธิ์เข้าถึง เอเจนต์จะอ่านผลลัพธ์ของแคมเปญ ชุดโฆษณา และโฆษณา และร่างการแก้ไขแคมเปญในบัญชีโฆษณาที่คุณจัดการได้",
@@ -2016,7 +2016,7 @@ export const messages = {
     "Superhuman Mail ให้เอเจนต์ค้นหากล่องจดหมาย อ่านเธรด ร่างข้อความตอบกลับ และค้นหากิจกรรมในปฏิทินในบัญชี Superhuman ที่ลงชื่อเข้าใช้ ฉบับร่างจะแสดงใน Superhuman Mail ให้ผู้ใช้ตรวจสอบ",
   "marketplace.plugin.superhuman.app":
     "ค้นหากล่องจดหมาย อ่านเธรด ร่างข้อความตอบกลับ และค้นหาปฏิทิน ผ่านเซิร์ฟเวอร์ MCP ของ Superhuman โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
-  "marketplace.plugin.superhuman.prompt.inboxSummary": "สรุปอีเมลที่ยังไม่ได้อ่านตั้งแต่เช้านี้ที่ต้องตอบกลับ",
+  "marketplace.plugin.superhuman.prompt.inboxSummary": "สรุปอีเมลของเช้านี้ที่ยังไม่ได้อ่านและต้องตอบกลับ",
   "marketplace.plugin.superhuman.prompt.findThread": "หาเธรดล่าสุดกับเอเจนซีออกแบบเรื่องวันเปิดตัว",
   "marketplace.plugin.superhuman.prompt.draftReply": "ร่างข้อความตอบ Anna โดยเสนอให้ประชุมบ่ายวันพฤหัสบดี",
   "marketplace.plugin.superme.tagline": "คำแนะนำจากผู้มีประสบการณ์",
@@ -2117,7 +2117,7 @@ export const messages = {
   "marketplace.plugin.twilioDocs.app": "ค้นหาเอกสาร Twilio และสคีมา API ผ่านเซิร์ฟเวอร์ MCP ของ Twilio โดยไม่ต้องลงชื่อเข้าใช้",
   "marketplace.plugin.twilioDocs.prompt.sendSms": "Twilio API ต้องใช้พารามิเตอร์อะไรในการส่ง SMS พร้อม status callback",
   "marketplace.plugin.twilioDocs.prompt.verify": "ฉันจะเริ่มและตรวจสอบการยืนยันโทรศัพท์ด้วย Twilio Verify ได้อย่างไร",
-  "marketplace.plugin.twilioDocs.prompt.a2p": "ฉันต้องลงทะเบียนอะไรสำหรับการส่งข้อความ A2P 10DLC ในสหรัฐฯ",
+  "marketplace.plugin.twilioDocs.prompt.a2p": "ฉันต้องใช้อะไรบ้างในการลงทะเบียนสำหรับการส่งข้อความ A2P 10DLC ในสหรัฐฯ",
   "marketplace.plugin.typeform.tagline": "ฟอร์มและคำตอบ",
   "marketplace.plugin.typeform.description":
     "Typeform ให้เอเจนต์สร้างและแก้ไขฟอร์ม และอ่านและวิเคราะห์คำตอบของฟอร์มในบัญชีที่ลงชื่อเข้าใช้ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Typeform ของตัวเองผ่านเบราว์เซอร์",
@@ -2197,7 +2197,7 @@ export const messages = {
   "marketplace.plugin.windsor.prompt.traffic": "สรุปเซสชัน GA4 แยกตามช่องทางใน 30 วันที่ผ่านมา",
   "marketplace.plugin.withings.tagline": "การวัดค่าสุขภาพ",
   "marketplace.plugin.withings.description":
-    "Withings ให้เอเจนต์อ่านข้อมูลน้ำหนัก องค์ประกอบร่างกาย ความดันโลหิต การนอนหลับ และกิจกรรมของผู้ใช้ และบันทึกค่าที่วัดหลังจากผู้ใช้อนุมัติ ต้องมีสมาชิก Withings+ ที่ใช้งานอยู่ และผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Withings ของตัวเองผ่านเบราว์เซอร์",
+    "Withings ให้เอเจนต์อ่านข้อมูลน้ำหนัก องค์ประกอบร่างกาย ความดันโลหิต การนอนหลับ และกิจกรรมของผู้ใช้ และบันทึกค่าที่วัดหลังจากผู้ใช้อนุมัติ ต้องเป็นสมาชิก Withings+ ที่ยังใช้งานอยู่ และผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Withings ของตัวเองผ่านเบราว์เซอร์",
   "marketplace.plugin.withings.app":
     "ข้อมูลน้ำหนัก ความดันโลหิต การนอนหลับ และกิจกรรม ผ่านเซิร์ฟเวอร์ MCP ของ Withings โดยลงชื่อเข้าใช้ผ่านเบราว์เซอร์",
   "marketplace.plugin.withings.prompt.weightTrend": "น้ำหนักของฉันเปลี่ยนไปอย่างไรในสามเดือนที่ผ่านมา",

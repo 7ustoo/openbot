@@ -750,7 +750,7 @@ export const messages = {
   "marketplace.plugin.openpanel.app":
     "Zdarzenia, sesje, profile, lejki, retencja i pulpity przez serwer MCP OpenPanel z tokenem MCP.",
   "marketplace.plugin.openpanel.prompt.overview":
-    "Ilu mieliśmy odwiedzających i sesji w ostatnich 7 dniach w porównaniu z tygodniem wcześniej?",
+    "Ilu mieliśmy odwiedzających i ile sesji w ostatnich 7 dniach w porównaniu z tygodniem wcześniej?",
   "marketplace.plugin.openpanel.prompt.funnel":
     "Pokaż lejek rejestracji z ostatnich 30 dni i krok z największym spadkiem.",
   "marketplace.plugin.openpanel.prompt.retention":
@@ -894,7 +894,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.app":
     "Wyszukiwanie leadów, wzbogacanie i dane o wysyłkach przez serwer MCP Amplemarket z logowaniem w przeglądarce.",
   "marketplace.plugin.amplemarket.prompt.findLeads":
-    "Znajdź szefów finansów w firmach logistycznych w Niemczech z 200 do 1000 pracowników.",
+    "Znajdź szefów finansów w firmach logistycznych w Niemczech zatrudniających od 200 do 1000 pracowników.",
   "marketplace.plugin.amplemarket.prompt.account":
     "Zbadaj tę firmę: stos technologiczny, ostatnie zatrudnienia i finansowanie.",
   "marketplace.plugin.amplemarket.prompt.touchpoints": "Jakie były nasze dotychczasowe kontakty z tym adresem e-mail?",
@@ -913,7 +913,7 @@ export const messages = {
   "marketplace.plugin.ando.app":
     "Narzędzia do kanałów, wątków i wiadomości przez serwer MCP Ando z logowaniem w przeglądarce.",
   "marketplace.plugin.ando.prompt.catchUp": "Podsumuj, co dziś działo się na kanale produktowym.",
-  "marketplace.plugin.ando.prompt.mentions": "W których wątkach jestem wspomniany i nadal czekam z odpowiedzią?",
+  "marketplace.plugin.ando.prompt.mentions": "Które wątki wspominają o mnie i nadal wymagają odpowiedzi?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Napisz szkic aktualizacji statusu do wątku o premierze.",
   "marketplace.plugin.apify.tagline": "Web scraping i automatyzacja",
   "marketplace.plugin.apify.description":
@@ -934,9 +934,9 @@ export const messages = {
     "Które z moich sekwencji miały w tym miesiącu najlepszy wskaźnik odpowiedzi?",
   "marketplace.plugin.artie.tagline": "Potoki danych w czasie rzeczywistym",
   "marketplace.plugin.artie.description":
-    "Artie pozwala agentom tworzyć, sprawdzać i zarządzać potokami replikacji baz danych w czasie rzeczywistym na zalogowanym koncie. Każdy użytkownik loguje się na własne konto Artie przez przeglądarkę.",
+    "Artie pozwala agentom tworzyć i sprawdzać potoki replikacji baz danych w czasie rzeczywistym na zalogowanym koncie oraz nimi zarządzać. Każdy użytkownik loguje się na własne konto Artie przez przeglądarkę.",
   "marketplace.plugin.artie.app":
-    "Konfiguracja, stan i zarządzanie potokami przez serwer MCP Artie z logowaniem w przeglądarce.",
+    "Konfiguracja i stan potoków oraz zarządzanie nimi przez serwer MCP Artie z logowaniem w przeglądarce.",
   "marketplace.plugin.artie.prompt.status": "Które z moich potoków mają teraz błędy lub opóźnienia?",
   "marketplace.plugin.artie.prompt.tables": "Wypisz tabele, które potok Postgres replikuje do Snowflake.",
   "marketplace.plugin.artie.prompt.newPipeline": "Pomóż mi skonfigurować potok z naszej bazy MySQL do BigQuery.",
@@ -947,7 +947,7 @@ export const messages = {
     "Wyszukiwanie zasobów, pochodzenie danych i metadane przez serwer MCP Atlan z logowaniem w przeglądarce.",
   "marketplace.plugin.atlan.prompt.findTable": "Która tabela zawiera zatwierdzone dane o przychodach?",
   "marketplace.plugin.atlan.prompt.lineage":
-    "Pokaż pochodzenie danych wyższego rzędu dla miesięcznego pulpitu odejść klientów.",
+    "Pokaż pochodzenie danych w górę strumienia (upstream) dla miesięcznego pulpitu odejść klientów.",
   "marketplace.plugin.atlan.prompt.owner": "Kto jest właścicielem tabeli orders i które pulpity z niej korzystają?",
   "marketplace.plugin.attio.tagline": "Rekordy CRM i transakcje",
   "marketplace.plugin.attio.description":
@@ -1146,7 +1146,7 @@ export const messages = {
   "marketplace.plugin.coingecko.app": "Ceny kryptowalut i dane rynkowe przez serwer MCP CoinGecko bez logowania.",
   "marketplace.plugin.coingecko.prompt.price": "Jakie są teraz ceny Bitcoina i Ethereum w EUR?",
   "marketplace.plugin.coingecko.prompt.topMovers":
-    "Która z 100 największych monet zmieniła się najbardziej w ciągu ostatnich 24 godzin?",
+    "Która ze 100 największych monet zmieniła się najbardziej w ciągu ostatnich 24 godzin?",
   "marketplace.plugin.coingecko.prompt.history": "Pokaż dzienną cenę zamknięcia Solany z ostatnich 30 dni.",
   "marketplace.plugin.coinmarketcap.tagline": "Dane rynkowe i wiadomości o kryptowalutach",
   "marketplace.plugin.coinmarketcap.description":
@@ -1177,7 +1177,7 @@ export const messages = {
   "marketplace.plugin.craft.prompt.tasks": "Dodaj te zadania do wykonania jako zadania w Craft.",
   "marketplace.plugin.crustdata.tagline": "Dane o firmach i ludziach",
   "marketplace.plugin.crustdata.description":
-    "Crustdata pozwala agentom szukać i wzbogacać dane firm i osób, przeszukiwać oferty pracy oraz śledzić posty w mediach społecznościowych. Każdy użytkownik loguje się na własne konto Crustdata przez przeglądarkę, a każde żądanie zużywa kredyty tego konta.",
+    "Crustdata pozwala agentom wyszukiwać i wzbogacać dane firm i osób, przeszukiwać oferty pracy oraz śledzić posty w mediach społecznościowych. Każdy użytkownik loguje się na własne konto Crustdata przez przeglądarkę, a każde żądanie zużywa kredyty tego konta.",
   "marketplace.plugin.crustdata.app":
     "Wyszukiwanie i wzbogacanie danych firm i osób, oferty pracy i posty przez serwer MCP Crustdata z logowaniem w przeglądarce.",
   "marketplace.plugin.crustdata.prompt.companies":
@@ -1402,7 +1402,7 @@ export const messages = {
     "Dodaj przełącznik trybu ciemnego do mojej aplikacji do śledzenia nawyków.",
   "marketplace.plugin.folk.tagline": "CRM relacji",
   "marketplace.plugin.folk.description":
-    "folk pozwala agentom szukać i aktualizować osoby, firmy, notatki i transakcje w zalogowanym obszarze roboczym folk. Każdy użytkownik loguje się na własne konto folk przez przeglądarkę.",
+    "folk pozwala agentom wyszukiwać i aktualizować osoby, firmy, notatki i transakcje w zalogowanym obszarze roboczym folk. Każdy użytkownik loguje się na własne konto folk przez przeglądarkę.",
   "marketplace.plugin.folk.app":
     "Dostęp do osób, firm, notatek i transakcji przez serwer MCP folk z logowaniem w przeglądarce.",
   "marketplace.plugin.folk.prompt.findContact":
@@ -1497,7 +1497,7 @@ export const messages = {
   "marketplace.plugin.harmonic.app":
     "Wyszukiwanie firm, osób i inwestorów przez serwer MCP Harmonic z logowaniem w przeglądarce.",
   "marketplace.plugin.harmonic.prompt.findStartups":
-    "Znajdź europejskie startupy climate na etapie seed, które zebrały środki w ostatnich sześciu miesiącach.",
+    "Znajdź europejskie startupy klimatyczne na etapie seed, które zebrały środki w ostatnich sześciu miesiącach.",
   "marketplace.plugin.harmonic.prompt.companyProfile":
     "Podsumuj historię finansowania i wzrost liczby pracowników Acme Robotics.",
   "marketplace.plugin.harmonic.prompt.founders": "Kim są założyciele Acme Robotics i gdzie wcześniej pracowali?",
@@ -1528,7 +1528,7 @@ export const messages = {
     "Treningi, rutyny, historia ćwiczeń i pomiary ciała przez lokalny serwer MCP z Twoim kluczem API Hevy.",
   "marketplace.plugin.hevy.prompt.week": "Podsumuj moje treningi z ostatniego tygodnia.",
   "marketplace.plugin.hevy.prompt.progress":
-    "Jak zmienił się mój wyciskany sztangi leżąc w ostatnich trzech miesiącach?",
+    "Jak zmieniło się moje wyciskanie sztangi leżąc w ostatnich trzech miesiącach?",
   "marketplace.plugin.hevy.prompt.routine": "Zrób w Hevy trzydniową rutynę push, pull i legs.",
   "marketplace.plugin.hex.tagline": "Projekty danych i analiza",
   "marketplace.plugin.hex.description":
@@ -1557,7 +1557,7 @@ export const messages = {
   "marketplace.plugin.hospitable.prompt.draftReply": "Napisz szkic odpowiedzi na najnowsze pytanie gościa o parking.",
   "marketplace.plugin.hostinger.tagline": "Hosting, domeny i DNS",
   "marketplace.plugin.hostinger.description":
-    "Hostinger pozwala agentom czytać i zarządzać stronami, domenami, rekordami DNS i instancjami VPS na zalogowanym koncie Hostinger. Każdy użytkownik loguje się na własne konto Hostinger przez przeglądarkę.",
+    "Hostinger pozwala agentom czytać strony, domeny, rekordy DNS i instancje VPS na zalogowanym koncie Hostinger oraz nimi zarządzać. Każdy użytkownik loguje się na własne konto Hostinger przez przeglądarkę.",
   "marketplace.plugin.hostinger.app":
     "Zarządzanie hostingiem, domenami, DNS i VPS przez serwer MCP Hostinger z logowaniem w przeglądarce.",
   "marketplace.plugin.hostinger.prompt.domains":
@@ -1643,12 +1643,12 @@ export const messages = {
   "marketplace.plugin.kajabi.prompt.courseOutline": "Napisz szkic konspektu nowego modułu kursu o cenach.",
   "marketplace.plugin.kensho.tagline": "Dane finansowe S&P Global",
   "marketplace.plugin.kensho.description":
-    "Kensho pozwala agentom czytać dane finansowe firm S&P Global, transkrypcje rozmów o wynikach i dane rynkowe przez Kensho LLM-ready API. Wymaga subskrypcji S&P Global lub Kensho, a każdy użytkownik loguje się przez przeglądarkę.",
+    "Kensho pozwala agentom czytać z S&P Global dane finansowe firm, transkrypcje telekonferencji wynikowych i dane rynkowe przez Kensho LLM-ready API. Wymaga subskrypcji S&P Global lub Kensho, a każdy użytkownik loguje się przez przeglądarkę.",
   "marketplace.plugin.kensho.app":
     "Dane finansowe firm, transkrypcje i dane rynkowe przez serwer MCP Kensho z logowaniem w przeglądarce.",
   "marketplace.plugin.kensho.prompt.financials":
     "Pokaż przychody i marżę operacyjną Microsoftu z ostatnich pięciu lat.",
-  "marketplace.plugin.kensho.prompt.transcript": "Podsumuj ostatnią rozmowę o wynikach Nvidii.",
+  "marketplace.plugin.kensho.prompt.transcript": "Podsumuj ostatnią telekonferencję wynikową Nvidii.",
   "marketplace.plugin.kensho.prompt.compare": "Porównaj dług netto trzech największych amerykańskich linii lotniczych.",
   "marketplace.plugin.kit.tagline": "Newslettery e-mail dla twórców",
   "marketplace.plugin.kit.description":
@@ -1731,7 +1731,7 @@ export const messages = {
   "marketplace.plugin.localmcp.prompt.unreadMail": "Podsumuj moje nieprzeczytane e-maile z dzisiaj.",
   "marketplace.plugin.localmcp.prompt.draftMail":
     "Napisz szkic odpowiedzi na ostatni e-mail od mojego szefa, ale go nie wysyłaj.",
-  "marketplace.plugin.longbridge.tagline": "Brokerage i dane rynkowe",
+  "marketplace.plugin.longbridge.tagline": "Usługi maklerskie i dane rynkowe",
   "marketplace.plugin.longbridge.description":
     "Longbridge pozwala agentom czytać notowania, dane rynkowe, pozycje i salda zalogowanego konta Longbridge. Każdy użytkownik loguje się na własne konto Longbridge przez przeglądarkę.",
   "marketplace.plugin.longbridge.app":
@@ -1751,12 +1751,12 @@ export const messages = {
     "W projekcie mojej strony docelowej dodaj sekcję cennika z trzema planami.",
   "marketplace.plugin.lusha.tagline": "Dane kontaktów i firm B2B",
   "marketplace.plugin.lusha.description":
-    "Lusha pozwala agentom szukać i wzbogacać kontakty oraz firmy danymi B2B z zalogowanego konta Lusha. Wzbogacanie zużywa kredyty Lusha tego konta.",
+    "Lusha pozwala agentom wyszukiwać i wzbogacać kontakty oraz firmy danymi B2B z zalogowanego konta Lusha. Wzbogacanie zużywa kredyty Lusha tego konta.",
   "marketplace.plugin.lusha.app":
     "Wyszukiwanie i wzbogacanie kontaktów i firm przez serwer MCP Lusha z logowaniem w przeglądarce.",
   "marketplace.plugin.lusha.prompt.company": "Znajdź wielkość, branżę i lokalizację firmy Acme Robotics.",
   "marketplace.plugin.lusha.prompt.prospects":
-    "Znajdź szefów marketingu w firmach programistycznych w Berlinie z 50 do 200 pracownikami.",
+    "Znajdź szefów marketingu w firmach programistycznych w Berlinie zatrudniających od 50 do 200 pracowników.",
   "marketplace.plugin.lusha.prompt.enrich": "Wzbogać tę listę pięciu kontaktów o stanowiska i firmy.",
   "marketplace.plugin.magicpatterns.tagline": "Prototypy UI od AI",
   "marketplace.plugin.magicpatterns.description":
@@ -2002,13 +2002,13 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.schema": "Pokaż schemat tabeli users na gałęzi main.",
   "marketplace.plugin.planningcenter.tagline": "Osoby, nabożeństwa i grupy w kościele",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center pozwala agentom czytać osoby, plany nabożeństw, grupy, zapisy, meldunki, kalendarz i dane o darowiznach w organizacji użytkownika. Każdy użytkownik loguje się na własne konto Planning Center przez przeglądarkę.",
+    "Planning Center pozwala agentom czytać osoby, plany nabożeństw, grupy, zapisy, check-iny, kalendarz i dane o darowiznach w organizacji użytkownika. Każdy użytkownik loguje się na własne konto Planning Center przez przeglądarkę.",
   "marketplace.plugin.planningcenter.app":
     "Osoby, nabożeństwa, grupy i dane o darowiznach przez serwer MCP Planning Center z logowaniem w przeglądarce.",
   "marketplace.plugin.planningcenter.prompt.sunday":
     "Kto jest zaplanowany do posługi w tę niedzielę i kto jeszcze nie potwierdził?",
   "marketplace.plugin.planningcenter.prompt.checkins":
-    "Jak zmieniła się frekwencja na meldunkach w ostatnich dwóch miesiącach?",
+    "Jak zmieniła się frekwencja według check-inów w ostatnich dwóch miesiącach?",
   "marketplace.plugin.planningcenter.prompt.groups": "Wypisz grupy, które spotykają się w dni powszednie wieczorami.",
   "marketplace.plugin.plaud.tagline": "Nagrania, transkrypcje i podsumowania",
   "marketplace.plugin.plaud.description":
@@ -2016,7 +2016,7 @@ export const messages = {
   "marketplace.plugin.plaud.app":
     "Wyszukiwanie nagrań, transkrypcje i podsumowania przez serwer MCP Plaud z logowaniem w przeglądarce.",
   "marketplace.plugin.plaud.prompt.latest": "Podsumuj moje najnowsze nagranie.",
-  "marketplace.plugin.plaud.prompt.search": "Znajdź nagrania z tego tygodnia, w których pada budżet.",
+  "marketplace.plugin.plaud.prompt.search": "Znajdź nagrania z tego tygodnia, w których jest mowa o budżecie.",
   "marketplace.plugin.plaud.prompt.notes":
     "Napisz szkic notatek ze spotkania z wczorajszego nagrania z decyzjami i zadaniami do wykonania.",
   "marketplace.plugin.postman.tagline": "Kolekcje API i obszary robocze",
@@ -2111,7 +2111,7 @@ export const messages = {
   "marketplace.plugin.refero.prompt.emptyStates": "Znajdź projekty pustych stanów dla menedżera zadań.",
   "marketplace.plugin.restream.tagline": "Transmisje na żywo i nagrania",
   "marketplace.plugin.restream.description":
-    "Restream pozwala agentom czytać i zarządzać wydarzeniami transmisji, miejscami docelowymi, nagraniami, klipami i analityką transmisji na koncie zalogowanego użytkownika. Każdy użytkownik loguje się na własne konto Restream przez przeglądarkę.",
+    "Restream pozwala agentom czytać wydarzenia transmisji, miejsca docelowe, nagrania, klipy i analitykę transmisji na koncie zalogowanego użytkownika oraz nimi zarządzać. Każdy użytkownik loguje się na własne konto Restream przez przeglądarkę.",
   "marketplace.plugin.restream.app":
     "Wydarzenia, miejsca docelowe, nagrania i analityka przez serwer MCP Restream z logowaniem w przeglądarce.",
   "marketplace.plugin.restream.prompt.upcoming": "Wypisz moje nadchodzące zaplanowane transmisje.",
@@ -2137,7 +2137,7 @@ export const messages = {
     "Dodaj na mojej stronie dziennej blok z dzisiejszymi notatkami ze spotkania.",
   "marketplace.plugin.runpod.tagline": "Pody GPU i serverless",
   "marketplace.plugin.runpod.description":
-    "Runpod pozwala agentom wyświetlać i zarządzać podami, punktami końcowymi serverless, szablonami i woluminami sieciowymi na koncie zalogowanego użytkownika. Pody i punkty końcowe, które utworzy agent, zużywają środki konta.",
+    "Runpod pozwala agentom wyświetlać pody, punkty końcowe serverless, szablony i woluminy sieciowe na koncie zalogowanego użytkownika oraz nimi zarządzać. Pody i punkty końcowe, które utworzy agent, zużywają środki konta.",
   "marketplace.plugin.runpod.app":
     "Pody, punkty końcowe serverless, szablony i woluminy przez serwer MCP Runpod z logowaniem w przeglądarce.",
   "marketplace.plugin.runpod.prompt.runningPods": "Wypisz moje działające pody i ich typy GPU.",
@@ -2226,7 +2226,7 @@ export const messages = {
     "Napisz szkic notatki do zlecenia naprawy hydraulicznej przy 12 King Street.",
   "marketplace.plugin.smartlead.tagline": "Kampanie zimnych e-maili",
   "marketplace.plugin.smartlead.description":
-    "Smartlead pozwala agentom czytać i zarządzać kampaniami e-mail, leadami i kontami wysyłkowymi oraz sprawdzać statystyki kampanii i dostarczalność na koncie Smartlead zalogowanego użytkownika.",
+    "Smartlead pozwala agentom czytać kampanie e-mail, leady i konta wysyłkowe i nimi zarządzać oraz sprawdzać statystyki kampanii i dostarczalność na koncie Smartlead zalogowanego użytkownika.",
   "marketplace.plugin.smartlead.app":
     "Kampanie, leady i dostarczalność przez serwer MCP Smartlead z logowaniem w przeglądarce.",
   "marketplace.plugin.smartlead.prompt.replyRates":
@@ -2281,7 +2281,7 @@ export const messages = {
   "marketplace.plugin.square.prompt.regulars": "Którzy klienci odwiedzili nas w tym miesiącu więcej niż pięć razy?",
   "marketplace.plugin.statsig.tagline": "Bramki funkcji i eksperymenty",
   "marketplace.plugin.statsig.description":
-    "Statsig pozwala agentom wyszukiwać bramki funkcji, konfiguracje dynamiczne, eksperymenty i metryki w projekcie Statsig oraz pisać szkice zmian, do których nadal stosują się reguły przeglądu projektu. Każdy użytkownik loguje się na własne konto Statsig przez przeglądarkę.",
+    "Statsig pozwala agentom wyszukiwać bramki funkcji, konfiguracje dynamiczne, eksperymenty i metryki w projekcie Statsig oraz pisać szkice zmian, które nadal podlegają regułom przeglądu projektu. Każdy użytkownik loguje się na własne konto Statsig przez przeglądarkę.",
   "marketplace.plugin.statsig.app":
     "Wyszukiwanie i edycja bramek funkcji, eksperymentów i metryk przez serwer MCP Statsig z logowaniem w przeglądarce.",
   "marketplace.plugin.statsig.prompt.staleGates":
@@ -2321,9 +2321,9 @@ export const messages = {
     "Znajdź osoby, które zebrały rundę seed, i podsumuj ich rady o aktualizacjach dla inwestorów.",
   "marketplace.plugin.supermemory.tagline": "Pamięć między rozmowami",
   "marketplace.plugin.supermemory.description":
-    "Supermemory pozwala agentom zapisywać fakty i preferencje oraz przypominać je później w innych rozmowach i narzędziach. Każdy użytkownik loguje się na własne konto Supermemory przez przeglądarkę.",
+    "Supermemory pozwala agentom zapisywać fakty i preferencje oraz przywoływać je później w innych rozmowach i narzędziach. Każdy użytkownik loguje się na własne konto Supermemory przez przeglądarkę.",
   "marketplace.plugin.supermemory.app":
-    "Zapisywanie i przypominanie pamięci przez serwer MCP Supermemory z logowaniem w przeglądarce.",
+    "Zapisywanie i przywoływanie wspomnień przez serwer MCP Supermemory z logowaniem w przeglądarce.",
   "marketplace.plugin.supermemory.prompt.recall": "Co pamiętasz o moich preferencjach dotyczących przeglądów kodu?",
   "marketplace.plugin.supermemory.prompt.save":
     "Zapamiętaj, że baza stagingowa przenosi się w przyszłym tygodniu do nowego regionu.",
@@ -2470,12 +2470,13 @@ export const messages = {
     "Podsumuj propozycje do mojego zlecenia wprowadzania danych i uszereguj je.",
   "marketplace.plugin.videogen.tagline": "Tworzenie wideo przez AI",
   "marketplace.plugin.videogen.description":
-    "VideoGen pozwala agentom tworzyć wideo, obrazy, lektorów i muzykę ze scenariusza lub polecenia na zalogowanym koncie VideoGen. Każdy użytkownik loguje się na własne konto VideoGen przez przeglądarkę.",
+    "VideoGen pozwala agentom tworzyć wideo, obrazy, nagrania lektorskie i muzykę ze scenariusza lub polecenia na zalogowanym koncie VideoGen. Każdy użytkownik loguje się na własne konto VideoGen przez przeglądarkę.",
   "marketplace.plugin.videogen.app":
-    "Generowanie wideo, obrazów i lektora przez serwer MCP VideoGen z logowaniem w przeglądarce.",
+    "Generowanie wideo, obrazów i nagrań lektorskich przez serwer MCP VideoGen z logowaniem w przeglądarce.",
   "marketplace.plugin.videogen.prompt.explainer":
-    "Zrób 60-sekundowe wideo wyjaśniające na podstawie opisu tego produktu.",
-  "marketplace.plugin.videogen.prompt.voiceover": "Stwórz lektora do tego scenariusza spokojnym, wyraźnym głosem.",
+    "Zrób 60-sekundowe wideo wyjaśniające na podstawie tego opisu produktu.",
+  "marketplace.plugin.videogen.prompt.voiceover":
+    "Stwórz nagranie lektorskie do tego scenariusza spokojnym, wyraźnym głosem.",
   "marketplace.plugin.videogen.prompt.socialClip":
     "Zamień ten wpis z bloga w krótkie pionowe wideo do mediów społecznościowych.",
   "marketplace.plugin.vidiq.tagline": "Badania i analityka YouTube",

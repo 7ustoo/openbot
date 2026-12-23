@@ -810,7 +810,7 @@ export const messages = {
     "Busca no CRM, notas e atualizações de listas, através do servidor MCP do Affinity com login pelo navegador.",
   "marketplace.plugin.affinity.prompt.whoKnows": "Quem da minha equipe tem a conexão mais forte com esta empresa?",
   "marketplace.plugin.affinity.prompt.pipeline":
-    "Resuma os negócios da minha lista de pipeline que ficaram 30 dias sem contato.",
+    "Resuma os negócios da minha lista de pipeline que estão sem contato há 30 dias.",
   "marketplace.plugin.affinity.prompt.meetingPrep":
     "Prepare um resumo sobre este fundador com base nas nossas notas e nos e-mails anteriores.",
   "marketplace.plugin.agentmail.tagline": "Caixas de e-mail para agentes",
@@ -1067,7 +1067,7 @@ export const messages = {
   "marketplace.plugin.calendly.prompt.link": "Me dê o link de agendamento do meu tipo de evento de conversa inicial.",
   "marketplace.plugin.cartesia.tagline": "Fala e vozes",
   "marketplace.plugin.cartesia.description":
-    "A Cartesia permite que agentes transformem texto em fala, transcrevam áudio e listem, clonem e localizem vozes. Cada usuário entra com a própria conta Cartesia pelo navegador, e cada geração usa créditos dessa conta.",
+    "A Cartesia permite que agentes transformem texto em fala, transcrevam áudio e listem e clonem vozes e as adaptem a outros idiomas. Cada usuário entra com a própria conta Cartesia pelo navegador, e cada geração usa créditos dessa conta.",
   "marketplace.plugin.cartesia.app":
     "Texto para fala, transcrição e gestão de vozes, através do servidor MCP da Cartesia com login pelo navegador.",
   "marketplace.plugin.cartesia.prompt.speech":
@@ -1098,7 +1098,7 @@ export const messages = {
     "Aplicações, configurações de autenticação e usuários, através do servidor MCP do Clerk com login pelo navegador.",
   "marketplace.plugin.clerk.prompt.apps": "Liste minhas aplicações do Clerk e as instâncias delas.",
   "marketplace.plugin.clerk.prompt.signups": "Quem se cadastrou na minha instância de desenvolvimento esta semana?",
-  "marketplace.plugin.clerk.prompt.dns": "Quais registros DNS minha instância de produção ainda precisa?",
+  "marketplace.plugin.clerk.prompt.dns": "De quais registros DNS minha instância de produção ainda precisa?",
   "marketplace.plugin.clickhouse.tagline": "Consultas somente leitura no ClickHouse Cloud",
   "marketplace.plugin.clickhouse.description":
     "O ClickHouse Cloud permite que agentes listem serviços, bancos de dados e tabelas, executem consultas SELECT somente leitura e leiam backups, ClickPipes e custos. Cada usuário entra com a própria conta ClickHouse Cloud pelo navegador, e o servidor MCP remoto precisa estar ativado em cada serviço.",
@@ -1421,7 +1421,7 @@ export const messages = {
     "A Futu permite que agentes leiam cotações de ações, dados de mercado e posições da carteira na conta Futu conectada. Cada usuário entra com a própria conta Futu pelo navegador.",
   "marketplace.plugin.futu.app":
     "Acesso a cotações, dados de mercado e carteira, através do servidor MCP da Futu com login pelo navegador.",
-  "marketplace.plugin.futu.prompt.quote": "Qual é a última cotação e a variação do dia da Tencent (00700)?",
+  "marketplace.plugin.futu.prompt.quote": "Quais são a última cotação e a mínima e a máxima do dia da Tencent (00700)?",
   "marketplace.plugin.futu.prompt.positions": "Resuma minhas posições atuais e o lucro e a perda de cada uma.",
   "marketplace.plugin.futu.prompt.watchlist":
     "Compare o desempenho em 30 dias das ações da minha lista de acompanhamento.",
@@ -1484,7 +1484,7 @@ export const messages = {
     "Liste minhas vagas abertas e quantos candidatos ativos cada uma tem.",
   "marketplace.plugin.greenhouse.prompt.candidateSummary":
     "Resuma o feedback das entrevistas do candidato mais recente a engenheiro de backend.",
-  "marketplace.plugin.greenhouse.prompt.stuck": "Quais candidaturas ficaram na mesma etapa por mais de duas semanas?",
+  "marketplace.plugin.greenhouse.prompt.stuck": "Quais candidaturas estão na mesma etapa há mais de duas semanas?",
   "marketplace.plugin.guru.tagline": "Busca no conhecimento da empresa",
   "marketplace.plugin.guru.description":
     "O Guru permite que agentes pesquisem o conhecimento verificado da empresa, respondam perguntas com base nele e rascunhem novos cards no espaço de trabalho Guru conectado. Cada usuário entra com a própria conta Guru pelo navegador.",
@@ -1806,7 +1806,7 @@ export const messages = {
     "Busca e execução de cenários, através do servidor MCP do Make com login pelo navegador.",
   "marketplace.plugin.make.prompt.scenarios": "Liste meus cenários ativos e quais falharam esta semana.",
   "marketplace.plugin.make.prompt.explain": "Explique o que meu cenário de entrada de leads faz, passo a passo.",
-  "marketplace.plugin.make.prompt.inputs": "Quais entradas meu cenário do relatório semanal precisa?",
+  "marketplace.plugin.make.prompt.inputs": "De quais entradas meu cenário do relatório semanal precisa?",
   "marketplace.plugin.massive.tagline": "Dados de mercado de ações e cripto",
   "marketplace.plugin.massive.description":
     "O Massive permite que agentes leiam dados de mercado de ações, opções, câmbio e criptomoedas, como preços, agregados e detalhes de empresas, com a conta Massive conectada. Cada usuário entra com a própria conta Massive pelo navegador.",
@@ -2024,7 +2024,7 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.schema": "Mostre o esquema da tabela users no branch main.",
   "marketplace.plugin.planningcenter.tagline": "Pessoas, cultos e grupos de igrejas",
   "marketplace.plugin.planningcenter.description":
-    "O Planning Center permite que agentes leiam dados de pessoas, escalas de culto, grupos, inscrições, check-ins, calendário e contribuições na organização do usuário. Cada usuário entra com a própria conta Planning Center pelo navegador.",
+    "O Planning Center permite que agentes leiam dados de pessoas, planos de culto, grupos, inscrições, check-ins, calendário e contribuições na organização do usuário. Cada usuário entra com a própria conta Planning Center pelo navegador.",
   "marketplace.plugin.planningcenter.app":
     "Dados de pessoas, cultos, grupos e contribuições, através do servidor MCP do Planning Center com login pelo navegador.",
   "marketplace.plugin.planningcenter.prompt.sunday":
@@ -2060,7 +2060,7 @@ export const messages = {
     "Compare nossa visibilidade com a dos nossos três principais concorrentes.",
   "marketplace.plugin.public.tagline": "Contas de corretora e negociação",
   "marketplace.plugin.public.description":
-    "O Public permite que agentes leiam as contas, a carteira, o histórico de ordens e as cotações de mercado de um cliente do Public, e visualizem e enviem ordens. Cada usuário entra com a própria conta Public pelo navegador, e uma ordem enviada por ele é uma ordem real com dinheiro real.",
+    "O Public permite que agentes leiam as contas, a carteira, o histórico de ordens e as cotações de mercado de um cliente do Public, e façam a prévia de ordens e as enviem. Cada usuário entra com a própria conta Public pelo navegador, e uma ordem enviada por ele é uma ordem real com dinheiro real.",
   "marketplace.plugin.public.app":
     "Contas, carteira, dados de mercado e ordens, através do servidor MCP do Public com login pelo navegador.",
   "marketplace.plugin.public.prompt.portfolio": "Resuma minha carteira do Public e como ela se moveu hoje.",
@@ -2162,12 +2162,12 @@ export const messages = {
   "marketplace.plugin.roam.prompt.addNotes": "Adicione à minha página diária um bloco com as notas da reunião de hoje.",
   "marketplace.plugin.runpod.tagline": "Pods de GPU e serverless",
   "marketplace.plugin.runpod.description":
-    "O Runpod permite que agentes listem e gerenciem pods, endpoints serverless, modelos e volumes de rede na conta do usuário conectado. Os pods e endpoints que um agente cria usam o crédito da conta.",
+    "O Runpod permite que agentes listem e gerenciem pods, endpoints serverless, templates e volumes de rede na conta do usuário conectado. Os pods e endpoints que um agente cria usam o crédito da conta.",
   "marketplace.plugin.runpod.app":
-    "Pods, endpoints serverless, modelos e volumes, através do servidor MCP do Runpod com login pelo navegador.",
+    "Pods, endpoints serverless, templates e volumes, através do servidor MCP do Runpod com login pelo navegador.",
   "marketplace.plugin.runpod.prompt.runningPods": "Liste meus pods em execução e os tipos de GPU deles.",
   "marketplace.plugin.runpod.prompt.volumes": "Quais volumes de rede eu tenho, e em quais data centers?",
-  "marketplace.plugin.runpod.prompt.templates": "Mostre os modelos que criei.",
+  "marketplace.plugin.runpod.prompt.templates": "Mostre os templates que criei.",
   "marketplace.plugin.runway.tagline": "Geração de imagens e vídeos com IA",
   "marketplace.plugin.runway.description":
     "O Runway permite que agentes gerem imagens e vídeos com modelos do Runway na conta do usuário conectado. Cada geração usa créditos da conta.",
@@ -2177,7 +2177,7 @@ export const messages = {
     "Gere uma imagem quadrada de produto de uma caneca de cerâmica sobre uma mesa de madeira.",
   "marketplace.plugin.runway.prompt.shortVideo": "Faça um vídeo de 5 segundos de um barquinho de papel na chuva.",
   "marketplace.plugin.runway.prompt.imageToVideo":
-    "Transforme esta imagem em um vídeo curto com um movimento lento de câmera.",
+    "Transforme esta imagem em um vídeo curto com uma panorâmica lenta de câmera.",
   "marketplace.plugin.ryze.tagline": "Análises de campanhas de anúncios",
   "marketplace.plugin.ryze.description":
     "O Ryze AI permite que agentes leiam e analisem o desempenho de campanhas do Google Ads e do Meta Ads nas contas de anúncios que o usuário conectado liga ao Ryze AI.",
@@ -2193,7 +2193,7 @@ export const messages = {
     "O Salesloft permite que agentes leiam pessoas, contas, cadências, chamadas e negócios no espaço de trabalho Salesloft do usuário conectado. Cada usuário entra com a própria conta Salesloft pelo navegador.",
   "marketplace.plugin.salesloft.app":
     "Pessoas, contas, cadências, chamadas e negócios, através do servidor MCP do Salesloft com login pelo navegador.",
-  "marketplace.plugin.salesloft.prompt.staleDeals": "Quais dos meus negócios ficaram duas semanas sem atividade?",
+  "marketplace.plugin.salesloft.prompt.staleDeals": "Quais dos meus negócios estão sem atividade há duas semanas?",
   "marketplace.plugin.salesloft.prompt.callSummary": "Resuma minha última chamada com a conta da Acme.",
   "marketplace.plugin.salesloft.prompt.replies": "Quais pessoas das minhas cadências responderam esta semana?",
   "marketplace.plugin.sanity.tagline": "Consultas de conteúdo e documentos",
@@ -2305,7 +2305,7 @@ export const messages = {
     "Pagamentos, pedidos, catálogo e clientes, através do servidor MCP do Square com login pelo navegador.",
   "marketplace.plugin.square.prompt.sales": "Qual foi o total das minhas vendas de ontem?",
   "marketplace.plugin.square.prompt.lowStock": "Quais itens do catálogo estão com estoque baixo?",
-  "marketplace.plugin.square.prompt.regulars": "Quais clientes visitaram mais de cinco vezes neste mês?",
+  "marketplace.plugin.square.prompt.regulars": "Quais clientes fizeram mais de cinco visitas neste mês?",
   "marketplace.plugin.statsig.tagline": "Feature gates e experimentos",
   "marketplace.plugin.statsig.description":
     "O Statsig permite que agentes consultem feature gates, configs dinâmicas, experimentos e métricas em um projeto Statsig, e rascunhem mudanças às quais as regras de revisão do projeto continuam se aplicando. Cada usuário entra com a própria conta Statsig pelo navegador.",
@@ -2378,7 +2378,7 @@ export const messages = {
     "Rascunhe uma nota no ticket da impressora resumindo os passos feitos até agora.",
   "marketplace.plugin.tableau.tagline": "Análises do Tableau Cloud",
   "marketplace.plugin.tableau.description":
-    "O Tableau permite que agentes encontrem fontes de dados publicadas, as consultem e leiam pastas de trabalho, visualizações e métricas Pulse no Tableau Cloud com as permissões do usuário conectado. Cada usuário entra com o próprio site do Tableau Cloud pelo navegador.",
+    "O Tableau permite que agentes encontrem fontes de dados publicadas, as consultem e leiam pastas de trabalho, visualizações e métricas Pulse no Tableau Cloud com as permissões do usuário conectado. Cada usuário entra no próprio site do Tableau Cloud pelo navegador.",
   "marketplace.plugin.tableau.app":
     "Consultas a fontes de dados, busca de pastas de trabalho e visualizações, e métricas Pulse, através do servidor MCP do Tableau com login pelo navegador.",
   "marketplace.plugin.tableau.prompt.salesRegion":
@@ -2397,7 +2397,7 @@ export const messages = {
   "marketplace.plugin.tavily.prompt.siteMap": "Mapeie o site de documentação e liste as páginas sobre autenticação.",
   "marketplace.plugin.tessie.tagline": "Dados de veículos Tesla",
   "marketplace.plugin.tessie.description":
-    "O Tessie permite que agentes leiam o estado dos veículos Tesla do usuário, como bateria, carregamento, localização e histórico de viagens, e enviem comandos ao veículo que a conta permite. Cada usuário conecta com um token de acesso da própria conta Tessie. O token pode controlar os veículos, então entregue-o apenas a agentes em que você confia.",
+    "O Tessie permite que agentes leiam o estado dos veículos Tesla do usuário, como bateria, carregamento, localização e histórico de viagens, e enviem aos veículos os comandos que a conta permite. Cada usuário conecta com um token de acesso da própria conta Tessie. O token pode controlar os veículos, então entregue-o apenas a agentes em que você confia.",
   "marketplace.plugin.tessie.app":
     "Estado do veículo, histórico de viagens e comandos ao veículo, através do servidor MCP do Tessie com um token de acesso.",
   "marketplace.plugin.tessie.prompt.battery": "Qual é o nível de bateria e a autonomia do meu carro agora?",
@@ -2458,7 +2458,7 @@ export const messages = {
   "marketplace.plugin.twilioDocs.app":
     "Consulta à documentação e aos esquemas da API da Twilio, através do servidor MCP da Twilio sem login.",
   "marketplace.plugin.twilioDocs.prompt.sendSms":
-    "Quais parâmetros a API da Twilio precisa para enviar um SMS com um callback de status?",
+    "De quais parâmetros a API da Twilio precisa para enviar um SMS com um callback de status?",
   "marketplace.plugin.twilioDocs.prompt.verify":
     "Como inicio e verifico uma verificação de telefone com o Twilio Verify?",
   "marketplace.plugin.twilioDocs.prompt.a2p": "O que preciso para me registrar para mensagens A2P 10DLC nos EUA?",
@@ -2502,7 +2502,7 @@ export const messages = {
   "marketplace.plugin.upwork.prompt.draftJob":
     "Rascunhe um anúncio de vaga para um projeto de design de logo de duas semanas.",
   "marketplace.plugin.upwork.prompt.proposals":
-    "Resuma as propostas do meu trabalho de entrada de dados e classifique-as.",
+    "Resuma as propostas do meu trabalho de entrada de dados e faça um ranking delas.",
   "marketplace.plugin.videogen.tagline": "Criação de vídeo com IA",
   "marketplace.plugin.videogen.description":
     "O VideoGen permite que agentes criem vídeos, imagens, narrações e músicas a partir de um roteiro ou de um prompt na conta VideoGen conectada. Cada usuário entra com a própria conta VideoGen pelo navegador.",

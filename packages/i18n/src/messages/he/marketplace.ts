@@ -840,12 +840,12 @@ export const messages = {
   "marketplace.plugin.artie.prompt.status": "באילו מהצנרות שלי יש כרגע שגיאות או השהיה?",
   "marketplace.plugin.artie.prompt.tables": "הצג את הטבלאות שצנרת Postgres משכפלת ל-Snowflake.",
   "marketplace.plugin.artie.prompt.newPipeline": "עזור לי להקים צנרת ממסד הנתונים MySQL שלנו אל BigQuery.",
-  "marketplace.plugin.atlan.tagline": "קטלוג נתונים ומקור נתונים",
+  "marketplace.plugin.atlan.tagline": "קטלוג נתונים ו-lineage",
   "marketplace.plugin.atlan.description":
     "Atlan מאפשר לסוכנים לחפש נכסי נתונים, לקרוא את מקור הנתונים (lineage) ואת הבעלות, ולעדכן מטא-נתונים של נכסים עם ההרשאות של המשתמש המחובר. כל משתמש מתחבר לחשבון Atlan שלו דרך הדפדפן.",
   "marketplace.plugin.atlan.app": "חיפוש נכסים, lineage ומטא-נתונים, דרך שרת MCP של Atlan עם התחברות בדפדפן.",
   "marketplace.plugin.atlan.prompt.findTable": "איזו טבלה מכילה את נתוני ההכנסות המאושרים?",
-  "marketplace.plugin.atlan.prompt.lineage": "הצג את ה-lineage העליון של לוח המחוונים החודשי של נטישה.",
+  "marketplace.plugin.atlan.prompt.lineage": "הצג את ה-lineage במעלה הזרם (upstream) של לוח המחוונים החודשי של נטישה.",
   "marketplace.plugin.atlan.prompt.owner": "מי הבעלים של טבלת orders, ואילו לוחות מחוונים משתמשים בה?",
   "marketplace.plugin.attio.tagline": "רשומות CRM ועסקאות",
   "marketplace.plugin.attio.description":
@@ -917,7 +917,7 @@ export const messages = {
   "marketplace.plugin.brex.prompt.bills": "אילו חשבוניות לתשלום מועד פירעונן בשבועיים הקרובים?",
   "marketplace.plugin.brightdata.tagline": "חיפוש וגרידה באינטרנט",
   "marketplace.plugin.brightdata.description":
-    "Bright Data מאפשר לסוכנים לחפש באינטרנט, לקרוא דפים כ-Markdown ולאסוף נתונים מובנים מאתרים ציבוריים דרך תשתית הפתיחה והדפדפנים של Bright Data. כל משתמש מתחבר לחשבון Bright Data שלו דרך הדפדפן, והבקשות משתמשות במכסה של אותו חשבון.",
+    "Bright Data מאפשר לסוכנים לחפש באינטרנט, לקרוא דפים כ-Markdown ולאסוף נתונים מובנים מאתרים ציבוריים דרך תשתית עקיפת החסימות והדפדפנים של Bright Data. כל משתמש מתחבר לחשבון Bright Data שלו דרך הדפדפן, והבקשות משתמשות במכסה של אותו חשבון.",
   "marketplace.plugin.brightdata.app":
     "חיפוש באינטרנט, גרידת דפים ונתוני אינטרנט מובנים, דרך שרת MCP של Bright Data עם התחברות בדפדפן.",
   "marketplace.plugin.brightdata.prompt.search": "חפש באינטרנט ביקורות אחרונות על המוצר הזה וסכם אותן.",
@@ -930,7 +930,7 @@ export const messages = {
   "marketplace.plugin.browserless.app":
     "סשנים של דפדפן מתארח, תוכן דפים, צילומי מסך ו-PDF, דרך שרת MCP של Browserless עם התחברות בדפדפן.",
   "marketplace.plugin.browserless.prompt.readPage": "פתח את הדף הזה בדפדפן ותן לי את הטקסט הראשי שלו.",
-  "marketplace.plugin.browserless.prompt.screenshot": "צלם מסך מלא של דף התמחור שלנו.",
+  "marketplace.plugin.browserless.prompt.screenshot": "צור צילום מסך של דף התמחור שלנו במלואו, לכל אורך הדף.",
   "marketplace.plugin.browserless.prompt.pdf": "צור PDF מהמאמר הזה.",
   "marketplace.plugin.buffer.tagline": "תזמון פוסטים ברשתות חברתיות",
   "marketplace.plugin.buffer.description":
@@ -1081,7 +1081,7 @@ export const messages = {
   "marketplace.plugin.datadogEu.description":
     "Datadog EU מאפשר לסוכנים לחפש יומנים, מדדים, traces, ניטורים, לוחות מחוונים ואירועים בארגון של החשבון המחובר. כל משתמש מתחבר דרך הדפדפן לחשבון Datadog שלו באתר EU (datadoghq.eu).",
   "marketplace.plugin.datadogEu.app":
-    "יומנים, מדדים, traces, ניטורים ואירועים, דרך שרת MCP האירופי של Datadog עם התחברות בדפדפן.",
+    "יומנים, מדדים, traces, ניטורים ואירועים, דרך שרת ה-MCP האירופי של Datadog עם התחברות בדפדפן.",
   "marketplace.plugin.datadogEu.prompt.errors": "באילו שירותים היו הכי הרבה שגיאות בשעה האחרונה?",
   "marketplace.plugin.datadogEu.prompt.monitor": "למה ניטור זמן ההשהיה של התשלום מתריע?",
   "marketplace.plugin.datadogEu.prompt.incident": "סכם את האירועים הפתוחים ואת המצב שלהם.",
@@ -1143,7 +1143,7 @@ export const messages = {
     "Eden מאפשר לסוכנים לחקור פוסטים ברשתות חברתיות, לקרוא ניתוח נתונים בין פלטפורמות, ולנסח ולתזמן פוסטים שממתינים לאישור המשתמש. כל משתמש מתחבר לחשבון Eden שלו דרך הדפדפן.",
   "marketplace.plugin.eden.app": "מחקר פוסטים, ניתוח נתונים, טיוטות ותזמון, דרך שרת MCP של Eden עם התחברות בדפדפן.",
   "marketplace.plugin.eden.prompt.trends": "אילו פוסטים בנישה שלי הצליחו הכי הרבה השבוע?",
-  "marketplace.plugin.eden.prompt.analytics": "איך הפוסטים שלי הצליחו בין הפלטפורמות בחודש שעבר?",
+  "marketplace.plugin.eden.prompt.analytics": "איך הפוסטים שלי הצליחו בפלטפורמות השונות בחודש שעבר?",
   "marketplace.plugin.eden.prompt.draft": "נסח שלושה רעיונות לפוסטים מהמאמר הזה ושמור אותם ב-Eden.",
   "marketplace.plugin.era.tagline": "כספים אישיים",
   "marketplace.plugin.era.description":
@@ -1274,7 +1274,7 @@ export const messages = {
   "marketplace.plugin.godaddy.app": "בדיקת זמינות דומיינים והצעות שמות, דרך שרת MCP של GoDaddy ללא התחברות.",
   "marketplace.plugin.godaddy.prompt.availability":
     "האם northwind-bakery.com זמין? בדוק גם את השמות עם .com, .co ו-.shop.",
-  "marketplace.plugin.godaddy.prompt.suggest": "הצע עשרה שמות דומיין קצרים לעסק של טיפוח כלבים ניידים.",
+  "marketplace.plugin.godaddy.prompt.suggest": "הצע עשרה שמות דומיין קצרים לעסק נייד לטיפוח כלבים.",
   "marketplace.plugin.godaddy.prompt.compare":
     "אילו מחמשת השמות האלה עדיין זמינים: brightdesk, deskly, workbay, tasknest, plannr?",
   "marketplace.plugin.gojiberry.tagline": "אותות לידים ב-B2B",
@@ -1346,7 +1346,7 @@ export const messages = {
   "marketplace.plugin.hevy.app":
     "אימונים, שגרות, היסטוריית תרגילים ומדידות גוף, דרך שרת MCP מקומי עם מפתח ה-API שלך ב-Hevy.",
   "marketplace.plugin.hevy.prompt.week": "סכם את האימונים שלי מהשבוע האחרון.",
-  "marketplace.plugin.hevy.prompt.progress": "איך הלחיצת חזה שלי השתנתה בשלושת החודשים האחרונים?",
+  "marketplace.plugin.hevy.prompt.progress": "איך לחיצת החזה שלי השתנתה בשלושת החודשים האחרונים?",
   "marketplace.plugin.hevy.prompt.routine": "צור ב-Hevy שגרה של שלושה ימים: דחיפה, משיכה ורגליים.",
   "marketplace.plugin.hex.tagline": "פרויקטי נתונים וניתוח",
   "marketplace.plugin.hex.description":
@@ -1451,7 +1451,8 @@ export const messages = {
     "Kensho מאפשר לסוכנים לקרוא דוחות כספיים של חברות מ-S&P Global, תמלילי שיחות רווחים ונתוני שוק דרך ה-API של Kensho המותאם ל-LLM. הוא דורש מנוי ל-S&P Global או ל-Kensho, וכל משתמש מתחבר דרך הדפדפן.",
   "marketplace.plugin.kensho.app":
     "דוחות כספיים של חברות, תמלילים ונתוני שוק, דרך שרת MCP של Kensho עם התחברות בדפדפן.",
-  "marketplace.plugin.kensho.prompt.financials": "הצג את ההכנסות ואת השולי התפעולי של Microsoft בחמש השנים האחרונות.",
+  "marketplace.plugin.kensho.prompt.financials":
+    "הצג את ההכנסות ואת שיעור הרווח התפעולי של Microsoft בחמש השנים האחרונות.",
   "marketplace.plugin.kensho.prompt.transcript": "סכם את שיחת הרווחים האחרונה של Nvidia.",
   "marketplace.plugin.kensho.prompt.compare": "השווה את החוב נטו של שלוש חברות התעופה הגדולות בארה״ב.",
   "marketplace.plugin.kit.tagline": "ניוזלטרים באימייל ליוצרים",
@@ -1473,7 +1474,7 @@ export const messages = {
     "Knowify מאפשר לסוכנים לקרוא עבודות, לקוחות, הצעות מחיר, חשבוניות ורישומי זמן בחשבון Knowify המחובר. כל משתמש מתחבר לחשבון Knowify שלו דרך הדפדפן.",
   "marketplace.plugin.knowify.app": "עבודות, לקוחות, הצעות מחיר וחשבוניות, דרך שרת MCP של Knowify עם התחברות בדפדפן.",
   "marketplace.plugin.knowify.prompt.activeJobs": "הצג את העבודות הפעילות שלי וכמה מכל תקציב נוצל.",
-  "marketplace.plugin.knowify.prompt.unpaid": "אילו חשבוניות באיחור, ובאילו לקוחות?",
+  "marketplace.plugin.knowify.prompt.unpaid": "אילו חשבוניות באיחור, ולאילו לקוחות הן שייכות?",
   "marketplace.plugin.knowify.prompt.estimate": "נסח הצעת מחיר לשיפוץ חדר אמבטיה מההערות האלה.",
   "marketplace.plugin.krisp.tagline": "הערות ותמלילים של פגישות",
   "marketplace.plugin.krisp.description":
@@ -1511,7 +1512,7 @@ export const messages = {
     "חיפוש בפגישות, בהחלטות ובעבודה קודמת, דרך שרת MCP של Littlebird עם התחברות בדפדפן.",
   "marketplace.plugin.littlebird.prompt.decisions": "מה החלטנו בשבוע שעבר לגבי שינוי התמחור?",
   "marketplace.plugin.littlebird.prompt.recap": "סכם על מה עבדתי אתמול.",
-  "marketplace.plugin.littlebird.prompt.context": "מצא מה דנתי עם Anna על תוכנית ההשקה.",
+  "marketplace.plugin.littlebird.prompt.context": "מצא על מה דיברתי עם Anna בנוגע לתוכנית ההשקה.",
   "marketplace.plugin.localmcp.tagline": "אפליקציות במחשב שלך",
   "marketplace.plugin.localmcp.description":
     "LMCP מאפשר לסוכנים להשתמש בדואר, ביומן, בקבצים ובאפליקציות אחרות במחשב ה-Mac או ה-Windows של המשתמש דרך ממסר LMCP. המשתמש צריך להתקין את אפליקציית LMCP, להפעיל Cloud Data Forwarding ואז להתחבר דרך הדפדפן.",
@@ -1654,7 +1655,7 @@ export const messages = {
   "marketplace.plugin.moomoo.app": "נתוני שוק, פוזיציות והוראות, דרך שרת MCP של moomoo עם התחברות בדפדפן.",
   "marketplace.plugin.moomoo.prompt.quote": "מהו השער האחרון של AAPL ואיך הוא השתנה היום?",
   "marketplace.plugin.moomoo.prompt.positions": "סכם את הפוזיציות הנוכחיות שלי ואת הרווח וההפסד הלא ממומשים שלהן.",
-  "marketplace.plugin.moomoo.prompt.orders": "הצג את ההוראות הפתוחות שלי ואת הביצועים האחרונים.",
+  "marketplace.plugin.moomoo.prompt.orders": "הצג את ההוראות הפתוחות שלי ואת ההוראות שבוצעו לאחרונה.",
   "marketplace.plugin.mural.tagline": "קנבסים, פתקים ותרשימים",
   "marketplace.plugin.mural.description":
     "Mural מאפשר לסוכנים לקרוא murals ולהוסיף להם פתקים, טקסט ותרשימים בסביבות העבודה שהמשתמש יכול לגשת אליהן. כל משתמש מתחבר לחשבון Mural שלו דרך הדפדפן.",
@@ -1733,7 +1734,7 @@ export const messages = {
     "Picsart מאפשר לסוכנים ליצור ולערוך תמונות, סרטונים ואודיו עם כלי AI, כמו הסרת רקע והגדלה. חלק מהכלים משתמשים בקרדיטים של Picsart.",
   "marketplace.plugin.picsart.app": "יצירה ועריכה של תמונות, וידאו ואודיו, דרך שרת MCP של Picsart עם התחברות בדפדפן.",
   "marketplace.plugin.picsart.prompt.removeBg": "הסר את הרקע מתמונת המוצר הזאת.",
-  "marketplace.plugin.picsart.prompt.upscale": "הגדל את התמונה הזאת לפי שניים.",
+  "marketplace.plugin.picsart.prompt.upscale": "הגדל את התמונה הזאת פי שניים.",
   "marketplace.plugin.picsart.prompt.generate": "צור תמונת באנר לפתיחת בית קפה.",
   "marketplace.plugin.pipedrive.tagline": "עסקאות ואנשי קשר ב-CRM למכירות",
   "marketplace.plugin.pipedrive.description":
@@ -1750,11 +1751,11 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.databases": "הצג את מסדי הנתונים שלי ואת הענפים שלהם.",
   "marketplace.plugin.planetscale.prompt.slowQueries": "אילו שאילתות היו האיטיות ביותר בענף main השבוע?",
   "marketplace.plugin.planetscale.prompt.schema": "הצג את הסכמה של טבלת users בענף main.",
-  "marketplace.plugin.planningcenter.tagline": "אנשים, שירותים וקבוצות בקהילה",
+  "marketplace.plugin.planningcenter.tagline": "אנשים, טקסי תפילה וקבוצות בכנסייה",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center מאפשר לסוכנים לקרוא נתוני אנשים, תוכניות שירות, קבוצות, הרשמות, צ'ק-אינים, יומן ותרומות בארגון של המשתמש. כל משתמש מתחבר לחשבון Planning Center שלו דרך הדפדפן.",
+    "Planning Center מאפשר לסוכנים לקרוא נתוני אנשים, תוכניות של טקסי תפילה, קבוצות, הרשמות, צ'ק-אינים, יומן ותרומות בארגון של המשתמש. כל משתמש מתחבר לחשבון Planning Center שלו דרך הדפדפן.",
   "marketplace.plugin.planningcenter.app":
-    "אנשים, שירותים, קבוצות ונתוני תרומות, דרך שרת MCP של Planning Center עם התחברות בדפדפן.",
+    "אנשים, טקסי תפילה, קבוצות ונתוני תרומות, דרך שרת MCP של Planning Center עם התחברות בדפדפן.",
   "marketplace.plugin.planningcenter.prompt.sunday": "מי משובץ לשרת ביום ראשון הזה, ומי עדיין לא אישר?",
   "marketplace.plugin.planningcenter.prompt.checkins": "איך השתנתה הנוכחות בצ'ק-אין בחודשיים האחרונים?",
   "marketplace.plugin.planningcenter.prompt.groups": "הצג את הקבוצות שנפגשות בערבי אמצע השבוע.",
@@ -1877,7 +1878,7 @@ export const messages = {
   "marketplace.plugin.runway.app": "יצירת תמונות וסרטונים, דרך שרת MCP של Runway עם התחברות בדפדפן.",
   "marketplace.plugin.runway.prompt.productImage": "צור תמונת מוצר מרובעת של ספל קרמיקה על שולחן עץ.",
   "marketplace.plugin.runway.prompt.shortVideo": "צור סרטון של 5 שניות של סירת נייר בגשם.",
-  "marketplace.plugin.runway.prompt.imageToVideo": "הפוך את התמונה הזאת לסרטון קצר עם תנועת מצלמה איטית.",
+  "marketplace.plugin.runway.prompt.imageToVideo": "הפוך את התמונה הזאת לסרטון קצר עם תנועת פאן איטית של המצלמה.",
   "marketplace.plugin.ryze.tagline": "ניתוח נתוני קמפיינים פרסומיים",
   "marketplace.plugin.ryze.description":
     "Ryze AI מאפשר לסוכנים לקרוא ולנתח ביצועי קמפיינים ב-Google Ads וב-Meta Ads בחשבונות הפרסום שהמשתמש המחובר מחבר ל-Ryze AI.",
@@ -1885,7 +1886,7 @@ export const messages = {
   "marketplace.plugin.ryze.prompt.costPerConversion":
     "לאילו קמפיינים ב-Google Ads היתה בשבוע שעבר העלות הגבוהה ביותר להמרה?",
   "marketplace.plugin.ryze.prompt.metaRoas": "השווה את ההוצאה וה-ROAS ב-Meta Ads ב-30 הימים האחרונים.",
-  "marketplace.plugin.ryze.prompt.lowPerformers": "אילו סטי מודעות מצליחים מעט עד כדי כך שכדאי לבדוק אותם?",
+  "marketplace.plugin.ryze.prompt.lowPerformers": "לאילו סטי מודעות יש ביצועים חלשים עד כדי כך שכדאי לבדוק אותם?",
   "marketplace.plugin.salesloft.tagline": "צנרת מכירות ורצפי פנייה",
   "marketplace.plugin.salesloft.description":
     "Salesloft מאפשר לסוכנים לקרוא אנשים, חשבונות, רצפי פנייה, שיחות ועסקאות בסביבת העבודה של Salesloft של המשתמש המחובר. כל משתמש מתחבר לחשבון Salesloft שלו דרך הדפדפן.",
@@ -1930,8 +1931,8 @@ export const messages = {
     "SE Ranking מאפשר לסוכנים לקרוא נתוני מילות מפתח, קישורים נכנסים, מתחרים ובדיקות אתר עם חשבון SE Ranking של המשתמש המחובר.",
   "marketplace.plugin.seranking.app":
     "נתוני מילות מפתח, קישורים נכנסים, מתחרים ובדיקות, דרך שרת MCP של SE Ranking עם התחברות בדפדפן.",
-  "marketplace.plugin.seranking.prompt.rankings": "איך השתנו מילות המפתח שאני עוקב אחריהן השבוע?",
-  "marketplace.plugin.seranking.prompt.competitorKeywords": "בגלל אילו מילות מפתח המתחרה המוביל שלי מדורג ואני לא?",
+  "marketplace.plugin.seranking.prompt.rankings": "איך השתנה השבוע הדירוג של מילות המפתח שאני עוקב אחריהן?",
+  "marketplace.plugin.seranking.prompt.competitorKeywords": "עבור אילו מילות מפתח המתחרה המוביל שלי מדורג ואני לא?",
   "marketplace.plugin.seranking.prompt.auditErrors": "הצג את השגיאות החמורות ביותר מבדיקת האתר האחרונה שלי.",
   "marketplace.plugin.servicem8.tagline": "עבודות שירות בשטח",
   "marketplace.plugin.servicem8.description":
@@ -2009,7 +2010,7 @@ export const messages = {
   "marketplace.plugin.superhuman.prompt.draftReply": "נסח תשובה ל-Anna שמציעה פגישה ביום חמישי אחר הצהריים.",
   "marketplace.plugin.superme.tagline": "עצות מאנשים מנוסים",
   "marketplace.plugin.superme.description":
-    "SuperMe מאפשר לסוכנים לשאול שאלות פרופילי AI שאנשי מקצוע מאמנים על הכתיבה והעבודה שלהם, ולקבל תשובות המבוססות על הניסיון שלהם. כל משתמש מתחבר לחשבון SuperMe שלו דרך הדפדפן.",
+    "SuperMe מאפשר לסוכנים להפנות שאלות לפרופילי AI שאנשי מקצוע מאמנים על הכתיבה והעבודה שלהם, ולקבל תשובות המבוססות על הניסיון שלהם. כל משתמש מתחבר לחשבון SuperMe שלו דרך הדפדפן.",
   "marketplace.plugin.superme.app": "שאלות לפרופילי AI של מומחים, דרך שרת MCP של SuperMe עם התחברות בדפדפן.",
   "marketplace.plugin.superme.prompt.pricingAdvice":
     "שאל אנשים שניהלו סטארטאפים ב-B2B איך הם קבעו את המחירים הראשונים שלהם.",
@@ -2027,7 +2028,7 @@ export const messages = {
     "Svelte נותן לסוכנים את התיעוד העדכני של Svelte 5 ו-SvelteKit, בודק רכיבי Svelte ומוצא בהם בעיות, ויוצר קישורי Playground. הוא לא דורש חשבון ולא מפתח.",
   "marketplace.plugin.svelte.app": "תיעוד Svelte, בדיקות רכיבים וקישורי Playground, דרך שרת MCP של Svelte ללא התחברות.",
   "marketplace.plugin.svelte.prompt.runes": "איך מעבירים את הרכיב הזה מ-stores ל-runes?",
-  "marketplace.plugin.svelte.prompt.autofix": "בדוק את רכיב ה-Svelte הזה לבעיות והצע תיקונים.",
+  "marketplace.plugin.svelte.prompt.autofix": "בדוק אם יש בעיות ברכיב ה-Svelte הזה והצע תיקונים.",
   "marketplace.plugin.svelte.prompt.load": "איך טוענים נתונים בצד השרת בדף SvelteKit?",
   "marketplace.plugin.syncro.tagline": "כרטיסים ונכסים ל-MSP",
   "marketplace.plugin.syncro.description":
@@ -2043,7 +2044,7 @@ export const messages = {
   "marketplace.plugin.tableau.app":
     "שאילתות על מקורות נתונים, חיפוש חוברות עבודה ותצוגות ומדדי Pulse, דרך שרת MCP של Tableau עם התחברות בדפדפן.",
   "marketplace.plugin.tableau.prompt.salesRegion":
-    "איזה אזור היו לו המכירות הגבוהות ביותר ברבעון שעבר במקור הנתונים Superstore?",
+    "לאיזה אזור היו המכירות הגבוהות ביותר ברבעון שעבר במקור הנתונים Superstore?",
   "marketplace.plugin.tableau.prompt.findDashboard": "מצא את לוחות המחוונים על נטישת לקוחות ותגיד לי של מי הם.",
   "marketplace.plugin.tableau.prompt.metricTrend": "איך השתנה מדד המשתמשים הפעילים השבועיים בחודש האחרון?",
   "marketplace.plugin.tavily.tagline": "חיפוש באינטרנט לסוכנים",
@@ -2088,7 +2089,7 @@ export const messages = {
   "marketplace.plugin.truthifi.description":
     "Truthifi מאפשר לסוכנים לקרוא את חשבונות ההשקעה המקושרים של המשתמש, אחזקות, עמלות וביצועים. הגישה היא לקריאה בלבד, וכל משתמש מתחבר לחשבון Truthifi שלו דרך הדפדפן.",
   "marketplace.plugin.truthifi.app": "נתוני חשבונות השקעה לקריאה בלבד, דרך שרת MCP של Truthifi עם התחברות בדפדפן.",
-  "marketplace.plugin.truthifi.prompt.allocation": "מהו הפיזור הנוכחי של הנכסים שלי בכל החשבונות?",
+  "marketplace.plugin.truthifi.prompt.allocation": "מהי הקצאת הנכסים הנוכחית שלי בכל החשבונות?",
   "marketplace.plugin.truthifi.prompt.fees": "לאילו מהקרנות שלי יש את העמלות הגבוהות ביותר?",
   "marketplace.plugin.truthifi.prompt.performance": "איך תיק ההשקעות שלי הצליח השנה בהשוואה לשנה שעברה?",
   "marketplace.plugin.turso.tagline": "מסדי נתונים ב-Turso Cloud",
@@ -2178,7 +2179,7 @@ export const messages = {
   "marketplace.plugin.windsor.app":
     "שאילתות על נתוני שיווק וניתוח נתונים, דרך שרת MCP של Windsor.ai עם התחברות בדפדפן.",
   "marketplace.plugin.windsor.prompt.adSpend": "השווה את הוצאות הפרסום וההמרות ב-Google Ads וב-Meta Ads בחודש שעבר.",
-  "marketplace.plugin.windsor.prompt.campaigns": "אילו קמפיינים היתה להם העלות הגבוהה ביותר לרכישה ברבעון הזה?",
+  "marketplace.plugin.windsor.prompt.campaigns": "לאילו קמפיינים היתה העלות הגבוהה ביותר לרכישה ברבעון הזה?",
   "marketplace.plugin.windsor.prompt.traffic": "סכם את הסשנים ב-GA4 לפי ערוץ ב-30 הימים האחרונים.",
   "marketplace.plugin.withings.tagline": "מדידות בריאות",
   "marketplace.plugin.withings.description":
@@ -2212,10 +2213,11 @@ export const messages = {
   "marketplace.plugin.workable.prompt.timeOff": "מי בצוות בחופשה בשבוע הבא?",
   "marketplace.plugin.workos.tagline": "ניהול אימות ו-SSO",
   "marketplace.plugin.workos.description":
-    "WorkOS מאפשר לסוכנים לנהל ארגונים, משתמשים, חיבורי SSO ותיקיות, ולסקור פעילות התחברות אחרונה בסביבת העבודה של WorkOS המחוברת. הסוכן פועל עם תפקיד לוח המחוונים של המשתמש עצמו ומשתמש בסביבת sandbox כברירת מחדל.",
-  "marketplace.plugin.workos.app": "ניהול ארגונים, משתמשים, SSO ותיקיות, דרך שרת MCP של WorkOS עם התחברות בדפדפן.",
+    "WorkOS מאפשר לסוכנים לנהל ארגונים, משתמשים, חיבורי SSO וספריות משתמשים, ולסקור פעילות התחברות אחרונה בסביבת העבודה של WorkOS המחוברת. הסוכן פועל עם תפקיד לוח המחוונים של המשתמש עצמו ומשתמש בסביבת sandbox כברירת מחדל.",
+  "marketplace.plugin.workos.app":
+    "ניהול ארגונים, משתמשים, SSO וספריות משתמשים, דרך שרת MCP של WorkOS עם התחברות בדפדפן.",
   "marketplace.plugin.workos.prompt.draftSso": "אילו חיבורי SSO עדיין בטיוטה, ועבור אילו ארגונים?",
-  "marketplace.plugin.workos.prompt.directorySync": "אילו תיקיות לא סונכרנו בשבוע האחרון?",
+  "marketplace.plugin.workos.prompt.directorySync": "אילו ספריות משתמשים לא סונכרנו בשבוע האחרון?",
   "marketplace.plugin.workos.prompt.signInActivity": "הצג ניסיונות התחברות חשודים מ-24 השעות האחרונות.",
   "marketplace.plugin.wpvibe.tagline": "ניהול WordPress באירוח עצמי",
   "marketplace.plugin.wpvibe.description":
@@ -2230,7 +2232,7 @@ export const messages = {
   "marketplace.plugin.ynab.app": "חיפוש תקציבים, קטגוריות ועסקאות, דרך שרת MCP של YNAB עם התחברות בדפדפן.",
   "marketplace.plugin.ynab.prompt.overspent": "באילו קטגוריות חרגתי מהתקציב החודש?",
   "marketplace.plugin.ynab.prompt.dining": "כמה הוצאתי על אוכל בחוץ בכל אחד משלושת החודשים האחרונים?",
-  "marketplace.plugin.ynab.prompt.uncategorized": "הצג עסקאות משבועיים האחרונים שאין להן קטגוריה.",
+  "marketplace.plugin.ynab.prompt.uncategorized": "הצג עסקאות מהשבועיים האחרונים שאין להן קטגוריה.",
   "marketplace.plugin.you.tagline": "חיפוש ומחקר באינטרנט",
   "marketplace.plugin.you.description":
     "You.com מאפשר לסוכנים לחפש באינטרנט, לקרוא תוכן של דפים ולבצע מחקר רב-שלבי עם מקורות מצוטטים. כל משתמש מתחבר לחשבון You.com שלו דרך הדפדפן.",
@@ -2251,7 +2253,7 @@ export const messages = {
   "marketplace.plugin.zoominfo.app": "חיפוש והעשרה של חברות ואנשי קשר, דרך שרת MCP של ZoomInfo עם התחברות בדפדפן.",
   "marketplace.plugin.zoominfo.prompt.companyProfile": "תן לי פרופיל של Acme Robotics: גודל, תעשייה וגיוס הון אחרון.",
   "marketplace.plugin.zoominfo.prompt.findContacts": "מצא ראשי IT בחברות לוגיסטיקה בפולין עם יותר מ-500 עובדים.",
-  "marketplace.plugin.zoominfo.prompt.intent": "אילו חשבונות ברשימה שלי מראים כוונה לכלי data warehouse?",
+  "marketplace.plugin.zoominfo.prompt.intent": "אילו חשבונות ברשימה שלי מראים כוונת רכישה של כלי data warehouse?",
   "marketplace.plugin.figma.auth.desktopApp": "אפליקציית Figma למחשב",
   "marketplace.plugin.openpanel.hint.mcpToken":
     "ב-OpenPanel Settings → API Clients יש ליצור לקוח קריאה או לקוח root ולהעתיק את אסימון ה-MCP שלו.",
@@ -2267,7 +2269,7 @@ export const messages = {
   "marketplace.plugin.tessie.hint.accessToken": "ב-Tessie יש לפתוח Settings > Developer וליצור אסימון גישה.",
   "marketplace.plugin.outer.tagline": 'אפליקציות מתארחות עם מסד נתונים, התחברות ודוא"ל',
   "marketplace.plugin.outer.description":
-    'Outer מארח את האפליקציות שהסוכן שלך בונה, עם מסד נתונים, התחברות ודוא"ל, בקישור שאפשר לשתף. הסוכן יוצר את האפליקציה, כותב ופורס את הקוד שלה, בודק יומנים ושגיאות ומבטל שינוי גרוע. כל משתמש מתחבר לחשבון Outer שלו, והסוכן עובד רק על האפליקציות של אותו חשבון. באפליקציות האלה הסוכנים מקבלים אותן זכויות כמו לחשבון המשתמש. הם יכולים גם למחוק אפליקציות, לשחזר מסד נתונים מגיבוי, להגדיר סודות אפליקציה ודומיינים מותאמים אישית ולהוסיף משתפי פעולה לפי כתובת דוא"ל.',
+    'Outer מארח את האפליקציות שהסוכן שלך בונה, עם מסד נתונים, התחברות ודוא"ל, בקישור שאפשר לשתף. הסוכן יוצר את האפליקציה, כותב ופורס את הקוד שלה, בודק יומנים ושגיאות ומבטל שינוי גרוע. כל משתמש מתחבר לחשבון Outer שלו, והסוכן עובד רק על האפליקציות של אותו חשבון. באפליקציות האלה הסוכנים מקבלים אותן זכויות שיש לחשבון המשתמש. הם יכולים גם למחוק אפליקציות, לשחזר מסד נתונים מגיבוי, להגדיר סודות אפליקציה ודומיינים מותאמים אישית ולהוסיף משתפי פעולה לפי כתובת דוא"ל.',
   "marketplace.plugin.outer.app":
     "יצירת אפליקציות, שינויי קוד, פריסות, יומנים, נתונים והחזרה לגרסה קודמת, דרך שרת MCP של Outer עם התחברות בדפדפן.",
   "marketplace.plugin.outer.prompt.rsvpApp": "בנה ב-Outer דף אישור הגעה לארוחת יום ההולדת שלי ושלח לי את הקישור.",

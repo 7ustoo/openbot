@@ -686,23 +686,23 @@ export const messages = {
     "إضافة الذكريات في حساب Mem0 الخاص بك والبحث فيها وتحديثها وحذفها، عبر خادم MCP الخاص بـ Mem0 مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.mem0.prompt.recall": "ابحث في Mem0 عمّا تعرفه عن مشاريعي الحالية قبل أن نبدأ.",
   "marketplace.plugin.mem0.prompt.save": "أضف إلى Mem0 أنني أفضّل تحديثات الحالة القصيرة مع الأسئلة المفتوحة أولًا.",
-  "marketplace.plugin.mem0.prompt.clean": "اعرض ذكريات Mem0 الخاصة بي عن المكتب القديم واحذف القديمة منها.",
+  "marketplace.plugin.mem0.prompt.clean": "اعرض ذكريات Mem0 الخاصة بي عن المكتب القديم واحذف منها ما لم يعد ساريًا.",
   "marketplace.plugin.appsignal.tagline": "الأخطاء والأداء والسجلات",
   "marketplace.plugin.appsignal.description":
-    "يتيح AppSignal للوكلاء البحث في حوادث الأخطاء وتتبعات المكدس، وإيجاد الإجراءات والتتبعات البطيئة، وقراءة السجلات والمقاييس وعمليات تسجيل الحضور ومراقبات التشغيل، وبناء لوحات المعلومات. يسجّل كل مستخدم الدخول إلى حساب AppSignal الخاص به عبر المتصفح. يمنح تسجيل الدخول كل أدوات القراءة والكتابة، لذا يمكن للوكلاء أيضًا تغيير حالة الحادث وخطورته والمسؤول عنه وإضافة ملاحظات.",
+    "يتيح AppSignal للوكلاء البحث في حوادث الأخطاء وتتبعات المكدس، وإيجاد الإجراءات والتتبعات البطيئة، وقراءة السجلات والمقاييس وإشارات check-in ومراقبات التشغيل، وبناء لوحات المعلومات. يسجّل كل مستخدم الدخول إلى حساب AppSignal الخاص به عبر المتصفح. يمنح تسجيل الدخول كل أدوات القراءة والكتابة، لذا يمكن للوكلاء أيضًا تغيير حالة الحادث وخطورته والمسؤول عنه وإضافة ملاحظات.",
   "marketplace.plugin.appsignal.app":
     "حوادث الأخطاء والأداء والسجلات والمقاييس ولوحات المعلومات، عبر خادم MCP الخاص بـ AppSignal مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.appsignal.prompt.newErrors": "ما الأخطاء الجديدة التي ظهرت في تطبيقي المباشر منذ آخر نشر؟",
   "marketplace.plugin.appsignal.prompt.slowActions": "ما أبطأ الإجراءات هذا الأسبوع، ولماذا؟",
-  "marketplace.plugin.appsignal.prompt.uptime": "هل فشلت أي مراقبة تشغيل أو عملية تسجيل حضور خلال آخر 24 ساعة؟",
+  "marketplace.plugin.appsignal.prompt.uptime": "هل فشلت أي مراقبة تشغيل أو إشارة check-in خلال آخر 24 ساعة؟",
   "marketplace.plugin.cloud66.tagline": "التطبيقات وعمليات النشر والخوادم",
   "marketplace.plugin.cloud66.description":
-    "يتيح Cloud 66 للوكلاء عرض الحسابات والتطبيقات والخوادم والسحب، وقراءة عمليات النشر وسجلاتها، وبدء عمليات النشر، وإدارة ملفات النشر، وإنشاء مجموعات Deploy v3. يسجّل كل مستخدم الدخول إلى حساب Cloud 66 الخاص به عبر المتصفح ويحدد الأذونات في صفحة الموافقة. لا يستطيع الوكلاء فعل أكثر مما يسمح به دور المستخدم في Cloud 66. قد يكلّف النشر وإنشاء الخوادم مالًا. لحذف تطبيق أو ملف نشر، أو لإضافة سحابة، يطلب Cloud 66 من الوكيل عرض رابط تأكيد. إذا تعذّر عرضه في الدردشة، فنفّذ هذه الإجراءات من لوحة تحكم Cloud 66.",
+    "يتيح Cloud 66 للوكلاء عرض الحسابات والتطبيقات والخوادم والسحب، وقراءة عمليات النشر وسجلاتها، وبدء عمليات النشر، وإدارة ملفات تعريف النشر، وإنشاء مجموعات Deploy v3. يسجّل كل مستخدم الدخول إلى حساب Cloud 66 الخاص به عبر المتصفح ويحدد الأذونات في صفحة الموافقة. لا يستطيع الوكلاء فعل أكثر مما يسمح به دور المستخدم في Cloud 66. قد يكلّف النشر وإنشاء الخوادم مالًا. لحذف تطبيق أو ملف تعريف نشر، أو لإضافة سحابة، يطلب Cloud 66 من الوكيل عرض رابط تأكيد. إذا تعذّر عرضه في الدردشة، فنفّذ هذه الإجراءات من لوحة تحكم Cloud 66.",
   "marketplace.plugin.cloud66.app":
     "التطبيقات وعمليات النشر والخوادم والسحب والمجموعات، عبر خادم MCP الخاص بـ Cloud 66 مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.cloud66.prompt.applications": "ما التطبيقات الموجودة في حسابات Cloud 66 الخاصة بي؟",
   "marketplace.plugin.cloud66.prompt.failedDeploy": "لماذا فشل آخر نشر لتطبيقي؟ اقرأ سجلاته.",
-  "marketplace.plugin.cloud66.prompt.deploy": "انشر تطبيق الاختبار الخاص بي وأخبرني عند الانتهاء.",
+  "marketplace.plugin.cloud66.prompt.deploy": "انشر تطبيق ما قبل الإنتاج الخاص بي وأخبرني عند الانتهاء.",
   "marketplace.plugin.openpanel.tagline": "تحليلات الويب والمنتج مفتوحة المصدر",
   "marketplace.plugin.openpanel.description":
     "يتيح OpenPanel للوكلاء الاستعلام عن الأحداث والجلسات والملفات الشخصية والمسارات والاحتفاظ بالمستخدمين وأهم الصفحات والمصادر المحيلة، وقراءة لوحات المعلومات والتقارير في OpenPanel. يستطيع عميل القراءة رؤية مشروع واحد. ويستطيع العميل الجذري رؤية كل مشاريع المؤسسة وتغيير لوحات المعلومات والتقارير أيضًا. يوضع رمز MCP من Settings → API Clients في ترويسة Authorization واحدة.",
@@ -872,7 +872,8 @@ export const messages = {
     "يتيح Apollo للوكلاء البحث عن جهات اتصال B2B والشركات، وإثراء السجلات، ومراجعة التسلسلات في الحساب المسجّل. يسجّل كل مستخدم الدخول إلى حساب Apollo الخاص به عبر المتصفح.",
   "marketplace.plugin.apollo.app":
     "البحث عن جهات الاتصال والإثراء والتسلسلات، عبر خادم MCP الخاص بـ Apollo مع تسجيل الدخول عبر المتصفح.",
-  "marketplace.plugin.apollo.prompt.findContacts": "ابحث عن نواب رؤساء الهندسة في شركات التقنية المالية في لندن.",
+  "marketplace.plugin.apollo.prompt.findContacts":
+    "ابحث عن نواب الرئيس لشؤون الهندسة في شركات التقنية المالية في لندن.",
   "marketplace.plugin.apollo.prompt.enrich": "أثرِ قائمة الشركات هذه بالحجم والقطاع والموقع.",
   "marketplace.plugin.apollo.prompt.sequences": "أي من تسلسلاتي حقق أفضل معدل رد هذا الشهر؟",
   "marketplace.plugin.artie.tagline": "مسارات بيانات آنية",
@@ -881,7 +882,7 @@ export const messages = {
   "marketplace.plugin.artie.app":
     "إعداد المسارات وحالتها وإدارتها، عبر خادم MCP الخاص بـ Artie مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.artie.prompt.status": "أي من مساراتي فيه أخطاء أو تأخر الآن؟",
-  "marketplace.plugin.artie.prompt.tables": "اعرض الجداول التي يكرّرها مسار Postgres إلى Snowflake.",
+  "marketplace.plugin.artie.prompt.tables": "اعرض الجداول التي ينسخها مسار Postgres إلى Snowflake.",
   "marketplace.plugin.artie.prompt.newPipeline": "ساعدني في إعداد مسار من قاعدة بيانات MySQL لدينا إلى BigQuery.",
   "marketplace.plugin.atlan.tagline": "فهرس البيانات وسلسلة نسبها",
   "marketplace.plugin.atlan.description":
@@ -922,10 +923,10 @@ export const messages = {
     "أدوات المشاريع والمهام والرسائل، عبر خادم MCP الخاص بـ Basecamp مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.basecamp.prompt.catchUp": "أطلعني على آخر مستجدات مشروع إعادة تصميم الموقع هذا الأسبوع.",
   "marketplace.plugin.basecamp.prompt.overdue": "ما المهام المسندة إليّ والمتأخرة؟",
-  "marketplace.plugin.basecamp.prompt.addTodo": "أضف مهمة لمراجعة قائمة التحقق من الإطلاق قبل الخميس.",
+  "marketplace.plugin.basecamp.prompt.addTodo": "أضف مهمة لمراجعة قائمة التحقق من الإطلاق بحلول يوم الخميس.",
   "marketplace.plugin.beehiiv.tagline": "منشورات النشرة البريدية والمشتركون",
   "marketplace.plugin.beehiiv.description":
-    "يتيح beehiiv للوكلاء قراءة المنشورات والمشتركين وبيانات الأداء، وصياغة المنشورات في المطبوعات الخاصة بالحساب المسجّل. يسجّل كل مستخدم الدخول إلى حساب beehiiv الخاص به عبر المتصفح.",
+    "يتيح beehiiv للوكلاء قراءة المنشورات والمشتركين وبيانات الأداء، وصياغة المنشورات في النشرات البريدية الخاصة بالحساب المسجّل. يسجّل كل مستخدم الدخول إلى حساب beehiiv الخاص به عبر المتصفح.",
   "marketplace.plugin.beehiiv.app":
     "أدوات المنشورات والمشتركين والتحليلات، عبر خادم MCP الخاص بـ beehiiv مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.beehiiv.prompt.topPosts": "أي من منشوراتي العشرة الأخيرة حقق أفضل معدلات الفتح والنقر؟",
@@ -965,7 +966,7 @@ export const messages = {
   "marketplace.plugin.brex.prompt.bills": "ما الفواتير المستحقة خلال الأسبوعين القادمين؟",
   "marketplace.plugin.brightdata.tagline": "البحث في الويب واستخراج بياناته",
   "marketplace.plugin.brightdata.description":
-    "يتيح Bright Data للوكلاء البحث في الويب، وقراءة الصفحات بتنسيق Markdown، وجمع بيانات منظمة من المواقع العامة عبر بنية Bright Data لتجاوز الحظر والمتصفحات. يسجّل كل مستخدم الدخول إلى حساب Bright Data الخاص به عبر المتصفح، وتستخدم الطلبات حصة ذلك الحساب.",
+    "يتيح Bright Data للوكلاء البحث في الويب، وقراءة الصفحات بتنسيق Markdown، وجمع بيانات منظمة من المواقع العامة عبر بنية Bright Data التحتية للمتصفحات وتجاوز الحظر. يسجّل كل مستخدم الدخول إلى حساب Bright Data الخاص به عبر المتصفح، وتستخدم الطلبات حصة ذلك الحساب.",
   "marketplace.plugin.brightdata.app":
     "البحث في الويب واستخراج الصفحات وبيانات الويب المنظمة، عبر خادم MCP الخاص بـ Bright Data مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.brightdata.prompt.search": "ابحث في الويب عن مراجعات حديثة لهذا المنتج ولخّصها.",
@@ -1005,7 +1006,7 @@ export const messages = {
   "marketplace.plugin.calendly.prompt.link": "أعطني رابط الحجز لنوع حدث مكالمة التعارف الخاص بي.",
   "marketplace.plugin.cartesia.tagline": "الكلام والأصوات",
   "marketplace.plugin.cartesia.description":
-    "يتيح Cartesia للوكلاء تحويل النص إلى كلام، ونسخ الصوت إلى نص، وعرض الأصوات واستنساخها وتعريبها. يسجّل كل مستخدم الدخول إلى حساب Cartesia الخاص به عبر المتصفح، وتستهلك كل عملية توليد من رصيد ذلك الحساب.",
+    "يتيح Cartesia للوكلاء تحويل النص إلى كلام، ونسخ الصوت إلى نص، وعرض الأصوات واستنساخها وتوطينها. يسجّل كل مستخدم الدخول إلى حساب Cartesia الخاص به عبر المتصفح، وتستهلك كل عملية توليد من رصيد ذلك الحساب.",
   "marketplace.plugin.cartesia.app":
     "تحويل النص إلى كلام والنسخ وإدارة الأصوات، عبر خادم MCP الخاص بـ Cartesia مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.cartesia.prompt.speech": "اقرأ هذه الفقرة بصوت عالٍ بصوت دافئ من Cartesia وأعطني الملف الصوتي.",
@@ -1091,7 +1092,7 @@ export const messages = {
   "marketplace.plugin.convex.app":
     "إرشادات إعداد تطبيقات Convex وتوسيعها، عبر خادم MCP الخاص بـ Convex دون تسجيل دخول.",
   "marketplace.plugin.convex.prompt.newApp": "ابدأ تطبيق Convex جديدًا لقائمة مهام مشتركة مع تسجيل الدخول.",
-  "marketplace.plugin.convex.prompt.addConvex": "أضف Convex كخلفية لمشروع React القائم هذا.",
+  "marketplace.plugin.convex.prompt.addConvex": "أضف Convex كواجهة خلفية لمشروع React القائم هذا.",
   "marketplace.plugin.convex.prompt.scaling": "كيف أفهرس جدول رسائل يصل إلى ملايين الصفوف وأرقّم صفحاته؟",
   "marketplace.plugin.craft.tagline": "الملاحظات والمستندات والمهام",
   "marketplace.plugin.craft.description":
@@ -1112,7 +1113,7 @@ export const messages = {
   "marketplace.plugin.crustdata.prompt.jobs": "ما الوظائف الهندسية التي تعلن عنها هذه الشركة الآن؟",
   "marketplace.plugin.customerio.tagline": "بيانات مراسلة العملاء",
   "marketplace.plugin.customerio.description":
-    "يتيح Customer.io للوكلاء قراءة الأشخاص والشرائح والحملات والبث ومقاييس الرسائل في مساحات العمل التي يختارها المستخدم. يسجّل كل مستخدم الدخول إلى حساب Customer.io الخاص به عبر المتصفح، ويجب أن يفعّل مسؤول MCP للحساب أولًا.",
+    "يتيح Customer.io للوكلاء قراءة الأشخاص والشرائح والحملات والبث ومقاييس الرسائل في مساحات العمل التي يختارها المستخدم. يسجّل كل مستخدم الدخول إلى حساب Customer.io الخاص به عبر المتصفح، ويجب أن يفعّل أحد المسؤولين MCP للحساب أولًا.",
   "marketplace.plugin.customerio.app":
     "الأشخاص والشرائح والحملات ومقاييس الرسائل، عبر خادم MCP الخاص بـ Customer.io مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.customerio.prompt.campaigns": "كيف كان أداء حملات Customer.io النشطة لدي الشهر الماضي؟",
@@ -1218,7 +1219,7 @@ export const messages = {
   "marketplace.plugin.etoro.app":
     "المحفظة والمراكز ومسارات Public API، عبر خادم MCP الخاص بـ eToro مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.etoro.prompt.portfolio": "لخّص محفظتي في eToro وكيف تحركت اليوم.",
-  "marketplace.plugin.etoro.prompt.copied": "من المتداولون الذين أنسخ صفقاتهم، وكيف حالهم؟",
+  "marketplace.plugin.etoro.prompt.copied": "من المتداولون الذين أنسخ صفقاتهم، وكيف أداؤهم؟",
   "marketplace.plugin.etoro.prompt.routes": "ما مسارات eToro Public API التي تُرجع بيانات السوق؟",
   "marketplace.plugin.evernote.tagline": "الملاحظات ودفاتر الملاحظات",
   "marketplace.plugin.evernote.description":
@@ -1256,7 +1257,7 @@ export const messages = {
     "يتيح Fanvue للوكلاء قراءة الأرباح والمشتركين والرسائل والمنشورات في حساب المبدع في Fanvue المسجّل. يسجّل كل مستخدم الدخول إلى حساب Fanvue الخاص به عبر المتصفح.",
   "marketplace.plugin.fanvue.app":
     "الوصول إلى الأرباح والمشتركين والرسائل والمنشورات، عبر خادم MCP الخاص بـ Fanvue مع تسجيل الدخول عبر المتصفح.",
-  "marketplace.plugin.fanvue.prompt.earnings": "كيف قارنت أرباحي هذا الشهر بالشهر الماضي؟",
+  "marketplace.plugin.fanvue.prompt.earnings": "كيف كانت أرباحي هذا الشهر مقارنةً بالشهر الماضي؟",
   "marketplace.plugin.fanvue.prompt.unread": "ما رسائل المشتركين التي ما زالت تنتظر ردًا؟",
   "marketplace.plugin.fanvue.prompt.draftPost": "اكتب مسودة تعليق لمنشور يعلن عن جدولي الأسبوعي الجديد.",
   "marketplace.plugin.fastmail.tagline": "البريد والتقويم وجهات الاتصال",
@@ -1380,7 +1381,7 @@ export const messages = {
   "marketplace.plugin.greenhouse.app":
     "الوصول إلى الوظائف والمرشحين والطلبات والملاحظات، عبر خادم MCP الخاص بـ Greenhouse مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.greenhouse.prompt.openJobs": "اعرض وظائفي المفتوحة وعدد المرشحين النشطين لكل منها.",
-  "marketplace.plugin.greenhouse.prompt.candidateSummary": "لخّص ملاحظات المقابلة لأحدث مرشح لوظيفة مهندس خلفية.",
+  "marketplace.plugin.greenhouse.prompt.candidateSummary": "لخّص ملاحظات المقابلة لأحدث مرشح لوظيفة مهندس واجهات خلفية.",
   "marketplace.plugin.greenhouse.prompt.stuck": "ما الطلبات التي بقيت في المرحلة نفسها أكثر من أسبوعين؟",
   "marketplace.plugin.guru.tagline": "البحث في معرفة الشركة",
   "marketplace.plugin.guru.description":
@@ -1407,7 +1408,8 @@ export const messages = {
   "marketplace.plugin.helium10.prompt.keywords":
     "ابحث عن كلمات مفتاحية عالية الحجم لزجاجة ماء من الفولاذ المقاوم للصدأ على Amazon US.",
   "marketplace.plugin.helium10.prompt.productResearch": "قارن أفضل 10 قوائم لسجاد اليوغا بحسب المبيعات والمراجعات.",
-  "marketplace.plugin.helium10.prompt.listingDraft": "اكتب مسودة عنوان منتج وخمس نقاط لقطعة تقطيع الخيزران الخاصة بي.",
+  "marketplace.plugin.helium10.prompt.listingDraft":
+    "اكتب مسودة عنوان منتج وخمس نقاط للوح التقطيع المصنوع من الخيزران الخاص بي.",
   "marketplace.plugin.helpscout.tagline": "محادثات الدعم والتقارير",
   "marketplace.plugin.helpscout.description":
     "يتيح Help Scout للوكلاء البحث في محادثات الدعم، وسحب التقارير، والبحث في مقالات Docs في حساب Help Scout المسجّل. الوصول للقراءة فقط، ويسجّل كل مستخدم الدخول عبر المتصفح.",
@@ -1498,7 +1500,7 @@ export const messages = {
   "marketplace.plugin.instantly.prompt.campaignStats": "قارن معدلات الفتح والرد في حملاتي النشطة.",
   "marketplace.plugin.instantly.prompt.leads": "أي العملاء المحتملين ردّوا هذا الأسبوع، وعلى أي حملة؟",
   "marketplace.plugin.instantly.prompt.draftSequence":
-    "اكتب مسودة تسلسل متابعة من ثلاث خطوات لقائمة عملاء SaaS الجديدة، لكن لا تطلقه.",
+    "اكتب مسودة تسلسل متابعة من ثلاث خطوات لقائمة عملاء SaaS المحتملين الجديدة، لكن لا تطلقه.",
   "marketplace.plugin.intercom.tagline": "محادثات دعم العملاء",
   "marketplace.plugin.intercom.description":
     "يتيح Intercom للوكلاء البحث في المحادثات والتذاكر وجهات الاتصال وقراءتها في مساحة العمل المسجّلة. يسجّل كل مستخدم الدخول إلى حساب Intercom الخاص به عبر المتصفح، وهذا العنوان لمساحات العمل المستضافة في الولايات المتحدة.",
@@ -1529,7 +1531,7 @@ export const messages = {
     "يتيح Kajabi للوكلاء قراءة المنتجات والدورات وجهات الاتصال والعروض وإدارتها في موقع Kajabi المسجّل. لا يستطيع قبول المدفوعات ولا إرسال رسائل البث البريدي.",
   "marketplace.plugin.kajabi.app":
     "المنتجات والدورات وجهات الاتصال والعروض، عبر خادم MCP الخاص بـ Kajabi مع تسجيل الدخول عبر المتصفح.",
-  "marketplace.plugin.kajabi.prompt.products": "اعرض منتجاتي ودورات وعدد الأعضاء في كل منها.",
+  "marketplace.plugin.kajabi.prompt.products": "اعرض منتجاتي ودوراتي وعدد الأعضاء في كل منها.",
   "marketplace.plugin.kajabi.prompt.contacts": "أي جهات الاتصال انضمت خلال آخر 30 يومًا؟",
   "marketplace.plugin.kajabi.prompt.courseOutline": "اكتب مسودة مخطط لوحدة دورة جديدة عن التسعير.",
   "marketplace.plugin.kensho.tagline": "البيانات المالية من S&P Global",
@@ -1623,7 +1625,7 @@ export const messages = {
   "marketplace.plugin.longbridge.prompt.watch": "قارن تغيّر السعر هذا الشهر لأسهم AAPL وMSFT وNVDA.",
   "marketplace.plugin.lovable.tagline": "إنشاء التطبيقات من الطلبات",
   "marketplace.plugin.lovable.description":
-    "يتيح Lovable للوكلاء إنشاء المشاريع وإرسال طلبات البناء وقراءة تحليلات المشاريع ونشرها في مساحة عمل Lovable المسجّلة. يسجّل كل مستخدم الدخول إلى حساب Lovable الخاص به عبر المتصفح.",
+    "يتيح Lovable للوكلاء إنشاء المشاريع وإرسال طلبات البناء وقراءة تحليلات المشاريع ونشر المشاريع في مساحة عمل Lovable المسجّلة. يسجّل كل مستخدم الدخول إلى حساب Lovable الخاص به عبر المتصفح.",
   "marketplace.plugin.lovable.app":
     "إنشاء المشاريع وطلبات البناء والتحليلات، عبر خادم MCP الخاص بـ Lovable مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.lovable.prompt.projects": "اعرض مشاريع Lovable الخاصة بي ومتى تغيّر كل منها آخر مرة.",
@@ -1680,7 +1682,7 @@ export const messages = {
   "marketplace.plugin.massive.prompt.crypto": "ما السعر الحالي وحجم التداول خلال 24 ساعة لـ Bitcoin؟",
   "marketplace.plugin.mem.tagline": "الملاحظات والمجموعات",
   "marketplace.plugin.mem.description":
-    "يتيح Mem للوكلاء البحث في الملاحظات وقراءتها وإنشائها وتنظيمها في مجموعات. يسجّل كل مستخدم الدخول إلى حساب Mem الخاص به عبر المتصفح.",
+    "يتيح Mem للوكلاء البحث في الملاحظات وقراءتها وإنشاءها وتنظيمها في مجموعات. يسجّل كل مستخدم الدخول إلى حساب Mem الخاص به عبر المتصفح.",
   "marketplace.plugin.mem.app":
     "البحث في الملاحظات وقراءتها وإنشاؤها والمجموعات، عبر خادم MCP الخاص بـ Mem مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.mem.prompt.findNotes": "ابحث عن ملاحظاتي عن اجتماع تخطيط الربع الثالث ولخّصها.",
@@ -1755,7 +1757,7 @@ export const messages = {
     "أنشئ عنصرًا في لوحة التسويق لإطلاق النشرة البريدية بتاريخ استحقاق يوم الجمعة.",
   "marketplace.plugin.moomoo.tagline": "أسعار السوق وحساب الوساطة",
   "marketplace.plugin.moomoo.description":
-    "يتيح moomoo للوكلاء قراءة أسعار السوق والمراكز والأوامر، وتنفيذ الأوامر في حساب الوساطة المسجّل. الأوامر تستخدم أموالًا حقيقية.",
+    "يتيح moomoo للوكلاء قراءة أسعار السوق والمراكز والأوامر، وتقديم الأوامر في حساب الوساطة المسجّل. الأوامر تستخدم أموالًا حقيقية.",
   "marketplace.plugin.moomoo.app":
     "بيانات السوق والمراكز والأوامر، عبر خادم MCP الخاص بـ moomoo مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.moomoo.prompt.quote": "ما آخر سعر لسهم AAPL وكيف تحرك اليوم؟",
@@ -1839,7 +1841,7 @@ export const messages = {
     "قراءة الفواتير والمعاملات ودفتر الأستاذ، عبر خادم MCP الخاص بـ Pennylane مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.pennylane.prompt.unpaid": "اعرض فواتير العملاء المتأخرة.",
   "marketplace.plugin.pennylane.prompt.expenses": "لخّص نفقات الموردين بحسب الفئة للربع الماضي.",
-  "marketplace.plugin.pennylane.prompt.revenue": "كيف قارنت إيرادات هذا الشهر بالشهر نفسه من العام الماضي؟",
+  "marketplace.plugin.pennylane.prompt.revenue": "كيف كانت إيرادات هذا الشهر مقارنةً بالشهر نفسه من العام الماضي؟",
   "marketplace.plugin.picsart.tagline": "أدوات الصور والفيديو والصوت بالذكاء الاصطناعي",
   "marketplace.plugin.picsart.description":
     "يتيح Picsart للوكلاء توليد الصور ومقاطع الفيديو والصوت وتعديلها بأدوات الذكاء الاصطناعي مثل إزالة الخلفية ورفع الدقة. تستهلك بعض الأدوات رصيد Picsart.",
@@ -1870,8 +1872,8 @@ export const messages = {
   "marketplace.plugin.planningcenter.app":
     "بيانات الأشخاص والخدمات والمجموعات والتبرعات، عبر خادم MCP الخاص بـ Planning Center مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.planningcenter.prompt.sunday": "من المجدول للخدمة يوم الأحد هذا، ومن لم يؤكد؟",
-  "marketplace.plugin.planningcenter.prompt.checkins": "كيف تغيّر حضور تسجيلات الدخول خلال الشهرين الماضيين؟",
-  "marketplace.plugin.planningcenter.prompt.groups": "اعرض المجموعات التي تجتمع في مساء أيام الأسبوع.",
+  "marketplace.plugin.planningcenter.prompt.checkins": "كيف تغيّرت أعداد تسجيلات الحضور خلال الشهرين الماضيين؟",
+  "marketplace.plugin.planningcenter.prompt.groups": "اعرض المجموعات التي تجتمع في مساء أيام العمل.",
   "marketplace.plugin.plaud.tagline": "التسجيلات والنصوص والملخصات",
   "marketplace.plugin.plaud.description":
     "يتيح Plaud للوكلاء البحث في التسجيلات وقراءة النصوص والملخصات المولّدة بالذكاء الاصطناعي من حساب Plaud الخاص بالمستخدم. يسجّل كل مستخدم الدخول إلى حساب Plaud الخاص به عبر المتصفح.",
@@ -1898,7 +1900,7 @@ export const messages = {
   "marketplace.plugin.profound.prompt.competitors": "قارن ظهورنا بأهم ثلاثة منافسين لنا.",
   "marketplace.plugin.public.tagline": "حسابات الوساطة والتداول",
   "marketplace.plugin.public.description":
-    "يتيح Public للوكلاء قراءة الحسابات والمحفظة وسجل الأوامر وأسعار السوق لعميل Public، ومعاينة الأوامر وتنفيذها. يسجّل كل مستخدم الدخول إلى حساب Public الخاص به عبر المتصفح، والأمر الذي يُنفَّذ عبره أمر حقيقي بأموال حقيقية.",
+    "يتيح Public للوكلاء قراءة الحسابات والمحفظة وسجل الأوامر وأسعار السوق لعميل Public، ومعاينة الأوامر وتقديمها. يسجّل كل مستخدم الدخول إلى حساب Public الخاص به عبر المتصفح، والأمر الذي يُقدَّم عبره أمر حقيقي بأموال حقيقية.",
   "marketplace.plugin.public.app":
     "الحسابات والمحفظة وبيانات السوق والأوامر، عبر خادم MCP الخاص بـ Public مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.public.prompt.portfolio": "لخّص محفظتي في Public وكيف تحركت اليوم.",
@@ -1993,11 +1995,11 @@ export const messages = {
   "marketplace.plugin.roam.prompt.addNotes": "أضف كتلة بملاحظات اجتماع اليوم إلى صفحتي اليومية.",
   "marketplace.plugin.runpod.tagline": "وحدات GPU والخدمات بلا خوادم",
   "marketplace.plugin.runpod.description":
-    "يتيح Runpod للوكلاء عرض pods ونقاط النهاية بلا خوادم والقوالب وأحجام الشبكة وإدارتها في حساب المستخدم المسجّل. تستهلك pods ونقاط النهاية التي ينشئها الوكيل رصيد الحساب.",
+    "يتيح Runpod للوكلاء عرض pods ونقاط النهاية بلا خوادم والقوالب ووحدات تخزين الشبكة وإدارتها في حساب المستخدم المسجّل. تستهلك pods ونقاط النهاية التي ينشئها الوكيل رصيد الحساب.",
   "marketplace.plugin.runpod.app":
-    "pods ونقاط النهاية بلا خوادم والقوالب والأحجام، عبر خادم MCP الخاص بـ Runpod مع تسجيل الدخول عبر المتصفح.",
+    "pods ونقاط النهاية بلا خوادم والقوالب ووحدات التخزين، عبر خادم MCP الخاص بـ Runpod مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.runpod.prompt.runningPods": "اعرض pods العاملة لدي وأنواع GPU فيها.",
-  "marketplace.plugin.runpod.prompt.volumes": "ما أحجام الشبكة التي لدي، وفي أي مراكز بيانات؟",
+  "marketplace.plugin.runpod.prompt.volumes": "ما وحدات تخزين الشبكة التي لدي، وفي أي مراكز بيانات؟",
   "marketplace.plugin.runpod.prompt.templates": "اعرض القوالب التي أنشأتها.",
   "marketplace.plugin.runway.tagline": "توليد الصور والفيديو بالذكاء الاصطناعي",
   "marketplace.plugin.runway.description":
@@ -2005,7 +2007,7 @@ export const messages = {
   "marketplace.plugin.runway.app": "توليد الصور والفيديو، عبر خادم MCP الخاص بـ Runway مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.runway.prompt.productImage": "أنشئ صورة مربعة لمنتج: كوب خزفي على طاولة خشبية.",
   "marketplace.plugin.runway.prompt.shortVideo": "اصنع فيديو مدته 5 ثوانٍ لقارب ورقي تحت المطر.",
-  "marketplace.plugin.runway.prompt.imageToVideo": "حوّل هذه الصورة إلى فيديو قصير مع حركة بطيئة للكاميرا.",
+  "marketplace.plugin.runway.prompt.imageToVideo": "حوّل هذه الصورة إلى فيديو قصير مع تحريك أفقي بطيء للكاميرا.",
   "marketplace.plugin.ryze.tagline": "تحليلات الحملات الإعلانية",
   "marketplace.plugin.ryze.description":
     "يتيح Ryze AI للوكلاء قراءة أداء حملات Google Ads وMeta Ads وتحليلها في الحسابات الإعلانية التي يربطها المستخدم المسجّل بـ Ryze AI.",
@@ -2062,7 +2064,7 @@ export const messages = {
     "بيانات الكلمات المفتاحية والروابط الخلفية والمنافسين والتدقيق، عبر خادم MCP الخاص بـ SE Ranking مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.seranking.prompt.rankings": "كيف تحركت الكلمات المفتاحية التي أتتبعها هذا الأسبوع؟",
   "marketplace.plugin.seranking.prompt.competitorKeywords":
-    "ما الكلمات المفتاحية التي يتصدر بها أهم منافسيّ ولا أتصدر بها؟",
+    "ما الكلمات المفتاحية التي يظهر بها أهم منافسيّ في نتائج البحث ولا أظهر بها؟",
   "marketplace.plugin.seranking.prompt.auditErrors": "اعرض أخطر الأخطاء من أحدث تدقيق لموقعي.",
   "marketplace.plugin.servicem8.tagline": "أعمال الخدمة الميدانية",
   "marketplace.plugin.servicem8.description":
@@ -2148,9 +2150,9 @@ export const messages = {
   "marketplace.plugin.superhuman.prompt.draftReply": "اكتب مسودة رد على Anna تقترح اجتماعًا بعد ظهر الخميس.",
   "marketplace.plugin.superme.tagline": "نصائح من أصحاب الخبرة",
   "marketplace.plugin.superme.description":
-    "يتيح SuperMe للوكلاء طرح الأسئلة على ملفات ذكاء اصطناعي يدرّبها المحترفون على كتاباتهم وأعمالهم، والحصول على إجابات مبنية على خبرتهم. يسجّل كل مستخدم الدخول إلى حساب SuperMe الخاص به عبر المتصفح.",
+    "يتيح SuperMe للوكلاء طرح الأسئلة على ملفات شخصية بالذكاء الاصطناعي يدرّبها المحترفون على كتاباتهم وأعمالهم، والحصول على إجابات مبنية على خبرتهم. يسجّل كل مستخدم الدخول إلى حساب SuperMe الخاص به عبر المتصفح.",
   "marketplace.plugin.superme.app":
-    "أسئلة إلى ملفات الخبراء بالذكاء الاصطناعي، عبر خادم MCP الخاص بـ SuperMe مع تسجيل الدخول عبر المتصفح.",
+    "أسئلة إلى ملفات الخبراء الشخصية بالذكاء الاصطناعي، عبر خادم MCP الخاص بـ SuperMe مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.superme.prompt.pricingAdvice": "اسأل من أداروا شركات ناشئة B2B كيف حددوا أسعارهم الأولى.",
   "marketplace.plugin.superme.prompt.hiring": "ماذا يقول مديرو الهندسة ذوو الخبرة عن توظيف أول مهندس منصة؟",
   "marketplace.plugin.superme.prompt.fundraise":
@@ -2162,7 +2164,7 @@ export const messages = {
     "حفظ الذاكرة واستدعاؤها، عبر خادم MCP الخاص بـ Supermemory مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.supermemory.prompt.recall": "ماذا تتذكر عن تفضيلاتي في مراجعات الشيفرة؟",
   "marketplace.plugin.supermemory.prompt.save":
-    "تذكّر أن قاعدة بيانات الاختبار تنتقل إلى المنطقة الجديدة الأسبوع القادم.",
+    "تذكّر أن قاعدة بيانات ما قبل الإنتاج تنتقل إلى المنطقة الجديدة الأسبوع القادم.",
   "marketplace.plugin.supermemory.prompt.project": "ماذا قررنا بشأن مشروع الإعداد الأولي في الشهر الماضي؟",
   "marketplace.plugin.svelte.tagline": "وثائق Svelte وSvelteKit",
   "marketplace.plugin.svelte.description":
@@ -2178,22 +2180,22 @@ export const messages = {
   "marketplace.plugin.syncro.app":
     "الوصول إلى التذاكر والعملاء والأصول والفواتير، عبر خادم MCP الخاص بـ Syncro مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.syncro.prompt.openTickets": "ما التذاكر المفتوحة التي لم تُحدَّث منذ ثلاثة أيام؟",
-  "marketplace.plugin.syncro.prompt.customerAssets": "اعرض أصول العميل Acme Dental وآخر تسجيل حضور لها.",
+  "marketplace.plugin.syncro.prompt.customerAssets": "اعرض أصول العميل Acme Dental وآخر اتصال لكل منها.",
   "marketplace.plugin.syncro.prompt.ticketNote": "اكتب مسودة ملاحظة على تذكرة الطابعة تلخّص الخطوات المتخذة حتى الآن.",
   "marketplace.plugin.tableau.tagline": "تحليلات Tableau Cloud",
   "marketplace.plugin.tableau.description":
-    "يتيح Tableau للوكلاء إيجاد مصادر البيانات المنشورة والاستعلام عنها، وقراءة المصنفات والعروض ومقاييس Pulse على Tableau Cloud بأذونات المستخدم المسجّل. يسجّل كل مستخدم الدخول إلى موقع Tableau Cloud الخاص به عبر المتصفح.",
+    "يتيح Tableau للوكلاء إيجاد مصادر البيانات المنشورة والاستعلام عنها، وقراءة المصنفات وطرق العرض ومقاييس Pulse على Tableau Cloud بأذونات المستخدم المسجّل. يسجّل كل مستخدم الدخول إلى موقع Tableau Cloud الخاص به عبر المتصفح.",
   "marketplace.plugin.tableau.app":
-    "الاستعلام عن مصادر البيانات والبحث في المصنفات والعروض ومقاييس Pulse، عبر خادم MCP الخاص بـ Tableau مع تسجيل الدخول عبر المتصفح.",
+    "الاستعلام عن مصادر البيانات والبحث في المصنفات وطرق العرض ومقاييس Pulse، عبر خادم MCP الخاص بـ Tableau مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.tableau.prompt.salesRegion":
     "أي منطقة حققت أعلى مبيعات في الربع الماضي في مصدر بيانات Superstore؟",
-  "marketplace.plugin.tableau.prompt.findDashboard": "ابحث عن لوحات المعلومات الخاصة بإلغاء العملاء وأخبرني من يملكها.",
+  "marketplace.plugin.tableau.prompt.findDashboard": "ابحث عن لوحات المعلومات الخاصة بتسرّب العملاء وأخبرني من يملكها.",
   "marketplace.plugin.tableau.prompt.metricTrend": "كيف تغيّر مقياس المستخدمين النشطين أسبوعيًا خلال الشهر الماضي؟",
   "marketplace.plugin.tavily.tagline": "البحث في الويب للوكلاء",
   "marketplace.plugin.tavily.description":
-    "يتيح Tavily للوكلاء البحث في الويب، واستخراج محتوى الصفحات، وزحف موقع أو رسم خريطته. يسجّل كل مستخدم الدخول إلى حساب Tavily الخاص به عبر المتصفح، وتستهلك عمليات البحث رصيد ذلك الحساب.",
+    "يتيح Tavily للوكلاء البحث في الويب، واستخراج محتوى الصفحات، والزحف إلى موقع أو رسم خريطته. يسجّل كل مستخدم الدخول إلى حساب Tavily الخاص به عبر المتصفح، وتستهلك عمليات البحث رصيد ذلك الحساب.",
   "marketplace.plugin.tavily.app":
-    "البحث في الويب واستخراج الصفحات وزحف المواقع، عبر خادم MCP الخاص بـ Tavily مع تسجيل الدخول عبر المتصفح.",
+    "البحث في الويب واستخراج الصفحات والزحف إلى المواقع، عبر خادم MCP الخاص بـ Tavily مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.tavily.prompt.news":
     "ابحث عن أخبار هذا الأسبوع عن تنظيم الاتحاد الأوروبي للذكاء الاصطناعي ولخّصها مع المصادر.",
   "marketplace.plugin.tavily.prompt.extract": "استخرج جدول الأسعار من صفحة أسعار المورّد.",
@@ -2213,7 +2215,7 @@ export const messages = {
   "marketplace.plugin.tinyfish.prompt.comparePrices":
     "قارن الأسعار المعروضة لهذا الطراز من الحواسيب المحمولة في ثلاثة مواقع بيع بالتجزئة.",
   "marketplace.plugin.tinyfish.prompt.extractList": "اجمع أسماء الفعاليات القادمة وتواريخها من موقع هذا المؤتمر.",
-  "marketplace.plugin.tinyfish.prompt.search": "ابحث عن مراجعات حديثة للمكاتب القابلة للوقوف ولخّصها.",
+  "marketplace.plugin.tinyfish.prompt.search": "ابحث عن مراجعات حديثة لمكاتب العمل وقوفًا ولخّصها.",
   "marketplace.plugin.tradingview.tagline": "بيانات السوق والتحليلات",
   "marketplace.plugin.tradingview.description":
     "يتيح TradingView للوكلاء قراءة بيانات السوق وتحليلات الرموز، مثل الأسعار والمؤشرات الفنية، بحساب TradingView المسجّل. لا ينفّذ صفقات.",
@@ -2254,7 +2256,7 @@ export const messages = {
   "marketplace.plugin.twilioDocs.app":
     "البحث في وثائق Twilio ومخططات API، عبر خادم MCP الخاص بـ Twilio دون تسجيل دخول.",
   "marketplace.plugin.twilioDocs.prompt.sendSms":
-    "ما المعاملات التي يحتاج إليها Twilio API لإرسال رسالة SMS مع استدعاء حالة؟",
+    "ما المعاملات التي يحتاج إليها Twilio API لإرسال رسالة SMS مع استدعاء رجعي للحالة (status callback)؟",
   "marketplace.plugin.twilioDocs.prompt.verify": "كيف أبدأ التحقق من رقم هاتف وأفحصه باستخدام Twilio Verify؟",
   "marketplace.plugin.twilioDocs.prompt.a2p": "ما الذي أحتاج إلى تسجيله لمراسلة A2P 10DLC في الولايات المتحدة؟",
   "marketplace.plugin.typeform.tagline": "النماذج والردود",
@@ -2325,7 +2327,7 @@ export const messages = {
     "بيانات التمارين والتغذية والنوم والأجهزة القابلة للارتداء، عبر خادم MCP الخاص بـ Wellness Project مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.wellnessproject.prompt.trainingWeek": "لخّص حجم تدريبي هذا الأسبوع مقارنةً بالأسبوع الماضي.",
   "marketplace.plugin.wellnessproject.prompt.sleepTrend": "كيف تغيّر نومي خلال الشهر الماضي؟",
-  "marketplace.plugin.wellnessproject.prompt.logWorkout": "سجّل تمرين اليوم: 5 مجموعات من 5 تمارين سكوات بوزن 100 كغ.",
+  "marketplace.plugin.wellnessproject.prompt.logWorkout": "سجّل تمرين اليوم: 5 مجموعات سكوات من 5 تكرارات بوزن 100 كغ.",
   "marketplace.plugin.whop.tagline": "المنتجات الرقمية والعضويات",
   "marketplace.plugin.whop.description":
     "يتيح Whop للوكلاء قراءة البيانات الحية في حساب Whop المسجّل وتغييرها، مثل المنتجات والعضويات والمدفوعات، والبحث في وثائق مطوّري Whop. يسجّل كل مستخدم الدخول إلى حساب Whop الخاص به عبر المتصفح.",
@@ -2373,7 +2375,8 @@ export const messages = {
   "marketplace.plugin.workable.app":
     "الوصول إلى الوظائف والمرشحين وسجلات الموارد البشرية، عبر خادم MCP الخاص بـ Workable مع تسجيل الدخول عبر المتصفح.",
   "marketplace.plugin.workable.prompt.openJobs": "اعرض وظائفنا المفتوحة وعدد المرشحين في كل مرحلة.",
-  "marketplace.plugin.workable.prompt.candidateSummary": "لخّص المرشحين في مرحلة المقابلة لوظيفة مهندس الخلفية.",
+  "marketplace.plugin.workable.prompt.candidateSummary":
+    "لخّص المرشحين في مرحلة المقابلة لوظيفة مهندس الواجهات الخلفية.",
   "marketplace.plugin.workable.prompt.timeOff": "من في الفريق في إجازة الأسبوع القادم؟",
   "marketplace.plugin.workos.tagline": "إدارة المصادقة وSSO",
   "marketplace.plugin.workos.description":

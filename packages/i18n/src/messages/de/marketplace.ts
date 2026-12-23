@@ -758,7 +758,7 @@ export const messages = {
     "Ist in den letzten 24 Stunden ein Uptime-Monitor oder Check-in fehlgeschlagen?",
   "marketplace.plugin.cloud66.tagline": "Anwendungen, Deploys und Server",
   "marketplace.plugin.cloud66.description":
-    "Mit Cloud 66 können Agenten Konten, Anwendungen, Server und Clouds auflisten, Deployments und ihre Logs lesen, Deployments starten, Deployment-Profile verwalten und Deploy-v3-Cluster erstellen. Jede Person meldet sich im Browser bei ihrem eigenen Cloud-66-Konto an und wählt auf der Zustimmungsseite die Berechtigungen aus. Agenten können nicht mehr, als die Cloud-66-Rolle der Person erlaubt. Deployen und das Erstellen von Servern kann Geld kosten. Um eine Anwendung oder ein Deployment-Profil zu löschen oder eine Cloud hinzuzufügen, lässt Cloud 66 den Agenten einen Bestätigungslink anzeigen. Wenn der Chat ihn nicht anzeigen kann, führe diese Aktionen im Cloud-66-Dashboard aus.",
+    "Mit Cloud 66 können Agenten Konten, Anwendungen, Server und Clouds auflisten, Deployments und ihre Logs lesen, Deployments starten, Deployment-Profile verwalten und Deploy-v3-Cluster erstellen. Jede Person meldet sich im Browser bei ihrem eigenen Cloud-66-Konto an und wählt auf der Zustimmungsseite die Berechtigungen aus. Agenten können nicht mehr, als die Cloud-66-Rolle der Person erlaubt. Deployen und das Erstellen von Servern können Geld kosten. Um eine Anwendung oder ein Deployment-Profil zu löschen oder eine Cloud hinzuzufügen, lässt Cloud 66 den Agenten einen Bestätigungslink anzeigen. Wenn der Chat ihn nicht anzeigen kann, führe diese Aktionen im Cloud-66-Dashboard aus.",
   "marketplace.plugin.cloud66.app":
     "Anwendungen, Deployments, Server, Clouds und Cluster, über den MCP-Server von Cloud 66 mit Anmeldung im Browser.",
   "marketplace.plugin.cloud66.prompt.applications": "Welche Anwendungen sind in meinen Cloud-66-Konten?",
@@ -774,9 +774,9 @@ export const messages = {
   "marketplace.plugin.openpanel.prompt.overview":
     "Wie viele Besucher und Sessions hatten wir in den letzten 7 Tagen im Vergleich zur Woche davor?",
   "marketplace.plugin.openpanel.prompt.funnel":
-    "Zeig mir den Anmelde-Funnel der letzten 30 Tage und den Schritt mit dem größten Abbruch.",
+    "Zeig mir den Registrierungs-Funnel der letzten 30 Tage und den Schritt mit dem größten Abbruch.",
   "marketplace.plugin.openpanel.prompt.retention":
-    "Wie hoch ist die wöchentliche Retention der Nutzer, die sich diesen Monat angemeldet haben?",
+    "Wie hoch ist die wöchentliche Retention der Nutzer, die sich diesen Monat registriert haben?",
   "marketplace.plugin.bulkpublish.tagline": "Social-Media-Planung",
   "marketplace.plugin.bulkpublish.description":
     "Mit BulkPublish können Agenten deine verbundenen Social-Media-Kanäle auflisten, Bilder und Videos hochladen und Beiträge auf 15 Netzwerken wie Instagram, TikTok, YouTube, LinkedIn, X und Pinterest entwerfen, planen oder veröffentlichen. Agenten können außerdem Beitragsanalysen lesen sowie Kommentare, Direktnachrichten und Bewertungen in der Inbox lesen und beantworten. Melde dich im Browser bei deinem BulkPublish-Konto an. Agenten können einen Beitrag sofort veröffentlichen, prüfe daher jeden Beitrag, bevor du ihn freigibst.",
@@ -932,7 +932,7 @@ export const messages = {
     "Produktanalyse-Abfragen und Charts, über den MCP-Server von Amplitude mit Anmeldung im Browser.",
   "marketplace.plugin.amplitude.prompt.retention":
     "Wie hat sich die Retention in der ersten Woche nach dem letzten Release verändert?",
-  "marketplace.plugin.amplitude.prompt.funnel": "Wo springen Nutzer im Anmelde-Funnel ab?",
+  "marketplace.plugin.amplitude.prompt.funnel": "Wo springen Nutzer im Registrierungs-Funnel ab?",
   "marketplace.plugin.amplitude.prompt.experiment": "Fasse die Ergebnisse des laufenden Checkout-Experiments zusammen.",
   "marketplace.plugin.ando.tagline": "Team-Chat mit Agenten",
   "marketplace.plugin.ando.description":
@@ -1004,7 +1004,7 @@ export const messages = {
     "Tools für Projekte, App-Code und Plattform, über den MCP-Server von Base44 mit Anmeldung im Browser.",
   "marketplace.plugin.base44.prompt.listApps": "Liste meine Base44-Apps auf und wann sie zuletzt geändert wurden.",
   "marketplace.plugin.base44.prompt.newApp": "Erstelle eine Base44-App zum Buchen von Besprechungsräumen.",
-  "marketplace.plugin.base44.prompt.fix": "Behebe die Formularvalidierung auf der Anmeldeseite meiner App.",
+  "marketplace.plugin.base44.prompt.fix": "Repariere die Formularvalidierung auf der Registrierungsseite meiner App.",
   "marketplace.plugin.basecamp.tagline": "Projekte, To-dos und Nachrichten",
   "marketplace.plugin.basecamp.description":
     "Mit Basecamp können Agenten Projekte und Nachrichten-Threads lesen, To-dos hinzufügen und Updates posten, mit dem Zugriff, den die angemeldete Person schon hat. Jede Person meldet sich im Browser bei ihrem eigenen Basecamp-Konto an.",
@@ -1228,7 +1228,7 @@ export const messages = {
     "Personen, Segmente, Kampagnen und Nachrichtenmetriken, über den MCP-Server von Customer.io mit Anmeldung im Browser.",
   "marketplace.plugin.customerio.prompt.campaigns":
     "Wie haben sich meine aktiven Customer.io-Kampagnen letzten Monat entwickelt?",
-  "marketplace.plugin.customerio.prompt.segment": "Wie viele Personen sind im Segment der Testnutzer?",
+  "marketplace.plugin.customerio.prompt.segment": "Wie viele Personen sind im Segment der Nutzer in der Testphase?",
   "marketplace.plugin.customerio.prompt.person": "Zeig mir das Profil und die letzten Nachrichten dieses Kunden.",
   "marketplace.plugin.dart.tagline": "Aufgaben und Projektdokumente",
   "marketplace.plugin.dart.description":
@@ -1410,7 +1410,7 @@ export const messages = {
   "marketplace.plugin.feishu.prompt.groupCatchup": "Was hat die Projektgruppe heute besprochen?",
   "marketplace.plugin.feishu.prompt.draftDoc":
     "Entwirf ein Feishu-Dokument mit der Agenda für das Teammeeting nächste Woche.",
-  "marketplace.plugin.fellow.tagline": "Meeting-Notizen und Aktionen",
+  "marketplace.plugin.fellow.tagline": "Meeting-Notizen und Aufgaben",
   "marketplace.plugin.fellow.description":
     "Mit Fellow können Agenten Meetings durchsuchen und ihre Zusammenfassungen, Transkripte und Aufgaben im angemeldeten Fellow-Workspace lesen. Ein Workspace-Admin muss den MCP-Server einschalten, und jede Person meldet sich im Browser an.",
   "marketplace.plugin.fellow.app":
@@ -1625,7 +1625,7 @@ export const messages = {
     "Positionen, Kontostände, Orders und Marktdaten, über den MCP-Server von Interactive Brokers mit Anmeldung im Browser.",
   "marketplace.plugin.ibkr.prompt.positions":
     "Fasse meine aktuellen Positionen und ihren nicht realisierten Gewinn und Verlust zusammen.",
-  "marketplace.plugin.ibkr.prompt.balances": "Wie hoch sind mein Kassenbestand und meine Kaufkraft?",
+  "marketplace.plugin.ibkr.prompt.balances": "Wie hoch sind mein Barguthaben und meine Kaufkraft?",
   "marketplace.plugin.ibkr.prompt.quote": "Zeig mir den aktuellen Kurs und die Tagesspanne für AAPL.",
   "marketplace.plugin.ifttt.tagline": "Apps und Geräte verbinden",
   "marketplace.plugin.ifttt.description":
@@ -1861,7 +1861,7 @@ export const messages = {
   "marketplace.plugin.massive.app":
     "Marktdaten zu Aktien, Optionen, Devisen und Krypto, über den MCP-Server von Massive mit Anmeldung im Browser.",
   "marketplace.plugin.massive.prompt.dailyBars": "Zeig mir die täglichen Schlusskurse von AAPL für den letzten Monat.",
-  "marketplace.plugin.massive.prompt.compare": "Vergleiche die Erträge seit Jahresbeginn von SPY, QQQ und IWM.",
+  "marketplace.plugin.massive.prompt.compare": "Vergleiche die Renditen seit Jahresbeginn von SPY, QQQ und IWM.",
   "marketplace.plugin.massive.prompt.crypto":
     "Wie hoch sind der aktuelle Preis und das 24-Stunden-Volumen von Bitcoin?",
   "marketplace.plugin.mem.tagline": "Notizen und Sammlungen",
@@ -2328,7 +2328,7 @@ export const messages = {
     "Kontostände, Positionen, Orders und Aktivität, über den MCP-Server von SnapTrade mit Anmeldung im Browser.",
   "marketplace.plugin.snaptrade.prompt.positions":
     "Fasse meine Positionen über alle meine verbundenen Brokerage-Konten zusammen.",
-  "marketplace.plugin.snaptrade.prompt.balances": "Wie viel Bargeld liegt auf jedem meiner Brokerage-Konten?",
+  "marketplace.plugin.snaptrade.prompt.balances": "Wie viel Barguthaben liegt auf jedem meiner Brokerage-Konten?",
   "marketplace.plugin.snaptrade.prompt.activity": "Welche Dividenden habe ich letzten Monat erhalten?",
   "marketplace.plugin.sonarqube.tagline": "Codequalität und Sicherheitsprobleme",
   "marketplace.plugin.sonarqube.description":
@@ -2336,7 +2336,7 @@ export const messages = {
   "marketplace.plugin.sonarqube.app":
     "Issues, Security Hotspots und Quality Gates, über den MCP-Server von SonarQube Cloud mit Anmeldung im Browser.",
   "marketplace.plugin.sonarqube.prompt.qualityGate":
-    "Hat das Quality Gate auf dem Branch main meines Projekts bestanden?",
+    "Wurde das Quality Gate auf dem Branch main meines Projekts bestanden?",
   "marketplace.plugin.sonarqube.prompt.criticalIssues":
     "Liste die kritischen Issues in meinem Projekt auf, die noch offen sind.",
   "marketplace.plugin.sonarqube.prompt.hotspot":
@@ -2450,14 +2450,14 @@ export const messages = {
     "Wie hat sich die Metrik der wöchentlich aktiven Nutzer im letzten Monat verändert?",
   "marketplace.plugin.tavily.tagline": "Websuche für Agenten",
   "marketplace.plugin.tavily.description":
-    "Mit Tavily können Agenten das Web durchsuchen, den Inhalt von Seiten extrahieren und eine Website crawlen oder abbilden. Jede Person meldet sich im Browser bei ihrem eigenen Tavily-Konto an, und Suchen verbrauchen das Guthaben dieses Kontos.",
+    "Mit Tavily können Agenten das Web durchsuchen, den Inhalt von Seiten extrahieren und eine Website crawlen oder ihre Struktur erfassen. Jede Person meldet sich im Browser bei ihrem eigenen Tavily-Konto an, und Suchen verbrauchen das Guthaben dieses Kontos.",
   "marketplace.plugin.tavily.app":
     "Websuche, Seitenextraktion und Website-Crawling, über den MCP-Server von Tavily mit Anmeldung im Browser.",
   "marketplace.plugin.tavily.prompt.news":
     "Suche nach den Nachrichten dieser Woche zur EU-KI-Regulierung und fasse sie mit Quellen zusammen.",
   "marketplace.plugin.tavily.prompt.extract": "Extrahiere die Preistabelle von der Preisseite des Anbieters.",
   "marketplace.plugin.tavily.prompt.siteMap":
-    "Bilde die Dokumentationsseite ab und liste die Seiten zur Authentifizierung auf.",
+    "Erfasse die Struktur der Dokumentationswebsite und liste die Seiten zur Authentifizierung auf.",
   "marketplace.plugin.tessie.tagline": "Daten von Tesla-Fahrzeugen",
   "marketplace.plugin.tessie.description":
     "Mit Tessie können Agenten den Zustand der Tesla-Fahrzeuge der Person lesen, etwa Akku, Laden, Standort und Fahrverlauf, und Fahrzeugbefehle senden, die das Konto erlaubt. Jede Person verbindet sich mit einem Zugriffstoken aus ihrem eigenen Tessie-Konto. Das Token kann die Fahrzeuge steuern, gib es daher nur Agenten, denen du vertraust.",
@@ -2469,7 +2469,7 @@ export const messages = {
   "marketplace.plugin.tessie.prompt.charging": "Wie viel habe ich diesen Monat zu Hause geladen?",
   "marketplace.plugin.tinyfish.tagline": "Websuche und Browsing",
   "marketplace.plugin.tinyfish.description":
-    "Mit TinyFish können Agenten das Web durchsuchen, Seiten abrufen und Browser-Agenten ausführen, die Websites durchsuchen und Daten extrahieren. Jede Person meldet sich im Browser bei ihrem eigenen TinyFish-Konto an, und Browser- und Agentenläufe verbrauchen das Guthaben dieses Kontos.",
+    "Mit TinyFish können Agenten das Web durchsuchen, Seiten abrufen und Browser-Agenten ausführen, die durch Websites navigieren und Daten extrahieren. Jede Person meldet sich im Browser bei ihrem eigenen TinyFish-Konto an, und Browser- und Agentenläufe verbrauchen das Guthaben dieses Kontos.",
   "marketplace.plugin.tinyfish.app":
     "Websuche, Seitenabruf und Browser-Agenten, über den MCP-Server von TinyFish mit Anmeldung im Browser.",
   "marketplace.plugin.tinyfish.prompt.comparePrices":
@@ -2535,7 +2535,7 @@ export const messages = {
     "Formulare erstellen und Antworten auswerten, über den MCP-Server von Typeform mit Anmeldung im Browser.",
   "marketplace.plugin.typeform.prompt.summarizeResponses":
     "Fasse die Antworten auf das Kunden-Feedback-Formular dieses Monats zusammen.",
-  "marketplace.plugin.typeform.prompt.draftForm": "Entwirf ein Anmeldeformular für ein Event mit fünf Fragen.",
+  "marketplace.plugin.typeform.prompt.draftForm": "Entwirf ein Anmeldeformular mit fünf Fragen für ein Event.",
   "marketplace.plugin.typeform.prompt.lowScores":
     "Welche Befragten haben eine Bewertung unter 6 gegeben, und was haben sie gesagt?",
   "marketplace.plugin.typefully.tagline": "Entwürfe für Social-Media-Beiträge",
@@ -2587,7 +2587,7 @@ export const messages = {
   "marketplace.plugin.vidiq.prompt.topVideos":
     "Welche meiner Videos hatten in den letzten 90 Tagen die meisten Aufrufe?",
   "marketplace.plugin.vidiq.prompt.keywords":
-    "Finde Keyword-Ideen für ein Video über Espresso für zu Hause mit ihrer Konkurrenz.",
+    "Finde Keyword-Ideen für ein Video über Espresso für zu Hause und gib jeweils den Wettbewerb an.",
   "marketplace.plugin.vidiq.prompt.competitors": "Vergleiche das Wachstum meines Kanals mit zwei ähnlichen Kanälen.",
   "marketplace.plugin.webflow.tagline": "Websites und CMS-Inhalte",
   "marketplace.plugin.webflow.description":
@@ -2747,7 +2747,7 @@ export const messages = {
   "marketplace.plugin.outer.prompt.rsvpApp":
     "Baue auf Outer eine RSVP-Seite für mein Geburtstagsessen und schick mir den Link.",
   "marketplace.plugin.outer.prompt.appErrors":
-    "Prüfe meine Outer-Apps auf Fehler vom letzten Tag und behebe, was du findest.",
+    "Prüfe meine Outer-Apps auf Fehler der letzten 24 Stunden und behebe, was du findest.",
   "marketplace.plugin.outer.prompt.addSignIn":
     "Füge meiner Outer-App eine Anmeldung hinzu, damit nur mein Team das Dashboard sehen kann.",
   "marketplace.plugin.plugent.tagline": "Analysen, Werbung, Shops und polnische E-Rechnungen",

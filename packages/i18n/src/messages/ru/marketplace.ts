@@ -723,7 +723,7 @@ export const messages = {
     "Какие новые ошибки появились в моём рабочем приложении с последнего деплоя?",
   "marketplace.plugin.appsignal.prompt.slowActions": "Какие действия были самыми медленными на этой неделе и почему?",
   "marketplace.plugin.appsignal.prompt.uptime":
-    "Сработал ли за последние 24 часа сбой в каком-нибудь мониторе доступности или check-in?",
+    "Были ли за последние 24 часа сбои в каком-нибудь мониторе доступности или check-in?",
   "marketplace.plugin.cloud66.tagline": "Приложения, деплои и серверы",
   "marketplace.plugin.cloud66.description":
     "Cloud 66 позволяет агентам просматривать аккаунты, приложения, серверы и облака, читать деплои и их логи, запускать деплои, управлять профилями деплоя и создавать кластеры Deploy v3. Каждый пользователь входит в свой аккаунт Cloud 66 через браузер и выбирает разрешения на странице согласия. Агенты не могут больше, чем позволяет роль пользователя в Cloud 66. Деплой и создание серверов могут стоить денег. Чтобы удалить приложение или профиль деплоя либо добавить облако, Cloud 66 просит агента показать ссылку для подтверждения. Если чат не может её показать, выполните эти действия в панели Cloud 66.",
@@ -732,7 +732,7 @@ export const messages = {
   "marketplace.plugin.cloud66.prompt.applications": "Какие приложения есть в моих аккаунтах Cloud 66?",
   "marketplace.plugin.cloud66.prompt.failedDeploy":
     "Почему не удался последний деплой моего приложения? Прочитайте его логи.",
-  "marketplace.plugin.cloud66.prompt.deploy": "Задеплойте моё тестовое приложение и скажите, когда всё будет готово.",
+  "marketplace.plugin.cloud66.prompt.deploy": "Задеплойте моё staging-приложение и скажите, когда всё будет готово.",
   "marketplace.plugin.openpanel.tagline": "Веб-аналитика и аналитика продукта с открытым кодом",
   "marketplace.plugin.openpanel.description":
     "OpenPanel позволяет агентам запрашивать события, сессии, профили, воронки, удержание, популярные страницы и источники переходов, а также читать дашборды и отчёты в OpenPanel. Клиент с правом чтения видит один проект. Корневой клиент видит все проекты организации и может также менять дашборды и отчёты. Токен MCP из Settings → API Clients передаётся в одном заголовке Authorization.",
@@ -746,7 +746,7 @@ export const messages = {
     "Какое недельное удержание у пользователей, которые зарегистрировались в этом месяце?",
   "marketplace.plugin.bulkpublish.tagline": "Планирование публикаций в соцсетях",
   "marketplace.plugin.bulkpublish.description":
-    "BulkPublish позволяет агентам просматривать подключённые каналы соцсетей, загружать изображения и видео, а также создавать черновики, планировать и публиковать посты в 15 сетях, таких как Instagram, TikTok, YouTube, LinkedIn, X и Pinterest. Агенты также могут читать аналитику постов, а также читать и отвечать на комментарии, личные сообщения и отзывы в Inbox. Войдите в свой аккаунт BulkPublish через браузер. Агенты могут опубликовать пост сразу, поэтому проверяйте каждый пост, прежде чем одобрить его.",
+    "BulkPublish позволяет агентам просматривать подключённые каналы соцсетей, загружать изображения и видео, а также создавать черновики, планировать и публиковать посты в 15 сетях, таких как Instagram, TikTok, YouTube, LinkedIn, X и Pinterest. Агенты также могут читать аналитику постов, а также читать комментарии, личные сообщения и отзывы в Inbox и отвечать на них. Войдите в свой аккаунт BulkPublish через браузер. Агенты могут опубликовать пост сразу, поэтому проверяйте каждый пост, прежде чем одобрить его.",
   "marketplace.plugin.bulkpublish.app":
     "Каналы, посты, медиафайлы, аналитика и Inbox через сервер MCP BulkPublish со входом через браузер.",
   "marketplace.plugin.bulkpublish.prompt.channels": "Какие каналы соцсетей подключены к BulkPublish?",
@@ -881,7 +881,7 @@ export const messages = {
   "marketplace.plugin.alphavantage.prompt.quote": "Какая последняя цена MSFT и как она изменилась за день?",
   "marketplace.plugin.alphavantage.prompt.earnings": "Сравните прибыль за последние четыре квартала у AAPL и GOOGL.",
   "marketplace.plugin.alphavantage.prompt.rsi": "Покажите 14-дневный RSI для NVDA за последний месяц.",
-  "marketplace.plugin.amplemarket.tagline": "Поиск и обогащение продажных лидов",
+  "marketplace.plugin.amplemarket.tagline": "Поиск и обогащение лидов для продаж",
   "marketplace.plugin.amplemarket.description":
     "Amplemarket позволяет агентам находить и изучать лиды, обогащать данные компаний и контактов, просматривать активность рассылок и добавлять лиды в списки в аккаунте, в который выполнен вход. Каждый пользователь входит в свой аккаунт Amplemarket через браузер.",
   "marketplace.plugin.amplemarket.app":
@@ -889,7 +889,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.prompt.findLeads":
     "Найдите финансовых директоров в логистических компаниях Германии, где от 200 до 1 000 сотрудников.",
   "marketplace.plugin.amplemarket.prompt.account":
-    "Изучите эту компанию: технологический стек, недавний найм и инвестиции.",
+    "Изучите эту компанию: технологический стек, недавно нанятые сотрудники и инвестиции.",
   "marketplace.plugin.amplemarket.prompt.touchpoints":
     "Какие у нас были прошлые контакты с этим адресом электронной почты?",
   "marketplace.plugin.amplitude.tagline": "Аналитика продукта",
@@ -1171,7 +1171,7 @@ export const messages = {
   "marketplace.plugin.crustdata.prompt.companies":
     "Найдите финтех-компании в Берлине на стадии Series A, где от 50 до 200 сотрудников.",
   "marketplace.plugin.crustdata.prompt.profile":
-    "Дайте мне профиль этой компании: численность, инвестиции и недавний найм.",
+    "Дайте мне профиль этой компании: численность, инвестиции и недавно нанятые сотрудники.",
   "marketplace.plugin.crustdata.prompt.jobs": "На какие инженерные позиции эта компания сейчас нанимает?",
   "marketplace.plugin.customerio.tagline": "Данные о сообщениях клиентам",
   "marketplace.plugin.customerio.description":
@@ -1353,7 +1353,8 @@ export const messages = {
     "Доступ к облачным документам, сообщениям и группам через сервер MCP Feishu со входом через браузер.",
   "marketplace.plugin.feishu.prompt.docSummary": "Кратко опишите документ Feishu с планом запуска на третий квартал.",
   "marketplace.plugin.feishu.prompt.groupCatchup": "Что сегодня обсуждала группа проекта?",
-  "marketplace.plugin.feishu.prompt.draftDoc": "Подготовьте документ Feishu с повесткой следующей командной встречи.",
+  "marketplace.plugin.feishu.prompt.draftDoc":
+    "Подготовьте документ Feishu с повесткой командной встречи на следующей неделе.",
   "marketplace.plugin.fellow.tagline": "Заметки и задачи встреч",
   "marketplace.plugin.fellow.description":
     "Fellow позволяет агентам искать встречи и читать их краткие содержания, расшифровки и задачи в текущем рабочем пространстве Fellow. Администратор рабочего пространства должен включить сервер MCP, а каждый пользователь входит через браузер.",
@@ -1870,7 +1871,7 @@ export const messages = {
     "Создайте на доске маркетинга элемент про запуск рассылки со сроком до пятницы.",
   "marketplace.plugin.moomoo.tagline": "Рыночные котировки и брокерский счёт",
   "marketplace.plugin.moomoo.description":
-    "moomoo позволяет агентам читать рыночные котировки, позиции и ордера, а также выставлять ордера в текущем брокерском счёте. Ордера используют реальные деньги.",
+    "moomoo позволяет агентам читать рыночные котировки, позиции и ордера, а также выставлять ордера на текущем брокерском счёте. Ордера используют реальные деньги.",
   "marketplace.plugin.moomoo.app": "Рыночные данные, позиции и ордера через сервер MCP moomoo со входом через браузер.",
   "marketplace.plugin.moomoo.prompt.quote": "Какая последняя котировка AAPL и как она изменилась сегодня?",
   "marketplace.plugin.moomoo.prompt.positions":
@@ -2022,7 +2023,7 @@ export const messages = {
   "marketplace.plugin.profound.prompt.competitors": "Сравните нашу видимость с тремя главными конкурентами.",
   "marketplace.plugin.public.tagline": "Брокерские счета и торговля",
   "marketplace.plugin.public.description":
-    "Public позволяет агентам читать счета, портфель, историю ордеров и рыночные котировки клиента Public, а также просматривать и выставлять ордера. Каждый пользователь входит в свой аккаунт Public через браузер, а выставленный через него ордер является реальным ордером на реальные деньги.",
+    "Public позволяет агентам читать счета, портфель, историю ордеров и рыночные котировки клиента Public, а также предварительно просматривать и выставлять ордера. Каждый пользователь входит в свой аккаунт Public через браузер, а выставленный через него ордер является реальным ордером на реальные деньги.",
   "marketplace.plugin.public.app":
     "Счета, портфель, рыночные данные и ордера через сервер MCP Public со входом через браузер.",
   "marketplace.plugin.public.prompt.portfolio": "Кратко опишите мой портфель в Public и как он изменился сегодня.",
@@ -2086,7 +2087,7 @@ export const messages = {
   "marketplace.plugin.readwise.prompt.bookSummary": "Кратко опишите выделения из последней книги, которую я дочитал.",
   "marketplace.plugin.refero.tagline": "Примеры дизайна интерфейсов",
   "marketplace.plugin.refero.description":
-    "Refero позволяет агентам искать в библиотеке экранов, сценариев и стилей реальных приложений и сайтов как образцы для дизайна. Нужна подписка Refero Pro.",
+    "Refero позволяет агентам искать образцы для дизайна в библиотеке экранов, сценариев и стилей реальных приложений и сайтов. Нужна подписка Refero Pro.",
   "marketplace.plugin.refero.app": "Поиск примеров дизайна через сервер MCP Refero со входом через браузер.",
   "marketplace.plugin.refero.prompt.onboarding": "Найдите экраны онбординга в финтех-приложениях.",
   "marketplace.plugin.refero.prompt.pricing": "Покажите мне страницы с тарифами, где есть переключатель «месяц/год».",
@@ -2132,7 +2133,7 @@ export const messages = {
     "Создайте квадратное изображение товара: керамическая кружка на деревянном столе.",
   "marketplace.plugin.runway.prompt.shortVideo": "Сделайте 5-секундное видео бумажного кораблика под дождём.",
   "marketplace.plugin.runway.prompt.imageToVideo":
-    "Превратите это изображение в короткое видео с медленным движением камеры.",
+    "Превратите это изображение в короткое видео с медленным панорамированием камеры.",
   "marketplace.plugin.ryze.tagline": "Аналитика рекламных кампаний",
   "marketplace.plugin.ryze.description":
     "Ryze AI позволяет агентам читать и анализировать эффективность кампаний Google Ads и Meta Ads в рекламных аккаунтах, которые текущий пользователь подключает к Ryze AI.",
@@ -2222,7 +2223,7 @@ export const messages = {
   "marketplace.plugin.snaptrade.app":
     "Балансы, позиции, ордера и операции через сервер MCP SnapTrade со входом через браузер.",
   "marketplace.plugin.snaptrade.prompt.positions": "Кратко опишите мои позиции по всем подключённым брокерским счетам.",
-  "marketplace.plugin.snaptrade.prompt.balances": "Сколько наличных на каждом из моих брокерских счетов?",
+  "marketplace.plugin.snaptrade.prompt.balances": "Сколько денежных средств на каждом из моих брокерских счетов?",
   "marketplace.plugin.snaptrade.prompt.activity": "Какие дивиденды я получил в прошлом месяце?",
   "marketplace.plugin.sonarqube.tagline": "Качество кода и проблемы безопасности",
   "marketplace.plugin.sonarqube.description":
@@ -2307,7 +2308,7 @@ export const messages = {
     "Сохранение и вызов памяти через сервер MCP Supermemory со входом через браузер.",
   "marketplace.plugin.supermemory.prompt.recall": "Что вы помните о моих предпочтениях для код-ревью?",
   "marketplace.plugin.supermemory.prompt.save":
-    "Запомните, что тестовая база данных переезжает в новый регион на следующей неделе.",
+    "Запомните, что база данных staging-окружения переезжает в новый регион на следующей неделе.",
   "marketplace.plugin.supermemory.prompt.project": "Что мы решили в прошлом месяце по проекту онбординга?",
   "marketplace.plugin.svelte.tagline": "Документация Svelte и SvelteKit",
   "marketplace.plugin.svelte.description":
@@ -2323,7 +2324,8 @@ export const messages = {
   "marketplace.plugin.syncro.app":
     "Доступ к тикетам, клиентам, активам и счетам через сервер MCP Syncro со входом через браузер.",
   "marketplace.plugin.syncro.prompt.openTickets": "Какие открытые тикеты не обновлялись три дня?",
-  "marketplace.plugin.syncro.prompt.customerAssets": "Перечислите активы клиента Acme Dental и их последнюю отметку.",
+  "marketplace.plugin.syncro.prompt.customerAssets":
+    "Перечислите активы клиента Acme Dental и время их последнего выхода на связь.",
   "marketplace.plugin.syncro.prompt.ticketNote":
     "Подготовьте заметку к тикету о принтере с кратким описанием уже выполненных шагов.",
   "marketplace.plugin.tableau.tagline": "Аналитика Tableau Cloud",
@@ -2338,7 +2340,7 @@ export const messages = {
     "Как менялась метрика еженедельных активных пользователей за последний месяц?",
   "marketplace.plugin.tavily.tagline": "Поиск в интернете для агентов",
   "marketplace.plugin.tavily.description":
-    "Tavily позволяет агентам искать в интернете, извлекать содержимое страниц и обходить или составлять карту сайта. Каждый пользователь входит в свой аккаунт Tavily через браузер, а поиск расходует кредиты этого аккаунта.",
+    "Tavily позволяет агентам искать в интернете, извлекать содержимое страниц и обходить сайт или составлять его карту. Каждый пользователь входит в свой аккаунт Tavily через браузер, а поиск расходует кредиты этого аккаунта.",
   "marketplace.plugin.tavily.app":
     "Поиск в интернете, извлечение данных со страниц и обход сайтов через сервер MCP Tavily со входом через браузер.",
   "marketplace.plugin.tavily.prompt.news":

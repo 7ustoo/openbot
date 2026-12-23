@@ -991,10 +991,10 @@ export const messages = {
   "marketplace.plugin.basecamp.app":
     "Herramientas de proyectos, tareas y mensajes, mediante el servidor MCP de Basecamp con inicio de sesión en el navegador.",
   "marketplace.plugin.basecamp.prompt.catchUp":
-    "Ponme al día sobre el proyecto de rediseño del sitio web de esta semana.",
+    "Ponme al día sobre lo que ha pasado esta semana en el proyecto de rediseño del sitio web.",
   "marketplace.plugin.basecamp.prompt.overdue": "¿Qué tareas asignadas a mí están atrasadas?",
   "marketplace.plugin.basecamp.prompt.addTodo":
-    "Añade una tarea para revisar la lista de verificación del lanzamiento antes del jueves.",
+    "Añade una tarea para revisar la lista de verificación del lanzamiento a más tardar el jueves.",
   "marketplace.plugin.beehiiv.tagline": "Posts y suscriptores de newsletters",
   "marketplace.plugin.beehiiv.description":
     "beehiiv permite a los agentes leer posts, suscriptores y datos de rendimiento, y redactar posts en las publicaciones de la cuenta con sesión iniciada. Cada usuario inicia sesión en su propia cuenta de beehiiv desde el navegador.",
@@ -1002,7 +1002,8 @@ export const messages = {
     "Herramientas de posts, suscriptores y analíticas, mediante el servidor MCP de beehiiv con inicio de sesión en el navegador.",
   "marketplace.plugin.beehiiv.prompt.topPosts":
     "¿Cuál de mis últimos diez posts tuvo las mejores tasas de apertura y de clics?",
-  "marketplace.plugin.beehiiv.prompt.growth": "¿Cómo cambió mi número de suscriptores este mes y de qué fuentes?",
+  "marketplace.plugin.beehiiv.prompt.growth":
+    "¿Cómo cambió mi número de suscriptores este mes y de qué fuentes vinieron?",
   "marketplace.plugin.beehiiv.prompt.draftPost": "Redacta un post que anuncie nuestros nuevos precios.",
   "marketplace.plugin.betterstack.tagline": "Disponibilidad, registros e incidencias",
   "marketplace.plugin.betterstack.description":
@@ -1084,7 +1085,7 @@ export const messages = {
   "marketplace.plugin.calendly.prompt.link": "Dame el enlace de reserva de mi tipo de evento de llamada introductoria.",
   "marketplace.plugin.cartesia.tagline": "Voz y voces",
   "marketplace.plugin.cartesia.description":
-    "Cartesia permite a los agentes convertir texto en voz, transcribir audio, y listar, clonar y localizar voces. Cada usuario inicia sesión en su propia cuenta de Cartesia desde el navegador, y cada generación usa créditos de esa cuenta.",
+    "Cartesia permite a los agentes convertir texto en voz, transcribir audio, listar y clonar voces, y adaptarlas a otros idiomas. Cada usuario inicia sesión en su propia cuenta de Cartesia desde el navegador, y cada generación usa créditos de esa cuenta.",
   "marketplace.plugin.cartesia.app":
     "Texto a voz, transcripción y gestión de voces, mediante el servidor MCP de Cartesia con inicio de sesión en el navegador.",
   "marketplace.plugin.cartesia.prompt.speech":
@@ -1209,7 +1210,8 @@ export const messages = {
     "Personas, segmentos, campañas y métricas de mensajes, mediante el servidor MCP de Customer.io con inicio de sesión en el navegador.",
   "marketplace.plugin.customerio.prompt.campaigns":
     "¿Cómo rindieron mis campañas activas de Customer.io el mes pasado?",
-  "marketplace.plugin.customerio.prompt.segment": "¿Cuántas personas hay en el segmento de usuarios de prueba?",
+  "marketplace.plugin.customerio.prompt.segment":
+    "¿Cuántas personas hay en el segmento de usuarios en periodo de prueba?",
   "marketplace.plugin.customerio.prompt.person": "Muéstrame el perfil y los mensajes recientes de este cliente.",
   "marketplace.plugin.dart.tagline": "Tareas y documentos de proyecto",
   "marketplace.plugin.dart.description":
@@ -1602,7 +1604,7 @@ export const messages = {
     "Búsqueda en el CRM, actualización de registros y asociaciones, notas y tareas, mediante el servidor MCP local de HubSpot con una clave de servicio.",
   "marketplace.plugin.hubspot.prompt.deals": "Resume mis acuerdos abiertos por etapa e importe.",
   "marketplace.plugin.hubspot.prompt.contact": "¿Qué sabemos de los contactos de esta empresa?",
-  "marketplace.plugin.hubspot.prompt.note": "Añade en HubSpot una nota sobre la llamada de hoy a este contacto.",
+  "marketplace.plugin.hubspot.prompt.note": "Añade a este contacto en HubSpot una nota sobre la llamada de hoy.",
   "marketplace.plugin.ibkr.tagline": "Datos de la cuenta de corretaje",
   "marketplace.plugin.ibkr.description":
     "IBKR permite a los agentes leer posiciones, saldos, órdenes y datos de mercado de la cuenta de Interactive Brokers con sesión iniciada. Cada usuario inicia sesión en su propia cuenta de Interactive Brokers desde el navegador.",
@@ -1787,7 +1789,7 @@ export const messages = {
   "marketplace.plugin.lovable.prompt.projects":
     "Lista mis proyectos de Lovable y cuándo se cambió cada uno por última vez.",
   "marketplace.plugin.lovable.prompt.newApp":
-    "Empieza un proyecto nuevo para un seguimiento de hábitos sencillo con página de inicio de sesión.",
+    "Empieza un proyecto nuevo para una app sencilla de seguimiento de hábitos con página de inicio de sesión.",
   "marketplace.plugin.lovable.prompt.change":
     "En mi proyecto de landing page, añade una sección de precios con tres planes.",
   "marketplace.plugin.lusha.tagline": "Datos de contactos y empresas B2B",
@@ -2055,14 +2057,15 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.schema": "Muéstrame el esquema de la tabla users en la rama main.",
   "marketplace.plugin.planningcenter.tagline": "Personas, servicios y grupos de la iglesia",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center permite a los agentes leer datos de personas, planes de servicio, grupos, inscripciones, check-ins, calendario y donaciones en la organización del usuario. Cada usuario inicia sesión en su propia cuenta de Planning Center desde el navegador.",
+    "Planning Center permite a los agentes leer datos de personas, planes de los servicios religiosos, grupos, inscripciones, check-ins, calendario y donaciones en la organización del usuario. Cada usuario inicia sesión en su propia cuenta de Planning Center desde el navegador.",
   "marketplace.plugin.planningcenter.app":
     "Datos de personas, servicios, grupos y donaciones, mediante el servidor MCP de Planning Center con inicio de sesión en el navegador.",
   "marketplace.plugin.planningcenter.prompt.sunday":
     "¿Quién está programado para servir este domingo y quién no ha confirmado?",
   "marketplace.plugin.planningcenter.prompt.checkins":
     "¿Cómo cambió la asistencia registrada en los check-ins en los últimos dos meses?",
-  "marketplace.plugin.planningcenter.prompt.groups": "Lista los grupos que se reúnen entre semana por la tarde.",
+  "marketplace.plugin.planningcenter.prompt.groups":
+    "Lista los grupos que se reúnen entre semana a última hora de la tarde o por la noche.",
   "marketplace.plugin.plaud.tagline": "Grabaciones, transcripciones y resúmenes",
   "marketplace.plugin.plaud.description":
     "Plaud permite a los agentes buscar grabaciones y leer transcripciones y resúmenes con IA de la cuenta de Plaud del usuario. Cada usuario inicia sesión en su propia cuenta de Plaud desde el navegador.",
@@ -2153,7 +2156,7 @@ export const messages = {
   "marketplace.plugin.readai.prompt.yesterday": "Resume mis reuniones de ayer.",
   "marketplace.plugin.readai.prompt.actionItems": "¿Qué tareas pendientes me asignaron esta semana?",
   "marketplace.plugin.readai.prompt.decision":
-    "¿Qué decidimos sobre la fecha de lanzamiento en la última sincronización de producto?",
+    "¿Qué decidimos sobre la fecha de lanzamiento en la última reunión de sincronización de producto?",
   "marketplace.plugin.readwise.tagline": "Destacados y lecturas guardadas",
   "marketplace.plugin.readwise.description":
     "Readwise permite a los agentes buscar en los destacados del usuario con sesión iniciada y leer los documentos guardados en Readwise Reader. Cada usuario inicia sesión en su propia cuenta de Readwise desde el navegador.",
@@ -2505,7 +2508,7 @@ export const messages = {
   "marketplace.plugin.typeform.prompt.summarizeResponses":
     "Resume las respuestas del formulario de opinión de clientes de este mes.",
   "marketplace.plugin.typeform.prompt.draftForm":
-    "Redacta un formulario de inscripción a un evento de cinco preguntas.",
+    "Redacta un formulario de cinco preguntas para la inscripción a un evento.",
   "marketplace.plugin.typeform.prompt.lowScores": "¿Qué personas dieron una puntuación inferior a 6 y qué dijeron?",
   "marketplace.plugin.typefully.tagline": "Borradores de posts sociales",
   "marketplace.plugin.typefully.description":
@@ -2537,7 +2540,7 @@ export const messages = {
   "marketplace.plugin.upwork.prompt.draftJob":
     "Redacta una oferta de trabajo para un proyecto de diseño de logotipo de dos semanas.",
   "marketplace.plugin.upwork.prompt.proposals":
-    "Resume las propuestas de mi trabajo de introducción de datos y ordénalas.",
+    "Resume las propuestas de mi trabajo de introducción de datos y ordénalas de mejor a peor.",
   "marketplace.plugin.videogen.tagline": "Creación de vídeo con IA",
   "marketplace.plugin.videogen.description":
     "VideoGen permite a los agentes crear vídeos, imágenes, voces en off y música a partir de un guion o de una instrucción en la cuenta de VideoGen con sesión iniciada. Cada usuario inicia sesión en su propia cuenta de VideoGen desde el navegador.",
@@ -2626,7 +2629,7 @@ export const messages = {
     "Redacta un post sobre nuestro horario de primavera, pero no lo publiques.",
   "marketplace.plugin.workable.tagline": "Proceso de contratación y RR. HH.",
   "marketplace.plugin.workable.description":
-    "Workable permite a los agentes consultar vacantes, candidatos y etapas del proceso, y leer registros de empleados y de tiempo libre en la cuenta con sesión iniciada. Los permisos de Workable del usuario con sesión iniciada limitan lo que el agente puede ver y hacer.",
+    "Workable permite a los agentes consultar vacantes, candidatos y etapas del proceso, y leer registros de empleados y de vacaciones y ausencias en la cuenta con sesión iniciada. Los permisos de Workable del usuario con sesión iniciada limitan lo que el agente puede ver y hacer.",
   "marketplace.plugin.workable.app":
     "Acceso a vacantes, candidatos y registros de RR. HH., mediante el servidor MCP de Workable con inicio de sesión en el navegador.",
   "marketplace.plugin.workable.prompt.openJobs":

@@ -758,7 +758,8 @@ export const messages = {
   "marketplace.plugin.21st.app":
     "Arayüz bileşeni arama ve yükleme, tarayıcıyla oturum açarak 21st'in MCP sunucusu üzerinden.",
   "marketplace.plugin.21st.prompt.pricingTable": "Bu açılış sayfasına uyan bir fiyat tablosu bileşeni bul.",
-  "marketplace.plugin.21st.prompt.navbar": "Üst bilgiye duyarlı bir gezinti çubuğu bileşeni ekle.",
+  "marketplace.plugin.21st.prompt.navbar":
+    "Üst bilgi bölümüne, ekran boyutuna uyum sağlayan (responsive) bir gezinti çubuğu bileşeni ekle.",
   "marketplace.plugin.21st.prompt.compare": "Üç tarih seçici bileşeni göster ve özelliklerini (props) karşılaştır.",
   "marketplace.plugin.2chat.tagline": "WhatsApp, SMS ve ses",
   "marketplace.plugin.2chat.description":
@@ -796,7 +797,7 @@ export const messages = {
     "CRM arama, notlar ve liste güncellemeleri, tarayıcıyla oturum açarak Affinity'nin MCP sunucusu üzerinden.",
   "marketplace.plugin.affinity.prompt.whoKnows": "Ekibimde bu şirketle en güçlü bağlantısı olan kim?",
   "marketplace.plugin.affinity.prompt.pipeline":
-    "İlişki hattı listemde 30 gündür iletişim kurulmamış anlaşmaları özetle.",
+    "Satış hattı listemde 30 gündür iletişim kurulmamış anlaşmaları özetle.",
   "marketplace.plugin.affinity.prompt.meetingPrep":
     "Notlarımıza ve geçmiş e-postalarımıza göre bu kurucu hakkında kısa bir özet hazırla.",
   "marketplace.plugin.agentmail.tagline": "Ajanlar için e-posta gelen kutuları",
@@ -866,7 +867,7 @@ export const messages = {
   "marketplace.plugin.alphavantage.prompt.quote": "MSFT için son fiyat ve günlük değişim nedir?",
   "marketplace.plugin.alphavantage.prompt.earnings": "AAPL ve GOOGL'un son dört çeyreklik kazançlarını karşılaştır.",
   "marketplace.plugin.alphavantage.prompt.rsi": "NVDA için son bir ayın 14 günlük RSI'ını göster.",
-  "marketplace.plugin.amplemarket.tagline": "Satış potansiyel müşteri araştırması ve zenginleştirme",
+  "marketplace.plugin.amplemarket.tagline": "Satış için potansiyel müşteri araştırması ve zenginleştirme",
   "marketplace.plugin.amplemarket.description":
     "Amplemarket, ajanların olası müşterileri bulmasına ve araştırmasına, şirketleri ve kişileri zenginleştirmesine, ulaşma faaliyetlerini gözden geçirmesine ve oturum açan hesaptaki listelere olası müşteri eklemesine olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Amplemarket hesabında oturum açar.",
   "marketplace.plugin.amplemarket.app":
@@ -932,7 +933,8 @@ export const messages = {
     "Kayıt arama, anlaşma güncellemeleri, notlar ve görevler, tarayıcıyla oturum açarak Attio'nun MCP sunucusu üzerinden.",
   "marketplace.plugin.attio.prompt.staleDeals": "Hangi açık anlaşmalarda son iki haftada hiç hareket olmadı?",
   "marketplace.plugin.attio.prompt.logNote": "Acme anlaşmasına bugünkü görüşmenin maddeleriyle bir not ekle.",
-  "marketplace.plugin.attio.prompt.followUp": "Bu kişiyle gelecek salı takip etmek için bir görev oluştur.",
+  "marketplace.plugin.attio.prompt.followUp":
+    "Gelecek salı bu kişiyle yeniden iletişime geçmek için bir görev oluştur.",
   "marketplace.plugin.awsKnowledge.tagline": "AWS belgelerinde arama",
   "marketplace.plugin.awsKnowledge.description":
     "AWS Knowledge, ajanların güncel AWS belgelerinde arama yapıp okumasına ve hangi hizmetlerin ve özelliklerin hangi AWS Bölgesi'nde kullanılabildiğini kontrol etmesine olanak tanır. Hesap veya anahtar gerektirmez.",
@@ -1129,7 +1131,7 @@ export const messages = {
   "marketplace.plugin.coinmarketcap.prompt.market":
     "Bana bir piyasa özeti ver: toplam piyasa değeri, Bitcoin hâkimiyeti ve Fear and Greed endeksi.",
   "marketplace.plugin.coinmarketcap.prompt.rsi":
-    "Solana için 14 günlük RSI ve MACD'yi göster ve ne önerdiklerini söyle.",
+    "Solana için 14 günlük RSI ve MACD'yi göster ve neye işaret ettiklerini söyle.",
   "marketplace.plugin.convex.tagline": "Convex uygulama kurulum rehberi",
   "marketplace.plugin.convex.description":
     "Convex, ajanlara yeni bir uygulama başlatmak veya mevcut bir projeye Convex eklemek için Convex çalışma kılavuzunu ve ayrıca dizinler, sayfalama ve ölçekleme konusunda rehberlik verir. Bu rehberlik araçları için hesap veya anahtar gerekmez.",
@@ -1180,7 +1182,8 @@ export const messages = {
   "marketplace.plugin.datadog.app":
     "Günlükler, metrikler, izler, izleyiciler ve olaylar, tarayıcıyla oturum açarak Datadog'un MCP sunucusu üzerinden.",
   "marketplace.plugin.datadog.prompt.errors": "Son bir saatte hangi hizmetlerde en çok hata oldu?",
-  "marketplace.plugin.datadog.prompt.monitor": "Ödeme gecikmesi izleyicisi neden uyarı veriyor?",
+  "marketplace.plugin.datadog.prompt.monitor":
+    "Ödeme adımının yanıt gecikmesi (latency) izleyicisi neden uyarı veriyor?",
   "marketplace.plugin.datadog.prompt.incident": "Açık olayları ve durumlarını özetle.",
   "marketplace.plugin.datadogEu.tagline": "İzleme, günlükler ve izler",
   "marketplace.plugin.datadogEu.description":
@@ -1188,7 +1191,8 @@ export const messages = {
   "marketplace.plugin.datadogEu.app":
     "Günlükler, metrikler, izler, izleyiciler ve olaylar, tarayıcıyla oturum açarak Datadog'un EU MCP sunucusu üzerinden.",
   "marketplace.plugin.datadogEu.prompt.errors": "Son bir saatte hangi hizmetlerde en çok hata oldu?",
-  "marketplace.plugin.datadogEu.prompt.monitor": "Ödeme gecikmesi izleyicisi neden uyarı veriyor?",
+  "marketplace.plugin.datadogEu.prompt.monitor":
+    "Ödeme adımının yanıt gecikmesi (latency) izleyicisi neden uyarı veriyor?",
   "marketplace.plugin.datadogEu.prompt.incident": "Açık olayları ve durumlarını özetle.",
   "marketplace.plugin.dataforseo.tagline": "SEO ve arama verileri",
   "marketplace.plugin.dataforseo.description":
@@ -1310,13 +1314,13 @@ export const messages = {
     "Fanvue, ajanların oturum açan Fanvue içerik üretici hesabındaki kazançları, aboneleri, mesajları ve gönderileri okumasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Fanvue hesabında oturum açar.",
   "marketplace.plugin.fanvue.app":
     "Kazanç, abone, mesaj ve gönderi erişimi, tarayıcıyla oturum açarak Fanvue'nun MCP sunucusu üzerinden.",
-  "marketplace.plugin.fanvue.prompt.earnings": "Bu ayki kazançlarım geçen ayla nasıl karşılaştırılıyor?",
+  "marketplace.plugin.fanvue.prompt.earnings": "Bu ayki kazançlarım geçen aya kıyasla nasıl?",
   "marketplace.plugin.fanvue.prompt.unread": "Hangi abone mesajları hâlâ yanıt bekliyor?",
   "marketplace.plugin.fanvue.prompt.draftPost":
     "Yeni haftalık programımı duyuran bir gönderi için açıklama taslağı hazırla.",
   "marketplace.plugin.fastmail.tagline": "E-posta, takvim ve kişiler",
   "marketplace.plugin.fastmail.description":
-    "Fastmail, ajanların oturum açan Fastmail hesabında e-postaları aramasına ve okumasına, takvimleri kontrol etmesine ve kişilere bakmasına olanak tanır. Her kullanıcı tarayıcı üzerinden oturum açar ve göndermeyi de içeren hangi erişimin verileceğini seçer.",
+    "Fastmail, ajanların oturum açan Fastmail hesabında e-postaları aramasına ve okumasına, takvimleri kontrol etmesine ve kişilere bakmasına olanak tanır. Her kullanıcı tarayıcı üzerinden oturum açar ve gönderme dahil hangi erişimleri vereceğini seçer.",
   "marketplace.plugin.fastmail.app":
     "E-posta, takvim ve kişi erişimi, tarayıcıyla oturum açarak Fastmail'in MCP sunucusu üzerinden.",
   "marketplace.plugin.fastmail.prompt.inboxSummary": "Gelen kutumdaki bugünün okunmamış e-postalarını özetle.",
@@ -1456,7 +1460,7 @@ export const messages = {
   "marketplace.plugin.guru.app":
     "Bilgi arama, yanıtlar ve kart taslakları, tarayıcıyla oturum açarak Guru'nun MCP sunucusu üzerinden.",
   "marketplace.plugin.guru.prompt.policy": "Guru'ya göre seyahat gider politikamız nedir?",
-  "marketplace.plugin.guru.prompt.onboarding": "Yeni bir destek ajanının ilk okuması gereken Guru kartlarını bul.",
+  "marketplace.plugin.guru.prompt.onboarding": "Yeni bir destek temsilcisinin ilk okuması gereken Guru kartlarını bul.",
   "marketplace.plugin.guru.prompt.draftCard":
     "Bir müşterinin parolasının nasıl sıfırlanacağını açıklayan bir Guru kartı taslağı hazırla.",
   "marketplace.plugin.harmonic.tagline": "Şirket ve yatırımcı verileri",
@@ -1479,7 +1483,7 @@ export const messages = {
   "marketplace.plugin.helium10.prompt.productResearch":
     "Yoga matlarının ilk 10 ilanını satışlara ve yorumlara göre karşılaştır.",
   "marketplace.plugin.helium10.prompt.listingDraft":
-    "Bambu kesme tahtam için bir ürün başlığı ve beş madde işareti taslağı hazırla.",
+    "Bambu kesme tahtam için bir ürün başlığı ve beş maddelik özellik listesi taslağı hazırla.",
   "marketplace.plugin.helpscout.tagline": "Destek konuşmaları ve raporlar",
   "marketplace.plugin.helpscout.description":
     "Help Scout, ajanların oturum açan Help Scout hesabında destek konuşmalarını aramasına, raporları çekmesine ve Docs makalelerinde arama yapmasına olanak tanır. Erişim salt okunurdur ve her kullanıcı tarayıcı üzerinden oturum açar.",
@@ -1650,16 +1654,15 @@ export const messages = {
     "Toplantı dökümleri, özetler ve eylem maddeleri, tarayıcıyla oturum açarak Krisp'in MCP sunucusu üzerinden.",
   "marketplace.plugin.krisp.prompt.actionItems": "Bu haftaki toplantılarımın eylem maddelerini listele.",
   "marketplace.plugin.krisp.prompt.meetingSummary": "Dünkü tasarım ekibi görüşmesini özetle.",
-  "marketplace.plugin.krisp.prompt.upcoming":
-    "Yarın hangi toplantılarım var ve her biriyle geçen sefer ne konuşmuştuk?",
+  "marketplace.plugin.krisp.prompt.upcoming": "Yarın hangi toplantılarım var ve her grupla geçen sefer ne konuşmuştuk?",
   "marketplace.plugin.lark.tagline": "Belgeler ve ekip mesajlaşması",
   "marketplace.plugin.lark.description":
-    "Lark, ajanların oturum açan Lark çalışma alanında belgeleri aramasına, okumasına, oluşturmasına ve yorumlamasına, grup sohbetlerini ve mesajları okumasına ve kullanıcıları bulmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Lark hesabında oturum açar.",
+    "Lark, ajanların oturum açan Lark çalışma alanında belgeleri aramasına, okumasına, oluşturmasına ve belgelere yorum yapmasına, grup sohbetlerini ve mesajları okumasına ve kullanıcıları bulmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Lark hesabında oturum açar.",
   "marketplace.plugin.lark.app":
     "Belgeler, grup sohbetleri ve kullanıcı arama, tarayıcıyla oturum açarak Lark'ın MCP sunucusu üzerinden.",
   "marketplace.plugin.lark.prompt.findDoc": "En son ürün yol haritası belgesini bul ve özetle.",
   "marketplace.plugin.lark.prompt.chatSummary": "Proje grup sohbetindeki bugünkü mesajları özetle.",
-  "marketplace.plugin.lark.prompt.draftDoc": "Bu madde işaretlerinden toplantı notlarıyla bir belge oluştur.",
+  "marketplace.plugin.lark.prompt.draftDoc": "Bu maddelerden toplantı notlarıyla bir belge oluştur.",
   "marketplace.plugin.launchdarkly.tagline": "Özellik bayrakları ve deneyler",
   "marketplace.plugin.launchdarkly.description":
     "LaunchDarkly, ajanların oturum açan LaunchDarkly hesabında özellik bayraklarını, segmentleri ve AI yapılandırmalarını okumasına, oluşturmasına ve güncellemesine olanak tanır. Her kullanıcı tarayıcı üzerinden oturum açar; EU ve Federal örnekleri desteklenmez.",
@@ -1707,9 +1710,9 @@ export const messages = {
   "marketplace.plugin.longbridge.prompt.watch": "AAPL, MSFT ve NVDA'nın bu ayki fiyat değişimini karşılaştır.",
   "marketplace.plugin.lovable.tagline": "İstemlerden uygulama oluşturun",
   "marketplace.plugin.lovable.description":
-    "Lovable, ajanların oturum açan Lovable çalışma alanında proje oluşturmasına, derleme istekleri göndermesine, proje analitiğini okumasına ve projeleri yayımlamasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Lovable hesabında oturum açar.",
+    "Lovable, ajanların oturum açan Lovable çalışma alanında proje oluşturmasına, uygulama geliştirme istekleri göndermesine, proje analitiğini okumasına ve projeleri yayımlamasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Lovable hesabında oturum açar.",
   "marketplace.plugin.lovable.app":
-    "Proje oluşturma, derleme istekleri ve analitik, tarayıcıyla oturum açarak Lovable'ın MCP sunucusu üzerinden.",
+    "Proje oluşturma, uygulama geliştirme istekleri ve analitik, tarayıcıyla oturum açarak Lovable'ın MCP sunucusu üzerinden.",
   "marketplace.plugin.lovable.prompt.projects":
     "Lovable projelerimi ve her birinin en son ne zaman değiştiğini listele.",
   "marketplace.plugin.lovable.prompt.newApp":
@@ -1717,7 +1720,7 @@ export const messages = {
   "marketplace.plugin.lovable.prompt.change": "Açılış sayfası projeme üç planlı bir fiyatlandırma bölümü ekle.",
   "marketplace.plugin.lusha.tagline": "B2B kişi ve şirket verileri",
   "marketplace.plugin.lusha.description":
-    "Lusha, ajanların oturum açan Lusha hesabından B2B verileriyle kişileri ve şirketleri aramasına ve zenginleştirmesine olanak tanır. Zenginleştirme hesabın Lusha kredilerini kullanır.",
+    "Lusha, ajanların oturum açan Lusha hesabındaki B2B verileriyle kişileri ve şirketleri aramasına ve zenginleştirmesine olanak tanır. Zenginleştirme hesabın Lusha kredilerini kullanır.",
   "marketplace.plugin.lusha.app":
     "Kişi ve şirket arama ve zenginleştirme, tarayıcıyla oturum açarak Lusha'nın MCP sunucusu üzerinden.",
   "marketplace.plugin.lusha.prompt.company": "Acme Robotics şirketinin büyüklüğünü, sektörünü ve konumunu bul.",
@@ -1845,7 +1848,7 @@ export const messages = {
   "marketplace.plugin.monday.prompt.myItems": "Bana atanan ve bu hafta son günü olan öğeler neler?",
   "marketplace.plugin.monday.prompt.stuck": "Ürün yol haritası panosunda hangi öğeler takılı kaldı?",
   "marketplace.plugin.monday.prompt.newItem":
-    "Pazarlama panosunda, son günü Cuma olan bir bülten lansmanı öğesi oluştur.",
+    "Pazarlama panosunda, son günü cuma olan bir bülten lansmanı öğesi oluştur.",
   "marketplace.plugin.moomoo.tagline": "Piyasa fiyatları ve aracı kurum hesabı",
   "marketplace.plugin.moomoo.description":
     "moomoo, ajanların oturum açan aracı kurum hesabında piyasa fiyatlarını, pozisyonları ve emirleri okumasına ve emir vermesine olanak tanır. Emirler gerçek fon kullanır.",
@@ -1936,7 +1939,7 @@ export const messages = {
     "Fatura, işlem ve defter okuma, tarayıcıyla oturum açarak Pennylane'in MCP sunucusu üzerinden.",
   "marketplace.plugin.pennylane.prompt.unpaid": "Vadesi geçmiş müşteri faturalarını listele.",
   "marketplace.plugin.pennylane.prompt.expenses": "Geçen çeyreğin tedarikçi giderlerini kategoriye göre özetle.",
-  "marketplace.plugin.pennylane.prompt.revenue": "Bu ayın geliri geçen yılın aynı ayıyla nasıl karşılaştırılıyor?",
+  "marketplace.plugin.pennylane.prompt.revenue": "Bu ayın geliri geçen yılın aynı ayına kıyasla nasıl?",
   "marketplace.plugin.picsart.tagline": "Yapay zekâ görsel, video ve ses araçları",
   "marketplace.plugin.picsart.description":
     "Picsart, ajanların arka plan kaldırma ve çözünürlük artırma gibi yapay zekâ araçlarıyla görsel, video ve ses üretmesine ve düzenlemesine olanak tanır. Bazı araçlar Picsart kredilerini kullanır.",
@@ -2086,15 +2089,15 @@ export const messages = {
     "Geçen haftaki bölümde konuğumun fiyatlandırmadan nerede söz ettiğini bul.",
   "marketplace.plugin.riverside.prompt.clipIdeas": "En son kaydımdan üç kısa klip öner.",
   "marketplace.plugin.riverside.prompt.transcriptSummary": "En son kaydımın dökümünü özetle.",
-  "marketplace.plugin.roam.tagline": "Grafik notlar ve sayfalar",
+  "marketplace.plugin.roam.tagline": "Graf tabanlı notlar ve sayfalar",
   "marketplace.plugin.roam.description":
-    "Roam Research, ajanların oturum açan kullanıcının Roam grafiklerinde blok ve sayfaları aramasına, okumasına ve eklemesine olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Roam hesabında oturum açar.",
+    "Roam Research, ajanların oturum açan kullanıcının Roam graflarında blok ve sayfaları aramasına, okumasına ve eklemesine olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Roam hesabında oturum açar.",
   "marketplace.plugin.roam.app":
-    "Grafik arama, sayfalar ve bloklar, tarayıcıyla oturum açarak Roam Research'ün MCP sunucusu üzerinden.",
+    "Graf arama, sayfalar ve bloklar, tarayıcıyla oturum açarak Roam Research'ün MCP sunucusu üzerinden.",
   "marketplace.plugin.roam.prompt.dailyNotes": "Bu hafta günlük notlarıma ne yazdım?",
   "marketplace.plugin.roam.prompt.backlinks": "[[Project Atlas]]'a bağlantı veren tüm blokları bul.",
   "marketplace.plugin.roam.prompt.addNotes": "Günlük sayfama bugünkü toplantı notlarını içeren bir blok ekle.",
-  "marketplace.plugin.runpod.tagline": "GPU pod'ları ve sunucusuz",
+  "marketplace.plugin.runpod.tagline": "GPU pod'ları ve sunucusuz uç noktalar",
   "marketplace.plugin.runpod.description":
     "Runpod, ajanların oturum açan kullanıcının hesabındaki pod'ları, sunucusuz uç noktaları, şablonları ve ağ birimlerini listelemesine ve yönetmesine olanak tanır. Bir ajanın oluşturduğu pod'lar ve uç noktalar hesap kredisini kullanır.",
   "marketplace.plugin.runpod.app":
@@ -2110,7 +2113,8 @@ export const messages = {
   "marketplace.plugin.runway.prompt.productImage":
     "Ahşap bir masanın üzerindeki seramik bir kupanın kare ürün görselini üret.",
   "marketplace.plugin.runway.prompt.shortVideo": "Yağmurda bir kâğıt teknenin 5 saniyelik videosunu yap.",
-  "marketplace.plugin.runway.prompt.imageToVideo": "Bu görseli yavaş bir kamera kaymasıyla kısa bir videoya dönüştür.",
+  "marketplace.plugin.runway.prompt.imageToVideo":
+    "Bu görseli yavaş bir kamera kaydırma (pan) hareketiyle kısa bir videoya dönüştür.",
   "marketplace.plugin.ryze.tagline": "Reklam kampanyası analitiği",
   "marketplace.plugin.ryze.description":
     "Ryze AI, ajanların oturum açan kullanıcının Ryze AI'a bağladığı reklam hesaplarında Google Ads ve Meta Ads kampanya performansını okumasına ve analiz etmesine olanak tanır.",
@@ -2200,12 +2204,12 @@ export const messages = {
   "marketplace.plugin.snaptrade.prompt.activity": "Geçen ay hangi temettüleri aldım?",
   "marketplace.plugin.sonarqube.tagline": "Kod kalitesi ve güvenlik sorunları",
   "marketplace.plugin.sonarqube.description":
-    "SonarQube Cloud, ajanların oturum açan kullanıcının kuruluşlarındaki projeler için sorunları, güvenlik noktalarını (hotspot), kalite kapısı durumunu ve metrikleri okumasına olanak tanır. Bu adres SonarQube Cloud'un EU bölgesi içindir.",
+    "SonarQube Cloud, ajanların oturum açan kullanıcının kuruluşlarındaki projeler için sorunları, güvenlik hotspot'larını, kalite kapısı durumunu ve metrikleri okumasına olanak tanır. Bu adres SonarQube Cloud'un EU bölgesi içindir.",
   "marketplace.plugin.sonarqube.app":
-    "Sorunlar, güvenlik noktaları ve kalite kapıları, tarayıcıyla oturum açarak SonarQube Cloud'un MCP sunucusu üzerinden.",
+    "Sorunlar, güvenlik hotspot'ları ve kalite kapıları, tarayıcıyla oturum açarak SonarQube Cloud'un MCP sunucusu üzerinden.",
   "marketplace.plugin.sonarqube.prompt.qualityGate": "Projemin main dalında kalite kapısı geçti mi?",
   "marketplace.plugin.sonarqube.prompt.criticalIssues": "Projemdeki hâlâ açık olan kritik sorunları listele.",
-  "marketplace.plugin.sonarqube.prompt.hotspot": "Projemdeki en yeni güvenlik noktasını açıkla ve bir düzeltme öner.",
+  "marketplace.plugin.sonarqube.prompt.hotspot": "Projemdeki en yeni güvenlik hotspot'unu açıkla ve bir düzeltme öner.",
   "marketplace.plugin.spacefast.tagline": "Sayfaları Space olarak yayımlayın",
   "marketplace.plugin.spacefast.description":
     "Spacefast, ajanların web sitelerini, raporları ve panoları Space olarak yayımlamasına ve oturum açan kullanıcının Space'lerini listeleyip güncellemesine olanak tanır.",
@@ -2279,7 +2283,7 @@ export const messages = {
     "Hafıza kaydetme ve hatırlama, tarayıcıyla oturum açarak Supermemory'nin MCP sunucusu üzerinden.",
   "marketplace.plugin.supermemory.prompt.recall": "Kod incelemeleri için tercihlerim hakkında neyi hatırlıyorsun?",
   "marketplace.plugin.supermemory.prompt.save":
-    "Hazırlık veritabanının gelecek hafta yeni bölgeye taşınacağını hatırla.",
+    "Hazırlık veritabanının gelecek hafta yeni bölgeye taşınacağını aklında tut.",
   "marketplace.plugin.supermemory.prompt.project": "Geçen ay karşılama projesi hakkında ne karar verdik?",
   "marketplace.plugin.svelte.tagline": "Svelte ve SvelteKit belgeleri",
   "marketplace.plugin.svelte.description":
@@ -2368,7 +2372,7 @@ export const messages = {
   "marketplace.plugin.truthifi.prompt.performance": "Portföyüm bu yıl geçen yıla göre nasıl performans gösterdi?",
   "marketplace.plugin.turso.tagline": "Turso Cloud veritabanları",
   "marketplace.plugin.turso.description":
-    "Turso, ajanların bir Turso Cloud hesabındaki veritabanlarını listelemesine ve yönetmesine ve bunlara karşı SQL çalıştırmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Turso hesabında oturum açar.",
+    "Turso, ajanların bir Turso Cloud hesabındaki veritabanlarını listelemesine ve yönetmesine ve bunlar üzerinde SQL çalıştırmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Turso hesabında oturum açar.",
   "marketplace.plugin.turso.app":
     "Veritabanı yönetimi ve SQL sorguları, tarayıcıyla oturum açarak Turso'nun MCP sunucusu üzerinden.",
   "marketplace.plugin.turso.prompt.listDbs": "Turso veritabanlarımı ve çalıştıkları bölgeleri listele.",
@@ -2389,7 +2393,8 @@ export const messages = {
     "Typeform, ajanların oturum açan hesapta formlar oluşturup düzenlemesine, form yanıtlarını okuyup analiz etmesine olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Typeform hesabında oturum açar.",
   "marketplace.plugin.typeform.app":
     "Form oluşturma ve yanıt analizi, tarayıcıyla oturum açarak Typeform'un MCP sunucusu üzerinden.",
-  "marketplace.plugin.typeform.prompt.summarizeResponses": "Bu ayki müşteri geri bildirim formunun yanıtlarını özetle.",
+  "marketplace.plugin.typeform.prompt.summarizeResponses":
+    "Müşteri geri bildirim formuna bu ay gelen yanıtları özetle.",
   "marketplace.plugin.typeform.prompt.draftForm": "Beş soruluk bir etkinlik kayıt formu taslağı hazırla.",
   "marketplace.plugin.typeform.prompt.lowScores": "6'nın altında puan veren katılımcılar kimler ve ne dediler?",
   "marketplace.plugin.typefully.tagline": "Sosyal gönderi taslakları",
@@ -2547,7 +2552,7 @@ export const messages = {
   "marketplace.plugin.you.prompt.readPage": "Bu makaleyi oku ve ana iddialarını özetle.",
   "marketplace.plugin.zapier.tagline": "Bağlı uygulamalarda eylemler",
   "marketplace.plugin.zapier.description":
-    "Zapier, ajanların kullanıcının Zapier'da bağladığı uygulamalarda, örneğin bir e-tablo satırını bulmak veya e-posta taslağı hazırlamak gibi eylemler çalıştırmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Zapier hesabında oturum açar ve ajanın kullanabileceği eylemleri seçer.",
+    "Zapier, ajanların kullanıcının Zapier'de bağladığı uygulamalarda, örneğin bir e-tablo satırını bulmak veya e-posta taslağı hazırlamak gibi eylemler çalıştırmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Zapier hesabında oturum açar ve ajanın kullanabileceği eylemleri seçer.",
   "marketplace.plugin.zapier.app":
     "Bağlı uygulamalarda eylemler, tarayıcıyla oturum açarak Zapier'in MCP sunucusu üzerinden.",
   "marketplace.plugin.zapier.prompt.listActions": "Şu anda benim için hangi Zapier eylemlerini kullanabilirsin?",

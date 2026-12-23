@@ -913,7 +913,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.app":
     "Ricerca di lead, arricchimento e dati di outreach, tramite il server MCP di Amplemarket con accesso dal browser.",
   "marketplace.plugin.amplemarket.prompt.findLeads":
-    "Trova responsabili finanziari di aziende di logistica in Germania con da 200 a 1.000 dipendenti.",
+    "Trova responsabili finanziari di aziende di logistica in Germania che hanno da 200 a 1.000 dipendenti.",
   "marketplace.plugin.amplemarket.prompt.account":
     "Analizza questa azienda: stack tecnologico, assunzioni recenti e finanziamenti.",
   "marketplace.plugin.amplemarket.prompt.touchpoints":
@@ -1003,7 +1003,8 @@ export const messages = {
     "Basecamp permette agli agenti di leggere progetti e thread di messaggi, aggiungere to-do e pubblicare aggiornamenti con l'accesso che l'utente collegato ha già. Ogni utente accede al proprio account Basecamp dal browser.",
   "marketplace.plugin.basecamp.app":
     "Strumenti per progetti, to-do e messaggi, tramite il server MCP di Basecamp con accesso dal browser.",
-  "marketplace.plugin.basecamp.prompt.catchUp": "Aggiornami sul progetto di restyling del sito di questa settimana.",
+  "marketplace.plugin.basecamp.prompt.catchUp":
+    "Aggiornami su cosa è successo questa settimana nel progetto di restyling del sito.",
   "marketplace.plugin.basecamp.prompt.overdue": "Quali to-do assegnati a me sono in ritardo?",
   "marketplace.plugin.basecamp.prompt.addTodo": "Aggiungi un to-do per rivedere la checklist di lancio entro giovedì.",
   "marketplace.plugin.beehiiv.tagline": "Post e iscritti della newsletter",
@@ -1213,7 +1214,7 @@ export const messages = {
   "marketplace.plugin.crustdata.app":
     "Ricerca e arricchimento di aziende e persone, offerte di lavoro e post, tramite il server MCP di Crustdata con accesso dal browser.",
   "marketplace.plugin.crustdata.prompt.companies":
-    "Trova aziende fintech di Serie A a Berlino con da 50 a 200 dipendenti.",
+    "Trova aziende fintech a Berlino che hanno raccolto un round di Serie A e hanno da 50 a 200 dipendenti.",
   "marketplace.plugin.crustdata.prompt.profile":
     "Dammi un profilo di questa azienda: organico, finanziamenti e assunzioni recenti.",
   "marketplace.plugin.crustdata.prompt.jobs": "Per quali ruoli di ingegneria sta assumendo ora questa azienda?",
@@ -1569,7 +1570,7 @@ export const messages = {
     "Quali sono stati i problemi più comuni dei clienti questa settimana?",
   "marketplace.plugin.helpscout.prompt.report": "Estrai il report sui tempi di risposta del mese scorso.",
   "marketplace.plugin.helpscout.prompt.findConversation":
-    "Trova le conversazioni in cui i clienti hanno chiesto dei rimborsi per i piani annuali.",
+    "Trova le conversazioni in cui i clienti hanno chiesto informazioni sui rimborsi per i piani annuali.",
   "marketplace.plugin.hevy.tagline": "Diario degli allenamenti",
   "marketplace.plugin.hevy.description":
     "Hevy permette agli agenti di leggere i tuoi allenamenti, le routine, la cronologia degli esercizi e le misure del corpo. Gli agenti possono anche registrare o modificare allenamenti, routine e misure, e aggiungere esercizi personalizzati e cartelle di routine. Un server MCP della community gira sul computer che esegue OpenBot, con la chiave API del tuo account Hevy. La chiave API richiede Hevy Pro. Gli agenti non possono eliminare dati in Hevy.",
@@ -1663,7 +1664,7 @@ export const messages = {
     "Intercom permette agli agenti di cercare e leggere conversazioni, ticket e contatti nel workspace collegato. Ogni utente accede al proprio account Intercom dal browser; questo indirizzo è per i workspace ospitati negli Stati Uniti.",
   "marketplace.plugin.intercom.app":
     "Ricerca di conversazioni, ticket e contatti, tramite il server MCP di Intercom con accesso dal browser.",
-  "marketplace.plugin.intercom.prompt.openConversations": "Riassumi le conversazioni aperte nelle ultime 24 ore.",
+  "marketplace.plugin.intercom.prompt.openConversations": "Riassumi le conversazioni aperte delle ultime 24 ore.",
   "marketplace.plugin.intercom.prompt.customer":
     "Mostrami le conversazioni e i ticket recenti per l'email di questo cliente.",
   "marketplace.plugin.intercom.prompt.themes":
@@ -1819,7 +1820,7 @@ export const messages = {
     "Ricerca e arricchimento di contatti e aziende, tramite il server MCP di Lusha con accesso dal browser.",
   "marketplace.plugin.lusha.prompt.company": "Trova dimensione, settore e sede dell'azienda Acme Robotics.",
   "marketplace.plugin.lusha.prompt.prospects":
-    "Trova i responsabili marketing di aziende software a Berlino con da 50 a 200 dipendenti.",
+    "Trova i responsabili marketing di aziende software a Berlino che hanno da 50 a 200 dipendenti.",
   "marketplace.plugin.lusha.prompt.enrich": "Arricchisci questo elenco di cinque contatti con ruoli e aziende.",
   "marketplace.plugin.magicpatterns.tagline": "Prototipi UI con IA",
   "marketplace.plugin.magicpatterns.description":
@@ -1874,7 +1875,7 @@ export const messages = {
     "Ricerca, lettura e creazione di note e raccolte, tramite il server MCP di Mem con accesso dal browser.",
   "marketplace.plugin.mem.prompt.findNotes": "Trova le mie note sulla riunione di pianificazione del Q3 e riassumile.",
   "marketplace.plugin.mem.prompt.newNote": "Crea una nota con le azioni da fare di questa conversazione.",
-  "marketplace.plugin.mem.prompt.collection": "Elenca le note del mese scorso nella mia raccolta Research.",
+  "marketplace.plugin.mem.prompt.collection": "Elenca le note dell'ultimo mese nella mia raccolta Research.",
   "marketplace.plugin.mercury.tagline": "Conti e transazioni bancarie aziendali",
   "marketplace.plugin.mercury.description":
     "Mercury permette agli agenti di leggere saldi dei conti, transazioni, carte e beneficiari, e di preparare richieste di pagamento che richiedono approvazione in Mercury. Ogni utente accede al proprio account Mercury dal browser.",
@@ -1882,7 +1883,7 @@ export const messages = {
     "Saldi, transazioni, carte e richieste di pagamento, tramite il server MCP di Mercury con accesso dal browser.",
   "marketplace.plugin.mercury.prompt.balances": "Quali sono i saldi attuali dei miei conti Mercury?",
   "marketplace.plugin.mercury.prompt.spend": "Riassumi per categoria le spese con carta del mese scorso.",
-  "marketplace.plugin.mercury.prompt.receipts": "Quali transazioni di questo mese non hanno una ricevuta o una nota?",
+  "marketplace.plugin.mercury.prompt.receipts": "A quali transazioni di questo mese manca la ricevuta o la nota?",
   "marketplace.plugin.metaAds.tagline": "Campagne pubblicitarie su Facebook e Instagram",
   "marketplace.plugin.metaAds.description":
     "Se Facebook mostra “App inactive”, il tuo account non può collegarsi tramite questa app di accesso. Chiedi all'amministratore del server se la tua organizzazione ha un'app Meta approvata. Con l'accesso, gli agenti possono leggere i risultati di campagne, gruppi di inserzioni e inserzioni e preparare modifiche alle campagne negli account pubblicitari che gestisci.",
@@ -2038,9 +2039,9 @@ export const messages = {
     "Quali paesi europei hanno finora adottato il wallet digitale eIDAS 2.0? Cita le fonti.",
   "marketplace.plugin.pennylane.tagline": "Contabilità e fatture",
   "marketplace.plugin.pennylane.description":
-    "Pennylane permette agli agenti di leggere dati contabili come fatture, transazioni e scritture di registro. L'accesso è di sola lettura.",
+    "Pennylane permette agli agenti di leggere dati contabili come fatture, transazioni e scritture contabili. L'accesso è di sola lettura.",
   "marketplace.plugin.pennylane.app":
-    "Lettura di fatture, transazioni e registro, tramite il server MCP di Pennylane con accesso dal browser.",
+    "Lettura di fatture, transazioni e libro mastro, tramite il server MCP di Pennylane con accesso dal browser.",
   "marketplace.plugin.pennylane.prompt.unpaid": "Elenca le fatture dei clienti scadute.",
   "marketplace.plugin.pennylane.prompt.expenses":
     "Riassumi per categoria le spese verso i fornitori dell'ultimo trimestre.",
@@ -2072,11 +2073,11 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.slowQueries":
     "Quali query sono state le più lente sul branch main questa settimana?",
   "marketplace.plugin.planetscale.prompt.schema": "Mostrami lo schema della tabella users sul branch main.",
-  "marketplace.plugin.planningcenter.tagline": "Persone, servizi e gruppi della chiesa",
+  "marketplace.plugin.planningcenter.tagline": "Persone, funzioni religiose e gruppi della chiesa",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center permette agli agenti di leggere persone, piani dei servizi, gruppi, iscrizioni, check-in, calendario e dati sulle donazioni nell'organizzazione dell'utente. Ogni utente accede al proprio account Planning Center dal browser.",
+    "Planning Center permette agli agenti di leggere persone, piani delle funzioni religiose, gruppi, iscrizioni, check-in, calendario e dati sulle donazioni nell'organizzazione dell'utente. Ogni utente accede al proprio account Planning Center dal browser.",
   "marketplace.plugin.planningcenter.app":
-    "Dati su persone, servizi, gruppi e donazioni, tramite il server MCP di Planning Center con accesso dal browser.",
+    "Dati su persone, funzioni religiose, gruppi e donazioni, tramite il server MCP di Planning Center con accesso dal browser.",
   "marketplace.plugin.planningcenter.prompt.sunday":
     "Chi è in turno per servire questa domenica, e chi non ha ancora confermato?",
   "marketplace.plugin.planningcenter.prompt.checkins":
@@ -2356,7 +2357,7 @@ export const messages = {
     "Square permette agli agenti di leggere e gestire pagamenti, ordini, articoli del catalogo, clienti e inventario nell'account Square del venditore collegato.",
   "marketplace.plugin.square.app":
     "Pagamenti, ordini, catalogo e clienti, tramite il server MCP di Square con accesso dal browser.",
-  "marketplace.plugin.square.prompt.sales": "Quante sono state le mie vendite totali di ieri?",
+  "marketplace.plugin.square.prompt.sales": "Qual è stato il totale delle mie vendite di ieri?",
   "marketplace.plugin.square.prompt.lowStock": "Quali articoli del catalogo hanno scorte basse?",
   "marketplace.plugin.square.prompt.regulars": "Quali clienti sono venuti più di cinque volte questo mese?",
   "marketplace.plugin.statsig.tagline": "Feature gate ed esperimenti",
@@ -2465,7 +2466,7 @@ export const messages = {
   "marketplace.plugin.tinyfish.app":
     "Ricerca web, recupero di pagine e agenti browser, tramite il server MCP di TinyFish con accesso dal browser.",
   "marketplace.plugin.tinyfish.prompt.comparePrices":
-    "Confronta i prezzi di listino di questo modello di laptop su tre siti di vendita.",
+    "Confronta i prezzi indicati per questo modello di laptop su tre siti di vendita.",
   "marketplace.plugin.tinyfish.prompt.extractList":
     "Raccogli i nomi e le date dei prossimi eventi dal sito di questa conferenza.",
   "marketplace.plugin.tinyfish.prompt.search":
@@ -2494,7 +2495,7 @@ export const messages = {
     "Elenca gli ultimi video di questo canale e i loro argomenti.",
   "marketplace.plugin.truthifi.tagline": "Analisi dei conti di investimento",
   "marketplace.plugin.truthifi.description":
-    "Truthifi permette agli agenti di leggere i conti di investimento collegati dell'utente, le posizioni, i costi e le prestazioni. L'accesso è di sola lettura e ogni utente accede al proprio account Truthifi dal browser.",
+    "Truthifi permette agli agenti di leggere i conti di investimento collegati dell'utente, le posizioni, i costi e i rendimenti. L'accesso è di sola lettura e ogni utente accede al proprio account Truthifi dal browser.",
   "marketplace.plugin.truthifi.app":
     "Dati dei conti di investimento in sola lettura, tramite il server MCP di Truthifi con accesso dal browser.",
   "marketplace.plugin.truthifi.prompt.allocation": "Qual è la mia attuale allocazione degli asset in tutti i conti?",
@@ -2559,7 +2560,7 @@ export const messages = {
   "marketplace.plugin.upwork.prompt.draftJob":
     "Scrivi la bozza di un annuncio per un progetto di design di un logo di due settimane.",
   "marketplace.plugin.upwork.prompt.proposals":
-    "Riassumi le proposte al mio lavoro di inserimento dati e mettile in classifica.",
+    "Riassumi le proposte per il mio lavoro di inserimento dati e mettile in classifica.",
   "marketplace.plugin.videogen.tagline": "Creazione di video con IA",
   "marketplace.plugin.videogen.description":
     "VideoGen permette agli agenti di creare video, immagini, voci narranti e musica da uno script o da un prompt nell'account VideoGen collegato. Ogni utente accede al proprio account VideoGen dal browser.",

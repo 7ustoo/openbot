@@ -736,7 +736,7 @@ export const messages = {
     "ステージングのアプリケーションをデプロイして、終わったら教えてください。",
   "marketplace.plugin.openpanel.tagline": "オープンソースのウェブ・プロダクト分析",
   "marketplace.plugin.openpanel.description":
-    "OpenPanel を使うと、エージェントはイベント、セッション、プロフィール、ファネル、リテンション、トップページ、参照元を照会し、OpenPanel のダッシュボードとレポートを読み取れます。読み取りクライアントは 1 つのプロジェクトを閲覧できます。ルートクライアントは組織のすべてのプロジェクトを閲覧でき、ダッシュボードとレポートの変更もできます。Settings → API Clients の MCP トークンを、1 つの Authorization ヘッダーに設定します。",
+    "OpenPanel を使うと、エージェントはイベント、セッション、プロフィール、ファネル、リテンション、アクセスの多いページ、参照元を照会し、OpenPanel のダッシュボードとレポートを読み取れます。読み取りクライアントは 1 つのプロジェクトを閲覧できます。ルートクライアントは組織のすべてのプロジェクトを閲覧でき、ダッシュボードとレポートの変更もできます。Settings → API Clients の MCP トークンを、1 つの Authorization ヘッダーに設定します。",
   "marketplace.plugin.openpanel.app":
     "イベント、セッション、プロフィール、ファネル、リテンション、ダッシュボードを、MCP トークンを使う OpenPanel の MCP サーバーで提供します。",
   "marketplace.plugin.openpanel.prompt.overview":
@@ -868,7 +868,7 @@ export const messages = {
     "Allo を使うと、エージェントはサインイン中のワークスペースで、通話の文字起こしと SMS を読み取り、連絡先を検索して更新し、テキストメッセージを下書きできます。各ユーザーはブラウザーで自分の Allo アカウントにサインインします。",
   "marketplace.plugin.allo.app":
     "通話、SMS、連絡先のツールを、ブラウザーでサインインする Allo の MCP サーバーで提供します。",
-  "marketplace.plugin.allo.prompt.missed": "今日、不在着信はどれですか？相手の用件も教えてください。",
+  "marketplace.plugin.allo.prompt.missed": "今日の不在着信はどれですか？相手の用件も教えてください。",
   "marketplace.plugin.allo.prompt.transcript": "この顧客との前回の通話を要約してください。",
   "marketplace.plugin.allo.prompt.contact": "Tom Becker の連絡先を、新しい会社名に更新してください。",
   "marketplace.plugin.alphavantage.tagline": "株式と市場のデータ",
@@ -885,7 +885,7 @@ export const messages = {
   "marketplace.plugin.amplemarket.app":
     "リードの検索、エンリッチメント、アウトリーチのデータを、ブラウザーでサインインする Amplemarket の MCP サーバーで提供します。",
   "marketplace.plugin.amplemarket.prompt.findLeads":
-    "ドイツの物流会社で、従業員が 200 人から 1,000 人の財務責任者を探してください。",
+    "ドイツにある、従業員が 200 人から 1,000 人の物流会社の財務責任者を探してください。",
   "marketplace.plugin.amplemarket.prompt.account":
     "この会社を調べてください。技術スタック、最近の採用、資金調達について知りたいです。",
   "marketplace.plugin.amplemarket.prompt.touchpoints": "このメールアドレスとの過去の接点は何でしたか？",
@@ -1242,7 +1242,7 @@ export const messages = {
     "帳簿管理、レポート、月次決算を、ブラウザーでサインインする DeepLedger の MCP サーバーで提供します。",
   "marketplace.plugin.deepledger.prompt.pnl": "先月の損益レポートを見せてください。",
   "marketplace.plugin.deepledger.prompt.uncategorized": "まだ分類されていない銀行取引はどれですか？",
-  "marketplace.plugin.deepledger.prompt.receivables": "30 日以上、支払いが遅れている請求書はどれですか？",
+  "marketplace.plugin.deepledger.prompt.receivables": "支払いの遅れが 30 日を超えている請求書はどれですか？",
   "marketplace.plugin.deepwiki.tagline": "公開 GitHub リポジトリのドキュメント",
   "marketplace.plugin.deepwiki.description":
     "DeepWiki を使うと、エージェントは公開 GitHub リポジトリの生成されたドキュメントを読み取り、コードについて質問できます。アカウントもキーも不要です。",
@@ -1293,7 +1293,7 @@ export const messages = {
   "marketplace.plugin.era.app":
     "口座、取引、インサイトを、ブラウザーでサインインする Era の MCP サーバーで提供します。",
   "marketplace.plugin.era.prompt.spending": "先月、外食にいくら使いましたか？",
-  "marketplace.plugin.era.prompt.subscriptions": "私が支払っている定期購読はどれですか？",
+  "marketplace.plugin.era.prompt.subscriptions": "私が支払っている定期的なサブスクリプションはどれですか？",
   "marketplace.plugin.era.prompt.balances": "私の口座の残高をまとめてください。",
   "marketplace.plugin.etoro.tagline": "ポートフォリオと市場データ",
   "marketplace.plugin.etoro.description":
@@ -1409,7 +1409,7 @@ export const messages = {
     "私の folk ワークスペースにいる Acme の人たちと、最後に話した日を教えてください。",
   "marketplace.plugin.folk.prompt.addNote":
     "Jane Doe の folk のプロフィールに、今日の初回面談についてのメモを追加してください。",
-  "marketplace.plugin.folk.prompt.staleDeals": "30 日以上、動きがないディールはどれですか？",
+  "marketplace.plugin.folk.prompt.staleDeals": "30 日を超えて動きがないディールはどれですか？",
   "marketplace.plugin.freee.tagline": "会計、人事、請求書",
   "marketplace.plugin.freee.description":
     "freee を使うと、エージェントはサインイン中の freee アカウントで、会計、請求書、人事・給与、勤怠のデータを読み取って更新できます。各ユーザーはブラウザーで自分の freee アカウントにサインインします。",
@@ -1437,7 +1437,7 @@ export const messages = {
   "marketplace.plugin.gitbook.prompt.outdated":
     "API リファレンスのスペースで、古い v1 のエンドポイントに触れているページはどれですか？",
   "marketplace.plugin.gitbook.prompt.draftPage":
-    "既存のインストール手順のドキュメントから、はじめにのページを下書きしてください。",
+    "既存のインストール手順のドキュメントから、「はじめに」のページを下書きしてください。",
   "marketplace.plugin.godaddy.tagline": "ドメイン名の検索",
   "marketplace.plugin.godaddy.description":
     "GoDaddy を使うと、エージェントはドメイン名が取得できるかを確認し、キーワードや事業の説明から名前を提案できます。読み取るのは公開されているドメインのデータだけで、ドメインの購入や DNS の変更はできません。アカウントもキーも不要です。",
@@ -1445,8 +1445,7 @@ export const messages = {
     "ドメインの空き状況の確認と名前の提案を、サインイン不要の GoDaddy MCP サーバーで提供します。",
   "marketplace.plugin.godaddy.prompt.availability":
     "northwind-bakery.com は取得できますか？.co や .shop のドメイン名も確認してください。",
-  "marketplace.plugin.godaddy.prompt.suggest":
-    "出張トリミングの犬の事業向けに、短いドメイン名を 10 個提案してください。",
+  "marketplace.plugin.godaddy.prompt.suggest": "犬の出張トリミング事業向けに、短いドメイン名を 10 個提案してください。",
   "marketplace.plugin.godaddy.prompt.compare":
     "brightdesk、deskly、workbay、tasknest、plannr の 5 つのうち、まだ取得できるのはどれですか？",
   "marketplace.plugin.gojiberry.tagline": "B2B リードのシグナル",
@@ -1530,7 +1529,7 @@ export const messages = {
     "Hevy を使うと、エージェントはあなたのワークアウト、ルーティン、種目の履歴、体の計測値を読み取れます。ワークアウト、ルーティン、計測値の記録や変更、カスタム種目やルーティンのフォルダーの追加もできます。コミュニティ製の MCP サーバーが、OpenBot を実行しているコンピューターで、あなたの Hevy アカウントの API キーを使って動きます。API キーには Hevy Pro が必要です。エージェントは Hevy のデータを削除できません。",
   "marketplace.plugin.hevy.app":
     "ワークアウト、ルーティン、種目の履歴、体の計測値を、あなたの Hevy API キーを使うローカルの MCP サーバーで提供します。",
-  "marketplace.plugin.hevy.prompt.week": "先週のワークアウトをまとめてください。",
+  "marketplace.plugin.hevy.prompt.week": "過去 1 週間のワークアウトをまとめてください。",
   "marketplace.plugin.hevy.prompt.progress": "過去 3 か月で、私のベンチプレスはどう変わりましたか？",
   "marketplace.plugin.hevy.prompt.routine": "Hevy に、プッシュ、プル、レッグの 3 日間のルーティンを作ってください。",
   "marketplace.plugin.hex.tagline": "データプロジェクトと分析",
@@ -1914,7 +1913,7 @@ export const messages = {
     "出張と経費のレポートを、ブラウザーでサインインする Navan の MCP サーバーで提供します。",
   "marketplace.plugin.navan.prompt.travelSpend": "前四半期、私たちのチームは出張にいくら使いましたか？",
   "marketplace.plugin.navan.prompt.outOfPolicy": "先月の経費のうち、規定から外れているものを一覧表示してください。",
-  "marketplace.plugin.navan.prompt.topVendors": "今年、いちばん多く使ったホテルと航空会社はどれですか？",
+  "marketplace.plugin.navan.prompt.topVendors": "今年、支出がいちばん多かったホテルと航空会社はどれですか？",
   "marketplace.plugin.northbeam.tagline": "マーケティングのアトリビューションデータ",
   "marketplace.plugin.northbeam.description":
     "Northbeam を使うと、エージェントはマーケティングのチャンネルとキャンペーンにまたがる、アトリビューションされた売上、費用、広告費用対効果を読み取れます。各ユーザーはブラウザーで自分の Northbeam アカウントにサインインします。",
@@ -2524,7 +2523,7 @@ export const messages = {
   "marketplace.plugin.wellnessproject.prompt.trainingWeek": "今週のトレーニング量を、先週と比べてまとめてください。",
   "marketplace.plugin.wellnessproject.prompt.sleepTrend": "過去 1 か月で、私の睡眠はどう変わりましたか？",
   "marketplace.plugin.wellnessproject.prompt.logWorkout":
-    "今日のワークアウトを記録してください。スクワットを 100 kg で 5 回を 5 セットです。",
+    "今日のワークアウトを記録してください。スクワットを 100 kg で 5 回 5 セットです。",
   "marketplace.plugin.whop.tagline": "デジタル商品とメンバーシップ",
   "marketplace.plugin.whop.description":
     "Whop を使うと、エージェントはサインイン中の Whop アカウントで、商品、メンバーシップ、支払いなどのライブデータを読み取って変更し、Whop の開発者向けドキュメントを検索できます。各ユーザーはブラウザーで自分の Whop アカウントにサインインします。",
@@ -2549,8 +2548,9 @@ export const messages = {
   "marketplace.plugin.withings.app":
     "体重、血圧、睡眠、活動のデータを、ブラウザーでサインインする Withings の MCP サーバーで提供します。",
   "marketplace.plugin.withings.prompt.weightTrend": "過去 3 か月で、私の体重はどう変わりましたか？",
-  "marketplace.plugin.withings.prompt.bloodPressure": "先月の私の血圧の測定値を、医師に見せるためにまとめてください。",
-  "marketplace.plugin.withings.prompt.sleepSteps": "8,000 歩より多く歩いた日は、よく眠れていましたか？",
+  "marketplace.plugin.withings.prompt.bloodPressure":
+    "過去 1 か月の私の血圧の測定値を、医師に見せるためにまとめてください。",
+  "marketplace.plugin.withings.prompt.sleepSteps": "8,000 歩より多く歩いた日のほうが、よく眠れていましたか？",
   "marketplace.plugin.wix.tagline": "Wix のサイトと開発者向けドキュメント",
   "marketplace.plugin.wix.description":
     "Wix を使うと、エージェントは Wix の開発者向けドキュメントを検索し、サインイン中のアカウントのサイトを一覧表示し、選んだサイトで Wix の API を呼び出せます。各ユーザーはブラウザーで自分の Wix アカウントにサインインします。",

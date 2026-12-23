@@ -652,7 +652,7 @@ export const messages = {
     "브라우저 로그인 방식의 Mem0 MCP 서버로 내 Mem0 계정의 기억을 추가, 검색, 업데이트, 삭제해요.",
   "marketplace.plugin.mem0.prompt.recall": "시작하기 전에 Mem0에서 내 현재 프로젝트에 대해 알고 있는 내용을 검색해 줘.",
   "marketplace.plugin.mem0.prompt.save": "나는 열린 질문이 먼저 나오는 짧은 상황 보고를 선호한다고 Mem0에 추가해 줘.",
-  "marketplace.plugin.mem0.prompt.clean": "예전 사무실에 대한 Mem0 기억을 나열하고, 오래된 건 삭제해 줘.",
+  "marketplace.plugin.mem0.prompt.clean": "예전 사무실에 대한 Mem0 기억을 나열하고, 더 이상 맞지 않는 건 삭제해 줘.",
   "marketplace.plugin.appsignal.tagline": "오류, 성능, 로그",
   "marketplace.plugin.appsignal.description":
     "AppSignal을 사용하면 에이전트가 오류 인시던트와 스택 트레이스를 검색하고, 느린 액션과 트레이스를 찾고, 로그, 지표, 체크인, 가동 시간 모니터를 읽고, 대시보드를 만들 수 있어요. 사용자는 각자 브라우저에서 자신의 AppSignal 계정으로 로그인해요. 로그인하면 읽기와 쓰기 도구를 모두 쓸 수 있어서, 에이전트가 인시던트의 상태, 심각도, 담당자를 바꾸고 메모를 추가할 수도 있어요.",
@@ -675,7 +675,7 @@ export const messages = {
   "marketplace.plugin.openpanel.app":
     "이벤트, 세션, 프로필, 퍼널, 리텐션, 대시보드를 MCP 토큰 방식의 OpenPanel MCP 서버로 제공해요.",
   "marketplace.plugin.openpanel.prompt.overview":
-    "최근 7일 동안 방문자와 세션이 몇 명이었고, 그 전 주와 비교하면 어때?",
+    "최근 7일 동안 방문자 수와 세션 수가 얼마였고, 그 전 주와 비교하면 어때?",
   "marketplace.plugin.openpanel.prompt.funnel": "최근 30일의 가입 퍼널을 보여 주고, 가장 많이 이탈한 단계를 알려 줘.",
   "marketplace.plugin.openpanel.prompt.retention": "이번 달에 가입한 사용자의 주간 리텐션은 어때?",
   "marketplace.plugin.bulkpublish.tagline": "소셜 미디어 예약 게시",
@@ -1077,7 +1077,7 @@ export const messages = {
   "marketplace.plugin.dart.prompt.doc": "Dart의 프로젝트 개요 문서를 요약해 줘.",
   "marketplace.plugin.datadog.tagline": "모니터링, 로그, 트레이스",
   "marketplace.plugin.datadog.description":
-    "Datadog를 사용하면 에이전트가 로그인한 계정의 조직에서 로그, 지표, 트레이스, 모니터, 대시보드, 인시던트를 검색할 수 있어요. 사용자는 각자 브라우저에서 US1 사이트의 자신의 Datadog 계정으로 로그인해요.",
+    "Datadog을 사용하면 에이전트가 로그인한 계정의 조직에서 로그, 지표, 트레이스, 모니터, 대시보드, 인시던트를 검색할 수 있어요. 사용자는 각자 브라우저에서 US1 사이트의 자신의 Datadog 계정으로 로그인해요.",
   "marketplace.plugin.datadog.app":
     "로그, 지표, 트레이스, 모니터, 인시던트를 브라우저 로그인 방식의 Datadog MCP 서버로 제공해요.",
   "marketplace.plugin.datadog.prompt.errors": "최근 1시간 동안 오류가 가장 많았던 서비스는 뭐야?",
@@ -1271,7 +1271,7 @@ export const messages = {
     "Futu를 사용하면 에이전트가 로그인한 Futu 계정에서 주식 시세, 시장 데이터, 포트폴리오 포지션을 읽을 수 있어요. 사용자는 각자 브라우저에서 자신의 Futu 계정으로 로그인해요.",
   "marketplace.plugin.futu.app":
     "시세, 시장 데이터, 포트폴리오 접근을 브라우저 로그인 방식의 Futu MCP 서버로 제공해요.",
-  "marketplace.plugin.futu.prompt.quote": "Tencent(00700)의 최신 시세와 당일 변동 폭은 어때?",
+  "marketplace.plugin.futu.prompt.quote": "Tencent(00700)의 최신 시세와 당일 고가·저가 범위는 어때?",
   "marketplace.plugin.futu.prompt.positions": "내 현재 포지션과 손익을 요약해 줘.",
   "marketplace.plugin.futu.prompt.watchlist": "관심 종목 목록에 있는 주식의 30일 성과를 비교해 줘.",
   "marketplace.plugin.gitbook.tagline": "문서 스페이스",
@@ -1407,7 +1407,7 @@ export const messages = {
     "포지션, 잔액, 주문, 시장 데이터를 브라우저 로그인 방식의 Interactive Brokers MCP 서버로 제공해요.",
   "marketplace.plugin.ibkr.prompt.positions": "내 현재 포지션과 미실현 손익을 요약해 줘.",
   "marketplace.plugin.ibkr.prompt.balances": "내 현금 잔액과 매수 가능 금액은 얼마야?",
-  "marketplace.plugin.ibkr.prompt.quote": "AAPL의 최신 시세와 일간 변동 폭을 보여 줘.",
+  "marketplace.plugin.ibkr.prompt.quote": "AAPL의 최신 시세와 당일 고가·저가 범위를 보여 줘.",
   "marketplace.plugin.ifttt.tagline": "앱과 기기 연결",
   "marketplace.plugin.ifttt.description":
     "IFTTT를 사용하면 에이전트가 로그인한 IFTTT 계정에 연결된 서비스와 기기에서 Slack 메시지나 스마트 조명 같은 동작을 실행하고, 애플릿을 만들 수 있어요. 사용자는 각자 브라우저에서 자신의 IFTTT 계정으로 로그인해요.",
@@ -1437,14 +1437,14 @@ export const messages = {
   "marketplace.plugin.intercom.description":
     "Intercom을 사용하면 에이전트가 로그인한 워크스페이스에서 대화, 티켓, 연락처를 검색하고 읽을 수 있어요. 사용자는 각자 브라우저에서 자신의 Intercom 계정으로 로그인해요. 이 주소는 미국에 호스팅된 워크스페이스용이에요.",
   "marketplace.plugin.intercom.app": "대화, 티켓, 연락처 검색을 브라우저 로그인 방식의 Intercom MCP 서버로 제공해요.",
-  "marketplace.plugin.intercom.prompt.openConversations": "최근 24시간 동안 열려 있는 대화를 요약해 줘.",
+  "marketplace.plugin.intercom.prompt.openConversations": "최근 24시간의 대화 중 열려 있는 것을 요약해 줘.",
   "marketplace.plugin.intercom.prompt.customer": "이 고객 이메일의 최근 대화와 티켓을 보여 줘.",
   "marketplace.plugin.intercom.prompt.themes": "이번 주 지원 대화에서 가장 흔한 주제는 뭐야?",
   "marketplace.plugin.invideo.tagline": "AI 동영상 생성",
   "marketplace.plugin.invideo.description":
     "invideo를 사용하면 에이전트가 로그인한 invideo 계정에서 스크립트나 프롬프트로 동영상을 만들 수 있어요. 사용자는 각자 브라우저에서 자신의 invideo 계정으로 로그인해요.",
   "marketplace.plugin.invideo.app":
-    "스크립트와 프롬프트로 동영상 생성을 브라우저 로그인 방식의 invideo MCP 서버로 제공해요.",
+    "스크립트와 프롬프트를 이용한 동영상 생성을 브라우저 로그인 방식의 invideo MCP 서버로 제공해요.",
   "marketplace.plugin.invideo.prompt.explainer":
     "우리 앱이 파일을 동기화하는 방법에 대한 60초짜리 설명 영상을 만들어 줘.",
   "marketplace.plugin.invideo.prompt.script": "이 블로그 글을 내레이션이 있는 짧은 영상으로 만들어 줘.",
@@ -1620,7 +1620,7 @@ export const messages = {
   "marketplace.plugin.mercury.prompt.receipts": "이번 달 거래 중 영수증이나 메모가 빠진 건 뭐야?",
   "marketplace.plugin.metaAds.tagline": "Facebook 및 Instagram 광고 캠페인",
   "marketplace.plugin.metaAds.description":
-    "Facebook에 “App inactive”가 표시되면 이 로그인 앱으로는 계정을 연결할 수 없어요. 조직에 승인된 Meta 앱이 있는지 서버 관리자에게 문의하세요. 액세스 권한이 있으면 에이전트가 관리하는 광고 계정에서 캠페인, 광고 세트, 광고 결과를 읽고 캠페인 변경 초안을 쓸 수 있어요.",
+    "Facebook에 “App inactive”가 표시되면 이 로그인 앱으로는 계정을 연결할 수 없어요. 조직에 승인된 Meta 앱이 있는지 서버 관리자에게 문의하세요. 액세스 권한이 있으면 에이전트가 내가 관리하는 광고 계정에서 캠페인, 광고 세트, 광고 결과를 읽고 캠페인 변경 초안을 쓸 수 있어요.",
   "marketplace.plugin.metaAds.app": "캠페인 리포트와 캠페인 관리를 브라우저 로그인 방식의 Meta MCP 서버로 제공해요.",
   "marketplace.plugin.metaAds.prompt.performance": "지난주 내 캠페인 성과는 어땠어? 지출, 결과, 결과당 비용을 보여 줘.",
   "marketplace.plugin.metaAds.prompt.underperform": "이번 달에 결과당 비용이 가장 높은 광고 세트는 뭐야?",
@@ -1676,20 +1676,20 @@ export const messages = {
   "marketplace.plugin.moomoo.prompt.quote": "AAPL의 최신 시세는 얼마고, 오늘 어떻게 움직였어?",
   "marketplace.plugin.moomoo.prompt.positions": "내 현재 포지션과 미실현 손익을 요약해 줘.",
   "marketplace.plugin.moomoo.prompt.orders": "내 미체결 주문과 최근 체결 내역을 나열해 줘.",
-  "marketplace.plugin.mural.tagline": "캔버스, 스티커, 다이어그램",
+  "marketplace.plugin.mural.tagline": "캔버스, 스티커 메모, 다이어그램",
   "marketplace.plugin.mural.description":
-    "Mural을 사용하면 에이전트가 사용자가 접근할 수 있는 워크스페이스에서 머랄을 읽고 스티커 메모, 텍스트, 다이어그램을 추가할 수 있어요. 사용자는 각자 브라우저에서 자신의 Mural 계정으로 로그인해요.",
-  "marketplace.plugin.mural.app": "머랄 읽기와 캔버스 편집을 브라우저 로그인 방식의 Mural MCP 서버로 제공해요.",
-  "marketplace.plugin.mural.prompt.summarize": "내 브레인스토밍 머랄의 아이디어를 요약해 줘.",
-  "marketplace.plugin.mural.prompt.cluster": "이 머랄의 스티커 메모를 주제별로 묶어 줘.",
-  "marketplace.plugin.mural.prompt.journey": "새 머랄에 우리 결제 과정의 고객 여정 지도를 만들어 줘.",
+    "Mural을 사용하면 에이전트가 사용자가 접근할 수 있는 워크스페이스에서 뮤럴을 읽고 스티커 메모, 텍스트, 다이어그램을 추가할 수 있어요. 사용자는 각자 브라우저에서 자신의 Mural 계정으로 로그인해요.",
+  "marketplace.plugin.mural.app": "뮤럴 읽기와 캔버스 편집을 브라우저 로그인 방식의 Mural MCP 서버로 제공해요.",
+  "marketplace.plugin.mural.prompt.summarize": "내 브레인스토밍 뮤럴의 아이디어를 요약해 줘.",
+  "marketplace.plugin.mural.prompt.cluster": "이 뮤럴의 스티커 메모를 주제별로 묶어 줘.",
+  "marketplace.plugin.mural.prompt.journey": "새 뮤럴에 우리 결제 과정의 고객 여정 지도를 만들어 줘.",
   "marketplace.plugin.navan.tagline": "출장 및 경비 데이터",
   "marketplace.plugin.navan.description":
     "Navan을 사용하면 에이전트가 지출 요약, 거래, 정책 세부 정보 같은 출장 및 경비 데이터를 읽을 수 있어요. 사용자는 각자 브라우저에서 자신의 Navan 계정으로 로그인해요.",
   "marketplace.plugin.navan.app": "출장 및 경비 리포트를 브라우저 로그인 방식의 Navan MCP 서버로 제공해요.",
   "marketplace.plugin.navan.prompt.travelSpend": "지난 분기에 우리 팀이 출장에 얼마를 썼어?",
   "marketplace.plugin.navan.prompt.outOfPolicy": "지난달 경비 중 정책에 어긋나는 건 나열해 줘.",
-  "marketplace.plugin.navan.prompt.topVendors": "올해 우리가 가장 많이 쓴 호텔과 항공사는 어디야?",
+  "marketplace.plugin.navan.prompt.topVendors": "올해 우리가 돈을 가장 많이 쓴 호텔과 항공사는 어디야?",
   "marketplace.plugin.northbeam.tagline": "마케팅 어트리뷰션 데이터",
   "marketplace.plugin.northbeam.description":
     "Northbeam을 사용하면 에이전트가 마케팅 채널과 캠페인별 기여 매출, 지출, 광고 수익률을 읽을 수 있어요. 사용자는 각자 브라우저에서 자신의 Northbeam 계정으로 로그인해요.",
@@ -1729,7 +1729,7 @@ export const messages = {
   "marketplace.plugin.otter.prompt.followUp": "어제 고객 통화로 후속 이메일 초안을 써 줘.",
   "marketplace.plugin.pandadoc.tagline": "문서, 제안서, 전자 서명",
   "marketplace.plugin.pandadoc.description":
-    "PandaDoc를 사용하면 에이전트가 문서와 템플릿을 나열하고, 문서 상태를 확인하고, 템플릿으로 문서를 만들 수 있어요. 사용자는 각자 브라우저에서 자신의 PandaDoc 계정으로 로그인해요.",
+    "PandaDoc을 사용하면 에이전트가 문서와 템플릿을 나열하고, 문서 상태를 확인하고, 템플릿으로 문서를 만들 수 있어요. 사용자는 각자 브라우저에서 자신의 PandaDoc 계정으로 로그인해요.",
   "marketplace.plugin.pandadoc.app":
     "문서와 템플릿 접근, 문서 생성을 브라우저 로그인 방식의 PandaDoc MCP 서버로 제공해요.",
   "marketplace.plugin.pandadoc.prompt.status": "내 문서 중 서명을 기다리는 건 뭐야?",
@@ -1832,7 +1832,7 @@ export const messages = {
   "marketplace.plugin.quo.app": "통화, 메시지, 녹취록, 연락처를 브라우저 로그인 방식의 Quo MCP 서버로 제공해요.",
   "marketplace.plugin.quo.prompt.missedCalls": "어제 못 받은 전화를 요약해 줘.",
   "marketplace.plugin.quo.prompt.lastCall": "Jordan과 한 마지막 통화에서 고객이 뭐라고 했어?",
-  "marketplace.plugin.quo.prompt.draftText": "가장 최근에 읽지 않은 메시지에 문자 답장 초안을 써 줘.",
+  "marketplace.plugin.quo.prompt.draftText": "읽지 않은 메시지 중 가장 최근 메시지에 문자 답장 초안을 써 줘.",
   "marketplace.plugin.raindrop.tagline": "북마크와 하이라이트",
   "marketplace.plugin.raindrop.description":
     "Raindrop.io를 사용하면 에이전트가 로그인한 사용자의 북마크, 컬렉션, 태그, 하이라이트를 검색하고, 저장하고, 정리할 수 있어요. MCP 서버는 베타이고 Raindrop.io Pro 요금제가 필요해요.",
@@ -1907,7 +1907,7 @@ export const messages = {
   "marketplace.plugin.runway.app": "이미지와 동영상 생성을 브라우저 로그인 방식의 Runway MCP 서버로 제공해요.",
   "marketplace.plugin.runway.prompt.productImage": "나무 테이블 위의 도자기 머그잔을 정사각형 제품 이미지로 만들어 줘.",
   "marketplace.plugin.runway.prompt.shortVideo": "빗속의 종이배를 5초 영상으로 만들어 줘.",
-  "marketplace.plugin.runway.prompt.imageToVideo": "이 이미지를 카메라가 천천히 움직이는 짧은 영상으로 만들어 줘.",
+  "marketplace.plugin.runway.prompt.imageToVideo": "이 이미지를 카메라가 천천히 패닝하는 짧은 영상으로 만들어 줘.",
   "marketplace.plugin.ryze.tagline": "광고 캠페인 분석",
   "marketplace.plugin.ryze.description":
     "Ryze AI를 사용하면 에이전트가 로그인한 사용자가 Ryze AI에 연결한 광고 계정의 Google Ads와 Meta Ads 캠페인 성과를 읽고 분석할 수 있어요.",
@@ -1979,7 +1979,7 @@ export const messages = {
   "marketplace.plugin.smartlead.prompt.draftSequence": "새 캠페인용 3단계 후속 시퀀스 초안을 써 줘. 시작은 하지 마.",
   "marketplace.plugin.snaptrade.tagline": "증권 포트폴리오 데이터",
   "marketplace.plugin.snaptrade.description":
-    "SnapTrade를 사용하면 에이전트가 로그인한 사용자가 SnapTrade에 연결한 증권 계좌의 잔액, 포지션, 주문, 계좌 활동을 읽을 수 있어요. 이 서버는 읽기 전용이라 거래를 낼 수 없어요.",
+    "SnapTrade를 사용하면 에이전트가 로그인한 사용자가 SnapTrade에 연결한 증권 계좌의 잔액, 포지션, 주문, 계좌 활동을 읽을 수 있어요. 이 서버는 읽기 전용이라 거래 주문을 낼 수 없어요.",
   "marketplace.plugin.snaptrade.app":
     "잔액, 포지션, 주문, 활동을 브라우저 로그인 방식의 SnapTrade MCP 서버로 제공해요.",
   "marketplace.plugin.snaptrade.prompt.positions": "연결된 모든 증권 계좌의 포지션을 요약해 줘.",
@@ -2067,7 +2067,7 @@ export const messages = {
     "Svelte 문서, 컴포넌트 점검, Playground 링크를 로그인 없이 Svelte MCP 서버로 제공해요.",
   "marketplace.plugin.svelte.prompt.runes": "이 컴포넌트를 스토어에서 룬으로 옮기려면 어떻게 해?",
   "marketplace.plugin.svelte.prompt.autofix": "이 Svelte 컴포넌트에 문제가 없는지 확인하고 해결 방법을 제안해 줘.",
-  "marketplace.plugin.svelte.prompt.load": "SvelteKit 페이지에서 서버로 데이터를 불러오려면 어떻게 해?",
+  "marketplace.plugin.svelte.prompt.load": "SvelteKit 페이지의 데이터를 서버에서 불러오려면 어떻게 해?",
   "marketplace.plugin.syncro.tagline": "MSP 티켓과 자산",
   "marketplace.plugin.syncro.description":
     "Syncro를 사용하면 에이전트가 Syncro PSA 및 RMM 계정에서 티켓, 고객, 자산, 청구서를 읽고 업데이트할 수 있어요. 사용자는 각자 브라우저에서 자신의 Syncro 계정으로 로그인해요.",

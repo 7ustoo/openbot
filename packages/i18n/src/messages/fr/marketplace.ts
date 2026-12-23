@@ -775,7 +775,7 @@ export const messages = {
     "Quelle est la rétention hebdomadaire des utilisateurs inscrits ce mois-ci ?",
   "marketplace.plugin.bulkpublish.tagline": "Planification de réseaux sociaux",
   "marketplace.plugin.bulkpublish.description":
-    "BulkPublish permet aux agents de lister vos canaux de réseaux sociaux connectés, d’importer des images et des vidéos, et de rédiger, planifier ou publier des posts sur 15 réseaux, comme Instagram, TikTok, YouTube, LinkedIn, X et Pinterest. Les agents peuvent aussi lire les statistiques des posts, et lire et répondre aux commentaires, aux messages privés et aux avis dans la boîte de réception (Inbox). Connectez-vous à votre compte BulkPublish par le navigateur. Les agents peuvent publier un post tout de suite : relisez donc chaque post avant de l’approuver.",
+    "BulkPublish permet aux agents de lister vos canaux de réseaux sociaux connectés, d’importer des images et des vidéos, et de rédiger, planifier ou publier des posts sur 15 réseaux, comme Instagram, TikTok, YouTube, LinkedIn, X et Pinterest. Les agents peuvent aussi lire les statistiques des posts, ainsi que lire les commentaires, les messages privés et les avis dans la boîte de réception (Inbox) et y répondre. Connectez-vous à votre compte BulkPublish par le navigateur. Les agents peuvent publier un post tout de suite : relisez donc chaque post avant de l’approuver.",
   "marketplace.plugin.bulkpublish.app":
     "Canaux, posts, médias, statistiques et Inbox, via le serveur MCP de BulkPublish, avec connexion par navigateur.",
   "marketplace.plugin.bulkpublish.prompt.channels": "Quels canaux de réseaux sociaux sont connectés à BulkPublish ?",
@@ -788,7 +788,7 @@ export const messages = {
   "marketplace.plugin.1inch.app":
     "Recherche dans la documentation 1inch et exemples de SDK, via le serveur MCP de 1inch, sans connexion.",
   "marketplace.plugin.1inch.prompt.swapApi":
-    "Comment obtenir un devis de swap avec l’API 1inch ? Montrez les paramètres de la requête.",
+    "Comment obtenir une cotation de swap avec l’API 1inch ? Montrez les paramètres de la requête.",
   "marketplace.plugin.1inch.prompt.sdkExample": "Montrez l’exemple de SDK pour créer un ordre à cours limité.",
   "marketplace.plugin.1inch.prompt.chains": "Quelles chaînes l’API 1inch Swap prend-elle en charge ?",
   "marketplace.plugin.21st.tagline": "Catalogue de composants d’interface React",
@@ -797,8 +797,8 @@ export const messages = {
   "marketplace.plugin.21st.app":
     "Recherche et installation de composants d’interface, via le serveur MCP de 21st, avec connexion par navigateur.",
   "marketplace.plugin.21st.prompt.pricingTable":
-    "Trouvez un composant de grille tarifaire qui convient à cette page d’accueil.",
-  "marketplace.plugin.21st.prompt.navbar": "Ajoutez un composant de barre de navigation adaptatif à l’en-tête.",
+    "Trouvez un composant de grille tarifaire qui convient à cette page de destination.",
+  "marketplace.plugin.21st.prompt.navbar": "Ajoutez à l’en-tête un composant de barre de navigation adaptative.",
   "marketplace.plugin.21st.prompt.compare": "Montrez trois composants de sélecteur de date et comparez leurs props.",
   "marketplace.plugin.2chat.tagline": "WhatsApp, SMS et voix",
   "marketplace.plugin.2chat.description":
@@ -909,7 +909,7 @@ export const messages = {
     "Alpha Vantage permet aux agents de consulter les cours des actions, les fondamentaux des entreprises, les taux de change et de cryptomonnaies, les indicateurs économiques et les indicateurs techniques. Chaque utilisateur se connecte à son propre compte Alpha Vantage par le navigateur.",
   "marketplace.plugin.alphavantage.app":
     "Cours du marché, fondamentaux et indicateurs, via le serveur MCP d’Alpha Vantage, avec connexion par navigateur.",
-  "marketplace.plugin.alphavantage.prompt.quote": "Quel est le dernier cours et la variation du jour pour MSFT ?",
+  "marketplace.plugin.alphavantage.prompt.quote": "Quels sont le dernier cours et la variation du jour pour MSFT ?",
   "marketplace.plugin.alphavantage.prompt.earnings":
     "Comparez les résultats des quatre derniers trimestres d’AAPL et de GOOGL.",
   "marketplace.plugin.alphavantage.prompt.rsi": "Montrez le RSI à 14 jours de NVDA sur le dernier mois.",
@@ -1016,7 +1016,7 @@ export const messages = {
   "marketplace.plugin.basecamp.prompt.catchUp": "Mettez-moi à jour sur le projet de refonte du site cette semaine.",
   "marketplace.plugin.basecamp.prompt.overdue": "Quelles tâches qui me sont assignées sont en retard ?",
   "marketplace.plugin.basecamp.prompt.addTodo":
-    "Ajoutez une tâche pour relire la liste de contrôle du lancement avant jeudi.",
+    "Ajoutez une tâche pour relire la liste de contrôle du lancement d’ici jeudi.",
   "marketplace.plugin.beehiiv.tagline": "Posts de newsletter et abonnés",
   "marketplace.plugin.beehiiv.description":
     "beehiiv permet aux agents de lire les posts, les abonnés et les données de performance, et de rédiger des posts dans les publications du compte connecté. Chaque utilisateur se connecte à son propre compte beehiiv par le navigateur.",
@@ -1061,7 +1061,8 @@ export const messages = {
     "Consultation des dépenses, des cartes, des transactions et des factures, via le serveur MCP de Brex, avec connexion par navigateur.",
   "marketplace.plugin.brex.prompt.missingReceipts":
     "Lesquelles de mes dépenses de ce mois-ci n’ont pas de justificatif ?",
-  "marketplace.plugin.brex.prompt.teamSpend": "Résumez les dépenses par carte et par équipe pour le dernier trimestre.",
+  "marketplace.plugin.brex.prompt.teamSpend":
+    "Résumez par équipe les dépenses effectuées par carte au dernier trimestre.",
   "marketplace.plugin.brex.prompt.bills": "Quelles factures arrivent à échéance dans les deux prochaines semaines ?",
   "marketplace.plugin.brightdata.tagline": "Recherche et extraction web",
   "marketplace.plugin.brightdata.description":
@@ -1196,7 +1197,7 @@ export const messages = {
     "Montrez le cours de clôture quotidien de Solana sur les 30 derniers jours.",
   "marketplace.plugin.coinmarketcap.tagline": "Données de marché et actualités crypto",
   "marketplace.plugin.coinmarketcap.description":
-    "CoinMarketCap permet aux agents de lire les prix crypto, les données de marché, les indicateurs techniques, les métriques on-chain, le sentiment du marché et les actualités crypto de CoinMarketCap. Chaque utilisateur se connecte à son propre compte CoinMarketCap par le navigateur, ou se connecte avec une clé API. Un compte gratuit inclut des crédits mensuels. Les outils ne font que lire des données : ils ne peuvent pas échanger ni déplacer des fonds.",
+    "CoinMarketCap permet aux agents de lire les prix crypto, les données de marché, les indicateurs techniques, les métriques on-chain, le sentiment du marché et les actualités crypto de CoinMarketCap. Chaque utilisateur se connecte à son propre compte CoinMarketCap par le navigateur, ou se connecte avec une clé API. Un compte gratuit inclut des crédits mensuels. Les outils ne font que lire des données : ils ne peuvent ni passer d’ordres ni déplacer de fonds.",
   "marketplace.plugin.coinmarketcap.app":
     "Prix crypto, données de marché, indicateurs et actualités, via le serveur MCP de CoinMarketCap, avec connexion par navigateur ou une clé API.",
   "marketplace.plugin.coinmarketcap.prompt.price":
@@ -1390,7 +1391,7 @@ export const messages = {
   "marketplace.plugin.fal.prompt.findModel":
     "Quels modèles fal peuvent transformer une photo de produit en courte vidéo ?",
   "marketplace.plugin.fal.prompt.generateImage":
-    "Générez une image carrée d’un phare à l’aube dans un style d’illustration à plat.",
+    "Générez une image carrée d’un phare à l’aube dans un style d’illustration flat design.",
   "marketplace.plugin.fal.prompt.modelInputs":
     "Quelles entrées et quelles options le modèle d’image FLUX accepte-t-il sur fal ?",
   "marketplace.plugin.fanvue.tagline": "Analyses du compte de créateur",
@@ -1486,7 +1487,7 @@ export const messages = {
   "marketplace.plugin.futu.app":
     "Accès aux cotations, aux données de marché et au portefeuille, via le serveur MCP de Futu, avec connexion par navigateur.",
   "marketplace.plugin.futu.prompt.quote":
-    "Quelle est la dernière cotation et la fourchette du jour de Tencent (00700) ?",
+    "Quelles sont la dernière cotation et la fourchette du jour de Tencent (00700) ?",
   "marketplace.plugin.futu.prompt.positions": "Résumez mes positions actuelles et leurs gains et pertes.",
   "marketplace.plugin.futu.prompt.watchlist": "Comparez la performance sur 30 jours des actions de ma liste de suivi.",
   "marketplace.plugin.gitbook.tagline": "Espaces de documentation",
@@ -1550,10 +1551,10 @@ export const messages = {
   "marketplace.plugin.greenhouse.prompt.candidateSummary":
     "Résumez les retours d’entretien du dernier candidat ingénieur backend.",
   "marketplace.plugin.greenhouse.prompt.stuck":
-    "Quelles candidatures sont restées à la même étape plus de deux semaines ?",
+    "Quelles candidatures sont à la même étape depuis plus de deux semaines ?",
   "marketplace.plugin.guru.tagline": "Recherche dans les connaissances de l’entreprise",
   "marketplace.plugin.guru.description":
-    "Guru permet aux agents de rechercher dans les connaissances vérifiées de l’entreprise, d’y répondre à des questions et de rédiger de nouvelles fiches dans l’espace de travail Guru connecté. Chaque utilisateur se connecte à son propre compte Guru par le navigateur.",
+    "Guru permet aux agents de rechercher dans les connaissances vérifiées de l’entreprise, de répondre à des questions à partir de celles-ci et de rédiger de nouvelles fiches dans l’espace de travail Guru connecté. Chaque utilisateur se connecte à son propre compte Guru par le navigateur.",
   "marketplace.plugin.guru.app":
     "Recherche de connaissances, réponses et brouillons de fiches, via le serveur MCP de Guru, avec connexion par navigateur.",
   "marketplace.plugin.guru.prompt.policy": "Quelle est notre politique de frais de déplacement selon Guru ?",
@@ -1608,7 +1609,7 @@ export const messages = {
     "Recherche de projets, résultats et questions sur les données, via le serveur MCP de Hex, avec connexion par navigateur.",
   "marketplace.plugin.hex.prompt.findProject": "Trouvez le projet Hex qui suit les utilisateurs actifs par semaine.",
   "marketplace.plugin.hex.prompt.question":
-    "Comment le chiffre d’affaires par région a-t-il évolué le dernier trimestre ?",
+    "Comment le chiffre d’affaires par région a-t-il évolué au dernier trimestre ?",
   "marketplace.plugin.hex.prompt.explain":
     "Expliquez ce que calcule le projet d’analyse du churn et quelles tables il utilise.",
   "marketplace.plugin.highlevel.tagline": "Espace de travail CRM et marketing",
@@ -1724,7 +1725,7 @@ export const messages = {
     "Rédigez un plan pour un nouveau module de cours sur la tarification.",
   "marketplace.plugin.kensho.tagline": "Données financières S&P Global",
   "marketplace.plugin.kensho.description":
-    "Kensho permet aux agents de lire les données financières des entreprises S&P Global, les transcriptions des conférences sur les résultats et les données de marché via l’API Kensho prête pour les LLM. Il demande un abonnement S&P Global ou Kensho, et chaque utilisateur se connecte par le navigateur.",
+    "Kensho permet aux agents de lire les données financières S&P Global sur les entreprises, les transcriptions des conférences sur les résultats et les données de marché via l’API Kensho prête pour les LLM. Il demande un abonnement S&P Global ou Kensho, et chaque utilisateur se connecte par le navigateur.",
   "marketplace.plugin.kensho.app":
     "Données financières d’entreprises, transcriptions et données de marché, via le serveur MCP de Kensho, avec connexion par navigateur.",
   "marketplace.plugin.kensho.prompt.financials":
@@ -1835,7 +1836,7 @@ export const messages = {
   "marketplace.plugin.lovable.prompt.newApp":
     "Démarrez un nouveau projet pour un simple suivi d’habitudes avec une page de connexion.",
   "marketplace.plugin.lovable.prompt.change":
-    "Dans mon projet de page d’accueil, ajoutez une section de tarifs avec trois offres.",
+    "Dans mon projet de page de destination, ajoutez une section de tarifs avec trois offres.",
   "marketplace.plugin.lusha.tagline": "Données de contacts et d’entreprises B2B",
   "marketplace.plugin.lusha.description":
     "Lusha permet aux agents de rechercher et d’enrichir des contacts et des entreprises avec des données B2B du compte Lusha connecté. L’enrichissement utilise les crédits Lusha du compte.",
@@ -2002,7 +2003,7 @@ export const messages = {
   "marketplace.plugin.navan.app":
     "Rapports de voyages et de notes de frais, via le serveur MCP de Navan, avec connexion par navigateur.",
   "marketplace.plugin.navan.prompt.travelSpend":
-    "Combien notre équipe a-t-elle dépensé en voyages le dernier trimestre ?",
+    "Combien notre équipe a-t-elle dépensé en voyages au dernier trimestre ?",
   "marketplace.plugin.navan.prompt.outOfPolicy": "Listez les dépenses du mois dernier qui sont hors politique.",
   "marketplace.plugin.navan.prompt.topVendors":
     "Chez quels hôtels et quelles compagnies aériennes avons-nous le plus dépensé cette année ?",
@@ -2107,7 +2108,7 @@ export const messages = {
   "marketplace.plugin.planetscale.prompt.schema": "Montrez le schéma de la table users sur la branche main.",
   "marketplace.plugin.planningcenter.tagline": "Personnes, offices et groupes d’une église",
   "marketplace.plugin.planningcenter.description":
-    "Planning Center permet aux agents de lire les personnes, les plans de service, les groupes, les inscriptions, les enregistrements de présence, le calendrier et les données de dons dans l’organisation de l’utilisateur. Chaque utilisateur se connecte à son propre compte Planning Center par le navigateur.",
+    "Planning Center permet aux agents de lire les personnes, les programmes des offices, les groupes, les inscriptions, les enregistrements de présence, le calendrier et les données de dons dans l’organisation de l’utilisateur. Chaque utilisateur se connecte à son propre compte Planning Center par le navigateur.",
   "marketplace.plugin.planningcenter.app":
     "Personnes, offices, groupes et données de dons, via le serveur MCP de Planning Center, avec connexion par navigateur.",
   "marketplace.plugin.planningcenter.prompt.sunday": "Qui est prévu pour servir ce dimanche, et qui n’a pas confirmé ?",
@@ -2459,7 +2460,7 @@ export const messages = {
     "Documentation Svelte, vérification de composants et liens Playground, via le serveur MCP de Svelte, sans connexion.",
   "marketplace.plugin.svelte.prompt.runes": "Comment migrer ce composant des stores vers les runes ?",
   "marketplace.plugin.svelte.prompt.autofix":
-    "Vérifiez les problèmes de ce composant Svelte et suggérez des corrections.",
+    "Vérifiez si ce composant Svelte a des problèmes et suggérez des corrections.",
   "marketplace.plugin.svelte.prompt.load": "Comment charger des données côté serveur dans une page SvelteKit ?",
   "marketplace.plugin.syncro.tagline": "Tickets et actifs MSP",
   "marketplace.plugin.syncro.description":
@@ -2477,11 +2478,11 @@ export const messages = {
   "marketplace.plugin.tableau.app":
     "Requêtes sur les sources de données, consultation de classeurs et de vues, et métriques Pulse, via le serveur MCP de Tableau, avec connexion par navigateur.",
   "marketplace.plugin.tableau.prompt.salesRegion":
-    "Quelle région a eu les ventes les plus élevées le dernier trimestre dans la source de données Superstore ?",
+    "Quelle région a eu les ventes les plus élevées au dernier trimestre dans la source de données Superstore ?",
   "marketplace.plugin.tableau.prompt.findDashboard":
     "Trouvez les tableaux de bord sur le churn des clients et dites-moi qui en est responsable.",
   "marketplace.plugin.tableau.prompt.metricTrend":
-    "Comment la métrique des utilisateurs actifs par semaine a-t-elle évolué le mois dernier ?",
+    "Comment la métrique des utilisateurs actifs par semaine a-t-elle évolué au cours du dernier mois ?",
   "marketplace.plugin.tavily.tagline": "Recherche web pour les agents",
   "marketplace.plugin.tavily.description":
     "Tavily permet aux agents de rechercher sur le web, d’extraire le contenu de pages et d’explorer ou de cartographier un site. Chaque utilisateur se connecte à son propre compte Tavily par le navigateur, et les recherches utilisent les crédits de ce compte.",
@@ -2596,7 +2597,7 @@ export const messages = {
     "Résumez les backlinks de mon site et les domaines référents les plus forts.",
   "marketplace.plugin.upwork.tagline": "Missions et talents freelances",
   "marketplace.plugin.upwork.description":
-    "Upwork permet aux agents de rechercher des missions et des freelances, de rédiger des offres de mission, et de revoir des propositions et des contrats dans le compte Upwork connecté. Chaque utilisateur se connecte à son propre compte Upwork par le navigateur.",
+    "Upwork permet aux agents de rechercher des missions et des freelances, de rédiger des offres de mission, et d’examiner des propositions et des contrats dans le compte Upwork connecté. Chaque utilisateur se connecte à son propre compte Upwork par le navigateur.",
   "marketplace.plugin.upwork.app":
     "Recherche de missions et de talents, brouillons d’offres et revue de propositions, via le serveur MCP d’Upwork, avec connexion par navigateur.",
   "marketplace.plugin.upwork.prompt.findTalent":
@@ -2643,7 +2644,8 @@ export const messages = {
     "Données d’entraînement, de nutrition, de sommeil et d’appareils connectés, via le serveur MCP de Wellness Project, avec connexion par navigateur.",
   "marketplace.plugin.wellnessproject.prompt.trainingWeek":
     "Résumez mon volume d’entraînement de cette semaine par rapport à la semaine dernière.",
-  "marketplace.plugin.wellnessproject.prompt.sleepTrend": "Comment mon sommeil a-t-il évolué le mois dernier ?",
+  "marketplace.plugin.wellnessproject.prompt.sleepTrend":
+    "Comment mon sommeil a-t-il évolué au cours du dernier mois ?",
   "marketplace.plugin.wellnessproject.prompt.logWorkout":
     "Enregistrez l’entraînement d’aujourd’hui : 5 séries de 5 squats à 100 kg.",
   "marketplace.plugin.whop.tagline": "Produits numériques et abonnements",
@@ -2705,12 +2707,12 @@ export const messages = {
   "marketplace.plugin.workable.prompt.timeOff": "Qui dans l’équipe est en congé la semaine prochaine ?",
   "marketplace.plugin.workos.tagline": "Administration de l’authentification et du SSO",
   "marketplace.plugin.workos.description":
-    "WorkOS permet aux agents de gérer des organisations, des utilisateurs, des connexions SSO et des annuaires, et de revoir l’activité de connexion récente dans l’espace de travail WorkOS connecté. L’agent agit avec le propre rôle de l’utilisateur dans le tableau de bord et utilise l’environnement sandbox par défaut.",
+    "WorkOS permet aux agents de gérer des organisations, des utilisateurs, des connexions SSO et des annuaires, et de consulter l’activité de connexion récente dans l’espace de travail WorkOS connecté. L’agent agit avec le propre rôle de l’utilisateur dans le tableau de bord et utilise l’environnement sandbox par défaut.",
   "marketplace.plugin.workos.app":
     "Gestion des organisations, des utilisateurs, du SSO et des annuaires, via le serveur MCP de WorkOS, avec connexion par navigateur.",
   "marketplace.plugin.workos.prompt.draftSso":
     "Quelles connexions SSO sont encore en brouillon, et pour quelles organisations ?",
-  "marketplace.plugin.workos.prompt.directorySync": "Quels annuaires ne se sont pas synchronisés la semaine dernière ?",
+  "marketplace.plugin.workos.prompt.directorySync": "Quels annuaires ne se sont pas synchronisés depuis une semaine ?",
   "marketplace.plugin.workos.prompt.signInActivity":
     "Montrez les tentatives de connexion suspectes des dernières 24 heures.",
   "marketplace.plugin.wpvibe.tagline": "Gestion de WordPress auto-hébergé",
@@ -2731,7 +2733,7 @@ export const messages = {
   "marketplace.plugin.ynab.prompt.dining": "Combien ai-je dépensé en restauration chacun des trois derniers mois ?",
   "marketplace.plugin.ynab.prompt.uncategorized":
     "Listez les transactions des deux dernières semaines qui n’ont pas de catégorie.",
-  "marketplace.plugin.you.tagline": "Recherche web et veille",
+  "marketplace.plugin.you.tagline": "Recherche web et recherches approfondies",
   "marketplace.plugin.you.description":
     "You.com permet aux agents de rechercher sur le web, de lire le contenu des pages et de mener des recherches en plusieurs étapes avec des sources citées. Chaque utilisateur se connecte à son propre compte You.com par le navigateur.",
   "marketplace.plugin.you.app":
@@ -2747,7 +2749,8 @@ export const messages = {
   "marketplace.plugin.zapier.app":
     "Actions dans les applications connectées, via le serveur MCP de Zapier, avec connexion par navigateur.",
   "marketplace.plugin.zapier.prompt.listActions": "Quelles actions Zapier pouvez-vous utiliser pour moi en ce moment ?",
-  "marketplace.plugin.zapier.prompt.findRow": "Trouvez la ligne de la commande 1042 dans mon tableur de commandes.",
+  "marketplace.plugin.zapier.prompt.findRow":
+    "Trouvez la ligne de la commande 1042 dans ma feuille de calcul des commandes.",
   "marketplace.plugin.zapier.prompt.draftEmail":
     "Rédigez une réponse Gmail au dernier message de l’équipe design, mais ne l’envoyez pas.",
   "marketplace.plugin.zoominfo.tagline": "Données d’entreprises et de contacts B2B",
@@ -2783,7 +2786,7 @@ export const messages = {
   "marketplace.plugin.outer.prompt.rsvpApp":
     "Créez sur Outer une page de réponse à l’invitation pour mon dîner d’anniversaire et envoyez-moi le lien.",
   "marketplace.plugin.outer.prompt.appErrors":
-    "Cherchez les erreurs du dernier jour dans mes apps Outer et corrigez ce que vous trouvez.",
+    "Cherchez les erreurs des dernières 24 heures dans mes apps Outer et corrigez ce que vous trouvez.",
   "marketplace.plugin.outer.prompt.addSignIn":
     "Ajoutez une connexion à mon app Outer pour que seule mon équipe puisse voir le tableau de bord.",
   "marketplace.plugin.plugent.tagline": "Statistiques, publicité, boutiques et factures électroniques polonaises",
