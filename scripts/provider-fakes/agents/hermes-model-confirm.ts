@@ -72,7 +72,7 @@ serveFakeAcpAgent({
     peer.reply(request, {
       protocolVersion: 1,
       agentInfo: { name: "hermes-agent", version: "0.23.5" },
-      agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {} } },
+      agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {}, close: {} } },
       authMethods: [],
     }),
   "session/new": (request, peer) => {
@@ -81,6 +81,10 @@ serveFakeAcpAgent({
     peer.reply(request, { sessionId, configOptions: configOptions(sessionId) });
   },
   "session/resume": (request, peer) => peer.reply(request, openSession(request)),
+  "session/close": (request, peer) => {
+    logEntry({ event: "closed", sessionId: request.params.sessionId });
+    peer.reply(request, {});
+  },
   "session/load": (request, peer) => peer.reply(request, openSession(request)),
   "session/set_config_option": async (request, peer) => {
     const { sessionId = "", value = "" } = request.params;

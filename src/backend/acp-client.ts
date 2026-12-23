@@ -578,6 +578,7 @@ type ReleasedAcpThread = Pick<
   | "workspaceRoots"
   | "computerUse"
   | "agentId"
+  | "chatThreadId"
   | "instructionsSent"
   | "contextUsed"
   | "promptsSinceInstructions"
@@ -873,6 +874,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       workspaceRoots,
       computerUse,
       agentId,
+      chatThreadId,
       instructionsSent,
       contextUsed,
       promptsSinceInstructions,
@@ -885,6 +887,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       workspaceRoots,
       computerUse,
       agentId,
+      chatThreadId,
       instructionsSent,
       contextUsed,
       promptsSinceInstructions,
@@ -902,6 +905,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           runtimeWorkspaceRoots: released.workspaceRoots,
           computerUse: released.computerUse,
           openbotAgentId: released.agentId ?? undefined,
+          openbotThreadId: released.chatThreadId ?? undefined,
         },
         true,
       ),
@@ -2332,6 +2336,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         runtimeWorkspaceRoots: thread.workspaceRoots,
         computerUse: thread.computerUse,
         openbotAgentId: thread.agentId ?? undefined,
+        openbotThreadId: thread.chatThreadId ?? undefined,
         model: thread.currentModelId,
       },
       true,
@@ -2494,6 +2499,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     } else if (held && !recovering) {
       held.developerInstructions = getString(params, "developerInstructions") ?? held.developerInstructions;
       held.agentId ??= mcpAgentParam(params);
+      held.chatThreadId ??= getString(params, "openbotThreadId");
       yield* this.#configuration.applyConfig(
         held,
         this.#requestedModel(params),
@@ -2575,6 +2581,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (held.openPrompts > 0) return yield* providerFailure(new ProviderSessionBusyError(this.#label));
     held.developerInstructions = getString(params, "developerInstructions") ?? held.developerInstructions;
     held.agentId ??= mcpAgentParam(params);
+    held.chatThreadId ??= getString(params, "openbotThreadId");
     yield* this.#configuration.applyConfig(
       held,
       this.#requestedModel(params),

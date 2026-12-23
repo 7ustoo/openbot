@@ -13,7 +13,7 @@ import type { AgentClient } from "../src/backend/agent-client";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import type { HostMemory } from "../src/backend/host-memory";
+import type { HostMemory, HostMemoryLevel } from "../src/backend/host-memory";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import {
@@ -237,14 +237,26 @@ function fullModel(model: string): string {
   return model.includes(":") ? model : `openai-codex:${model}`;
 }
 
-const oneTurnAtATime: HostMemory = {
-  level: () => "ok",
-  recentShortage: () => false,
-  turnLimit: () => 1,
-  reserveTurn: () => () => {},
-  subscribe: () => () => {},
-  hostedPlan: false,
-};
+function oneTurnHost() {
+  const listeners = new Set<() => void>();
+  let level: HostMemoryLevel = "ok";
+  const memory: HostMemory = {
+    level: () => level,
+    recentShortage: () => false,
+    turnLimit: () => 1,
+    reserveTurn: () => () => {},
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    hostedPlan: false,
+  };
+  const changeTo = (next: HostMemoryLevel) => {
+    level = next;
+    for (const listener of listeners) listener();
+  };
+  return { memory, changeTo };
+}
 
 async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: HostMemory | null = null) {
   const folder = join(root, `hermes-${approves}-${hostMemory ? "small" : "large"}`);
@@ -339,10 +351,11 @@ const NOT_CONFIRMED = (model: string) =>
   sourceText("error.provider.acpModelNotConfirmed", { provider: "Hermes", model });
 
 async function runHermesModelChanges(): Promise<void> {
+  const smallHost = oneTurnHost();
   const [ask, automatic, small] = await Promise.all([
     hermesModelChanges("ask"),
     hermesModelChanges("automatic"),
-    hermesModelChanges("ask", oneTurnAtATime),
+    hermesModelChanges("ask", smallHost.memory),
   ]);
   try {
     const allowedInNewChat = async () => {
@@ -452,6 +465,22 @@ async function runHermesModelChanges(): Promise<void> {
       await small.answer(card, "accept");
       await small.settled(waits.id, 1);
       assert.equal((await small.result(waits.id, "training")).status, "completed");
+
+      const closes = async () =>
+        (await readJsonl<LogEntry>(small.log)).filter(({ event }) => event === "closed").length;
+      smallHost.changeTo("critical");
+      await waitForProvider("the idle sessions to close", async () => (await closes()) >= 2);
+      smallHost.changeTo("ok");
+      await small.changeModel(works.id, "training");
+      const reopened = await small.cardOf(works.id);
+      const other = await small.create("Other", "plain");
+      await small.settled(other.id, 1);
+      assert.equal(small.closed.has(reopened.requestId), false);
+      await small.answer(reopened, "accept");
+      await small.settled(works.id, 2);
+      const run = await small.result(works.id, "training");
+      report.modelChanges["one turn at a time, a session that OpenBot opens again"] = run;
+      assert.equal(run.status, "completed");
     };
     const automaticInNewChat = async (model: string) => {
       const agent = await automatic.create(`Automatic ${model}`, model);
