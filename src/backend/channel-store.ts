@@ -161,6 +161,7 @@ export interface ChannelAssignment {
   agentId: string;
   taskRevision: number;
   requestMessageId: string | null;
+  steeredRequestMessageId?: string;
   resources: string[];
   deliveryId: string | null;
   turnId: string | null;
@@ -1720,6 +1721,9 @@ function decodeAssignment(value: unknown): ChannelAssignment {
     agentId: value.agentId,
     taskRevision: value.taskRevision,
     requestMessageId: typeof value.requestMessageId === "string" ? value.requestMessageId : null,
+    ...(typeof value.steeredRequestMessageId === "string"
+      ? { steeredRequestMessageId: value.steeredRequestMessageId }
+      : {}),
     resources: Array.isArray(value.resources) && value.resources.every(isString) ? value.resources : ["host"],
     awaitedTaskIds: value.awaitedTaskIds,
     pendingRevision: value.pendingRevision,

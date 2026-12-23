@@ -1305,17 +1305,12 @@ export class ChannelService {
   }
 
   #answersFollowUp(task: ChannelTask): boolean {
-    const { channelId, requestMessageId, sourceMessageIds } = task;
-    if (sourceMessageIds.length < 2 || sourceMessageIds.at(-1) !== requestMessageId) return false;
-    if (this.store.message(channelId, requestMessageId)?.taskId !== task.id) return false;
-    return !this.store
-      .assignments(channelId)
-      .some(
-        (assignment) =>
-          assignment.taskId === task.id &&
-          assignment.requestMessageId === requestMessageId &&
-          assignment.state === "completed",
-      );
+    const { requestMessageId } = task;
+    const earlier = this.store.assignments(task.channelId).filter((assignment) => assignment.taskId === task.id);
+    return (
+      earlier.some((assignment) => assignment.requestMessageId !== requestMessageId) &&
+      !earlier.some((assignment) => assignment.state === "completed" && tookRequest(assignment, requestMessageId))
+    );
   }
 
   #channelFull(channelId: string, assignments: readonly ChannelAssignment[]): boolean {
@@ -2743,7 +2738,7 @@ export class ChannelService {
           item.id !== assignment.id &&
           item.taskId === assignment.taskId &&
           item.agentId === assignment.agentId &&
-          item.requestMessageId === assignment.requestMessageId &&
+          tookRequest(item, assignment.requestMessageId) &&
           item.taskRevision < assignment.taskRevision &&
           assignment.awaitedTaskIds.some((id) => !item.awaitedTaskIds.includes(id)),
       );
@@ -4230,6 +4225,7 @@ export class ChannelService {
           {
             ...latest,
             taskRevision: accepted ? task.revision : latest.taskRevision,
+            ...(accepted ? { steeredRequestMessageId: task.requestMessageId } : {}),
             pendingRevision: null,
             pendingOutcome: null,
             throughSequence: accepted ? cursor.throughSequence : latest.throughSequence,
@@ -4717,6 +4713,13 @@ function releasedParent(tasks: readonly ChannelTask[], task: ChannelTask, state:
   )
     return [];
   return [{ ...parent, state: "queued", revision: parent.revision + 1 }];
+}
+
+function tookRequest(assignment: ChannelAssignment, requestMessageId: string | null): boolean {
+  return (
+    assignment.requestMessageId === requestMessageId ||
+    (requestMessageId !== null && assignment.steeredRequestMessageId === requestMessageId)
+  );
 }
 
 function stillWorks(tasks: readonly ChannelTask[], task: ChannelTask): boolean {
