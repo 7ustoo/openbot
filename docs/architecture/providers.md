@@ -680,7 +680,7 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   running. Windows stops the tree with `taskkill /T`.
 - Codex starts each stdio MCP server in a group of its own and ends it only in its own shutdown. When
   Codex does not stop within 2 seconds, OpenBot reads the processes that Codex started, kills the Codex
-  group, and then ends those MCP servers (`src/backend/provider-helpers.ts`, #37273). It leaves each
+  group, and then ends those MCP servers (`stopProviderHelpers`, #37273). It leaves each
   process that has `CODEX_THREAD_ID` or `OPENBOT_AGENT_PROCESS`, because that is a command of the agent.
   It also leaves a process with no readable `HOME` that no such server started: Codex gives `HOME` to
   each MCP server, and a program that rewrites its title hides its environment. It does not cover a

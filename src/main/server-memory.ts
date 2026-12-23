@@ -5,7 +5,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { Deferred, Effect, Schema } from "effect";
 import { causeHelpers } from "../backend/effect-boundary";
 import type { HostMemory, HostMemoryLevel } from "../backend/host-memory";
-import { AGENT_PROCESS_VARIABLE } from "../backend/provider-helpers";
+import { AGENT_PROCESS_VARIABLE } from "../backend/provider-process-group";
 
 const SAMPLE_INTERVAL_MS = 5_000;
 const MIB = 1024 * 1024;

@@ -252,7 +252,7 @@ function readStarted(): typeof started | null {
   }
 }
 
-async function checkForcedStop(): Promise<Report["forcedStop"]> {
+async function checkForcedStop(): Promise<NonNullable<Report["forcedStop"]>> {
   let exitMessage: string | null = null;
   helperClient.on("exit", (error) => {
     exitMessage = error.message;
@@ -301,7 +301,7 @@ try {
   await waitFor("the hung process to exit", () => !alive(clientPid), 5_000).catch(() => false);
   report.hungProcess = { exitMessage, alive: alive(clientPid) };
 
-  report.forcedStop = process.platform === "win32" ? undefined : await checkForcedStop();
+  if (process.platform !== "win32") report.forcedStop = await checkForcedStop();
 
   await runCauseEffect(agents.initialize());
   const agent = await runCauseEffect(
