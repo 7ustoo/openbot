@@ -1,7 +1,7 @@
 interface SpokenCallLine {
   readonly role: "user" | "assistant";
   readonly text: string;
-  readonly fromAgent?: boolean;
+  readonly fromAnswer?: boolean;
 }
 
 export type LiveVoiceRepeat = "sent-part" | "late-words" | null;
@@ -24,8 +24,8 @@ export class SentSpeech {
   #requests: string[] = [];
   #awaitsWordsOf: string | null = null;
 
-  send(request: string, heard: readonly SpokenCallLine[], agentFinished: boolean): LiveVoiceRepeat {
-    if (agentFinished && heard.some((line) => line.fromAgent)) {
+  send(request: string, heard: readonly SpokenCallLine[]): LiveVoiceRepeat {
+    if (heard.some((line) => line.fromAnswer)) {
       this.#userLines = [];
       this.#requests = [];
     }
@@ -40,7 +40,7 @@ export class SentSpeech {
   }
 
   #startsWithLateWords(heard: readonly SpokenCallLine[]): boolean {
-    const first = heard.find((line) => line.role === "user" || line.fromAgent);
+    const first = heard.find((line) => line.role === "user" || line.fromAnswer);
     return this.#awaitsWordsOf !== null && first?.role === "user" && !saysMoreThan(this.#awaitsWordsOf, first.text);
   }
 

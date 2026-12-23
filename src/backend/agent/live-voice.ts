@@ -228,6 +228,11 @@ interface DeliveryUpdates {
   readonly speech: Map<Fiber.Fiber<void>, { started: boolean }>;
 }
 
+interface HeardLine extends LiveVoiceLine {
+  readonly fromAgent?: boolean;
+  fromAnswer?: boolean;
+}
+
 interface LiveSession {
   readonly id: string;
   readonly agentId: string;
@@ -236,8 +241,9 @@ interface LiveSession {
   readonly client: AgentClient;
   readonly cwd: string;
   threadId: string | null;
-  readonly heard: { readonly userLines: number; readonly line: LiveVoiceLine & { fromAgent?: boolean } }[];
-  readonly agentSpeech: string[];
+  readonly heard: { readonly userLines: number; readonly line: HeardLine }[];
+  readonly agentSpeech: { readonly words: string; isAnswer: boolean }[];
+  summarizesAnswer: boolean;
   assistantLine: number | null;
   userLine: OpenUserLine | null;
   userLines: number;
@@ -306,6 +312,7 @@ export class LiveVoice {
       threadId: null,
       heard: [],
       agentSpeech: [],
+      summarizesAnswer: false,
       assistantLine: null,
       userLine: null,
       userLines: 0,
@@ -512,12 +519,11 @@ export class LiveVoice {
     const updated = matched && transcriptKey(said) !== expected;
     const extended = words && requestWords(said).startsWith(`${words} `);
     const request = !text || (said && (repeated || updated || extended)) ? said : text;
-    const agentFinished = last !== null && this.#hooks.reply(session.agentId, last.deliveryId) !== null;
     const relayed: LiveVoiceRelayed = {
       shown: this.#hooks.redactForAgent(said || text),
       request: this.#hooks.redactForAgent(request),
       heard: heard.map(({ role, text }) => ({ role, text: this.#hooks.redactForAgent(text) })),
-      repeats: session.sentSpeech.send(request, heard, agentFinished),
+      repeats: session.sentSpeech.send(request, heard),
     };
     yield* this.#hooks.send(session.agentId, relayed, session.owner?.sender, session.owner?.privileged ?? true).pipe(
       Effect.match({
@@ -600,7 +606,11 @@ export class LiveVoice {
     const key = reply.success ? transcriptKey(wholeSpeech(this.#hooks.redact(reply.text)) ?? "") : "";
     this.#say(
       session,
-      Effect.suspend(() => (updates.some(({ said }) => said.has(key)) ? Effect.succeed({ text: "" }) : speech)),
+      Effect.suspend(() => {
+        if (!updates.some(({ said }) => said.has(key))) return speech;
+        markAnswer(session, key);
+        return Effect.succeed({ text: "" });
+      }),
     );
   }
 
@@ -711,8 +721,11 @@ export class LiveVoice {
           .pipe(
             Effect.match({
               onSuccess: () => {
-                if (line.label === "Long answer") return;
-                session.agentSpeech.push(requestWords(text));
+                if (line.label === "Long answer") {
+                  session.summarizesAnswer = true;
+                  return;
+                }
+                session.agentSpeech.push({ words: requestWords(text), isAnswer: line.label !== undefined });
                 if (session.agentSpeech.length > AGENT_SPEECH_LIMIT) session.agentSpeech.shift();
               },
               onFailure: (failure) => {
@@ -837,6 +850,13 @@ const settleTranscript = Effect.fn("LiveVoice.settleTranscript")(function* (
   }
 });
 
+function markAnswer(session: LiveSession, answer: string): void {
+  const words = requestWords(answer);
+  for (const speech of session.agentSpeech) if (speech.words === words) speech.isAnswer = true;
+  for (const { line } of session.heard)
+    if (line.role === "assistant" && requestWords(line.text) === words) line.fromAnswer = true;
+}
+
 function trackTranscript(session: LiveSession, role: LiveVoiceLine["role"], final: boolean, text: string): void {
   const clean = text.trim();
   if (!final) {
@@ -866,12 +886,19 @@ function trackTranscript(session: LiveSession, role: LiveVoiceLine["role"], fina
   if (role === "assistant") session.assistantLine = null;
   const words = clean || pending?.text.trim();
   if (words && !pending?.given && userLines > 0) {
-    const index = role === "assistant" ? session.agentSpeech.indexOf(requestWords(words)) : -1;
+    const spoken = requestWords(words);
+    const index = role === "assistant" ? session.agentSpeech.findIndex((speech) => speech.words === spoken) : -1;
+    const speech = session.agentSpeech[index];
+    const summarizes = role === "assistant" && !speech && session.summarizesAnswer;
+    if (summarizes) session.summarizesAnswer = false;
     if (index >= 0) session.agentSpeech.splice(0, index + 1);
     const at = session.heard.findLastIndex((entry) =>
       role === "assistant" ? entry.userLines <= userLines : entry.userLines < userLines,
     );
-    session.heard.splice(at + 1, 0, { userLines, line: { role, text: words, fromAgent: index >= 0 } });
+    session.heard.splice(at + 1, 0, {
+      userLines,
+      line: { role, text: words, fromAgent: index >= 0, fromAnswer: speech?.isAnswer ?? summarizes },
+    });
     if (session.heard.length > HEARD_LINE_LIMIT) session.heard.shift();
   }
   if (pending) {

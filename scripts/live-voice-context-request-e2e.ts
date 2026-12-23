@@ -281,6 +281,14 @@ async function request(turnId: string, text: string) {
   await setImmediate();
 }
 
+async function deliver(id: string, text: string): Promise<string> {
+  const sent = once(server, "delivery", { signal: AbortSignal.timeout(5_000) });
+  server.handoff(id, text);
+  await sent;
+  await setImmediate();
+  return agentPrompt(delivered.at(-1));
+}
+
 const update = (turnId: string, text: string, index = 0) =>
   voice.observe({
     type: "conversation",
@@ -1052,6 +1060,31 @@ try {
     "A failure is always said.",
   );
   assert.deepEqual(server.notes, ["I cannot find the plane."], "Only the failure is an OpenBot note.");
+
+  deliveryTurn = "taxes";
+  answer = null;
+  server.userSays("Can you file the taxes and renew the passport and sell the boat?");
+  await deliver("taxes", "File the taxes.");
+  server.voiceSays(await server.speechAfter(() => update("taxes", "I will file the taxes.")));
+  assert.match(
+    await deliver("passport", "Renew the passport."),
+    REPEATED_REQUEST,
+    "A progress update of the agent is not its answer.",
+  );
+  const longAnswer = { success: true, text: "The taxes are at the tax office. ".repeat(40), turnId: "taxes" };
+  await server.speechAfter(() => {
+    answer = longAnswer;
+    completed("taxes");
+  });
+  server.voiceSays("The taxes are done.");
+  answer = null;
+  assert.doesNotMatch(
+    await deliver("boat", "Sell the boat."),
+    REPEATED_REQUEST,
+    "The summary of a long answer is an answer.",
+  );
+  answer = { success: true, text: "The boat is sold.", turnId: "boat" };
+  assert.equal(await server.speechAfter(queueChanged), "The boat is sold.");
   deliveryTurn = "agent-turn";
 
   busy = true;

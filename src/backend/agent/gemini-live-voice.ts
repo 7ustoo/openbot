@@ -224,8 +224,7 @@ export class GeminiLiveVoice {
     const said = heard.flatMap((line) => (line.role === "user" ? [line.text] : [])).join("\n");
     const repeats = session.sentSpeech.send(
       request,
-      heard.map((line) => ({ ...line, fromAgent: line.role === "assistant" })),
-      agentFinished,
+      heard.map((line) => ({ ...line, fromAnswer: agentFinished && line.role === "assistant" })),
     );
     const sent = yield* this.#hooks
       .send(
