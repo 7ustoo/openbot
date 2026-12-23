@@ -283,9 +283,10 @@ async function hermesModelChanges(
   const userData = join(folder, "data");
   await mkdir(userData);
   const store = new AgentStore(userData, join(folder, "home"), new OpenBotDatabase(userData));
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
   const agents = new AgentService({
     store,
-    mailbox: new MailboxStore(userData, store.sharedRoot, store.database),
+    mailbox,
     browser: idleAgentBrowser,
     preferredProvider: provider,
     offProviders: AGENT_PROVIDERS.filter((other) => other !== provider),
@@ -357,7 +358,7 @@ async function hermesModelChanges(
   };
   const answer = (approval: AgentApproval, decision: "accept" | "decline") =>
     runCauseEffect(agents.respondToApproval({ requestId: approval.requestId, decision }));
-  return { agents, store, create, settled, cardOf, changeModel, result, answer, approvals, closed, log };
+  return { agents, mailbox, store, create, settled, cardOf, changeModel, result, answer, approvals, closed, log };
 }
 
 const NOT_CONFIRMED = (model: string) =>
@@ -503,6 +504,36 @@ async function runHermesModelChanges(): Promise<void> {
       report.modelChanges[`asks first, thread ${action} while the card is open`] = run;
       assert.equal(run.approvals.length, 1, "A stopped thread must not ask again.");
     };
+    const stoppedTeammateAnswer = async () => {
+      const agent = await ask.create("Asker", "plain");
+      const teammate = await ask.create("Teammate", "plain");
+      const task = await runCauseEffect(ask.agents.startTask({ agentId: agent.id, text: "Ask your teammate." }));
+      await Promise.all([ask.settled(agent.id, 1), ask.settled(teammate.id, 1)]);
+      const stateOf = () => ask.agents.listTasks(agent.id).tasks.find(({ id }) => id === task.id)?.state;
+      await waitForProvider("the first thread turn to end", () => stateOf() === "idle");
+      await runCauseEffect(ask.agents.updateAgent({ agentId: agent.id, model: `hermes/${fullModel("training")}` }));
+      const answer = await runCauseEffect(
+        ask.mailbox.enqueue({
+          sender: { kind: "agent", agentId: teammate.id },
+          recipientAgentIds: [agent.id],
+          taskId: task.id,
+          text: "The build is green.",
+        }),
+      );
+      const input = { agentId: agent.id, taskId: task.id };
+      ask.agents.reopenTask(input);
+      const card = await ask.cardOf(agent.id);
+      await within(runCauseEffect(ask.agents.stopTask(input)), "a thread stop during a teammate answer");
+      assert.ok(ask.closed.has(card.requestId));
+      const [delivery] = answer.deliveries;
+      assert.ok(delivery);
+      assert.equal(ask.mailbox.getDelivery(delivery.id)?.delivery.status, "cancelled");
+      assert.equal(stateOf(), "idle");
+      report.modelChanges["asks first, thread stopped while a teammate answer waits on the card"] = await ask.result(
+        agent.id,
+        "training",
+      );
+    };
     const stoppedChannelTask = async () => {
       const agent = await ask.create("Channel", "plain");
       await ask.settled(agent.id, 1);
@@ -629,6 +660,7 @@ async function runHermesModelChanges(): Promise<void> {
       settingsAfterDeny(),
       stoppedThread("stop"),
       stoppedThread("close"),
+      stoppedTeammateAnswer(),
       stoppedChannelTask(),
       automaticInNewChat("training"),
       automaticInNewChat("expensive"),
