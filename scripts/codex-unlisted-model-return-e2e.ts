@@ -163,6 +163,7 @@ try {
     ["second account", second.id],
     ["idle on the removed account", second.id],
     ["busy on the removed account", second.id],
+    ["picked during the removal", second.id],
     ["picked by hand", undefined],
   ] as const) {
     const agent = await runCauseEffect(
@@ -249,6 +250,7 @@ try {
 
   const onRemovedAccount = ["idle on the removed account", "busy on the removed account"];
   const returning = ["first account", "second account", withBackups, ...onRemovedAccount];
+  const pickedLater = "picked during the removal";
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to move again", REPLACEMENT, returning);
   await restartWith(WITHOUT_BOTH);
@@ -256,7 +258,7 @@ try {
   record("the replacement is gone too");
   assert.equal(accountOf("second account"), undefined, "The backup model runs on the first account.");
   await restartWith(COMPLETE);
-  await onModel("the agents to go back to their first model", CHOSEN, returning);
+  await onModel("the agents to go back to their first model", CHOSEN, [...returning, pickedLater]);
   record("both models are listed again");
   assert.equal(accountOf("second account"), second.id, "The first model runs on its own account again.");
   assert.deepEqual(see("first account"), chosen);
@@ -265,22 +267,24 @@ try {
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to move again", REPLACEMENT, returning);
   await restartWith(WITHOUT_BOTH);
-  await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
+  await onModel("the replacement to leave the list too", PICKED_BY_HAND, [...returning, pickedLater]);
   await runCauseEffect(app.service.updateAgent({ agentId: ids["first account"] ?? "", reasoningEffort: "low" }));
-  await runCauseEffect(
-    app.service.sendMessage({ agentId: ids["busy on the removed account"] ?? "", text: "HOLD this turn." }),
-  );
-  await waitForProvider("the held turn to start", async () =>
-    (await readJsonl<{ held?: boolean }>(turnLog)).some(({ held }) => held),
+  for (const name of ["busy on the removed account", pickedLater])
+    await runCauseEffect(app.service.sendMessage({ agentId: ids[name] ?? "", text: "HOLD this turn." }));
+  await waitForProvider(
+    "the held turns to start",
+    async () => (await readJsonl<{ held?: boolean }>(turnLog)).filter(({ held }) => held).length === 2,
   );
   await runCauseEffect(app.service.removeProviderAccount("codex", second.id));
   secondRemoved = true;
   assert.equal(accountOf("busy on the removed account"), second.id, "A running turn keeps its account.");
+  await runCauseEffect(app.service.updateAgent({ agentId: ids[pickedLater] ?? "", model: PICKED_BY_HAND }));
   await writeFile(releaseFile, "");
   await waitForProvider("the busy agent to leave the removed account", () =>
-    onRemovedAccount.every((name) => accountOf(name) === undefined),
+    [...onRemovedAccount, pickedLater].every((name) => accountOf(name) === undefined),
   );
   for (const name of onRemovedAccount) assert.equal(see(name).returnsTo, CHOSEN, `"${name}" keeps the way back.`);
+  assert.equal(see(pickedLater).returnsTo, null, "A choice by hand during a turn clears the way back.");
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to go back to the replacement", REPLACEMENT, returning);
   record("only the replacement is listed again");
@@ -296,6 +300,7 @@ try {
   assert.deepEqual(see("first account"), { ...chosen, reasoningEffort: "low" });
   assert.deepEqual(see("second account"), chosen);
   for (const name of onRemovedAccount) assert.deepEqual(see(name), chosen);
+  assert.equal(see(pickedLater).model, PICKED_BY_HAND, "A choice by hand during a turn stays.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

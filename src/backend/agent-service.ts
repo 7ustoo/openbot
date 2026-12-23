@@ -5412,14 +5412,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : this.#accountPin(input, move, initiatingAgentId, nextChoice);
     const pin = pinnedAccountId === undefined ? {} : { pinnedAccountId };
     const queue = (pendingRuntime: AgentPendingRuntime, pinUpdate: typeof pin = pin) =>
-      this.#store.updateAgent({ agentId: input.agentId, pendingRuntime, ...pinUpdate }, initiatingAgentId).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            this.#emit({ type: "agents-changed", agents: this.listAgents() });
-            this.#drain.scheduleDrain(input.agentId);
-          }),
-        ),
-      );
+      this.#store
+        .updateAgent(
+          {
+            agentId: input.agentId,
+            pendingRuntime,
+            ...(modelChosen && previous?.usageLimitReturn?.cause === MODEL_REMOVED_RETURN_CAUSE
+              ? { usageLimitReturn: null }
+              : {}),
+            ...pinUpdate,
+          },
+          initiatingAgentId,
+        )
+        .pipe(
+          Effect.tap(() =>
+            Effect.sync(() => {
+              this.#emit({ type: "agents-changed", agents: this.listAgents() });
+              this.#drain.scheduleDrain(input.agentId);
+            }),
+          ),
+        );
     const queuedEffort = (effort: AgentReasoningEffort, model = requestedModel) =>
       model && !model.supportedReasoningEfforts.includes(effort) ? model.defaultReasoningEffort : effort;
     const queued = previous?.pendingRuntime;
@@ -5512,7 +5524,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const movedOffAccount =
       moved &&
       previousChoice.provider === nextChoice.provider &&
-      !sameAccount(previousChoice, nextChoice) &&
+      accountChanged &&
       (move === "next-turn"
         ? previousChoice.providerAccountId !== undefined &&
           this.#providers.accountRemoving(previousChoice.provider, previousChoice.providerAccountId)
@@ -10757,12 +10769,6 @@ function sameModel(
   return left.provider === right.provider && left.model === right.model;
 }
 
-function sameAccount(left: AgentModelChoice, right: AgentModelChoice): boolean {
-  return (
-    (left.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === (right.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID)
-  );
-}
-
 function returnOnAccount(
   saved: AgentUsageLimitReturn | undefined,
   from: AgentModelChoice,
@@ -10770,7 +10776,7 @@ function returnOnAccount(
 ): AgentUsageLimitReturn | undefined {
   if (saved?.cause !== MODEL_REMOVED_RETURN_CAUSE) return undefined;
   const onNewAccount = (one: AgentUsageLimitReturn): AgentUsageLimitReturn =>
-    one.provider === from.provider && sameAccount(one, from)
+    one.provider === from.provider && agentProviderAccount(one) === agentProviderAccount(from)
       ? { ...one, providerAccountId: to.providerAccountId }
       : one;
   const first = onNewAccount(saved);
