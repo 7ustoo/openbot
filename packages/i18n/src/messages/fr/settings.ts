@@ -55,7 +55,7 @@ export const messages = {
   "settings.iconAnimations.title": "Animation des icônes",
   "settings.iconAnimations.description": "Les icônes rebondissent au survol des commandes.",
   "settings.startupAnimation.title": "Animation de démarrage",
-  "settings.startupAnimation.description": "Affiche l’animation des agents pendant l’ouverture d’OpenBot.",
+  "settings.startupAnimation.description": "Affiche une animation pendant l’ouverture d’OpenBot.",
   "settings.logoColor.title": "Couleur du logo",
   "settings.logoColor.description": "Affichée dans le Dock, la barre des tâches et l’îlot dynamique.",
   "settings.logoColor.buildNote":
@@ -221,6 +221,12 @@ export const messages = {
     other: "Changer {count} agents",
   },
   "settings.agentModels.newModel": "Nouveau modèle",
+  "settings.agentModels.keepEffort": "Conserver l’actuel",
+  "settings.agentModels.effortReplaced": {
+    one: "{count} agent passe à {effort}, car {model} ne propose pas son effort actuel.",
+    many: "{count} agents passent à {effort}, car {model} ne propose pas leur effort actuel.",
+    other: "{count} agents passent à {effort}, car {model} ne propose pas leur effort actuel.",
+  },
   "settings.agentModels.alreadyUse": {
     one: "{count} agent l’utilise déjà.",
     many: "{count} agents l’utilisent déjà.",
@@ -936,7 +942,7 @@ export const messages = {
   "settings.voice.language.automatic": "Automatique",
   "settings.voice.pause.title": "Pause avant l’envoi",
   "settings.voice.pause.description":
-    "Dans une conversation vocale, OpenBot envoie vos mots quand vous arrêtez de parler pendant cette durée. Choisissez une pause plus longue si vous parlez lentement ou vous arrêtez pour réfléchir. La voix en direct Codex détecte la fin elle-même.",
+    "Dans une conversation vocale, OpenBot envoie vos mots quand vous arrêtez de parler pendant cette durée. Choisissez une pause plus longue si vous parlez lentement ou vous arrêtez pour réfléchir. La voix en direct Codex et Gemini détecte la fin elle-même.",
   "settings.voice.pause.seconds": "{seconds} s",
   "settings.voice.pause.custom": "Personnalisée",
   "settings.voice.pause.range": "Saisissez une durée de {min} à {max} secondes.",
@@ -991,6 +997,15 @@ export const messages = {
   "settings.voice.talkKey.reset": "Réinitialiser",
   "settings.tab.keyboard.title": "Clavier",
   "settings.tab.keyboard.description": "Modifiez les raccourcis clavier sur cet appareil.",
+  "settings.tab.readAloud.title": "Lecture à voix haute",
+  "settings.tab.readAloud.description":
+    "Écoutez le texte que vous sélectionnez dans n’importe quelle application de cet ordinateur.",
+  "settings.readAloud.voice.title": "Voix de lecture",
+  "settings.readAloud.cloudNotice":
+    "OpenBot envoie à {provider} le texte que vous écoutez. Il supprime d’abord les mots de passe et les clés API qu’il reconnaît.",
+  "settings.readAloud.checkKey": "Vérifiez la clé API {provider} dans Réglages > Lecture à voix haute.",
+  "settings.readAloud.keepLoaded.title": "Garder le modèle chargé",
+  "settings.readAloud.keepLoaded.description": "La lecture démarre plus vite, mais OpenBot utilise plus de mémoire.",
   "settings.shortcuts.section": "Raccourcis",
   "settings.shortcuts.fixed.section": "Raccourcis fixes",
   "settings.shortcuts.command.readSelection": "Lire la sélection à voix haute",
@@ -1034,6 +1049,10 @@ export const messages = {
   "settings.voice.live.accountAutomatic": "Automatique",
   "settings.voice.live.accountDescription":
     "Le compte ChatGPT qu'utilise la voix en direct. Choisissez un compte dont l'abonnement inclut la voix.",
+  "settings.voice.live.model": "Modèle",
+  "settings.voice.live.modelAutomatic": "Automatique",
+  "settings.voice.live.modelDescription":
+    "S'applique à votre prochaine conversation vocale. Automatique conserve le modèle standard. Un serveur doté d'une ancienne version d'OpenBot utilise aussi le modèle standard.",
   "settings.voice.recognition.title": "Reconnaissance vocale",
   "settings.voice.recognition.changeLabel": "Modifier le modèle de reconnaissance vocale",
   "settings.voice.replyVoice.title": "Voix des réponses",
@@ -1207,6 +1226,12 @@ export const messages = {
     "{server} a déjà des agents avec ces noms : {names}. La copie ajoute un deuxième agent pour chacun. Chaque copie est un agent distinct, avec ses propres discussions, fichiers et souvenirs.",
   "settings.transfer.copy.duplicatesConfirm": "Copier les doublons",
   "settings.transfer.copy.copying": "Copie…",
+  "settings.transfer.copy.preparing": "Préparation des agents sur {server}…",
+  "settings.transfer.copy.downloading": "Réception des agents depuis {server}…",
+  "settings.transfer.copy.uploading": "Envoi des agents vers {server}…",
+  "settings.transfer.copy.installing": "Ajout des agents à {server}…",
+  "settings.transfer.copy.stalled":
+    "Aucune donnée depuis 30 secondes. OpenBot réessaie. Si le serveur ne répond pas, la copie s'arrête et affiche une erreur.",
   "settings.transfer.copy.done": {
     one: "{count} agent copié vers {server}.",
     other: "{count} agents copiés vers {server}.",

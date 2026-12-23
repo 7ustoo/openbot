@@ -129,6 +129,11 @@
   white-space: nowrap;
 }
 
+.agent-routine-row small.agent-routine-wrapped-line {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .agent-routine-row strong {
   color: var(--openbot-text-primary);
   font-size: var(--openbot-text-md);
@@ -434,6 +439,7 @@
 }
 
 .agent-routine-instruction-field textarea {
+  field-sizing: fixed;
   height: 158px;
   min-height: 158px;
   max-height: 158px;

@@ -69,6 +69,10 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
   const [grantAttempts, setGrantAttempts] = createSignal<ReadonlySet<MacPermissionId>>(new Set());
   const [stillMissing, setStillMissing] = createSignal<ReadonlySet<MacPermissionId>>(new Set());
   let disposed = false;
+  let pushedState: ComputerUseState | null = null;
+
+  const newestState = (answer: ComputerUseState, pushedBefore: ComputerUseState | null) =>
+    pushedState !== null && pushedState !== pushedBefore ? pushedState : answer;
 
   const permissions = () => state()?.permissions ?? [];
 
@@ -76,8 +80,9 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
     if (loading() || savingAccess()) return;
     setLoading(true);
     setError(null);
+    const pushedBefore = pushedState;
     try {
-      const next = await computerUsePort().computerUse.getState();
+      const next = newestState(await computerUsePort().computerUse.getState(), pushedBefore);
       if (disposed) return;
       setState(next);
       markStillMissing(next);
@@ -92,8 +97,9 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
     if (savingAccess() || loading() || busyPermission()) return;
     setSavingAccess(true);
     setAccessError(false);
+    const pushedBefore = pushedState;
     try {
-      const next = await computerUsePort().computerUse.setBrowserProfileAccess(enabled);
+      const next = newestState(await computerUsePort().computerUse.setBrowserProfileAccess(enabled), pushedBefore);
       if (!disposed) setState(next);
     } catch {
       if (!disposed) setAccessError(true);
@@ -119,8 +125,9 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
     setBusyPermission(permission);
     setError(null);
     desktopAnalytics.track("computer_use_action", { action: "permission_opened", permission });
+    const pushedBefore = pushedState;
     try {
-      const next = await computerUsePort().computerUse.openPermissionPane(permission);
+      const next = newestState(await computerUsePort().computerUse.openPermissionPane(permission), pushedBefore);
       if (!disposed) setState(next);
     } catch (cause) {
       if (!disposed) setError(errorMessage(cause, t("computerUse.error.openSettings")));
@@ -151,11 +158,18 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
     if (showPermissions()) void loadState();
   };
   window.addEventListener("focus", recheckOnReturn);
+  const stopStateUpdates = computerUsePort().computerUse.onStateChanged((next) => {
+    pushedState = next;
+    if (disposed) return;
+    setError(null);
+    setState(next);
+  });
 
   onSettled(() => void loadState());
   onCleanup(() => {
     disposed = true;
     window.removeEventListener("focus", recheckOnReturn);
+    stopStateUpdates();
   });
 
   const showPermissions = () => {
@@ -233,7 +247,10 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
           </AlertIcon>
           <AlertContent>
             <AlertTitle>{t("computerUse.restartRequired.title")}</AlertTitle>
-            <AlertDescription>{restartError() ?? t("computerUse.restartRequired.description")}</AlertDescription>
+            <AlertDescription>
+              {restartError() ??
+                `${t("computerUse.restartRequired.description")} ${t("computerUse.permission.accessibility.newName")}`}
+            </AlertDescription>
           </AlertContent>
           <AlertActions>
             <Button type="button" variant="outline" size="sm" loading={restarting()} onClick={() => void restart()}>
@@ -376,6 +393,9 @@ function PermissionGroup(props: {
                 <ItemDescription>{t(details.description)}</ItemDescription>
                 <Show when={!permission.granted && props.stillMissing.has(permission.id)}>
                   <ItemDescription class="computer-use-still-missing">{t(details.stillMissing)}</ItemDescription>
+                  <Show when={permission.id === "accessibility"}>
+                    <ItemDescription>{t("computerUse.permission.accessibility.newName")}</ItemDescription>
+                  </Show>
                 </Show>
               </ItemContent>
               <ItemActions>

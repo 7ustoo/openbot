@@ -15,7 +15,7 @@ import { currentText } from "@openbot/ui/text";
 import { encodePcm16, isDigitallySilent, recordingToSamples, recordingToWav } from "@openbot/ui/voice-recording";
 import { createEffect, createStore, onCleanup } from "solid-js";
 import { desktopAnalytics } from "../../../analytics";
-import { holdSpeech, releaseSpeech, SPEECH_LEVEL_COUNT, speechReading } from "../../speech/speech-playback";
+import { holdSpeech, releaseSpeech, speechReading } from "../../speech/speech-playback";
 import { speechPort } from "../../speech/speech-port";
 import {
   dropDictatedReply,
@@ -36,8 +36,8 @@ import {
 } from "../voice-status";
 import { createTalkControl } from "../voice-talk-mode";
 import type { VoiceSend } from "./composer-actions";
+import { LEVEL_INTERVAL_MS, quietLevels } from "./live-voice-levels";
 
-const LEVEL_INTERVAL_MS = 80;
 const SPEECH_LOUDNESS = 0.3;
 const SPEECH_START_MS = 240;
 const REPLY_SPEECH_LOUDNESS = 0.5;
@@ -65,10 +65,6 @@ function createRecorder(stream: MediaStream): MediaRecorder {
 
 function currentRecording(turn: Recording): Recording {
   return { recorder: turn.recorder, chunks: turn.chunks, startedAt: turn.startedAt, heldCheck: turn.heldCheck };
-}
-
-function quietLevels(): number[] {
-  return new Array(SPEECH_LEVEL_COUNT).fill(0);
 }
 
 type VoiceConversationStep = "starting" | "listening" | "transcribing" | "waiting";
@@ -525,11 +521,15 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     startMeter(current);
     current.timers.push(
       setInterval(() => {
-        if (turn !== current || performance.now() - current.startedAt < (TURN_MAXIMUM_SECONDS - 2) * 1_000) return;
+        if (turn !== current || performance.now() - current.startedAt < (turnMaximumSeconds() - 2) * 1_000) return;
         if (current.spoke || talk.holding()) endTurn(current);
         else restartRecording(current);
       }, 1_000),
     );
+  }
+
+  function turnMaximumSeconds() {
+    return talk.holding() && !streamed ? VOICE_AUDIO_LIMITS.maximumSeconds : TURN_MAXIMUM_SECONDS;
   }
 
   function record(current: Turn, recorder: MediaRecorder): void {

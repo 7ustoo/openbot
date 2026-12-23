@@ -54,7 +54,7 @@ export const messages = {
   "settings.iconAnimations.title": "Animasi ikon",
   "settings.iconAnimations.description": "Ikon memantul saat Anda mengarahkan kursor ke kontrol.",
   "settings.startupAnimation.title": "Animasi awal",
-  "settings.startupAnimation.description": "Tampilkan animasi agen saat OpenBot dibuka.",
+  "settings.startupAnimation.description": "Tampilkan animasi saat OpenBot dibuka.",
   "settings.logoColor.title": "Warna logo",
   "settings.logoColor.description": "Ditampilkan di Dock, bilah tugas, dan Dynamic Island.",
   "settings.logoColor.buildNote":
@@ -207,6 +207,10 @@ export const messages = {
   "settings.agentModels.changeOnModel": "Ubah agen dengan {model}",
   "settings.agentModels.change": { other: "Ubah {count} agen" },
   "settings.agentModels.newModel": "Model baru",
+  "settings.agentModels.keepEffort": "Pertahankan yang sekarang",
+  "settings.agentModels.effortReplaced": {
+    other: "{count} agen beralih ke {effort}, karena {model} tidak memiliki tingkat upayanya saat ini.",
+  },
   "settings.agentModels.alreadyUse": { other: "{count} agen sudah menggunakannya." },
   "settings.agentModels.cannotUse": {
     other: "{count} agen hanya bekerja di foldernya dan tidak dapat menggunakannya.",
@@ -892,7 +896,7 @@ export const messages = {
   "settings.voice.language.automatic": "Otomatis",
   "settings.voice.pause.title": "Jeda sebelum mengirim",
   "settings.voice.pause.description":
-    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung Codex mendeteksi akhir ucapan secara otomatis.",
+    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung Codex dan Gemini mendeteksi akhir ucapan secara otomatis.",
   "settings.voice.pause.seconds": "{seconds} dtk",
   "settings.voice.pause.custom": "Khusus",
   "settings.voice.pause.range": "Masukkan {min} hingga {max} detik.",
@@ -969,6 +973,15 @@ export const messages = {
   "settings.voice.talkKey.reset": "Reset",
   "settings.tab.keyboard.title": "Papan ketik",
   "settings.tab.keyboard.description": "Ubah pintasan papan ketik di perangkat ini.",
+  "settings.tab.readAloud.title": "Bacakan",
+  "settings.tab.readAloud.description": "Dengarkan teks yang Anda pilih di aplikasi apa pun di komputer ini.",
+  "settings.readAloud.voice.title": "Suara pembacaan",
+  "settings.readAloud.cloudNotice":
+    "OpenBot mengirim teks yang Anda dengarkan ke {provider}. Kata sandi dan kunci API yang dikenali dihapus terlebih dahulu.",
+  "settings.readAloud.checkKey": "Periksa kunci API {provider} di Pengaturan > Bacakan.",
+  "settings.readAloud.keepLoaded.title": "Biarkan model tetap dimuat",
+  "settings.readAloud.keepLoaded.description":
+    "Pembacaan dimulai lebih cepat, tetapi OpenBot memakai lebih banyak memori.",
   "settings.shortcuts.section": "Pintasan",
   "settings.shortcuts.fixed.section": "Pintasan tetap",
   "settings.shortcuts.command.readSelection": "Bacakan teks yang dipilih",
@@ -1011,6 +1024,10 @@ export const messages = {
   "settings.voice.live.accountAutomatic": "Otomatis",
   "settings.voice.live.accountDescription":
     "Akun ChatGPT untuk suara langsung. Pilih akun dengan paket yang mencakup fitur suara.",
+  "settings.voice.live.model": "Model",
+  "settings.voice.live.modelAutomatic": "Otomatis",
+  "settings.voice.live.modelDescription":
+    "Berlaku untuk percakapan suara Anda berikutnya. Otomatis mempertahankan model standar. Server dengan versi OpenBot yang lebih lama juga menggunakan model standar.",
   "settings.voice.server.section": "Server suara",
   "settings.voice.server.title": "Server yang kompatibel dengan OpenAI",
   "settings.voice.server.notSetUp": "Belum disiapkan",
@@ -1031,6 +1048,7 @@ export const messages = {
   "settings.voice.server.route.speechModel": "Model balasan lisan",
   "settings.voice.server.route.voice": "Suara",
   "settings.voice.server.route.missing": "Tidak di server ini",
+  "settings.voice.server.route.other": "Model lain di server ini",
   "settings.voice.server.connect": "Hubungkan",
   "settings.voice.server.connecting": "Menghubungkan…",
   "settings.voice.server.probeFailed": "Gagal terhubung ke server suara.",
@@ -1210,6 +1228,12 @@ export const messages = {
     "Di {server} sudah ada agen dengan nama berikut: {names}. Penyalinan menambahkan agen kedua untuk setiap nama. Setiap salinan adalah agen terpisah dengan obrolan, file, dan memorinya sendiri.",
   "settings.transfer.copy.duplicatesConfirm": "Salin duplikat",
   "settings.transfer.copy.copying": "Menyalin…",
+  "settings.transfer.copy.preparing": "Menyiapkan agen di {server}…",
+  "settings.transfer.copy.downloading": "Menerima agen dari {server}…",
+  "settings.transfer.copy.uploading": "Mengirim agen ke {server}…",
+  "settings.transfer.copy.installing": "Menambahkan agen ke {server}…",
+  "settings.transfer.copy.stalled":
+    "Tidak ada data selama 30 detik. OpenBot mencoba lagi. Jika server tidak menjawab, penyalinan berhenti dan menampilkan kesalahan.",
   "settings.transfer.copy.done": { other: "{count} agen disalin ke {server}." },
   "settings.transfer.copy.open": "Buka {server}",
   "settings.transfer.copy.loadFailed": "Gagal membaca data agen",

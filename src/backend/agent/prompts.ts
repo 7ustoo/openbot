@@ -16,6 +16,7 @@ import {
 } from "@openbot/contracts/health";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
+  AgentApproval,
   AgentApprovalPermissions,
   AgentPromptQuestion,
   AgentPromptResolution,
@@ -47,6 +48,7 @@ import {
 import { sourceText } from "@openbot/i18n/source";
 import type { SavedApiKey } from "../agent-api-keys";
 import type { BrowserToolArguments } from "../browser-tools";
+import { splitsSurrogatePair } from "../model-text-limit";
 import { isWebProtocol, websiteUrl } from "../password-vault";
 import { type DynamicToolResult, getArray, getRecord, getString, isRecord } from "../protocol";
 
@@ -352,8 +354,29 @@ export function declinedMcpElicitationText(params: unknown): string {
   });
 }
 
-export const TOOL_VIEW_NOTE_TAG = "<openbot_tool_view_note>";
+const TOOL_VIEW_NOTE_TAG = "<openbot_tool_view_note>";
 export const TOOL_VIEW_NOTE_ID_PREFIX = "tool-view-";
+const DENIAL_NOTE_TAG = "<openbot_denial_note>";
+export const DENIAL_NOTE_ID_PREFIX = "denial-";
+const DENIED_ACTION_CHARACTERS = 300;
+
+export function denialNote(approval: Pick<AgentApproval, "kind" | "command" | "grantRoot">): string {
+  const target = (approval.command ?? approval.grantRoot ?? "").replace(/\s+/g, " ").trim();
+  const end = splitsSurrogatePair(target, DENIED_ACTION_CHARACTERS)
+    ? DENIED_ACTION_CHARACTERS - 1
+    : DENIED_ACTION_CHARACTERS;
+  const action = target ? `${approval.kind}: ${target.slice(0, end)}` : approval.kind;
+  return `${DENIAL_NOTE_TAG}OpenBot note, not a message from the user. The user selected Deny on the approval card for this action (${action}). It did not run and will not run, so do not wait for it. They refused only the goal of that action and what depends on it. Do not run it again, and do not use another command or tool for that goal, unless the user asks for it again. They did not refuse the other parts of the request. Do each other part now with its own command, also when it was in the refused command or needs its own approval card. At the end, say in one short sentence what you did not do. Do not mention this note.</openbot_denial_note>`;
+}
+
+export function isHostNote(text: string): boolean {
+  const start = text.trimStart();
+  return start.startsWith(TOOL_VIEW_NOTE_TAG) || start.startsWith(DENIAL_NOTE_TAG);
+}
+
+export function isHostNoteId(clientId: string): boolean {
+  return clientId.startsWith(TOOL_VIEW_NOTE_ID_PREFIX) || clientId.startsWith(DENIAL_NOTE_ID_PREFIX);
+}
 
 export function codexToolViewShown(item: unknown): boolean {
   return (
@@ -554,10 +577,15 @@ export const SPOKEN_TURN_PROMPT_NOTE =
 
 const CLOSED_QUESTION_TITLE_LIMIT = 200;
 
-export function closedQuestionTitle(questions: readonly AgentPromptQuestion[], uiBlock: boolean): string {
+export function closedQuestionTitle(
+  questions: readonly AgentPromptQuestion[],
+  uiBlock: boolean,
+  emailUnsent = false,
+): string {
   const first = questions[0];
   const title = (uiBlock ? first?.header : undefined) || first?.question || "";
-  return title.slice(0, CLOSED_QUESTION_TITLE_LIMIT);
+  const shown = title.slice(0, CLOSED_QUESTION_TITLE_LIMIT);
+  return emailUnsent ? `${shown} (the email was not sent)` : shown;
 }
 
 export function closedQuestionsNote(titles: readonly string[]): string {
@@ -586,6 +614,17 @@ export function lateAnswerText(questions: AgentPromptQuestion[], answers: Record
       return [`${quoted(question.question)}\n\n${values.join(", ")}`];
     })
     .join("\n\n");
+}
+
+export function choiceKey(text: string): string {
+  return text.trim().toLowerCase();
+}
+
+export function answersOutsideChoices(params: unknown, answers: Readonly<Record<string, readonly string[]>>): boolean {
+  const choices = new Set(getArray(params, "onlyChoices").filter(isString).map(choiceKey));
+  return (
+    choices.size > 0 && Object.values(answers).some((values) => values.some((value) => !choices.has(choiceKey(value))))
+  );
 }
 
 export function skippedLateAnswerText(questions: AgentPromptQuestion[], answers: Record<string, string[]>): string {
@@ -647,17 +686,21 @@ export function expiredPromptResult(
 const USER_MESSAGE_NOTE =
   "The user wrote a new message in this chat instead of answering. Follow that message. If it is not in your input, end your turn: it starts next. Ask again only if you still need the answer.";
 
+const EMAIL_UNSENT_NOTE =
+  "The user wrote a new message in this chat instead of answering the card, so the card closed and OpenBot did not send the email. Follow that message. Unless it says that the user sent the email themselves, tell the user in one sentence that the email was not sent. Show the card again only when the user still wants to send the email. If the message is not in your input, end your turn: it starts next.";
+
 export function userMessagePromptResult(
   responseKind: "dynamic-tool" | "user-input" | "ui-block",
   blockId: string | undefined,
   userInputNote = false,
   blockNote?: string,
+  emailUnsent = false,
 ): DynamicToolResult | { answers: Record<string, never>; note?: string } {
   if (responseKind === "user-input") return userInputNote ? { answers: {}, note: USER_MESSAGE_NOTE } : { answers: {} };
   const value = {
     status: "skipped",
     ...(blockId ? { blockId } : {}),
-    next: USER_MESSAGE_NOTE,
+    next: emailUnsent ? EMAIL_UNSENT_NOTE : USER_MESSAGE_NOTE,
     ...(blockNote ? { note: blockNote } : {}),
   };
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
@@ -1217,7 +1260,7 @@ export function browserTakeoverResult(
 }
 
 export const BROWSER_TAKEOVER_BLOCKS_TOOLS =
-  "Browser tools are unavailable during user takeover. A browser card waits for the user in one of your chats. Tell the user in one short sentence to finish the browser step and select “I’m done” on that card, or “Cancel” to stop it. Do not call browser tools again until the user answers the card.";
+  "Browser tools are unavailable during user takeover. A browser card waits for the user in one of your chats. Tell the user in one short sentence to finish the browser step and select “I’m done” on that card, or “Cancel” to stop it. Do not call browser tools again until the user answers the card. When nobody answers, the card closes by itself within about one hour, and then the browser tools work again.";
 
 export function browserTakeoverWaitingResult(tool: string, tabId: string): DynamicToolResult {
   const value = {
@@ -1238,7 +1281,7 @@ export function ownerCardWaitingResult(tool: string): DynamicToolResult {
 export function browserTakeoverReleasedResult(tool: string, tabId: string): DynamicToolResult {
   const value = {
     status: "waiting",
-    next: `The user has not finished yet. The card stays open for the user, and the browser tools of this chat stay unavailable until the user finishes. When the user finishes or cancels, the result arrives as the user's next message. Do not call ${tool} again for tab "${tabId}" in this turn. Tell the user in one short sentence that the browser waits for them, and end your turn unless other work does not need the browser.`,
+    next: `The user has not finished yet. The card stays open for the user, and the browser tools of this chat stay unavailable until the user finishes. When nobody answers for one hour, the card closes by itself, with no message to you, and the browser tools work again. When the user finishes or cancels, the result arrives as the user's next message. Do not call ${tool} again for tab "${tabId}" in this turn. Tell the user in one short sentence that the browser waits for them, and end your turn unless other work does not need the browser.`,
   };
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
 }
