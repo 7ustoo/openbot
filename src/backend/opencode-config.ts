@@ -82,11 +82,16 @@ interface OpenCodeProviderOptions {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
+interface OpenCodeEffortSettings {
+  readonly reasoningEffort: string;
+  readonly reasoningSummary?: "auto";
+}
+
 interface OpenCodeModelEntry {
   readonly id?: string;
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
-  readonly variants?: Readonly<Record<string, { readonly reasoningEffort: string }>>;
+  readonly variants?: Readonly<Record<string, OpenCodeEffortSettings>>;
   readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly provider?: { readonly npm: string };
 }
@@ -103,7 +108,7 @@ interface OpenCodeNativeModelEntry {
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
   readonly capabilities?: { readonly input: readonly string[]; readonly output: readonly string[] };
-  readonly variants?: readonly { readonly id: string; readonly settings: { readonly reasoningEffort: string } }[];
+  readonly variants?: readonly { readonly id: string; readonly settings: OpenCodeEffortSettings }[];
 }
 
 interface OpenCodeNativeProviderEntry {
@@ -203,7 +208,7 @@ function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
       provider.models.map((model) => {
         const key = customModelKey(provider.id, model.id);
         const entry = {
-          ...modelEntry(model, provider.withoutReasoning?.includes(model.id) === true),
+          ...modelEntry(model, effortVariants(model, provider, npm)),
           provider: { npm },
         };
         return [key, key === model.id ? entry : { id: model.id, ...entry }];
@@ -218,19 +223,28 @@ export function customModelOutputLimit(model: CustomProviderModel, contextWindow
   return model.maxOutput ?? Math.min(DEFAULT_OUTPUT_LIMIT, Math.floor(contextWindow / 2));
 }
 
-function modelEntry(model: CustomProviderModel, withoutReasoning: boolean): OpenCodeModelEntry {
+const RESPONSES_DEFAULT_VARIANTS = Object.fromEntries(
+  ["low", "medium", "high"].map((effort) => [effort, { reasoningEffort: effort, reasoningSummary: "auto" as const }]),
+);
+
+function effortVariants(
+  model: CustomProviderModel,
+  provider: CustomProviderConfig,
+  npm: string,
+): OpenCodeModelEntry["variants"] {
+  if (model.reasoningEfforts !== undefined)
+    return Object.fromEntries(model.reasoningEfforts.map((effort) => [effort, { reasoningEffort: effort }]));
+  if (provider.withoutReasoning?.includes(model.id)) return {};
+  return npm === OPENCODE_OPENAI_NPM ? RESPONSES_DEFAULT_VARIANTS : undefined;
+}
+
+function modelEntry(model: CustomProviderModel, variants: OpenCodeModelEntry["variants"]): OpenCodeModelEntry {
   return {
     name: model.name,
     ...(model.contextWindow === undefined
       ? {}
       : { limit: { context: model.contextWindow, output: customModelOutputLimit(model, model.contextWindow) } }),
-    ...(model.reasoningEfforts === undefined
-      ? withoutReasoning
-        ? { variants: {} }
-        : {}
-      : {
-          variants: Object.fromEntries(model.reasoningEfforts.map((effort) => [effort, { reasoningEffort: effort }])),
-        }),
+    ...(variants === undefined ? {} : { variants }),
     ...(model.inputs === undefined ? {} : { modalities: { input: ["text", ...model.inputs], output: ["text"] } }),
   };
 }
