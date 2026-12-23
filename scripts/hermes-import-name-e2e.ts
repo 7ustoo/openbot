@@ -110,7 +110,9 @@ function openBotPrompt(agent: AgentSummary): string {
 }
 
 async function askCodex(agent: AgentSummary, globalName: boolean): Promise<string> {
-  const codexHome = await mkdtemp(join(homedir(), ".cache", "openbot-hermes-name-"));
+  const cache = join(homedir(), ".cache");
+  await mkdir(cache, { recursive: true });
+  const codexHome = await mkdtemp(join(cache, "openbot-hermes-name-"));
   const ownCodexHome = process.env.CODEX_HOME ?? join(homedir(), ".codex");
   try {
     if (existsSync(join(ownCodexHome, "auth.json"))) await makeCodexHome(codexHome);
