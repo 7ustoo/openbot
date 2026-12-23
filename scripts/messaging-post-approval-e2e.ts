@@ -70,15 +70,19 @@ const finish = (threadId, turnId) => {
   setTimeout(() => runCall(threadId, wakeId, wake), 300);
 };
 const runCall = (threadId, turnId, text) => {
-  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*|${MERGE_MARK}/g)].map(
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*|${MERGE_MARK}(?: again)?/g)].map(
     ([mark, plain, packed]) =>
       plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
   );
-  const step = steps.filter((candidate) => !existsSync(claimOf(candidate))).at(-1);
+  const open = steps.filter((candidate) => !existsSync(claimOf(candidate)));
+  const step =
+    open.find((candidate) => candidate.startsWith(${JSON.stringify(MERGE_MARK)})) ??
+    open.findLast((candidate) => !candidate.startsWith(${JSON.stringify(HOLD_MARK)})) ??
+    open.at(-1);
   if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
   writeFileSync(claimOf(step), "");
   if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
-  if (step === ${JSON.stringify(MERGE_MARK)}) {
+  if (step.startsWith(${JSON.stringify(MERGE_MARK)})) {
     endings.set(turnId, { text: JSON.stringify({ taskId: readFileSync(${JSON.stringify(mergeTask)}, "utf8") }) });
     return finish(threadId, turnId);
   }
@@ -765,42 +769,77 @@ try {
       await replyInChannel(answerWith("Second return update"), answer.id, agent.id);
     },
   );
-  await waitsForCard(
-    "A transferred task that holds a person's request and a routine's request shows the card",
-    "Merged update",
-    async () => {
-      const asked = await runCauseEffect(
+  const mergeAndTransfer = async (
+    update: string,
+    text: string,
+    ownerId: string,
+    nextOwnerId: string,
+    merge: string,
+  ) => {
+    await runCauseEffect(
+      agents.channels.command(
+        {
+          type: "send",
+          operationId: randomUUID(),
+          channelId,
+          text,
+          recipientAgentId: null,
+          replyToMessageId: null,
+          attachmentDraftIds: [],
+        },
+        PERSON,
+      ),
+    );
+    const heldTask = (agentId: string) =>
+      waitFor("a held turn of the person's request", () => {
+        const assignments = agents.channels.store.assignments(channelId);
+        return agents.channels.store
+          .tasks(channelId)
+          .find(
+            (task) =>
+              task.instruction === text &&
+              task.ownerAgentId === agentId &&
+              assignments.some((assignment) => assignment.taskId === task.id && assignment.turnId !== null),
+          );
+      });
+    const open = await heldTask(ownerId);
+    if (text.includes("@Editor @Writer")) {
+      const other = await heldTask(nextOwnerId);
+      await runCauseEffect(
         agents.channels.command(
-          {
-            type: "send",
-            operationId: randomUUID(),
-            channelId,
-            text: `${HOLD_MARK} again again`,
-            recipientAgentId: editor.id,
-            replyToMessageId: null,
-            attachmentDraftIds: [],
-          },
+          { type: "stop", operationId: randomUUID(), channelId, taskId: other.id, recipientAgentId: null },
           PERSON,
         ),
       );
-      assert.ok(asked, "The channel did not take the person's request.");
-      const open = await waitFor("the held turn of the person's request", () =>
-        agents.channels.store
-          .assignments(channelId)
-          .find((assignment) => assignment.state === "running" && assignment.turnId !== null),
-      );
-      await writeFile(mergeTask, open.taskId);
-      await channelRoutine(
-        (requestMessageId) =>
-          `${callText("channel_transfer", {
-            recipientAgentId: agent.id,
-            task: postStep("Merged update"),
-            expectedResult: "The update is posted.",
-            sourceMessageIds: [requestMessageId],
-          })} ${MERGE_MARK}`,
-        null,
-      );
-    },
+    }
+    await writeFile(mergeTask, open.id);
+    await channelRoutine(
+      (requestMessageId) =>
+        `${callText("channel_transfer", {
+          recipientAgentId: nextOwnerId,
+          task: postStep(update),
+          expectedResult: "The update is posted.",
+          sourceMessageIds: [requestMessageId],
+        })} ${merge}`,
+      null,
+    );
+  };
+  await waitsForCard(
+    "A transferred task that holds a person's request and a routine's request shows the card",
+    "Merged update",
+    () => mergeAndTransfer("Merged update", `@Editor ${HOLD_MARK} again again`, editor.id, agent.id, MERGE_MARK),
+  );
+  await waitsForCard(
+    "The same transfer by the second member that the person asked shows the card",
+    "Second merged update",
+    () =>
+      mergeAndTransfer(
+        "Second merged update",
+        `@Editor @Writer ${HOLD_MARK} again again again ${HOLD_MARK} again again again again`,
+        agent.id,
+        editor.id,
+        `${MERGE_MARK} again`,
+      ),
   );
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
     ask(callText("start_task", { title: "Asked digest", brief: postStep("Asked task update") })),

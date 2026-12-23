@@ -4029,7 +4029,7 @@ export class ChannelService {
             ownerAgentId: args.recipientAgentId,
             instruction: args.task,
             expectedResult: args.expectedResult,
-            sourceMessageIds,
+            sourceMessageIds: [...new Set([...sourceMessageIds, ...task.sourceMessageIds])],
             resources,
             dependencies: [...new Set([...task.dependencies, ...dependencies])],
             state: "queued" as const,
