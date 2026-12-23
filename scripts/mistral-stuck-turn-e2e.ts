@@ -28,6 +28,7 @@ const { AgentStore } = await import("../src/backend/agent-store");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+const { sourceText } = await import("@openbot/i18n/source");
 
 const FAKE_VIBE = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -42,10 +43,12 @@ const readStuck = () => {
   try {
     return JSON.parse(fs.readFileSync(process.env.FAKE_VIBE_STATE, "utf8"));
   } catch {
-    return [];
+    return {};
   }
 };
-const markStuck = (sessionId) => fs.writeFileSync(process.env.FAKE_VIBE_STATE, JSON.stringify([...readStuck(), sessionId]));
+const markStuck = (sessionId, message) =>
+  fs.writeFileSync(process.env.FAKE_VIBE_STATE, JSON.stringify({ ...readStuck(), [sessionId]: message }));
+const CAPACITY = "stored JSON document is at capacity: runtime-state.json";
 const models = { availableModels: [{ modelId: "devstral", name: "devstral" }], currentModelId: "devstral" };
 const VALIDATION =
   "1 validation error for tagged-union[RustAcceptedApplyResult,RustRejectedApplyResult] accepted.transition.observations.1.tool_result_committed.call.runtime_builtin.arguments Input should be an object [type=dict_type, input_value='ls', input_type=str]";
@@ -60,12 +63,22 @@ function handle(message) {
   if (message.method === "session/load") return write({ id: message.id, result: { models } });
   if (message.method === "session/prompt") {
     const prompt = params.prompt.map((block) => block.text ?? "").join("");
-    const stuck = readStuck().includes(params.sessionId);
+    const refusal = readStuck()[params.sessionId];
+    const stuck = refusal !== undefined;
+    const full = !stuck && prompt.includes("PICTURES") && !prompt.includes("PELICAN");
     const crash = !stuck && prompt.includes("CRASH") && !prompt.includes("PELICAN");
     log({ sessionId: params.sessionId, stuck, crash, text: prompt });
-    if (stuck) return write({ id: message.id, error: { code: -32603, message: "A turn is already running" } });
+    if (stuck) return write({ id: message.id, error: { code: -32603, message: refusal } });
+    if (full) {
+      markStuck(params.sessionId, CAPACITY);
+      write({
+        method: "session/update",
+        params: { sessionId: params.sessionId, update: { sessionUpdate: "tool_call", toolCallId: "read-" + message.id, title: "Read picture.png", kind: "read", status: "in_progress" } },
+      });
+      return write({ id: message.id, error: { code: -32603, message: CAPACITY } });
+    }
     if (crash) {
-      markStuck(params.sessionId);
+      markStuck(params.sessionId, "A turn is already running");
       return write({ id: message.id, error: { code: -32603, message: VALIDATION } });
     }
     write({
@@ -212,6 +225,27 @@ try {
     [{ sessionId: second, stuck: false, crash: false }],
     "A later message runs on the new session only.",
   );
+
+  const full = await send(agent.id, "Look at the PICTURES.");
+  assert.equal(full.status, "failed", "The turn that fills the saved session fails.");
+  assert.equal(
+    full.error,
+    sourceText("error.provider.requestTooLarge", { provider: "Mistral" }),
+    "The chat says what happened and what to do next.",
+  );
+  assert.deepEqual(
+    full.prompts.map(({ sessionId }) => sessionId),
+    [second],
+    "Work that started is not sent again.",
+  );
+
+  const recovered = await send(agent.id, "Say hello again.");
+  assert.equal(recovered.status, "completed", `The message after a full session answers: ${recovered.error ?? ""}`);
+  assert.equal(recovered.prompts.length, 1, "The message runs one time.");
+  const third = recovered.prompts[0]?.sessionId;
+  assert.ok(third && third !== second, "The message runs on a new session.");
+  const fullHandoff = prompts().find((prompt) => prompt.sessionId === third)?.text ?? "";
+  assert.ok(fullHandoff.includes("PELICAN"), "The new session gets the conversation so far.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
