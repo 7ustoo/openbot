@@ -216,6 +216,28 @@ const exactCases: Record<string, ExactCase> = {
     target: { text: "Step", exact: true },
     hits: [],
   },
+  numberInBadge: {
+    body: `<div style="cursor:pointer" onclick="hit('third')"><span>3</span><span>12</span></div><div style="cursor:pointer" onclick="hit('twelfth')">12</div>`,
+    target: { text: "12", exact: true },
+    hits: ["twelfth"],
+  },
+  numberInBadgeOnly: {
+    body: `<button style="display:flex" onclick="hit('third')"><span>3</span><span>12</span></button>`,
+    target: { text: "12", exact: true },
+    hits: [],
+    refusal: /The page shows it in: button "3 12"/u,
+  },
+  headingAndTabInClickableCard: {
+    body: `<div style="cursor:pointer"><h3 onclick="hit('heading')">Monitoring</h3><div onclick="hit('tab')">Monitoring</div><p>All systems</p></div>`,
+    target: { text: "Monitoring", exact: true },
+    hits: [],
+    refusal: /The page shows it in: /u,
+  },
+  editorWithParagraph: {
+    body: `<div contenteditable="true" onclick="hit('editor')"><p>Ana</p></div>`,
+    target: { text: "Ana", exact: true },
+    hits: ["editor"],
+  },
   inlineTabs: {
     body: `<div><span style="cursor:pointer" onclick="hit('first')">概览</span> <span style="cursor:pointer" onclick="hit('tab')">监控</span></div>`,
     target: exact,

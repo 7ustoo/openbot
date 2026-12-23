@@ -1867,7 +1867,8 @@ function pageLocate(input: {
     const clean = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
     const wanted = clean(target.text);
     const hasWords = (text: string) => /\p{L}/u.test(text);
-    const onlyWithNumbers = (text: string) => text.includes(wanted) && !hasWords(text.replace(wanted, ""));
+    const onlyWithNumbers = (text: string) =>
+      text === wanted || (hasWords(wanted) && text.includes(wanted) && !hasWords(text.replace(wanted, "")));
     const seen = new Map<Element, { text: string; hasLine: boolean }>();
     const shown = (node: Element) => {
       const known = seen.get(node);
@@ -1902,16 +1903,16 @@ function pageLocate(input: {
         ? control.getAttribute("aria-label") || control.placeholder || control.title
         : searchName(control);
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
-    const controlOf = (node: Element) =>
-      node.closest(`${input.interactive}, a, [role=treeitem], [role^=menuitem]`) ??
-      (pointer(node) ? pointerRoot(node) : null);
+    const namedControl = (node: Element) => node.closest(`${input.interactive}, a, [role=treeitem], [role^=menuitem]`);
+    const controlOf = (node: Element) => namedControl(node) ?? (pointer(node) ? pointerRoot(node) : null);
     const sharesRow = (node: Element, control: Element) => {
       const box = node.getBoundingClientRect();
       const range = document.createRange();
       const beside = (other: Node) => {
         range.selectNode(other);
         const { top, bottom } = range.getBoundingClientRect();
-        return hasWords(other.textContent ?? "") && top < box.bottom - 1 && bottom > box.top + 1;
+        const text = clean(other.textContent ?? "");
+        return (hasWords(wanted) ? hasWords(text) : text !== "") && top < box.bottom - 1 && bottom > box.top + 1;
       };
       for (let at = node; at !== control && at.parentElement; at = at.parentElement)
         for (const other of at.parentElement.childNodes) if (other !== at && beside(other)) return true;
@@ -1937,7 +1938,10 @@ function pageLocate(input: {
       else if (partOfLongerLine(found) && (!control || found === holder)) continue;
       else if (control && (found !== holder || sharesRow(found, control))) partOfControl.add(control);
       else if (!control) inert.add(found);
-      else if (!inLongerControl.has(control)) inLongerControl.set(control, found);
+      else {
+        const key = namedControl(found) ?? found;
+        if (!inLongerControl.has(key)) inLongerControl.set(key, found);
+      }
     }
     const whole = [
       ...controls.filter((control) => clean(exactName(control)) === wanted),
@@ -1946,7 +1950,11 @@ function pageLocate(input: {
     ];
     if (input.purpose === "click") {
       const editor = (node: Element) => node instanceof HTMLElement && node.isContentEditable;
-      const single = [...whole.filter(editor), ...inLongerControl.values(), ...inert];
+      const single = [
+        ...whole.filter(editor).map((node) => namedControl(node) ?? node),
+        ...inLongerControl.values(),
+        ...inert,
+      ];
       const unsure = new Set([...single, ...partOfControl]);
       element = whole.find((node) => !editor(node)) ?? (unsure.size === 1 ? single[0] : null) ?? null;
       if (!element && unsure.size) {
