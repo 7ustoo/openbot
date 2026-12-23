@@ -5160,7 +5160,7 @@ export class TurnLifecycle {
         const reason =
           taskTurn && failureCause === "network"
             ? sourceText("error.kind.network")
-            : this.#hooks.redactMcp(failover?.message ?? compactionFailure?.message ?? failure ?? "");
+            : this.#hooks.redactMcp(knownRefusal ?? failover?.message ?? compactionFailure?.message ?? failure ?? "");
         snapshot.messages.push(turnFailureNotice(turnId, reason, failedProvider));
       }
       if (ownLane && outcome === "failed" && !this.#hooks.inMessagingLane(agentId, publicThreadId) && signInExpired)

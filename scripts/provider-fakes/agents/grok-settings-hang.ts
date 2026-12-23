@@ -26,6 +26,7 @@ const setup = (request: AcpRequest, peer: AcpPeer) => {
     request.method === "session/new" ? `grok-${process.pid}-${++count}` : (request.params.sessionId ?? "");
   logEntry({ event: request.method, sessionId });
   peer.reply(request, { sessionId, models: { availableModels: MODELS, currentModelId: "grok-4.5" } });
+  peer.notify("_x.ai/mcp_initialized", { sessionId });
 };
 const settings = (request: AcpRequest, peer: AcpPeer) => {
   logEntry({ event: request.method, hang: hangs() });
@@ -48,6 +49,15 @@ serveFakeAcpAgent({
   "session/prompt": (request, peer) => {
     const refused = controlled("refuse");
     logEntry({ event: "prompt", sessionId: request.params.sessionId ?? "", refused });
+    if (controlled("after-work")) {
+      const step = { toolCallId: "read-1", status: "completed" } as const;
+      peer.update(request.params.sessionId, {
+        ...step,
+        sessionUpdate: "tool_call",
+        title: "read_file picture.png",
+        kind: "read",
+      });
+    }
     if (refused) {
       peer.fail(request, REFUSED_REQUEST);
       return;

@@ -3378,11 +3378,21 @@ try {
       readLog<{ event: string; sessionId?: string; refused?: boolean }>(grokLog).filter(
         (entry) => entry.event === "prompt",
       );
-    const promptsBefore = prompts().length;
     const turnsBefore = turns().length;
-    const since = events.length;
-    writeFileSync(grokControl, "refuse");
+    const refusal = sourceText("error.provider.grokSessionRejected");
     try {
+      const worked = events.length;
+      writeFileSync(grokControl, "refuse after-work");
+      const afterWork = await send(agent.id, "work that Grok refuses after a step");
+      assert.equal(afterWork.error, refusal, "A refusal after a step does not run again.");
+      assert.deepEqual(
+        errorsFor(agent.id, worked).map((event) => (event.type === "error" ? event.message : null)),
+        [refusal],
+      );
+      assert.deepEqual(await markers(agent.id, "turn-failure-notice"), [refusal], "The chat shows the plain text.");
+      const promptsBefore = prompts().length;
+      const since = events.length;
+      writeFileSync(grokControl, "refuse");
       const { status, error } = await send(agent.id, "work that Grok refuses");
       assert.equal(status, "completed", `The backup answers the message: ${error}`);
       const refused = prompts().slice(promptsBefore);
