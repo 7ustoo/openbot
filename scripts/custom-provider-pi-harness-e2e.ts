@@ -65,6 +65,7 @@ interface Request {
   characters: number;
   startsLargeStep: boolean;
   startsDataStep: boolean;
+  shortReads: number;
 }
 
 interface Report {
@@ -90,6 +91,7 @@ const report: Report = { passed: false, requests: [] };
 const root = await mkdtemp(join(tmpdir(), "openbot-custom-pi-e2e-"));
 const clients: AgentClient[] = [];
 const largeFile = join(root, "large.txt");
+const SHORT_READ = { path: largeFile, limit: 1 };
 const LARGE_TEXT = "The roses grow in the garden bed near the wall.\n".repeat(1_200);
 
 function header(request: IncomingMessage, name: string): string | null {
@@ -102,7 +104,15 @@ async function requestedModel(
 ): Promise<
   Pick<
     Request,
-    "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters" | "startsLargeStep" | "startsDataStep"
+    | "model"
+    | "budget"
+    | "reasoningEffort"
+    | "images"
+    | "tools"
+    | "characters"
+    | "startsLargeStep"
+    | "startsDataStep"
+    | "shortReads"
   >
 > {
   const chunks: Buffer[] = [];
@@ -118,7 +128,11 @@ async function requestedModel(
   const images = getArray(value, "messages")
     .flatMap((message) => getArray(message, "content"))
     .filter((part) => getString(part, "type") === "image_url").length;
+  const shortReads = getArray(value, "messages")
+    .flatMap((message) => getArray(message, "tool_calls"))
+    .filter((call) => getString(getRecord(call, "function"), "arguments") === JSON.stringify(SHORT_READ)).length;
   return {
+    shortReads,
     model: getString(value, "model"),
     budget,
     reasoningEffort: getString(value, "reasoning_effort"),
@@ -159,7 +173,7 @@ function shortEdits(characters: number): ToolCall {
   return { name: "edit", input: { path: largeFile, edits } };
 }
 
-let dataStep: ToolCall = jsonWrite(0);
+let dataSteps: readonly ToolCall[] = [];
 
 function toolCalls(model: string, steps: readonly ToolCall[]): string {
   const calls = steps.map(({ name, input }, index) => ({
@@ -233,7 +247,7 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     }
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     if (sent.startsLargeStep || sent.startsDataStep) {
-      const steps = sent.startsLargeStep ? largeStep() : [dataStep];
+      const steps = sent.startsLargeStep ? largeStep() : dataSteps;
       response.end(`${toolCalls(model ?? "", steps)}data: [DONE]\n\n`);
       return;
     }
@@ -588,7 +602,7 @@ try {
   assert.ok(client.releaseIdleThreads, "Pi must release idle threads.");
   const dataStart = report.requests.length;
   for (const step of DATA_CHARACTERS.flatMap((characters) => [jsonWrite(characters), shortEdits(characters)])) {
-    dataStep = step;
+    dataSteps = [step, { name: "read", input: SHORT_READ }];
     const dataThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${LONG_CHAT_MODEL}` });
     for (let turn = 1; turn <= DATA_TURNS; turn += 1) {
       const text = turn === 1 ? DATA_STEP : "Say pong.";
@@ -599,6 +613,7 @@ try {
         "completed",
         `Turn ${turn} of a chat with a ${step.name} of ${size} characters must complete.`,
       );
+      assert.equal(report.requests.at(-1)?.shortReads, 1, "Pi must not change a tool call that is already short.");
       if (turn === 2) await runCauseEffect(client.releaseIdleThreads());
     }
   }

@@ -232,7 +232,8 @@ function shortened(text, characters) {
   if (text.length <= characters) return text;
   const half = Math.floor(characters / 2);
   const omitted = text.length - 2 * half;
-  return text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
+  const short = text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
+  return short.length < text.length ? short : text;
 }
 
 function sentItem(item) {
@@ -266,8 +267,11 @@ function withOneShortText(content, characters) {
   const texts = content.filter(({ type }) => type === "text");
   const text = shortened(texts.map((item) => item.text).join("\\n"), characters);
   return content.flatMap((item) => {
-    if (item.type === "toolCall")
-      return [{ ...item, arguments: { shortened: shortened(JSON.stringify(item.arguments), characters) } }];
+    if (item.type === "toolCall") {
+      const whole = JSON.stringify(item.arguments);
+      const short = shortened(whole, characters);
+      return [short === whole ? item : { ...item, arguments: { shortened: short } }];
+    }
     if (item.type !== "text") return [withShortStrings(item, characters)];
     return item === texts[0] ? [{ type: "text", text }] : [];
   });
