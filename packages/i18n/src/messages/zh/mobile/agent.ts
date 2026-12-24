@@ -682,6 +682,7 @@ export const messages = {
   "mobile.agent.add.noProviderReadyAsk": "此服务器上没有就绪的服务商。请让服务器所有者进行设置。",
   "mobile.agent.add.useFreeModel": "使用免费模型",
   "mobile.agent.add.useOther": "使用 {provider}",
+  "mobile.agent.add.useOtherHint": "你现在可以让此智能体使用 {provider}。",
   "mobile.agent.edit.loading": "正在加载智能体…",
   "mobile.agent.edit.gone": "此智能体在此主机上已不可用。",
   "mobile.agent.edit.failed": "OpenBot 无法更新此智能体。",

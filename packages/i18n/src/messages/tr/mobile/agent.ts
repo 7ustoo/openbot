@@ -719,6 +719,7 @@ export const messages = {
     "Bu sunucuda hazır bir sağlayıcı yok. Sunucu sahibinden bir sağlayıcı ayarlamasını isteyin.",
   "mobile.agent.add.useFreeModel": "Ücretsiz model kullan",
   "mobile.agent.add.useOther": "{provider} kullan",
+  "mobile.agent.add.useOtherHint": "Bu ajan için şimdi {provider} kullanabilirsiniz.",
   "mobile.agent.edit.loading": "Ajan getiriliyor…",
   "mobile.agent.edit.gone": "Bu ajan artık bu ana makinede kullanılamıyor.",
   "mobile.agent.edit.failed": "OpenBot bu ajanı güncelleyemiyor.",

@@ -769,6 +769,7 @@ export const messages = {
   "mobile.agent.add.noProviderReadyAsk": "لا يوجد مزوّد جاهز على هذا الخادم. اطلب من مالك الخادم إعداد مزوّد.",
   "mobile.agent.add.useFreeModel": "استخدام نموذج مجاني",
   "mobile.agent.add.useOther": "استخدام {provider}",
+  "mobile.agent.add.useOtherHint": "يمكنك استخدام {provider} لهذا الوكيل الآن.",
   "mobile.agent.edit.loading": "جارٍ تحميل الوكيل…",
   "mobile.agent.edit.gone": "لم يعد هذا الوكيل متاحًا على هذا المضيف.",
   "mobile.agent.edit.failed": "تعذّر على OpenBot تحديث هذا الوكيل.",

@@ -759,6 +759,7 @@ export const messages = {
     "Żaden dostawca nie jest gotowy na tym serwerze. Poproś właściciela serwera o konfigurację dostawcy.",
   "mobile.agent.add.useFreeModel": "Użyj darmowego modelu",
   "mobile.agent.add.useOther": "Użyj {provider}",
+  "mobile.agent.add.useOtherHint": "Możesz teraz użyć {provider} dla tego agenta.",
   "mobile.agent.edit.loading": "Wczytywanie agenta…",
   "mobile.agent.edit.gone": "Ten agent nie jest już dostępny na tym hoście.",
   "mobile.agent.edit.failed": "OpenBot nie mógł zaktualizować tego agenta.",

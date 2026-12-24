@@ -668,6 +668,7 @@ export const messages = {
   "mobile.agent.add.noProviderReadyAsk": "ไม่มีผู้ให้บริการที่พร้อมใช้งานบนเซิร์ฟเวอร์นี้ ขอให้เจ้าของเซิร์ฟเวอร์ตั้งค่าให้",
   "mobile.agent.add.useFreeModel": "ใช้โมเดลฟรี",
   "mobile.agent.add.useOther": "ใช้ {provider}",
+  "mobile.agent.add.useOtherHint": "คุณใช้ {provider} กับเอเจนต์นี้ได้เลยตอนนี้",
   "mobile.agent.edit.loading": "กำลังโหลดเอเจนต์…",
   "mobile.agent.edit.gone": "เอเจนต์นี้ไม่พร้อมใช้งานบนโฮสต์นี้แล้ว",
   "mobile.agent.edit.failed": "OpenBot อัปเดตเอเจนต์นี้ไม่สำเร็จ",

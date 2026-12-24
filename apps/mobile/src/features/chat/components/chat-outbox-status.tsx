@@ -66,7 +66,7 @@ export function OutboxMessageMenu({
 export function ChatOutboxStatus({ status }: { status: OutboxRowStatus }) {
   const { t } = useText();
   const muted = useThemeColor("muted");
-  const [danger] = useCSSVariable(["--openbot-danger-text"]);
+  const [danger, warning] = useCSSVariable(["--openbot-danger-text", "--openbot-warning-text"]);
   if (!status.showStatus) return null;
   const { message, online, heldByFailed } = status;
   if (message.state === "failed") {
@@ -87,8 +87,16 @@ export function ChatOutboxStatus({ status }: { status: OutboxRowStatus }) {
             accessibilityLabel={reason ? `${text}. ${reason}` : text}
             className="shrink flex-row items-start gap-1"
           >
-            <CircleX size={12} color={String(danger)} style={{ marginTop: 2 }} />
-            <Typography.Paragraph type="body-xs" numberOfLines={3} className="shrink text-danger-text">
+            {expired ? (
+              <Clock size={12} color={String(warning)} style={{ marginTop: 2 }} />
+            ) : (
+              <CircleX size={12} color={String(danger)} style={{ marginTop: 2 }} />
+            )}
+            <Typography.Paragraph
+              type="body-xs"
+              numberOfLines={3}
+              className={expired ? "shrink text-warning-text" : "shrink text-danger-text"}
+            >
               {text}
             </Typography.Paragraph>
           </View>

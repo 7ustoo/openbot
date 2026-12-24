@@ -697,6 +697,7 @@ export const messages = {
     "Tidak ada penyedia yang siap di server ini. Minta pemilik server untuk menyiapkannya.",
   "mobile.agent.add.useFreeModel": "Gunakan model gratis",
   "mobile.agent.add.useOther": "Gunakan {provider}",
+  "mobile.agent.add.useOtherHint": "Anda dapat menggunakan {provider} untuk agen ini sekarang.",
   "mobile.agent.edit.loading": "Memuat agen…",
   "mobile.agent.edit.gone": "Agen ini tidak lagi tersedia di host ini.",
   "mobile.agent.edit.failed": "OpenBot gagal memperbarui agen ini.",

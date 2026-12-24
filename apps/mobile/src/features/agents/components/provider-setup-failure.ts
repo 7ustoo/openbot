@@ -21,7 +21,10 @@ export function showProviderSetupFailure(
 ): boolean {
   if (!needsProviderSetup(error)) return false;
   const { t, errorMessage } = currentText();
-  const next = t(canManageProviders ? "mobile.agent.add.providerSetupManage" : "mobile.agent.add.providerSetupAsk");
+  const setup = t(canManageProviders ? "mobile.agent.add.providerSetupManage" : "mobile.agent.add.providerSetupAsk");
+  const next = other
+    ? `${t("mobile.agent.add.useOtherHint", { provider: providerDisplayName(other.provider) })}\n\n${setup}`
+    : setup;
   const buttons: AlertButton[] = [
     ...(other
       ? [

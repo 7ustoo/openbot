@@ -145,7 +145,7 @@ function RoutineCard({
               {summary}
             </Typography.Paragraph>
             {holdText ? (
-              <Typography.Paragraph type="body-xs" numberOfLines={4} className="text-warning-text">
+              <Typography.Paragraph type="body-xs" className="text-warning-text">
                 {holdText}
               </Typography.Paragraph>
             ) : null}

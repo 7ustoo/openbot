@@ -703,6 +703,7 @@ export const messages = {
     "このサーバーには準備ができたプロバイダーがありません。サーバーの所有者に設定を依頼してください。",
   "mobile.agent.add.useFreeModel": "無料モデルを使用",
   "mobile.agent.add.useOther": "{provider} を使用",
+  "mobile.agent.add.useOtherHint": "このエージェントには今すぐ {provider} を使用できます。",
   "mobile.agent.edit.loading": "エージェントを読み込んでいます…",
   "mobile.agent.edit.gone": "このエージェントは、このホストで利用できなくなりました。",
   "mobile.agent.edit.failed": "OpenBot はこのエージェントを更新できませんでした。",

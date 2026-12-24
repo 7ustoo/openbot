@@ -2951,7 +2951,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       : null,
   );
   const silentProviderName =
-    providerSilentMinutes !== null && silenceProvider ? agentProviderName(silenceProvider) : null;
+    (providerSilentMinutes !== null || silentTurn) && silenceProvider ? agentProviderName(silenceProvider) : null;
   const activitySpec = (activity?: MobileAgentActivity): ChatActivitySpec | null => {
     const latestThinking = messages.findLast(
       (message) => message.kind === "thinking" && message.turnId === (activity?.turnId ?? activeTurnId),

@@ -714,6 +714,7 @@ export const messages = {
     "Auf diesem Server ist kein Anbieter bereit. Bitte den Eigentümer des Servers, einen einzurichten.",
   "mobile.agent.add.useFreeModel": "Kostenloses Modell verwenden",
   "mobile.agent.add.useOther": "{provider} verwenden",
+  "mobile.agent.add.useOtherHint": "Du kannst für diesen Agenten jetzt {provider} verwenden.",
   "mobile.agent.edit.loading": "Agent wird geladen…",
   "mobile.agent.edit.gone": "Dieser Agent ist auf diesem Host nicht mehr verfügbar.",
   "mobile.agent.edit.failed": "OpenBot konnte diesen Agenten nicht aktualisieren.",

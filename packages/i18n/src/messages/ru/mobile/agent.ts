@@ -762,6 +762,7 @@ export const messages = {
     "На этом сервере нет готового провайдера. Попросите владельца сервера настроить его.",
   "mobile.agent.add.useFreeModel": "Использовать бесплатную модель",
   "mobile.agent.add.useOther": "Использовать {provider}",
+  "mobile.agent.add.useOtherHint": "Для этого агента можно использовать {provider} уже сейчас.",
   "mobile.agent.edit.loading": "Агент загружается…",
   "mobile.agent.edit.gone": "Этот агент больше не доступен на этом хосте.",
   "mobile.agent.edit.failed": "OpenBot не смог обновить этого агента.",

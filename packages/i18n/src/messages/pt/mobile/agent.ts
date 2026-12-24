@@ -724,6 +724,7 @@ export const messages = {
     "Nenhum provedor está pronto neste servidor. Peça ao proprietário do servidor para configurar um.",
   "mobile.agent.add.useFreeModel": "Usar um modelo gratuito",
   "mobile.agent.add.useOther": "Usar {provider}",
+  "mobile.agent.add.useOtherHint": "Você pode usar {provider} para este agente agora.",
   "mobile.agent.edit.loading": "Carregando o agente…",
   "mobile.agent.edit.gone": "Este agente não está mais disponível neste anfitrião.",
   "mobile.agent.edit.failed": "Não foi possível atualizar este agente.",

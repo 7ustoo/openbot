@@ -707,6 +707,7 @@ export const messages = {
     "Er is geen aanbieder klaar op deze server. Vraag de eigenaar van de server om er een in te stellen.",
   "mobile.agent.add.useFreeModel": "Gratis model gebruiken",
   "mobile.agent.add.useOther": "{provider} gebruiken",
+  "mobile.agent.add.useOtherHint": "Je kunt nu {provider} gebruiken voor deze agent.",
   "mobile.agent.edit.loading": "Agent laden…",
   "mobile.agent.edit.gone": "Deze agent is niet meer beschikbaar op deze host.",
   "mobile.agent.edit.failed": "OpenBot kan deze agent niet bijwerken.",

@@ -703,6 +703,7 @@ export const messages = {
   "mobile.agent.add.noProviderReadyAsk": "אין ספק מוכן בשרת הזה. יש לבקש מבעל השרת להגדיר ספק.",
   "mobile.agent.add.useFreeModel": "שימוש במודל חינמי",
   "mobile.agent.add.useOther": "שימוש ב-{provider}",
+  "mobile.agent.add.useOtherHint": "אפשר להשתמש ב-{provider} לסוכן הזה כבר עכשיו.",
   "mobile.agent.edit.loading": "טוען סוכן…",
   "mobile.agent.edit.gone": "הסוכן הזה כבר לא זמין במארח הזה.",
   "mobile.agent.edit.failed": "OpenBot לא הצליח לעדכן את הסוכן הזה.",

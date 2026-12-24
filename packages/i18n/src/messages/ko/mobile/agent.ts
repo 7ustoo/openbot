@@ -692,6 +692,7 @@ export const messages = {
   "mobile.agent.add.noProviderReadyAsk": "이 서버에 준비된 제공자가 없습니다. 서버 소유자에게 설정을 요청하세요.",
   "mobile.agent.add.useFreeModel": "무료 모델 사용",
   "mobile.agent.add.useOther": "{provider} 사용",
+  "mobile.agent.add.useOtherHint": "이 에이전트에 지금 {provider}을(를) 사용할 수 있습니다.",
   "mobile.agent.edit.loading": "에이전트 불러오는 중…",
   "mobile.agent.edit.gone": "이 에이전트는 이 호스트에서 더 이상 사용할 수 없어요.",
   "mobile.agent.edit.failed": "OpenBot이 이 에이전트를 업데이트하지 못했어요.",

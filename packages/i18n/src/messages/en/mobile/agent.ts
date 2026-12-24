@@ -689,6 +689,7 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.add.noProviderReadyAsk": "No provider is ready on this server. Ask the server owner to set one up.",
   "mobile.agent.add.useFreeModel": "Use a free model",
   "mobile.agent.add.useOther": "Use {provider}",
+  "mobile.agent.add.useOtherHint": "You can use {provider} for this agent now.",
   "mobile.agent.edit.loading": "Loading agent…",
   "mobile.agent.edit.gone": "This agent is no longer available on this host.",
   "mobile.agent.edit.failed": "OpenBot could not update this agent.",
