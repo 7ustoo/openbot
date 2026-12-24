@@ -201,6 +201,7 @@ export function createProviderConnection(options: ProviderConnectionOptions): Pr
     const provider = codeLoginProvider();
     const state = codeLoginState();
     if (!provider || state.phase !== "address" || !state.codeSignIn) return;
+    options.analytics?.drop(provider);
     void startProviderCodeLogin(provider, "code", codeLoginOpener());
   }
 
