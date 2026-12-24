@@ -575,6 +575,7 @@ export interface TurnHooks {
   userStoppedTask(taskId: string, turnId: string): boolean;
   newChatRequested(agentId: string): boolean;
   hasOpenWait(agentId: string, deliveryIds: readonly string[]): boolean;
+  nextTurnWaits(client: AgentClient, externalThreadId: string, turnId: string): boolean;
   continuesClosedWait(deliveryId: string): boolean;
   closeRoutineSession(externalThreadId: string, archive?: boolean): Effect.Effect<void>;
   forgetRoutineSource(sessionId: string): void;
@@ -783,7 +784,7 @@ export class TurnLifecycle {
   readonly #compactionDeadlines = new Map<string, NodeJS.Timeout>();
   readonly #failoverRetries = new Map<string, Set<string>>();
   readonly #emptyAnswerRetries = new Set<string>();
-  readonly #refusedRetries = new Set<string>();
+  readonly #refusedRetries = new Map<string, "together" | "alone">();
   readonly #greetingTurns = new Map<string, true>();
   readonly #stoppedTaskDeliveries = new Map<string, { agentId: string; threadId: string }>();
   readonly #safetyBlockedTurns = new Map<string, SafetyBlock>();
@@ -1766,6 +1767,7 @@ export class TurnLifecycle {
     awaitsTeammate: boolean,
     origin: DeliveryContext | null,
     onlyStopsPlan: boolean,
+    nextTurnWaits: () => boolean,
   ): Effect.Effect<FinishCheckOutcome> {
     const check = this.#hooks.checkFinish;
     if (!check) return Effect.succeed(NO_VERDICT);
@@ -1898,7 +1900,9 @@ export class TurnLifecycle {
         : {}),
     };
     const mayContinue = () =>
-      this.#planContinuation.waitsForCheck(agentId, taskId) && this.#mayContinue(agentId, taskId, turnId, deliveries);
+      !nextTurnWaits() &&
+      this.#planContinuation.waitsForCheck(agentId, taskId) &&
+      this.#mayContinue(agentId, taskId, turnId, deliveries);
     const aborted = Effect.sync(() => !mayContinue()).pipe(
       Effect.repeat({ until: (stop) => stop, schedule: Schedule.spaced(FINISH_CHECK_ABORT_POLL) }),
       Effect.as(null),
@@ -4983,7 +4987,8 @@ export class TurnLifecycle {
         cancelledImageFailure === null &&
         deliveries.length > 0 &&
         (taskTurn || !this.#conversation.isExecutionThread(snapshot.threadId)) &&
-        deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id)) &&
+        (deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id)) ||
+          this.#mayRetryAlone(deliveries)) &&
         !(isCodexRefusedImage(running.client.provider, reportedError ?? "") && failedTurnImages(deliveries).length > 0);
       if (runsAgainAfterRefusal && !(compactionRefused ? running.wroteOutput : running.produced)) {
         if ((contextFull || compactionRefused) && !taskTurn)
@@ -5638,6 +5643,7 @@ export class TurnLifecycle {
               awaitsEarlierRequest,
               origin,
               proposed.replaces === "plan" && (proposed.elseStops === true || !eventWaitOpen),
+              () => running !== undefined && this.#hooks.nextTurnWaits(running.client, threadId, turnId),
             )
           : NO_VERDICT;
       if (checked.kind === "waitsForUser") yield* this.#rememberPlanWait(agentId, deliveries);
@@ -6396,6 +6402,11 @@ export class TurnLifecycle {
     );
   }
 
+  #mayRetryAlone(deliveries: readonly DeliveryContext[]): boolean {
+    const retries = deliveries.map(({ delivery }) => this.#refusedRetries.get(delivery.id));
+    return deliveries.length > 1 && retries.includes("together") && !retries.includes("alone");
+  }
+
   readonly #retryRefusedTurn = Effect.fn("TurnLifecycle.retryRefusedTurn")(function* (
     this: TurnLifecycle,
     agentId: string,
@@ -6406,8 +6417,20 @@ export class TurnLifecycle {
     continuation?: UsageLimitContinuation,
     refusedFiles?: readonly string[],
   ) {
-    for (const { delivery } of deliveries) this.#refusedRetries.add(delivery.id);
-    yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, deliveries, "session_refused", continuation);
+    const alone = deliveries.some(({ delivery }) => this.#refusedRetries.has(delivery.id));
+    for (const { delivery } of deliveries) this.#refusedRetries.set(delivery.id, alone ? "alone" : "together");
+    yield* this.#requeueTurn(
+      agentId,
+      threadId,
+      turnId,
+      snapshot,
+      deliveries,
+      "session_refused",
+      continuation,
+      undefined,
+      undefined,
+      !alone,
+    );
     yield* this.#hooks.dropRefusedSession(agentId, threadId, undefined, refusedFiles);
     this.#hooks.scheduleDrain(agentId);
   }, Effect.uninterruptible);
@@ -6437,6 +6460,7 @@ export class TurnLifecycle {
     resumeAfterUsageLimit?: UsageLimitContinuation,
     failureReports?: ReadonlySet<string>,
     finished?: ReadonlyMap<string, UsageLimitContinuation>,
+    startsTogether = true,
   ) {
     const taskThread = this.#conversation.publicThreadId(agentId, threadId);
     const stoppedTask =
@@ -6462,7 +6486,7 @@ export class TurnLifecycle {
           continuation.workSteps = [earlier?.workSteps, resume.workSteps].filter(Boolean).join("\n\n").slice(-6000);
       }
       yield* this.#mailbox
-        .requeueRefused(delivery.id, continuation, finishedWork !== undefined)
+        .requeueRefused(delivery.id, continuation, finishedWork !== undefined, startsTogether)
         .pipe(toTurnOperationFailed);
       this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
       if (stoppedTask) keepBounded(this.#stoppedTaskDeliveries, delivery.id, { agentId, threadId: stoppedTask });
