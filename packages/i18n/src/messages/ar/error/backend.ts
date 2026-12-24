@@ -192,6 +192,8 @@ export const messages = {
   "error.backend.routineEndTimePassed": "يجب أن يكون وقت الانتهاء في المستقبل.",
   "error.backend.routineRunGone": "تشغيل المهمة الدورية هذا لم يعد موجودًا.",
   "error.backend.routineProviderFailures":
+    "فشلت طلبات المزوّد في آخر ثلاث عمليات تشغيل مجدولة للروتين «{name}». لا يزال الجدول نشطًا. تحقق من سجل التشغيل ونموذج الوكيل.",
+  "error.backend.routineProviderFailuresSlowed":
     "فشلت طلبات المزوّد في آخر ثلاث عمليات تشغيل مجدولة للروتين «{name}». يشغّلها OpenBot بوتيرة أقل حتى ينجح أحد عمليات التشغيل. تحقق من سجل التشغيل ونموذج الوكيل.",
   "error.backend.routineRunFailedNoReason":
     "توقف التشغيل بسبب خطأ، لكن لم يصل معه أي سبب. افتح التشغيل لترى ما فعله الوكيل.",

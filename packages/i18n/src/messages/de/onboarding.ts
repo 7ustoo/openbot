@@ -181,6 +181,8 @@ export const messages = {
   "onboarding.chat.morning.done": "Fertig. Nächstes Mal: {when}.",
   "onboarding.chat.morning.saved": "Fertig. Es ist gespeichert.",
   "onboarding.chat.morning.end": "Letztes Mal: {date}.",
+  "onboarding.chat.morning.endMissing":
+    "Es ist gespeichert, aber ohne letzten Tag. OpenBot versucht erneut, den letzten Tag festzulegen.",
   "onboarding.chat.morning.local":
     "Dieser Computer muss an und OpenBot geöffnet sein. Schläft er zu dieser Zeit, erledige ich die Aufgabe, sobald er aufwacht.",
   "onboarding.chat.morning.remote":

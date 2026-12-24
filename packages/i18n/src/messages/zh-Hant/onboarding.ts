@@ -169,6 +169,7 @@ export const messages = {
   "onboarding.chat.morning.done": "好了。下一次：{when}。",
   "onboarding.chat.morning.saved": "好了，已儲存。",
   "onboarding.chat.morning.end": "最後一次：{date}。",
+  "onboarding.chat.morning.endMissing": "已儲存，但沒有最後一天。OpenBot 會再次嘗試設定最後一天。",
   "onboarding.chat.morning.local": "這台電腦必須開著，並且開啟 OpenBot。如果到時電腦在睡眠，我會在它喚醒後完成任務。",
   "onboarding.chat.morning.remote":
     "執行 {server} 的電腦必須開著，並且開啟 OpenBot。如果到時電腦在睡眠，我會在它喚醒後完成任務。",

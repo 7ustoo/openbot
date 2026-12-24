@@ -144,6 +144,7 @@ export interface RoutineHooks {
   awaitsRecovery?(deliveryId: string): boolean;
   hasOwnModel?(agentId: string, routineId: string): boolean;
   routineRunsOn?(agentId: string, routineId: string): RoutineRunsOn | null;
+  signInFailed?(provider: AgentProviderId): void;
   waitsForBackup?(agentId: string, routineId: string): boolean;
   routineThread(
     agentId: string,
@@ -1579,6 +1580,7 @@ export class RoutineScheduler implements RoutineDueSource {
   #settleFailure({ routine, streak, pausesAt }: FailedRoutine): void {
     this.#failureStep(routine.agentId, () => {
       this.#streaks.save(routine.id, streak);
+      if (streak.kind === "sign-in" && streak.provider) this.#hooks.signInFailed?.(streak.provider);
       if (pausesAt === null) {
         if (slowsRoutine(streak)) this.stateChanged(routine.agentId);
         return;
@@ -1679,7 +1681,7 @@ export class RoutineScheduler implements RoutineDueSource {
         status: "completed",
         createdAt: new Date().toISOString(),
         itemType: TURN_FAILURE_NOTICE_ITEM_TYPE,
-        text: sourceText("error.backend.routineProviderFailures", { name }),
+        text: sourceText("error.backend.routineProviderFailuresSlowed", { name }),
       },
     };
   }

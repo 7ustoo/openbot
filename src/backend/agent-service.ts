@@ -1573,6 +1573,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           return agent !== undefined && this.#routineModels.runsOwnModel(agent, routineId);
         },
         routineRunsOn: (agentId, routineId) => this.#routineRunsOn(agentId, routineId),
+        signInFailed: (provider) => this.#providersThatAnswered.delete(provider),
         waitsForBackup: (agentId, routineId) =>
           this.#routineAtLimit(agentId, routineId) === null && this.#usageLimits.waitsForBackup(agentId),
         awaitsRecovery: (deliveryId) => this.#boot.awaitsRecovery(deliveryId),
@@ -10013,10 +10014,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, provider);
   }
 
-  #resumeRoutinesAfterFirstAnswer(agentId: string): void {
+  #resumeRoutinesAfterFirstAnswer(agentId: string, threadId: string): void {
     const agent = this.#store.get(agentId);
     if (!agent) return;
-    const provider = providerForAgent(agent);
+    const provider = providerForAgent(this.#threadAgent(agent, threadId));
     if (this.#providersThatAnswered.has(provider)) return;
     this.#providersThatAnswered.add(provider);
     queueMicrotask(() => this.#resumeRoutinesAfterSignIn(provider));
@@ -12359,7 +12360,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     if (event.type === "turn-completed") this.#sessionSettings?.turnCompleted(event.agentId);
     if (event.type === "turn-completed" && event.status === "completed" && !event.endReason)
-      this.#resumeRoutinesAfterFirstAnswer(event.agentId);
+      this.#resumeRoutinesAfterFirstAnswer(event.agentId, event.threadId);
     const keptFromAgentChat = this.channels?.event(event) || this.messaging?.event(event, this.#scope);
     const keptByThread = !keptFromAgentChat && this.#tasks?.event(event);
     const keptFromClients = keptFromAgentChat || keptByThread;

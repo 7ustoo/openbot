@@ -38,6 +38,7 @@ type Fixture = Awaited<ReturnType<typeof openFixture>>;
 
 async function openFixture(root: string, checkScriptSkips = () => Effect.succeed(false)) {
   const events: AgentEvent[] = [];
+  const failedSignIns: string[] = [];
   const runsOn: RoutineRunsOn = { provider: "codex", choice: "codex/first-model", limitEndsAt: null };
   const host = await openRoutineFixture(root, {
     profile: { name: "Pause fixture", description: "Synthetic pause fixture", avatarSeed: "routine-pause" },
@@ -45,6 +46,7 @@ async function openFixture(root: string, checkScriptSkips = () => Effect.succeed
       emit: (event) => events.push(event),
       checkScriptSkips,
       routineRunsOn: () => ({ ...runsOn }),
+      signInFailed: (provider) => failedSignIns.push(provider),
       redactMcp: (text) => text.replace("test-private-value", "[redacted]"),
     },
   });
@@ -57,7 +59,7 @@ async function openFixture(root: string, checkScriptSkips = () => Effect.succeed
     const thread = store.get(agentId)?.threadId ?? null;
     return database.readConversation(agentId, thread).messages.filter((message) => routinePausedNotice(message));
   }
-  return { ...host, events, notices, pauseNotices, runsOn };
+  return { ...host, events, notices, pauseNotices, runsOn, failedSignIns };
 }
 
 interface Step {
@@ -505,7 +507,7 @@ try {
     await settleScheduled(id, "failed");
     const warnings = current().notices();
     assert.equal(warnings.length, 1);
-    const expected = sourceText("error.backend.routineProviderFailures", { name: "Report [redacted]" });
+    const expected = sourceText("error.backend.routineProviderFailuresSlowed", { name: "Report [redacted]" });
     assert.equal(warnings[0]?.text, expected);
     const desktop = toAgentMessages(warnings);
     assert.equal(desktop[0]?.actionMarker?.kind, "no-answer");
@@ -538,7 +540,7 @@ try {
     assert.equal(current().notices().length, 2);
     assert.equal(
       current().notices().at(-1)?.text,
-      sourceText("error.backend.routineProviderFailures", { name: "Edited report" }),
+      sourceText("error.backend.routineProviderFailuresSlowed", { name: "Edited report" }),
     );
     assert.deepEqual(current().errors, []);
     return { warnings: current().notices().length, runs: runs(id).length, active: routine(id).active };
@@ -646,6 +648,11 @@ try {
     const paused = routine(id);
     assert.equal(paused.active, false);
     assert.deepEqual(paused.failureHold, { state: "paused", kind: "sign-in", failures, nextAt: null });
+    assert.deepEqual(
+      new Set(current().failedSignIns),
+      new Set(["codex"]),
+      "Each failed sign-in clears the last good answer of its provider.",
+    );
     assert.equal(paused.ended, undefined, "Old clients read a normal pause.");
     assert.deepEqual(pausedEvents(), [
       {

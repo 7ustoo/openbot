@@ -1116,7 +1116,9 @@ export function AgentDock(props: AgentDockProps) {
     () =>
       Object.values(state.drafts).some((text) => text.trim() !== "") ||
       Object.values(state.attachments).some((attachments) => attachments.length > 0),
-    (unsaved) => props.onUnsavedDraftChange?.(unsaved),
+    (unsaved) => {
+      props.onUnsavedDraftChange?.(unsaved);
+    },
   );
 
   const imports = new Map<string, Set<Promise<unknown>>>();

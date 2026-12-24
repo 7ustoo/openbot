@@ -168,6 +168,7 @@ export const messages = {
   "onboarding.chat.morning.done": "เรียบร้อย ครั้งถัดไป: {when}",
   "onboarding.chat.morning.saved": "เรียบร้อย บันทึกแล้ว",
   "onboarding.chat.morning.end": "ครั้งสุดท้าย: {date}",
+  "onboarding.chat.morning.endMissing": "บันทึกแล้ว แต่ยังไม่มีวันสุดท้าย OpenBot จะลองตั้งวันสุดท้ายอีกครั้ง",
   "onboarding.chat.morning.local": "คอมพิวเตอร์นี้ต้องเปิดอยู่และเปิด OpenBot ไว้ หากเครื่องอยู่ในโหมดพักในเวลานั้น ฉันจะทำงานเมื่อเครื่องตื่น",
   "onboarding.chat.morning.remote":
     "คอมพิวเตอร์ที่เรียกใช้ {server} ต้องเปิดอยู่และเปิด OpenBot ไว้ หากเครื่องอยู่ในโหมดพักในเวลานั้น ฉันจะทำงานเมื่อเครื่องตื่น",

@@ -57,7 +57,8 @@ export function createAutomaticUpdateNotice(options: {
   createEffect(
     () => {
       const status = options.status();
-      if (status.phase === "unsupported" || status.managedByHost === true || !options.ready()) return null;
+      if (!options.ready()) return "covered";
+      if (status.phase === "unsupported" || status.managedByHost === true) return null;
       const notice = noticeFor(options.preference());
       if (notice === null) return null;
       const { t } = currentText();
@@ -70,6 +71,12 @@ export function createAutomaticUpdateNotice(options: {
     },
     (view) => {
       if (done) return;
+      if (view === "covered") {
+        if (shown === null) return;
+        shown = null;
+        toast.dismiss(TOAST_ID);
+        return;
+      }
       if (shown !== null && view?.notice !== shown) {
         finish();
         toast.dismiss(TOAST_ID);

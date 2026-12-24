@@ -138,6 +138,7 @@ export function ServerSharedInstructionsSetting(
                 disabled={loading()}
                 value={aboutUser()}
                 onValueChange={(text) => change("aboutUser", text)}
+                data-own-save={aboutUser() === saved()?.aboutUser ? "done" : "pending"}
                 onBlur={() => void save()}
               />
               <InstructionsLimit text={aboutUser()} limit={TEXT_LIMIT} />
@@ -153,6 +154,7 @@ export function ServerSharedInstructionsSetting(
                 disabled={loading()}
                 value={rules()}
                 onValueChange={(text) => change("rules", text)}
+                data-own-save={rules() === saved()?.rules ? "done" : "pending"}
                 onBlur={() => void save()}
               />
               <InstructionsLimit text={rules()} limit={TEXT_LIMIT} />

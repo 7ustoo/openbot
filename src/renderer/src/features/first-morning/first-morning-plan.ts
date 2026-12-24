@@ -140,14 +140,23 @@ export interface FirstMorningTaskSource {
   messages: readonly AgentMessage[];
   setupTask?: string | undefined;
   ignored: readonly string[];
+  isOwnSender: (senderId: string) => boolean;
 }
 
-export function firstMorningTask({ messages, setupTask, ignored }: FirstMorningTaskSource): string | undefined {
+export function firstMorningTask({
+  messages,
+  setupTask,
+  ignored,
+  isOwnSender,
+}: FirstMorningTaskSource): string | undefined {
   const reply = messages.findLastIndex(usefulReply);
   if (reply < 0) return undefined;
   const asked = messages
     .slice(0, reply)
-    .filter((message) => message.author === "you" && !message.routine)
+    .filter(
+      (message) =>
+        message.author === "you" && !message.routine && (!message.senderMember || isOwnSender(message.senderMember.id)),
+    )
     .map((message) => message.body.trim());
   if (!asked.length) return undefined;
   if (setupTask && usableTask(setupTask) && asked.some((text) => text.startsWith(setupTask))) return setupTask;

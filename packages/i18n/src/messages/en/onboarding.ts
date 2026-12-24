@@ -172,6 +172,7 @@ export const messages = defineMessages("onboarding", {
   "onboarding.chat.morning.done": "Done. Next time: {when}.",
   "onboarding.chat.morning.saved": "Done. It is saved.",
   "onboarding.chat.morning.end": "Last time: {date}.",
+  "onboarding.chat.morning.endMissing": "It is saved, but with no last day. OpenBot tries again to set the last day.",
   "onboarding.chat.morning.local":
     "This computer must be on with OpenBot open. If it sleeps at that time, I do the task when it wakes.",
   "onboarding.chat.morning.remote":

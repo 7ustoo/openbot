@@ -110,9 +110,11 @@ export function FirstMorningPrompt(props: FirstMorningPromptProps) {
       { label: t("onboarding.chat.morning.undo"), run: props.morning.undo },
     ];
     return {
-      title: planned?.next
-        ? t("onboarding.chat.morning.done", { when: moment(planned.next, planned.timezone) })
-        : t("onboarding.chat.morning.saved"),
+      title: planned?.endMissing
+        ? t("onboarding.chat.morning.endMissing")
+        : planned?.next
+          ? t("onboarding.chat.morning.done", { when: moment(planned.next, planned.timezone) })
+          : t("onboarding.chat.morning.saved"),
       detail: [
         planned?.last
           ? t("onboarding.chat.morning.end", {

@@ -30,7 +30,11 @@ export function SidebarWaitingGroup() {
       chats={waitingChats()}
       count={waitingChats().length}
       title={t("sidebar.waiting.title")}
-      label={t("sidebar.waiting.label", { count: waitingChats().length })}
+      label={
+        openRequests()
+          ? t("sidebar.openRequests.label", { count: openRequests()?.items.length ?? 0 })
+          : t("sidebar.waiting.label", { count: waitingChats().length })
+      }
     />
   );
 }

@@ -180,6 +180,8 @@ export const messages = {
   "onboarding.chat.morning.done": "設定しました。次回：{when}。",
   "onboarding.chat.morning.saved": "設定しました。保存済みです。",
   "onboarding.chat.morning.end": "最終回：{date}。",
+  "onboarding.chat.morning.endMissing":
+    "保存しましたが、最終日が設定されていません。OpenBotが最終日の設定をもう一度試します。",
   "onboarding.chat.morning.local":
     "このコンピュータの電源が入り、OpenBotが開いている必要があります。その時刻にスリープ中の場合は、復帰したときにタスクを行います。",
   "onboarding.chat.morning.remote":

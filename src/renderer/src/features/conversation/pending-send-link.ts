@@ -55,10 +55,24 @@ export function heldSendsMover(
 }
 
 function moveHeldSendsToDrafts(
-  controller: Pick<ConversationController, "pendingSends" | "setDrafts" | "setChannelDrafts">,
+  controller: Pick<
+    ConversationController,
+    "pendingSends" | "setDrafts" | "setChannelDrafts" | "editingAgentId" | "editingServerId" | "setEditingDraftBackup"
+  >,
   serverId: string,
 ): void {
   for (const send of controller.pendingSends.takeMovable(serverId)) {
+    const editsQueuedMessage =
+      !send.channel &&
+      send.target.agentId === controller.editingAgentId() &&
+      send.target.serverId === controller.editingServerId();
+    if (editsQueuedMessage) {
+      controller.setEditingDraftBackup((backup) => ({
+        ...backup,
+        ...appendRestoredDraft(backup ?? EMPTY_DRAFT, send.draft),
+      }));
+      continue;
+    }
     const key = composerDraftKey(send.target);
     const setDrafts = send.channel ? controller.setChannelDrafts : controller.setDrafts;
     setDrafts((drafts) => ({ ...drafts, [key]: appendRestoredDraft(drafts[key] ?? EMPTY_DRAFT, send.draft) }));

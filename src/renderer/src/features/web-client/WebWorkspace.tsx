@@ -3840,6 +3840,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     server,
     agentId: () => (channelOpen() ? undefined : conversationAgent()?.id),
     messages: () => view.messages,
+    isOwnSender: isOwnAgentChatSender,
     turnActive: () => Boolean(workspace.conversation()?.page?.activeTurnId),
     seen: canMarkRead,
     runtime,

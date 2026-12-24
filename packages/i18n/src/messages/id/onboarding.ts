@@ -180,6 +180,8 @@ export const messages = {
   "onboarding.chat.morning.done": "Selesai. Berikutnya: {when}.",
   "onboarding.chat.morning.saved": "Selesai. Sudah disimpan.",
   "onboarding.chat.morning.end": "Terakhir kali: {date}.",
+  "onboarding.chat.morning.endMissing":
+    "Sudah disimpan, tetapi tanpa hari terakhir. OpenBot akan mencoba lagi menetapkan hari terakhir.",
   "onboarding.chat.morning.local":
     "Komputer ini harus menyala dengan OpenBot terbuka. Jika sedang tidur pada waktu itu, saya mengerjakan tugas saat komputer bangun.",
   "onboarding.chat.morning.remote":

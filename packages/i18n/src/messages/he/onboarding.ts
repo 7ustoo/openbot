@@ -169,6 +169,7 @@ export const messages = {
   "onboarding.chat.morning.done": "בוצע. הפעם הבאה: {when}.",
   "onboarding.chat.morning.saved": "בוצע. זה נשמר.",
   "onboarding.chat.morning.end": "פעם אחרונה: {date}.",
+  "onboarding.chat.morning.endMissing": "זה נשמר, אבל בלי יום אחרון. OpenBot ינסה שוב לקבוע את היום האחרון.",
   "onboarding.chat.morning.local":
     "המחשב הזה צריך להיות דלוק ו־OpenBot פתוח. אם הוא במצב שינה בשעה הזו, אבצע את המשימה כשיתעורר.",
   "onboarding.chat.morning.remote":

@@ -491,6 +491,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     server: activeServer,
     agentId: () => activeAgent()?.id,
     messages: activeMessages,
+    isOwnSender,
     turnActive: () => Boolean(activeTurns()[activeAgent()?.id ?? ""]),
     seen: () => platform.appFocused() && !windowPage.conversationCovered(),
   });

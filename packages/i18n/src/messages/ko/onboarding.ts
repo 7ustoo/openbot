@@ -170,6 +170,7 @@ export const messages = {
   "onboarding.chat.morning.done": "완료했어요. 다음 실행: {when}.",
   "onboarding.chat.morning.saved": "완료했어요. 저장되었어요.",
   "onboarding.chat.morning.end": "마지막 실행: {date}.",
+  "onboarding.chat.morning.endMissing": "저장되었지만 마지막 날이 없어요. OpenBot이 마지막 날을 다시 설정해 볼게요.",
   "onboarding.chat.morning.local":
     "이 컴퓨터가 켜져 있고 OpenBot이 열려 있어야 해요. 그 시간에 절전 상태이면 컴퓨터가 깨어날 때 작업할게요.",
   "onboarding.chat.morning.remote":

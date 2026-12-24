@@ -464,25 +464,21 @@ function renderLicenseWelcome(input: LicenseWelcomeEmailInput): RenderedEmail {
   };
 }
 
-function renderLicensePaymentFailed(input: LicensePaymentFailedEmailInput): RenderedEmail {
-  const tierName = LICENSE_TIER_NAMES[input.plan.tier];
-  const subject = `Payment failed for your OpenBot ${tierName} license`;
-  const preheader = "Pay the invoice to keep your license active.";
-  const failed = "The payment for your OpenBot license did not go through.";
-  const retry =
-    input.nextAttemptAt === null
-      ? "This was the last try. If the invoice stays unpaid, your license ends."
-      : `Your license stays active while we try again on ${formatDate(input.nextAttemptAt)}. If no payment goes through, your license ends.`;
-  const action = input.invoiceUrl
-    ? "Pay the invoice now. You can use a different card."
-    : "Open Billing in the OpenBot settings to pay the invoice.";
-  const buttonLabel = input.invoiceUrl ? "Pay the invoice" : "Open OpenBot";
-  const url = input.invoiceUrl ?? WEB_APP_URL;
+interface FailedPaymentText {
+  subject: string;
+  preheader: string;
+  failed: string;
+  rows: [label: string, value: string][];
+  next: string;
+  action: string;
+  buttonLabel: string;
+  url: string;
+  footer: string;
+}
+
+function renderFailedPayment(input: FailedPaymentText): RenderedEmail {
+  const { subject, preheader, failed, rows, next, action, buttonLabel, url, footer } = input;
   const reply = "If you have a question, reply to this email.";
-  const footer = "You receive this email because you have an OpenBot license.";
-  const rows = licenseRows(input.plan, input.users);
-  rows.push(["Amount due", formatAmount(input.amount, input.currency)]);
-  if (input.nextAttemptAt !== null) rows.push(["Next try", formatDate(input.nextAttemptAt)]);
   return {
     subject,
     preheader,
@@ -494,7 +490,7 @@ function renderLicensePaymentFailed(input: LicensePaymentFailedEmailInput): Rend
         "",
         ...rows.map(([label, value]) => `${label}: ${value}`),
         "",
-        retry,
+        next,
         action,
         `${buttonLabel}: ${url}`,
         "",
@@ -509,9 +505,9 @@ function renderLicensePaymentFailed(input: LicensePaymentFailedEmailInput): Rend
       body: [
         heading("We could not take your payment", { gap: 16 }),
         paragraph("Hi,", { gap: 16 }),
-        paragraph(failed, { gap: 16 }),
+        paragraph(escapeHtml(failed), { gap: 16 }),
         detailRows(rows),
-        paragraph(`${escapeHtml(retry)} ${escapeHtml(action)}`, { gap: 16 }),
+        paragraph(`${escapeHtml(next)} ${escapeHtml(action)}`, { gap: 16 }),
         button(buttonLabel, url),
         paragraph(reply, { gap: 24 }),
         SIGNATURE_HTML,
@@ -519,6 +515,27 @@ function renderLicensePaymentFailed(input: LicensePaymentFailedEmailInput): Rend
       footer,
     }),
   };
+}
+
+function renderLicensePaymentFailed(input: LicensePaymentFailedEmailInput): RenderedEmail {
+  const tierName = LICENSE_TIER_NAMES[input.plan.tier];
+  const subject = `Payment failed for your OpenBot ${tierName} license`;
+  const preheader = "Pay the invoice to keep your license active.";
+  const failed = "The payment for your OpenBot license did not go through.";
+  const retry =
+    input.nextAttemptAt === null
+      ? "This was the last try. If the invoice stays unpaid, your license ends."
+      : `Your license stays active while we try again on ${formatDate(input.nextAttemptAt)}. If no payment goes through, your license ends.`;
+  const action = input.invoiceUrl
+    ? "Pay the invoice now. You can use a different card."
+    : "Open Billing in the OpenBot settings to pay the invoice.";
+  const buttonLabel = input.invoiceUrl ? "Pay the invoice" : "Open OpenBot";
+  const url = input.invoiceUrl ?? WEB_APP_URL;
+  const footer = "You receive this email because you have an OpenBot license.";
+  const rows = licenseRows(input.plan, input.users);
+  rows.push(["Amount due", formatAmount(input.amount, input.currency)]);
+  if (input.nextAttemptAt !== null) rows.push(["Next try", formatDate(input.nextAttemptAt)]);
+  return renderFailedPayment({ subject, preheader, failed, rows, next: retry, action, buttonLabel, url, footer });
 }
 
 export function renderPaymentFailedEmail(input: PaymentFailedEmailInput): RenderedEmail {
@@ -544,48 +561,21 @@ export function renderPaymentFailedEmail(input: PaymentFailedEmailInput): Render
       : `${active} while we try again on ${formatDate(nextAttemptAt)}. If no payment goes through, ${ending}.`;
   const last = input.notice === "last" ? " This is our last reminder." : "";
   const action = "Open Billing and choose Update payment method. You can also pay the invoice there.";
-  const buttonLabel = "Fix the payment";
-  const reply = "If you have a question, reply to this email.";
   const footer = `You receive this email because you have an OpenBot ${license ? "license" : "server plan"}.`;
   const rows = paymentProductRows(product);
   if (input.amount) rows.push(["Amount due", formatAmount(input.amount.value, input.amount.currency)]);
   if (nextAttemptAt !== null) rows.push(["Next try", formatDate(nextAttemptAt)]);
-  return {
+  return renderFailedPayment({
     subject,
     preheader,
-    text: textBody(
-      [
-        "Hi,",
-        "",
-        failed,
-        "",
-        ...rows.map(([label, value]) => `${label}: ${value}`),
-        "",
-        `${next}${last}`,
-        action,
-        `${buttonLabel}: ${PAYMENT_URL}`,
-        "",
-        reply,
-        ...SIGNATURE_TEXT,
-      ],
-      footer,
-    ),
-    html: renderLayout({
-      title: subject,
-      preheader,
-      body: [
-        heading("We could not take your payment", { gap: 16 }),
-        paragraph("Hi,", { gap: 16 }),
-        paragraph(escapeHtml(failed), { gap: 16 }),
-        detailRows(rows),
-        paragraph(`${escapeHtml(`${next}${last}`)} ${escapeHtml(action)}`, { gap: 16 }),
-        button(buttonLabel, PAYMENT_URL),
-        paragraph(reply, { gap: 24 }),
-        SIGNATURE_HTML,
-      ].join(""),
-      footer,
-    }),
-  };
+    failed,
+    rows,
+    next: `${next}${last}`,
+    action,
+    buttonLabel: "Fix the payment",
+    url: PAYMENT_URL,
+    footer,
+  });
 }
 
 function paymentProductName(product: PaymentFailedProduct): string {

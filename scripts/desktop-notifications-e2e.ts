@@ -858,7 +858,6 @@ try {
   const [FIRST_REMINDER_MS, LAST_REMINDER_MS] = REQUEST_REMINDER_STEPS_MS;
   const reminderFixture = () => {
     const clock = { now: Date.now(), check: (): void => undefined, checking: false };
-    const answered: RequestId[] = [];
     const providerAnswers = new Map<RequestId, unknown>();
     class FakeProvider extends CodexAppServerClient {
       override get running(): boolean {
@@ -920,7 +919,7 @@ try {
           if (reminder.serverId === LOCAL_SERVER_ID) computerReminders.push(forwarders.notifyRequestReminder(reminder));
           else remoteReminders.push(reminder);
         },
-        requestAnswered: (requestId) => answered.push(requestId),
+        requestAnswered: () => {},
         logger: { warn: () => {} },
         every: (_intervalMs, run) => {
           clock.check = run;

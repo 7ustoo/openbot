@@ -27,6 +27,7 @@ const recordSchema = z.discriminatedUnion("stage", [
     routineId: z.string(),
     acceptedAt: z.string(),
     firstRunDone: z.boolean().optional(),
+    missingEnd: z.object({ from: z.string().nullable(), to: z.string() }).optional(),
   }),
 ]);
 

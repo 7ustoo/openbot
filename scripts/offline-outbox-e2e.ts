@@ -9,6 +9,7 @@ const NAME = "offline-outbox-e2e";
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, ".openbot-build", NAME);
 const STORE = join(ROOT, "src/renderer/src/features/conversation/stores/pending-send-store.ts");
+const HELD_SENDS = join(ROOT, "src/renderer/src/features/conversation/pending-send-link.ts");
 const MOBILE_SRC = join(ROOT, "apps/mobile/src");
 const MOBILE_STORE = join(MOBILE_SRC, "features/chat/model/outbox-store.ts");
 const MOBILE_OUTBOX = join(MOBILE_SRC, "features/chat/model/outbox.ts");
@@ -20,8 +21,12 @@ const HOUR_MS = 60 * 60 * 1_000;
 const STEP_LIMIT_MS = 10_000;
 
 plugin({
-  name: `${NAME}-mobile-paths`,
+  name: `${NAME}-module-paths`,
   setup(build) {
+    build.module("@openbot/ui/components/SkillPreview", () => ({
+      loader: "object",
+      exports: { skillExamplePrompt: () => "" },
+    }));
     build.onResolve({ filter: /^@\// }, ({ path }) => ({
       path: Bun.resolveSync(join(MOBILE_SRC, path.slice(2)), ROOT),
     }));
@@ -78,6 +83,23 @@ interface StoreView {
   forgetServer(serverId: string): void;
 }
 
+interface DraftView {
+  text: string;
+  attachments: [];
+  replyToMessageId: null;
+}
+
+type DraftMap = Record<string, DraftView>;
+
+interface HeldSendsController {
+  pendingSends: StoreView;
+  editingAgentId(): string | null;
+  editingServerId(): string | null;
+  setDrafts(change: (drafts: DraftMap) => DraftMap): void;
+  setChannelDrafts(change: (drafts: DraftMap) => DraftMap): void;
+  setEditingDraftBackup(change: (backup: DraftView | null) => DraftView): void;
+}
+
 interface MobileMessage extends OutgoingSend {
   state: string;
   expired?: true;
@@ -122,6 +144,11 @@ interface MobileStoreView {
 
 const { createPendingSendStore }: { createPendingSendStore(saving: "restore"): StoreView } = await import(
   pathToFileURL(STORE).href
+);
+const {
+  heldSendsMover,
+}: { heldSendsMover(controller: HeldSendsController, serverId: string): (() => void) | undefined } = await import(
+  pathToFileURL(HELD_SENDS).href
 );
 const { OutboxStore }: { OutboxStore: new (options: MobileStoreOptions) => MobileStoreView } = await import(
   pathToFileURL(MOBILE_STORE).href
@@ -333,6 +360,40 @@ const cases: { name: string; run: () => Promise<void> }[] = [
       restarted.setOnline(true);
       assert.deepEqual(restarted.states(), []);
       assert.deepEqual(client.host.messages, ["keep"]);
+    },
+  },
+  {
+    name: "A message moved while a queued message is edited stays in the draft that comes back after the edit",
+    run: async () => {
+      for (const editingAgentId of [TARGET.agentId, null]) {
+        saved.clear();
+        const client = new Client(new Host(true));
+        client.write("held");
+        const drafts: DraftMap = {};
+        let backup: DraftView | null = { text: "my draft", attachments: [], replyToMessageId: null };
+        heldSendsMover(
+          {
+            pendingSends: client.store,
+            editingAgentId: () => editingAgentId,
+            editingServerId: () => (editingAgentId === null ? null : SERVER_ID),
+            setDrafts: (change) => Object.assign(drafts, change(drafts)),
+            setChannelDrafts: () => assert.fail("An agent message went to a channel draft."),
+            setEditingDraftBackup: (change) => {
+              backup = change(backup);
+            },
+          },
+          SERVER_ID,
+        )?.();
+        assert.deepEqual(client.states(), []);
+        const moved = Object.values(drafts).map(({ text }) => text);
+        if (editingAgentId === null) {
+          assert.deepEqual(moved, ["held"]);
+          assert.equal(backup?.text, "my draft");
+        } else {
+          assert.deepEqual(moved, []);
+          assert.ok(backup?.text.startsWith("my draft") && backup.text.endsWith("held"), backup?.text);
+        }
+      }
     },
   },
   {

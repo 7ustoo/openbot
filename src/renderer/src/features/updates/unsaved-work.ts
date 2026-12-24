@@ -60,6 +60,10 @@ function editedField(event: Event): EditedField | null {
   return field instanceof HTMLInputElement && NOT_LOST_INPUT_TYPES.has(field.type) ? null : field;
 }
 
+function savedItself(field: EditedField): boolean {
+  return field.dataset.ownSave === "done" && document.activeElement !== field;
+}
+
 function fieldText(field: EditedField): string {
   return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
     ? field.value
@@ -74,7 +78,7 @@ export function trackUnsavedEdits(): void {
   function evaluate(): void {
     for (const field of edited) {
       const before = field.isContentEditable ? "" : (textBefore.get(field) ?? "");
-      if (!field.isConnected || fieldText(field) === before) edited.delete(field);
+      if (!field.isConnected || fieldText(field) === before || savedItself(field)) edited.delete(field);
     }
     setUnsavedWork("edits", edited.size > 0 ? ["edit"] : []);
     if (edited.size > 0) timer ??= setInterval(evaluate, RECHECK_MS);

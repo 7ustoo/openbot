@@ -1540,11 +1540,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const turn = thread?.activeTurn;
     if (!thread || !turn || turn.id !== turnId || turn.completing || turn.stopped) return null;
     if (!waitsOnModel(turn) || turn.compacting || turn.awaitingCommands || turn.openbotToolCalls > 0) return null;
-    if (turn.retryWaitMs) return null;
     if (this.#flavor.promptOpenForBackgroundTasks && this.#flavor.silentTurnLimitMs === undefined) return null;
     const agentLimit =
       this.options.turnStallMs ?? this.#flavor.silentTurnLimitMs ?? this.#flavor.turnStallMs ?? ACP_TURN_STALL_MS;
-    return turnSilenceSince(turn.lastActivityAt, this.#modelStallMs(thread, agentLimit));
+    return turnSilenceSince(turn.lastActivityAt + (turn.retryWaitMs ?? 0), this.#modelStallMs(thread, agentLimit));
   }
 
   callRelayedMcpTool(

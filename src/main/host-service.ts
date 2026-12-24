@@ -1247,10 +1247,10 @@ export class HostService extends EventEmitter<HostEvents> {
   }).bind(this);
 
   readonly publishFirstTime = Effect.fn("HostService.publishFirstTime")(function* (this: HostService) {
-    if (this.#options.defaultServerDeleted || this.#options.store.configured) return;
-    if (this.#boundAccountId !== this.#signedInAccountId()) return;
+    if (this.#options.defaultServerDeleted || this.#options.store.configured) return this.getStatus();
+    if (this.#boundAccountId !== this.#signedInAccountId()) return this.getStatus();
     yield* this.configure({ serverName: "OpenBot" }, false, true);
-    yield* this.start(true);
+    return yield* this.start(true);
   }).bind(this);
 
   readonly refreshRegistration = Effect.fn("HostService.refreshRegistration")(function* (this: HostService) {

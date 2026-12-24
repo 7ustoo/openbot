@@ -570,7 +570,9 @@ export function AgentDockSurface() {
               });
             }}
             files={filesFor(server)}
-            onUnsavedDraftChange={setUnsavedDraft}
+            onUnsavedDraftChange={(unsaved) => {
+              setUnsavedDraft(unsaved);
+            }}
             onSend={async (seat, text, attachmentDraftIds) => {
               const seatKey = agentDockSeatKey(seat);
               const shown = presentation()?.chats.find((chat) => agentDockSeatKey(chat.seat) === seatKey);

@@ -636,7 +636,7 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
         { method: "GET" },
         decodeMobileConnectedDevices,
       );
-      return result.devices.length > 0;
+      return result.devices.some((device) => device.platform === "ios" || device.platform === "android");
     },
     (operation) => this.#owned(operation),
   ).bind(this);

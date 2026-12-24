@@ -119,15 +119,17 @@ try {
     let accountServiceOffline = false;
     let publishes = 0;
     let notices = 0;
+    let phase: "idle" | "error" | "online" = "idle";
     const waitingPhone = new WaitingPhoneHost({
       accountId: () => {
         const state = desktop.getState();
         return state.status === "signed_in" ? state.user.id : null;
       },
       host: {
-        getStatus: () => ({ configured: team.configured }),
+        getStatus: () => ({ configured: team.configured, phase }),
         publishFirstTime: () => {
           publishes += 1;
+          phase = "error";
           return team.configureWithAccount("OpenBot", signedIn.user, undefined, { enabledOnLaunch: true });
         },
       },
@@ -189,8 +191,30 @@ try {
       "the QR code uses the selected owner server after default server deletion",
       parseMobileConnectUrl(code.qrData)?.host?.hostId === joined.hostId,
     );
-    const ticket = parseMobileConnectUrl(code.qrData)?.ticket;
-    if (!ticket) throw new Error("The Mobile Connect code has no ticket.");
+    const otherTicket = parseMobileConnectUrl(code.qrData)?.ticket;
+    if (!otherTicket) throw new Error("The Mobile Connect code has no ticket.");
+    const otherRedeem = await fetch(`${apiUrl}/v1/mobile-auth/redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticket: otherTicket,
+        deviceId: randomUUID(),
+        deviceName: "Browser",
+        platform: "unknown",
+      }),
+    });
+    if (otherRedeem.status !== 200) throw new Error(`The browser could not redeem the code (${otherRedeem.status}).`);
+    clock += 60_000;
+    const requestsBeforeOther = phoneRequests;
+    await runCauseEffect(waitingPhone.check());
+    check(
+      "a connected device that is not a phone does not publish the computer",
+      publishes === 0 && phoneRequests === requestsBeforeOther + 1,
+    );
+    database.prepare("DELETE FROM mobile_auth_sessions WHERE user_id = ?").run(userId);
+    const phoneCode = await runCauseEffect(desktop.createMobileConnect(selected));
+    const ticket = parseMobileConnectUrl(phoneCode.qrData)?.ticket;
+    if (!ticket) throw new Error("The Mobile Connect code for the phone has no ticket.");
     const redeem = await fetch(`${apiUrl}/v1/mobile-auth/redeem`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -204,7 +228,7 @@ try {
       .get(userId)?.session_id;
     if (!isString(phoneSessionId)) throw new Error("The phone session is missing in the database.");
 
-    clock += 60_000;
+    clock += 5 * 60_000;
     accountServiceOffline = true;
     const offlineCheck = await runCauseEffect(waitingPhone.check()).then(
       () => "completed",
@@ -212,12 +236,19 @@ try {
     );
     check("a failed phone request does not publish the computer", offlineCheck === "failed" && publishes === 0);
     accountServiceOffline = false;
-    clock += 5 * 60_000;
+    clock += 15 * 60_000;
     directory = [{ kind: "local" }, { kind: "remote" }];
     await runCauseEffect(waitingPhone.check());
     check("a phone whose account already has a server does not publish the computer", publishes === 0);
     directory = [{ kind: "local" }];
-    clock += 15 * 60_000;
+    clock += 60 * 60_000;
+    await runCauseEffect(waitingPhone.check());
+    check("a computer that did not come online shows no notice", publishes === 1 && notices === 0, {
+      publishes,
+      notices,
+    });
+    phase = "online";
+    await runCauseEffect(waitingPhone.check());
     await runCauseEffect(waitingPhone.check());
     const relaunched = new TeamStore(identityPath);
     await runCauseEffect(relaunched.initialize());

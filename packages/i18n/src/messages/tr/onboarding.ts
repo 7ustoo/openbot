@@ -179,6 +179,7 @@ export const messages = {
   "onboarding.chat.morning.done": "Tamam. Bir sonraki sefer: {when}.",
   "onboarding.chat.morning.saved": "Tamam. Kaydedildi.",
   "onboarding.chat.morning.end": "Son sefer: {date}.",
+  "onboarding.chat.morning.endMissing": "Kaydedildi, ancak son gün yok. OpenBot son günü ayarlamayı yeniden deneyecek.",
   "onboarding.chat.morning.local":
     "Bu bilgisayar açık, OpenBot da çalışıyor olmalı. O saatte uykudaysa görevi bilgisayar uyanınca yaparım.",
   "onboarding.chat.morning.remote":

@@ -7,7 +7,6 @@ import { composerDraftKey } from "../conversation-keys";
 import type { ComposerDraft, ConversationTarget, SendMessageResult } from "../conversation-types";
 import {
   changedSavedSend,
-  clearSavedSends,
   deletedSavedSendId,
   deleteSavedSend,
   readSavedSend,
@@ -581,11 +580,6 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
     dropRemote((send) => send.target.serverId === serverId);
   }
 
-  function forgetAccount(): void {
-    dropRemote(() => true);
-    clearSavedSends();
-  }
-
   function takeMovable(serverId: string): PendingSend[] {
     return dropRemote((send) => send.target.serverId === serverId && pendingSendMovable(send));
   }
@@ -636,7 +630,6 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
     connect,
     resume,
     forgetServer,
-    forgetAccount,
     takeMovable,
     heldCount,
     movableCount,

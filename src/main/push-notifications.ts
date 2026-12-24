@@ -544,6 +544,7 @@ export class PushNotificationService {
           stored.value.liveActivityStartedAt === null ? null : stored.value.liveActivityStartedAt * 1_000;
         if (
           event.type !== "error" &&
+          event.type !== "routine-paused" &&
           this.#options.liveActivityShows(sessionId, subject, sound ? { sound } : null, startedAt)
         )
           continue;

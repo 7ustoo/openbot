@@ -33,6 +33,7 @@ export interface FirstMorningChat {
   server: () => ServerSummary | undefined;
   agentId: () => string | undefined;
   messages: () => readonly AgentMessage[];
+  isOwnSender: (senderId: string) => boolean;
   turnActive: () => boolean;
   seen: () => boolean;
   runtime?: ConversationRuntime | undefined;
@@ -68,6 +69,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
         messages: chat.messages(),
         setupTask: saved.setupTask,
         ignored: [t("onboarding.chat.tour")],
+        isOwnSender: chat.isOwnSender,
       });
     },
     (task) => {
@@ -77,6 +79,31 @@ export function createFirstMorning(chat: FirstMorningChat) {
       saveFirstMorning(saved.group === "treatment" ? { ...saved, stage: "offered", task } : undefined);
     },
   );
+
+  function saveMissingEnd(routineId: string, missingEnd: AcceptedFirstMorning["missingEnd"]): void {
+    const saved = untrack(accepted);
+    if (saved?.routineId !== routineId) return;
+    const { missingEnd: _previous, ...rest } = saved;
+    saveFirstMorning(missingEnd ? { ...rest, missingEnd } : rest);
+  }
+
+  async function setMissingEnd(
+    source: RoutinesPort,
+    current: RoutineEditorRecord,
+    missing: NonNullable<AcceptedFirstMorning["missingEnd"]>,
+  ): Promise<void> {
+    if ((current.endsAt ?? null) === missing.from) {
+      try {
+        if (Date.parse(missing.to) > Date.now()) {
+          await source.setEndTime?.(current.id, missing.to);
+          setRoutine({ ...current, endsAt: missing.to });
+        } else setRoutine((await source.save(routineActiveSaveInput(current, false))).routine);
+      } catch {
+        return;
+      }
+    }
+    saveMissingEnd(current.id, undefined);
+  }
 
   async function refresh(source: RoutinesPort, routineId: string): Promise<void> {
     const routines = await source.list();
@@ -89,6 +116,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
       return;
     }
     setRoutine(current);
+    if (saved.missingEnd) await setMissingEnd(source, current, saved.missingEnd);
     if (saved.firstRunDone) return;
     const runs = await source.listRuns(routineId, TRACKED_RUNS);
     const latest = untrack(accepted);
@@ -117,7 +145,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
   );
 
   createEffect(
-    () => accepted()?.firstRunDone === true && inChat() && chat.seen(),
+    () => accepted()?.firstRunDone === true && !accepted()?.missingEnd && inChat() && chat.seen(),
     (opened) => {
       const saved = untrack(accepted);
       if (!opened || !saved) return;
@@ -126,7 +154,11 @@ export function createFirstMorning(chat: FirstMorningChat) {
     },
   );
 
-  async function create(source: RoutinesPort, task: string, plan: FirstMorningPlan): Promise<RoutineEditorRecord> {
+  async function create(
+    source: RoutinesPort,
+    task: string,
+    plan: FirstMorningPlan,
+  ): Promise<{ created: RoutineEditorRecord; endFailure?: { cause: unknown } }> {
     const startedAt = performance.now();
     const analytics = desktopAnalytics.scope();
     const tracked = { triggerKind: "schedule", schedule: plan.schedule } as const;
@@ -143,6 +175,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
         ...(source.runIn ? { runIn: "chat" } : {}),
         ...(source.endTimeInSave ? { endsAt: plan.endsAt } : {}),
       });
+      let endFailure: { cause: unknown } | undefined;
       if (!source.endTimeInSave)
         try {
           await source.setEndTime?.(created.id, plan.endsAt);
@@ -152,9 +185,10 @@ export function createFirstMorning(chat: FirstMorningChat) {
             () => false,
           );
           if (removed) throw caught;
+          endFailure = { cause: caught };
         }
       trackRoutineAction(analytics, "create", tracked, startedAt, "succeeded");
-      return created;
+      return { created, ...(endFailure ? { endFailure } : {}) };
     } catch (caught) {
       trackRoutineAction(analytics, "create", tracked, startedAt, "failed", caught);
       throw caught;
@@ -167,24 +201,24 @@ export function createFirstMorning(chat: FirstMorningChat) {
     if (saved?.stage !== "offered" || !source) return;
     const { accountId, serverId, agentId, group, startedAt, task } = saved;
     const plan = firstMorningPlan(new Date(), localTimeZone());
-    try {
-      const created = await create(source, task, plan);
-      trackFirstMorning("accepted", saved.group, serverKind());
-      setRoutine(created);
-      saveFirstMorning({
-        accountId,
-        serverId,
-        agentId,
-        group,
-        startedAt,
-        stage: "confirming",
-        routineId: created.id,
-        acceptedAt: new Date().toISOString(),
-      });
-    } catch (caught) {
-      trackFirstMorning("accepted", saved.group, serverKind(), "failed");
+    const { created, endFailure } = await create(source, task, plan).catch((caught: unknown) => {
+      trackFirstMorning("accepted", group, serverKind(), "failed");
       throw caught;
-    }
+    });
+    trackFirstMorning("accepted", group, serverKind());
+    setRoutine(created);
+    saveFirstMorning({
+      accountId,
+      serverId,
+      agentId,
+      group,
+      startedAt,
+      stage: "confirming",
+      routineId: created.id,
+      acceptedAt: new Date().toISOString(),
+      ...(endFailure ? { missingEnd: { from: null, to: plan.endsAt } } : {}),
+    });
+    if (endFailure) throw endFailure.cause;
   }
 
   function decline(): void {
@@ -229,7 +263,12 @@ export function createFirstMorning(chat: FirstMorningChat) {
       trigger: { kind: "schedule", schedule },
       ...(source.endTimeInSave ? { endsAt } : {}),
     });
-    if (!source.endTimeInSave) await source.setEndTime?.(current.id, endsAt);
+    if (!source.endTimeInSave && source.setEndTime) {
+      saveMissingEnd(current.id, { from: changed.endsAt ?? null, to: endsAt });
+      setRoutine(changed);
+      await source.setEndTime(current.id, endsAt);
+    }
+    saveMissingEnd(current.id, undefined);
     trackFirstMorning("changed_weekly", saved.group, serverKind());
     setRoutine(source.endTimes ? { ...changed, endsAt } : changed);
   }
@@ -255,6 +294,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
       name,
       timezone,
       weekly: schedule.kind === "weekly",
+      endMissing: accepted()?.missingEnd !== undefined,
       next: active ? nextMorning(schedule, timezone, now) : undefined,
       last: lastMorning(schedule, timezone, now, current.endsAt),
     };

@@ -66,7 +66,6 @@ import {
   SIDEBAR_FOLDER_PINS_CAPABILITY,
   SIDEBAR_PINS_CAPABILITY,
 } from "@openbot/contracts/team-protocol/sidebar-pins-v1";
-import { sourceText } from "@openbot/i18n/source";
 import { ACCOUNT_LIVE_CHECK_INTERVAL_MS } from "@openbot/team-client/account-live";
 import { createHostPresenceRouter } from "@openbot/team-client/account-live-presence";
 import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
@@ -98,6 +97,7 @@ import {
   reorderQueueEdit,
   steerQueueEdit,
 } from "../../queue-optimistic";
+import { isConnectionDrop } from "../../ui-errors";
 import { sameData, silentTurnsById } from "../agents/agent-runtime-snapshot";
 import { backgroundWorkKey } from "../conversation/background-work-key";
 import { messagePromptRequestKey, promptRequestKey } from "../conversation/conversation-keys";
@@ -2341,9 +2341,7 @@ export function createWebWorkspace(
       );
     } catch (error) {
       const message = errorMessage(error, t("webClient.error.deliveryUnconfirmed"));
-      return error instanceof Error && error.message === sourceText("error.remote.serverDisconnected")
-        ? { error: message, connectionDrop: true }
-        : { error: message };
+      return isConnectionDrop(error) ? { error: message, connectionDrop: true } : { error: message };
     }
     if (current === generation && !disposed)
       refresh().catch((error: unknown) => {

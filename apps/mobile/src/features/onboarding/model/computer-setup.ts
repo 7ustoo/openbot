@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 import { writesInOrder } from "@/shared/lib/writes-in-order";
+import { decodeAccountList } from "./onboarding-progress";
 
 const key = "openbot.mobile.onboarding.computer.v1";
 const MAX_ACCOUNTS = 20;
@@ -10,21 +11,11 @@ export const useComputerSetup = create<{ ready: boolean; waiting: readonly strin
   waiting: [],
 }));
 
-function decodeWaitingAccounts(stored: string | null): string[] {
-  let value: unknown = null;
-  try {
-    value = stored === null ? null : JSON.parse(stored);
-  } catch {
-    value = null;
-  }
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
 export async function loadComputerSetup(): Promise<void> {
   if (useComputerSetup.getState().ready) return;
   try {
     const stored = await SecureStore.getItemAsync(key);
-    if (!useComputerSetup.getState().ready) useComputerSetup.setState({ waiting: decodeWaitingAccounts(stored) });
+    if (!useComputerSetup.getState().ready) useComputerSetup.setState({ waiting: decodeAccountList(stored) });
   } finally {
     useComputerSetup.setState({ ready: true });
   }

@@ -173,6 +173,8 @@ export const messages = {
   "onboarding.chat.morning.done": "Klaar. Volgende keer: {when}.",
   "onboarding.chat.morning.saved": "Klaar. Het is opgeslagen.",
   "onboarding.chat.morning.end": "Laatste keer: {date}.",
+  "onboarding.chat.morning.endMissing":
+    "Het is opgeslagen, maar zonder laatste dag. OpenBot probeert de laatste dag opnieuw in te stellen.",
   "onboarding.chat.morning.local":
     "Deze computer moet aan staan met OpenBot open. Slaapt hij op dat moment, dan doe ik de taak zodra hij wakker wordt.",
   "onboarding.chat.morning.remote":
