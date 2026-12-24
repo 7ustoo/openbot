@@ -356,9 +356,7 @@ const STOPPED_SESSION_PROMPTS_LIMIT = 200;
 
 const stoppedSessionPrompts = new Map<string, StoppedSessionPrompts>();
 
-const TOOLS_UNREACHED_CHATS_LIMIT = 1_000;
-
-const toolsUnreachedChats = new Set<string>();
+const toolsUnreachedShown = new Set<string>();
 
 const ACP_WORK_HOLD_QUIET_RELEASE_MS = 10 * 60_000;
 
@@ -2468,13 +2466,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #firstToolsUnreached(thread: AcpThread): boolean {
-    const chat = `${this.#label}\u0000${thread.cwd}\u0000${thread.id}`;
-    if (toolsUnreachedChats.has(chat)) return false;
-    toolsUnreachedChats.add(chat);
-    for (const oldest of toolsUnreachedChats) {
-      if (toolsUnreachedChats.size <= TOOLS_UNREACHED_CHATS_LIMIT) break;
-      toolsUnreachedChats.delete(oldest);
-    }
+    const shown = `${thread.agentId ?? thread.cwd}\u0000${this.#label}`;
+    if (toolsUnreachedShown.has(shown)) return false;
+    toolsUnreachedShown.add(shown);
     return true;
   }
 

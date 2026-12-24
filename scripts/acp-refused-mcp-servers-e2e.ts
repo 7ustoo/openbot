@@ -113,7 +113,7 @@ function chatWarnings(client: AgentClient): string[] {
 async function openThread(
   client: AgentClient,
   method: "thread/start" | "thread/resume",
-  params: { model: string; threadId?: string },
+  params: { model: string; threadId?: string; openbotAgentId?: string },
 ): Promise<string> {
   const response = await runCauseEffect(
     client.request(
@@ -260,12 +260,18 @@ try {
   const quietModel = "unreached/default";
   const quietWarnings = chatWarnings(quiet.client);
   const chats = [
-    await openThread(quiet.client, "thread/start", { model: quietModel }),
-    await openThread(quiet.client, "thread/start", { model: quietModel }),
+    { openbotAgentId: "agent-a", threadId: "" },
+    { openbotAgentId: "agent-a", threadId: "" },
+    { openbotAgentId: "agent-b", threadId: "" },
   ];
+  for (const chat of chats)
+    chat.threadId = await openThread(quiet.client, "thread/start", {
+      model: quietModel,
+      openbotAgentId: chat.openbotAgentId,
+    });
   const [unreached, afterUnreached] = await phase(quiet.log, 0, async () => {
-    for (const chat of [...chats, ...chats, ...chats]) {
-      const turn = await runTurn(quiet.client, chat, { model: quietModel, text: "Reply with OK only." });
+    for (const { threadId } of [...chats, ...chats, ...chats]) {
+      const turn = await runTurn(quiet.client, threadId, { model: quietModel, text: "Reply with OK only." });
       assert.deepEqual([turn.reply, turn.error], ["OK", null], "The warning does not fail the turn.");
     }
     return {};
@@ -280,17 +286,21 @@ try {
   const wokenWarnings = chatWarnings(woken.client);
   const [reopened] = await phase(woken.log, afterUnreached, async () => {
     for (const chat of chats) {
-      await openThread(woken.client, "thread/resume", { threadId: chat, model: quietModel });
-      await runTurn(woken.client, chat, { model: quietModel, text: "Reply with OK only." });
+      await openThread(woken.client, "thread/resume", { ...chat, model: quietModel });
+      await runTurn(woken.client, chat.threadId, { model: quietModel, text: "Reply with OK only." });
     }
-    chats.push(await openThread(woken.client, "thread/start", { model: quietModel }));
-    await runTurn(woken.client, chats[2] ?? "", { model: quietModel, text: "Reply with OK only." });
+    const fresh = await openThread(woken.client, "thread/start", { model: quietModel, openbotAgentId: "agent-a" });
+    await runTurn(woken.client, fresh, { model: quietModel, text: "Reply with OK only." });
     return {};
   });
   report.phases.unreachedReopened = reopened;
   report.unreachedWarnings = { firstProcess: quietWarnings, secondProcess: wokenWarnings };
-  assert.deepEqual(quietWarnings, chats.slice(0, 2), "Each chat shows the warning once, also when chats take turns.");
-  assert.deepEqual(wokenWarnings, chats.slice(2), "After the agent process stops, only a new chat shows it.");
+  assert.deepEqual(
+    quietWarnings,
+    [chats[0]?.threadId, chats[2]?.threadId],
+    "Each agent shows the warning once, also with more sessions that take turns.",
+  );
+  assert.deepEqual(wokenWarnings, [], "A new agent process or session does not show the warning again.");
 
   report.drops = drops;
   const refusedDrops = drops.filter((drop) => drop.name === "OpenBot");
