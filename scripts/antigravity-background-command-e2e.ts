@@ -37,6 +37,7 @@ interface BlockedCase {
   failedBeforeCommandEnds: boolean;
   waitsAfterBlock: boolean;
   prompts: number;
+  stepsAfterBlock: number;
 }
 
 interface Report {
@@ -151,8 +152,13 @@ const lists = async (log: string) => (await readJsonl<LogEntry>(log)).filter((en
 const prompted = async (log: string) => (await readJsonl<LogEntry>(log)).filter((entry) => entry.event === "prompt");
 const SAFETY_BLOCK = "This request was blocked by Gemini's filters. Try again with a different request.";
 
-async function blockedTurn(name: string, chunks: string[], wakeAfterCommands: boolean): Promise<BlockedCase> {
-  const blocked = await open(name, { FAKE_ANSWER: JSON.stringify(chunks) });
+async function blockedTurn(
+  name: string,
+  chunks: string[],
+  wakeAfterCommands: boolean,
+  continues: "prompt" | "self" = "prompt",
+): Promise<BlockedCase> {
+  const blocked = await open(name, { FAKE_ANSWER: JSON.stringify(chunks), FAKE_CONTINUES: continues });
   const events = record(blocked.client, blocked.thread);
   await startTurn(blocked.client, blocked.thread, wakeAfterCommands);
   await waitFor(() => completions(events) === 1, `the blocked turn ${name} ends`);
@@ -166,8 +172,14 @@ async function blockedTurn(name: string, chunks: string[], wakeAfterCommands: bo
   assert.equal(waitsAfterBlock, false, "A blocked turn must not wake when its command ends.");
   const prompts = (await prompted(blocked.log)).length;
   assert.equal(prompts, 1);
+  await writeFile(join(finishDir, (await prompted(blocked.log))[0]?.sessionId ?? ""), "");
+  const afterCommand = async () =>
+    (await readJsonl<LogEntry>(blocked.log)).filter(({ event }) => event === "stayed-stopped" || event === "step");
+  await waitFor(async () => (await afterCommand()).length > 0, `the command of ${name} ends`);
+  const stepsAfterBlock = (await afterCommand()).filter(({ event }) => event === "step").length;
+  assert.equal(stepsAfterBlock, 0, "A blocked agent must run no more steps when its command ends.");
   assert.equal(events.filter((entry) => entry.method === "turn/started").length, 1);
-  return { events, failedBeforeCommandEnds, waitsAfterBlock, prompts };
+  return { events, failedBeforeCommandEnds, waitsAfterBlock, prompts, stepsAfterBlock };
 }
 
 try {
@@ -367,10 +379,13 @@ try {
   report.safetyBlock = {
     channelTurn: await blockedTurn("blocked-channel", [SAFETY_BLOCK], false),
     splitNotice: await blockedTurn("blocked-split", ["This request was blocked by Gem", SAFETY_BLOCK.slice(31)], false),
+    noticeAfterText: await blockedTurn("blocked-after-text", ["I read the log.", SAFETY_BLOCK], false),
     ownChat: await blockedTurn("blocked-own-chat", [SAFETY_BLOCK], true),
+    wakesItselfInChannel: await blockedTurn("blocked-self-channel", [SAFETY_BLOCK], false, "self"),
+    wakesItselfInOwnChat: await blockedTurn("blocked-self-own-chat", [SAFETY_BLOCK], true, "self"),
   };
 
-  const quoting = await open("quoted-block", { FAKE_ANSWER: JSON.stringify([`Gemini said: "${SAFETY_BLOCK}"`]) });
+  const quoting = await open("quoted-block", { FAKE_ANSWER: JSON.stringify(['Gemini said: "', `${SAFETY_BLOCK}"`]) });
   const quoteEvents = record(quoting.client, quoting.thread);
   await startTurn(quoting.client, quoting.thread, false);
   const quoteSession = await (async () => {
