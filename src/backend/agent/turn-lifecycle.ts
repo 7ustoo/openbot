@@ -331,6 +331,8 @@ export function failsOver(causeCode: CauseCode, params: unknown, message: string
 }
 
 const CODEX_SAFETY_BLOCKS: ReadonlySet<string> = new Set(["cyberPolicy", "misalignmentPolicyViolation"]);
+const CODEX_CYBER_REROUTE = "highRiskCyberActivity";
+const OPENAI_CYBER_ACCESS_URL = "https://chatgpt.com/cyber";
 const CODEX_USAGE_POLICY_REFUSAL = /\bflagged as potentially violating our usage policy\b/iu;
 const CONTENT_BLOCKED_REPLY = /\bcontent[_-]blocked\b/iu;
 const PROMPT_HOOK_PROVIDERS: ReadonlySet<AgentProviderId> = new Set(["codex", "claude"]);
@@ -3685,6 +3687,16 @@ export class TurnLifecycle {
         }
         return;
       }
+      case "model/rerouted": {
+        if (
+          agentId &&
+          threadId &&
+          source.provider === "codex" &&
+          this.#conversation.loadedClientFor(threadId) === source
+        )
+          this.#noteReroute(agentId, params);
+        return;
+      }
       case "error":
       case "warning": {
         const error = getRecord(params, "error");
@@ -4243,6 +4255,23 @@ export class TurnLifecycle {
         severity: "warning",
         causeCode,
       },
+    );
+  }
+
+  #noteReroute(agentId: string, params: unknown): void {
+    const fromModel = getString(params, "fromModel");
+    const toModel = getString(params, "toModel");
+    if (!fromModel || !toModel || fromModel === toModel) return;
+    const cyber = getString(params, "reason") === CODEX_CYBER_REROUTE;
+    this.#hooks.emitError(
+      "agent_warning",
+      sourceText(cyber ? "error.backend.providerModelReroutedCyber" : "error.backend.providerModelRerouted", {
+        fromModel,
+        toModel,
+      }),
+      agentId,
+      { provider: "codex", model: toModel, turnId: getString(params, "turnId"), severity: "warning" },
+      cyber ? OPENAI_CYBER_ACCESS_URL : undefined,
     );
   }
 
