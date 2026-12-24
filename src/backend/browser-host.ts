@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import { basename, extname, join } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
@@ -63,6 +64,7 @@ import {
   type WebContents,
   WebContentsView,
   type WebContentsWillRedirectEventParams,
+  type WebFrameMain,
   webContents,
 } from "electron";
 import { writeJsonFileAtomically } from "./atomic-json-file";
@@ -126,6 +128,7 @@ import {
   preferredBrowserLanguageCodes,
   withoutFragment,
 } from "./browser-policy";
+import { PRINT_PRESS_MS, type PrintedPageCopy, printedPagePdf, readPagePrint } from "./browser-printed-page";
 import {
   type BrowserProxyRelay,
   openBrowserProxyRelay,
@@ -452,6 +455,13 @@ const PAGE_PROMPT_CANCELED =
 const PAGE_PROMPT_FAILED =
   "The page asked for text in a prompt() pop-up. The OpenBot browser cannot show this pop-up, so the page did not get the text and its action did not finish. Do not try this action again. Tell the user to do this step in their own browser.";
 
+const PRINTED_PAGES_FOLDER = "Printed pages";
+const PAGE_PRINT_LATER = "A later browser tool result says when it is complete.";
+const PAGE_PRINT_WITHOUT_PRESS =
+  "the page asked to print without a click or a key press. No Print dialog opened, and no file was saved. To save the page as a PDF, click its print button.";
+const PAGE_PRINT_FAILED =
+  "the page asked to print, but OpenBot could not save it as a PDF. No file was saved and no Print dialog opened. Tell the user to print this page in their own browser.";
+
 function createBackgroundWindow(): BaseWindow {
   const window = new BaseWindow({
     show: false,
@@ -558,6 +568,14 @@ function markWorkerExposedOrigin(tab: BrowserHostTab, origin: string): void {
 
 function urlOrigin(value: string): string | null {
   return URL.canParse(value) ? new URL(value).origin : null;
+}
+
+function frameOrigin(frame: WebFrameMain | null): string | null {
+  try {
+    return frame ? webPageOrigin(frame.origin) : null;
+  } catch {
+    return null;
+  }
 }
 
 function webPageOrigin(value: string): string | null {
@@ -689,6 +707,8 @@ export class BrowserHost {
   readonly #userBrowsing: BrowserUserBrowsing | null;
   readonly #hideFromWindowSwitchers: (window: BaseWindow) => void;
   readonly #downloadsRoot: string;
+  readonly #sharedRoot: string | undefined;
+  readonly #printPages = new WeakSet<WebContents>();
   readonly #statePath: string;
   #stateWritePath: string;
   readonly #tabs = new Map<string, BrowserHostTab>();
@@ -791,6 +811,7 @@ export class BrowserHost {
       computerName?: (memberId: string) => string | null;
       quitShortcut?: (input: Input) => boolean;
       pagePreload?: string;
+      sharedRoot?: string;
       serviceWorkerPreload?: string;
       tabSleep?: {
         sweepMs: number;
@@ -850,6 +871,7 @@ export class BrowserHost {
     this.#webPreferences = browserWebPreferences(options.pagePreload);
     this.#serviceWorkerPreload = options.serviceWorkerPreload;
     this.#downloadsRoot = downloadsRoot;
+    this.#sharedRoot = options.sharedRoot;
     this.#downloadStallMs = options.downloadStallMs ?? DOWNLOAD_STALL_MS;
     this.#statePath = statePath;
     this.#stateWritePath = statePath;
@@ -4811,28 +4833,16 @@ export class BrowserHost {
       permission === "geolocation" ? this.#locationAllowed(webContents) : isAllowedBrowserPermission(permission),
     );
     target.on("will-download", (event, item, contents) => {
+      if (this.#printPages.has(contents)) {
+        event.preventDefault();
+        return;
+      }
       const tab = [...this.#tabs.values()].find((candidate) => candidate.contents === contents);
       if (tab?.secret) {
         event.preventDefault();
         return;
       }
-      let note: BrowserDownloadNote | undefined;
-      const noteDownload = (text: string) => {
-        if (!tab || tab.secret || tab.keptSecrets) return;
-        const scrubbed = redactText(tab.engine.scrubText(`Browser download in tab ${tab.id}: ${text}`));
-        if (note && this.#downloadNotes.includes(note)) {
-          note.text = scrubbed;
-          return;
-        }
-        const { id, ownerThreadId, ownerAgentId, sharedThreadIds } = tab;
-        const added: BrowserDownloadNote = {
-          tab: { id, ownerThreadId, ownerAgentId, ...(sharedThreadIds ? { sharedThreadIds } : {}) },
-          threadId: tab.lastToolChat?.threadId ?? ownerThreadId,
-          text: scrubbed,
-        };
-        note = added;
-        this.#downloadNotes = [...this.#downloadNotes, added].slice(-MAX_DOWNLOAD_NOTES);
-      };
+      const noteDownload = this.#savedFileNoter(tab, "Browser download");
       const stopped = (message: string) => {
         if (!tab || tab.secret || tab.keptSecrets) return;
         tab.diagnostics.add({ kind: "network", level: "error", message, ...diagnosticUrlField(item.getURL()) });
@@ -4914,6 +4924,100 @@ export class BrowserHost {
         noteDownload(`${message}.`);
       });
     });
+  }
+
+  #savedFileNoter(tab: BrowserHostTab | undefined, subject: string): (text: string) => void {
+    let note: BrowserDownloadNote | undefined;
+    return (text) => {
+      if (!tab || tab.secret || tab.keptSecrets) return;
+      const scrubbed = redactText(tab.engine.scrubText(`${subject} in tab ${tab.id}: ${text}`));
+      if (note && this.#downloadNotes.includes(note)) {
+        note.text = scrubbed;
+        return;
+      }
+      const { id, ownerThreadId, ownerAgentId, sharedThreadIds } = tab;
+      note = {
+        tab: { id, ownerThreadId, ownerAgentId, ...(sharedThreadIds ? { sharedThreadIds } : {}) },
+        threadId: tab.lastToolChat?.threadId ?? ownerThreadId,
+        text: scrubbed,
+      };
+      this.#downloadNotes = [...this.#downloadNotes, note].slice(-MAX_DOWNLOAD_NOTES);
+    };
+  }
+
+  #notePrintPress(tab: BrowserHostTab): void {
+    tab.printPress = { at: Date.now(), origin: webPageOrigin(tab.contents.getURL()), used: false };
+  }
+
+  #printPage(tab: BrowserHostTab, copy: PrintedPageCopy | null, frame: WebFrameMain | null): void {
+    if (tab.secret || tab.closing || tab.printing) return;
+    const press = tab.printPress;
+    const noteAgent = this.#savedFileNoter(tab, "Browser print");
+    if (!press || press.used || Date.now() - press.at > PRINT_PRESS_MS) {
+      noteAgent(PAGE_PRINT_WITHOUT_PRESS);
+      return;
+    }
+    press.used = true;
+    tab.printing = true;
+    const origin = copy && webPageOrigin(copy.url);
+    const ownOrigins = [press.origin, webPageOrigin(tab.contents.getURL()), frameOrigin(frame)];
+    const holdsSecret = tab.secretDocument || tab.secretShown || tab.keptSecrets || tab.filledCard;
+    const refused = !origin || !ownOrigins.includes(origin) || holdsSecret || tab.privateSession;
+    const save =
+      copy && !refused && this.#sharedRoot
+        ? this.#savePrintedPage(tab, copy, join(this.#sharedRoot, PRINTED_PAGES_FOLDER), noteAgent)
+        : Effect.fail(browserFailure(new Error("This page cannot be saved as a PDF.")));
+    Effect.runFork(
+      save.pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            logger.warn("Unable to save a printed browser page", { error: toLogValue(error) });
+            noteAgent(PAGE_PRINT_FAILED);
+            return null;
+          }),
+        ),
+        Effect.map((path) => this.#showPrintedPage(tab, path)),
+        Effect.forkIn(this.#scope, { startImmediately: true }),
+      ),
+    );
+  }
+
+  readonly #savePrintedPage = Effect.fn("BrowserHost.savePrintedPage")(function* (
+    this: BrowserHost,
+    tab: BrowserHostTab,
+    copy: PrintedPageCopy,
+    folder: string,
+    noteAgent: (text: string) => void,
+  ) {
+    const title =
+      tab.engine
+        .scrubText(copy.title || tab.contents.getTitle())
+        .replaceAll(/[\\/]/gu, "-")
+        .trim() || new URL(copy.url).hostname;
+    const path = uniqueDownloadPath(folder, downloadFileName(`${title}.pdf`), this.#reservedDownloadPaths);
+    this.#reservedDownloadPaths.add(path);
+    noteAgent(`the page asked to print. OpenBot saves it as a PDF at ${path}. ${PAGE_PRINT_LATER}`);
+    return yield* Effect.gen({ self: this }, function* () {
+      const pdf = yield* printedPagePdf(this.#tabSession(tab), copy, (contents) => {
+        this.#printPages.add(contents);
+      });
+      yield* browserCall(() => mkdir(folder, { recursive: true, mode: 0o700 }));
+      yield* browserCall(() => writeFile(path, pdf, { mode: 0o600, flag: "wx" }));
+      noteAgent(`the page asked to print. OpenBot saved it as a PDF at ${path}. No Print dialog opened.`);
+      return path;
+    }).pipe(Effect.ensuring(Effect.sync(() => this.#reservedDownloadPaths.delete(path))));
+  }).bind(this);
+
+  #showPrintedPage(tab: BrowserHostTab, path: string | null): void {
+    tab.printing = false;
+    const live = [tab.id, tab.openerTabId].map((id) => (id === undefined ? undefined : this.#tabs.get(id)));
+    const shown = live.find((candidate) => candidate && !candidate.closing);
+    if (!shown) return;
+    shown.printedPage = {
+      id: randomUUID(),
+      path: path === null ? null : `Shared/${PRINTED_PAGES_FOLDER}/${basename(path)}`,
+    };
+    this.#emitChanged();
   }
 
   #agentRunsTab(tab: BrowserHostTab): boolean {
@@ -5043,7 +5147,10 @@ export class BrowserHost {
         });
     });
     contents.on("before-input-event", (event, input) => {
-      if (input.type === "keyDown") this.#noteTakeoverInput(tab);
+      if (input.type === "keyDown") {
+        this.#noteTakeoverInput(tab);
+        if (!MODIFIER_KEYS.has(input.key)) this.#notePrintPress(tab);
+      }
       if (this.#mountedViews.get(tab.view) === this.#window && this.#quitShortcut(input)) {
         event.preventDefault();
         return;
@@ -5129,6 +5236,11 @@ export class BrowserHost {
       );
     });
     contents.on("console-message", (...eventArgs) => {
+      const print = readPagePrint(eventArgs[0].message);
+      if (print) {
+        this.#printPage(tab, print.copy, eventArgs[0].frame);
+        return;
+      }
       if (this.#takeoverTabIds.has(tab.id) || this.#userControlTabIds.has(tab.id) || tab.secret || tab.secretDocument)
         return;
       const details = readConsoleMessage(eventArgs);
@@ -5299,6 +5411,7 @@ export class BrowserHost {
           if (tab.sharedThreadIds?.size) popup.sharedThreadIds = new Set(tab.sharedThreadIds);
           if (tab.openedByPerson) popup.openedByPerson = true;
           if (tab.kept) popup.kept = true;
+          if (tab.printPress) popup.printPress = tab.printPress;
           if (options.webContents?.opener) {
             popup.openerTabId = tab.id;
             popup.hasSharedBrowsingContext = true;
@@ -6074,6 +6187,7 @@ export class BrowserHost {
     let press: { x: number; y: number; inPage: boolean } | null = null;
     contents.on("before-mouse-event", (_event, input) => {
       if (input.type !== "mouseDown") return;
+      this.#notePrintPress(tab);
       this.#noteTakeoverInput(tab);
       if (!records()) {
         if (!tab.engine.takeSentMousePress()) this.#notePersonPress(tab);
