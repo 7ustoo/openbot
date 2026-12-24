@@ -2654,7 +2654,9 @@ the tiers used the same lookup key. The license terms allow 3 devices for each u
   this change is immediate, has no proration and no refund, and the lower price starts at the next
   invoice. The paid Team users stay in the subscription metadata (`openbot_paid_users`), so a return
   to Team in the same period charges only what that period does not include: the service first puts
-  the paid Team price back with no proration. `starterChange` in the license state tells the client
+  the paid Team price back with no proration. It goes back to Starter only after a clear refusal from
+  Stripe. After a timeout or a server error the paid Team users stay, because Stripe can still finish the
+  charge. `starterChange` in the license state tells the client
   that the Worker has this change; a request with no `tier` is for Team. Any other change is 409
   `license_plan_change`: to go from yearly to monthly, the owner cancels at the period end and buys
   again.

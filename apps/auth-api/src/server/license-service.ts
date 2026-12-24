@@ -501,15 +501,16 @@ export class LicenseService {
       }).pipe(
         Effect.catch((error) =>
           Effect.gen({ self: this }, function* () {
-            const declined = error instanceof StripeRequestError && error.status === 402;
-            if (!declined) {
+            const refused = isStripeRefusal(error);
+            if (!refused) {
               const after = yield* stripeRequest(() => dependencies.stripe.getSubscription(current.id)).pipe(
                 Effect.mapError(stripeFailure),
               );
               const changed = subscriptionLicenseItem(after);
               if (changed?.price.id === price.id && changed.quantity === request.users) return after;
+              if (restoresTeam) yield* this.sync(after, userId, dependencies.now());
             }
-            if (restoresTeam)
+            if (refused && restoresTeam)
               yield* setPlan(item.price.id, quantity, "none", keepPaid).pipe(
                 Effect.flatMap((starter) => this.sync(starter, userId, dependencies.now())),
                 Effect.catch(() =>
@@ -519,7 +520,7 @@ export class LicenseService {
                 ),
               );
             return yield* Effect.fail(
-              declined
+              error instanceof StripeRequestError && error.status === 402
                 ? new BillingError(402, "license_payment_failed", sourceText("error.billing.licensePaymentFailed"))
                 : stripeFailure(error),
             );
@@ -1328,6 +1329,16 @@ function paidLicenseMetadata(subscription: StripeSubscription, users: number): R
     [LICENSE_METADATA.paidUsers]: String(users),
     [LICENSE_METADATA.paidPeriodEnd]: String(subscriptionPeriodEnd(subscription) ?? ""),
   };
+}
+
+function isStripeRefusal(error: StripeRequestError | StripeTransportError | BillingOperationError): boolean {
+  return (
+    error instanceof StripeRequestError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 409 &&
+    error.status !== 429
+  );
 }
 
 function isStarterChange(from: LicensePlan, to: LicensePlan): boolean {
