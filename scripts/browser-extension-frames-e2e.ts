@@ -121,6 +121,10 @@ const other = Bun.serve({
   fetch: () => html(`<button type="button" onclick="document.body.dataset.clicked='yes'">Export</button>`),
 });
 const player = `<button type="button" onclick="document.body.dataset.speed='open'">Speed</button>
+<button type="button">Speed 1.5x help</button><p>Now 1.5x is new</p>
+<button type="button" id="share" onclick="document.body.dataset.speed='shared'"><share-icon></share-icon></button>
+<script>customElements.define("share-icon", class extends HTMLElement { connectedCallback() {
+this.attachShadow({ mode: "open" }).innerHTML = "<span style='display:block;width:80px;height:20px'></span>"; } });</script>
 <div role="menuitemradio" style="width:80px" onclick="document.body.dataset.speed='1.5x'">1.5x</div>`;
 const lesson = Bun.serve({
   port: 0,
@@ -385,7 +389,7 @@ try {
   await lessonPage.goto(lessonUrl);
   const playerFrame = lessonPage.frames().find((frame) => frame.url().endsWith("/player"));
   assert.ok(playerFrame);
-  await playerFrame.getByText("1.5x").waitFor();
+  await playerFrame.getByText("1.5x", { exact: true }).waitFor();
   const lessonTab = await worker.evaluate<unknown>(
     `chrome.tabs.query({ url: ${JSON.stringify(lessonUrl)} }).then(([tab]) => String(tab?.id))`,
   );
@@ -406,6 +410,8 @@ try {
     assert.deepEqual(await lessonState(), { speed: "1.5x", stray: undefined }, `The option is set from ${offset} px.`);
     report.scrolled += 1;
   }
+  await command({ kind: "click", tabId: lessonTab, target: { css: "#share" } });
+  assert.equal((await lessonState()).speed, "shared", "A click reaches a button through its web component icon.");
   report.hidden = [];
   for (const [text, answer] of [
     ["Book a demo", /No element matches/],

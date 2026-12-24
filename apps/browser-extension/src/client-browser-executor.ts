@@ -1020,7 +1020,15 @@ const searched = (purpose: Purpose) => (purpose === "select" ? "select" : INTERA
 async function framesWith(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame[]> {
   const frames = await listFrames(id);
   const deadline = Date.now() + FRAME_BUDGET_MS;
-  const input = { target, focus: false, probe: true, scroll: false, interactive: searched(purpose), purpose };
+  const input = {
+    target,
+    focus: false,
+    probe: true,
+    scroll: false,
+    whole: true,
+    interactive: searched(purpose),
+    purpose,
+  };
   const matches: Frame[] = [];
   let read = 0;
   for (const frame of embeddedFrames(frames)) {
@@ -1036,7 +1044,15 @@ async function framesWith(id: number, target: ClientBrowserTarget, purpose: Purp
 async function targetFrame(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame | undefined> {
   if (!("text" in target) && !("css" in target)) return frameOf(id, target);
   await attachForInput(id);
-  const input = { target, focus: false, probe: true, scroll: false, interactive: searched(purpose), purpose };
+  const input = {
+    target,
+    focus: false,
+    probe: true,
+    scroll: false,
+    whole: false,
+    interactive: searched(purpose),
+    purpose,
+  };
   const top = await inPage(id, pageLocate, input);
   if (isString(top.reason) || (purpose === "select" ? top.dropdown : top.found) === true) return undefined;
   const matches = await framesWith(id, target, purpose);
@@ -1270,7 +1286,8 @@ async function locateOnce(
   const gone = `No element matches ${targetWords(target)}. Take a new snapshot.`;
   const frames = frame ? await listFrames(id) : new Map<string, Frame>();
   if (frame && !sameSite(frame, frames.get(frame.id))) throw new BrowserCommandError("failed", gone);
-  const input = { target, focus, probe: false, scroll, interactive: searched(purpose), purpose };
+  const whole = frame !== undefined;
+  const input = { target, focus, probe: false, scroll, whole, interactive: searched(purpose), purpose };
   const value: DynamicRecord = await inPage(id, pageLocate, input, frame).catch((error: unknown) => {
     if (!frame || endsCommand(error)) throw error;
     return { found: false, reason: gone };
@@ -1978,12 +1995,9 @@ function pageSelect(values: string[]) {
 
 function pageWatchPointer() {
   globalThis.openbotPointed = undefined;
-  globalThis.openbotPointerSeen = false;
   if (globalThis.openbotPointer) return {};
   globalThis.openbotPointer = (event) => {
-    const [found] = event.composedPath();
-    globalThis.openbotPointerSeen = true;
-    globalThis.openbotPointed = found instanceof Element ? new WeakRef(found) : undefined;
+    globalThis.openbotPointed = event.composedPath();
   };
   window.addEventListener("mousemove", globalThis.openbotPointer, { capture: true, passive: true });
   return {};
@@ -1991,14 +2005,13 @@ function pageWatchPointer() {
 
 function pagePointed() {
   const wanted = globalThis.openbotTarget?.deref();
-  const pointed = globalThis.openbotPointed?.deref();
+  const path = globalThis.openbotPointed;
+  globalThis.openbotPointed = undefined;
+  if (!wanted || !path) return { seen: path !== undefined, reached: false };
+  const under = path[0] instanceof Node && path[0].contains(wanted);
   return {
-    seen: globalThis.openbotPointerSeen === true,
-    reached: Boolean(
-      wanted &&
-        pointed &&
-        (wanted.contains(pointed) || (pointed.contains(wanted) && getComputedStyle(wanted).pointerEvents === "none")),
-    ),
+    seen: true,
+    reached: path.includes(wanted) || (under && getComputedStyle(wanted).pointerEvents === "none"),
   };
 }
 
@@ -2007,6 +2020,7 @@ function pageLocate(input: {
   focus: boolean;
   probe: boolean;
   scroll: boolean;
+  whole: boolean;
   interactive: string;
   purpose: Purpose;
 }) {
@@ -2093,7 +2107,7 @@ function pageLocate(input: {
         if (settled || !element) element = candidate;
         if (settled) break;
       }
-      if (!loose && name.includes(wanted)) loose = candidate;
+      if (!input.whole && !loose && name.includes(wanted)) loose = candidate;
     }
     if (namedDropdown && shownName(namedDropdown).toLowerCase() === wanted) element ??= namedDropdown;
     element ??= loose;
@@ -2102,7 +2116,9 @@ function pageLocate(input: {
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
         if (parent && visible(parent) && (node.textContent ?? "").toLowerCase().includes(wanted)) {
-          element = parent.closest(input.interactive) ?? parent;
+          const candidate = parent.closest(input.interactive) ?? parent;
+          if (input.whole && nameOf(candidate).toLowerCase() !== wanted) continue;
+          element = candidate;
           break;
         }
       }
