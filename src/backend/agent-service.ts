@@ -6279,6 +6279,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : modelChosen && previous?.usageLimitReturn
             ? null
             : this.#returnWithChosenSettings(previous, input);
+    const pinnedReturn =
+      pinnedAccountId === undefined &&
+      (move !== null || input.leaveUsageLimit) &&
+      previous?.pinnedAccountId !== undefined &&
+      usageLimitReturn &&
+      (usageLimitReturn.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === previous.pinnedAccountId &&
+      this.#outsidePool(usageLimitReturn);
     const agent = yield* this.#store.updateAgent(
       {
         ...input,
@@ -6288,7 +6295,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : {}),
         ...(usageLimitReturn !== undefined ? { usageLimitReturn } : {}),
         ...(runtimeFields && (queueWhileBusy || providerChanged) ? { pendingRuntime: null } : {}),
-        ...pin,
+        ...(pinnedReturn ? { pinnedAccountId: previous.pinnedAccountId } : pin),
       },
       initiatingAgentId,
     );
@@ -6502,7 +6509,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (lowModel && this.#sharesUsageAccounts(choice, lowModel)) continue;
       if (workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider)) continue;
       const reasoningEffort = backupEffort(agent, choice);
-      const targets = this.#outsidePool(choice)
+      const targets = this.#mustLeaveAccount(choice, agent.id)
         ? this.#backupAccounts(choice, agent.id)
         : this.#higherBackupTargets({ ...choice, reasoningEffort }, agent.id);
       for (const target of targets) {
@@ -6561,7 +6568,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #returnTarget(returnTo: AgentUsageLimitReturn, agentId: string): AgentUsageLimitReturn {
     if (!this.#pooled(returnTo)) return returnTo;
-    const leftOut = this.#outsidePool(returnTo);
+    const leftOut = this.#mustLeaveAccount(returnTo, agentId);
     if (!leftOut && this.#usageLimitReady(returnTo, agentId)) return returnTo;
     this.#readUsageWhenStale(returnTo.provider);
     const pick =
@@ -6588,7 +6595,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#readUsageWhenStale(choice.provider);
     const current = choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
     const ready = this.#poolPick(choice.provider, choice.model, current, false, agent.id);
-    const pick = ready ?? (this.#outsidePool(choice) ? this.#accountInPlaceOfLeftOut(choice, agent.id) : null);
+    const pick =
+      ready ?? (this.#mustLeaveAccount(choice, agent.id) ? this.#accountInPlaceOfLeftOut(choice, agent.id) : null);
     if (
       ready !== null &&
       this.#providers.poolStrategy(choice.provider) === "fillFirst" &&
@@ -6835,6 +6843,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
+  #mustLeaveAccount(choice: AgentModelChoice, agentId: string): boolean {
+    if (!this.#outsidePool(choice)) return false;
+    const agent = this.#store.get(agentId);
+    const accountId = choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
+    if (!agent || agent.pinnedAccountId !== accountId || this.#providers.accountRemoving(choice.provider, accountId))
+      return true;
+    return (agent.usageLimitReturn?.provider ?? providerForAgent(agent)) !== choice.provider;
+  }
+
   #accountInPlaceOfLeftOut(choice: AgentModelChoice, agentId: string): string | null {
     return (
       this.#poolPick(choice.provider, choice.model, null, false, null, agentId) ??
@@ -6864,7 +6881,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #backupAccounts(choice: AgentBackupModelChoice, agentId: string): AgentBackupModelChoice[] {
-    if (!this.#outsidePool(choice)) return [choice];
+    if (!this.#mustLeaveAccount(choice, agentId)) return [choice];
     const { providerAccountId: _leftOut, ...backup } = choice;
     const best = this.#poolPick(choice.provider, choice.model, null, false, agentId);
     const accountIds = this.#poolAccountIds(choice);
