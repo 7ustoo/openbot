@@ -380,8 +380,12 @@ Two deferred tools recover omitted text without model calls for search or summar
   A query can also match a progress note: text that the agent wrote to the user inside a turn, before
   its answer. The entry has a `progress` hint. Thinking, a streaming or empty note, and the notes of
   the turn that runs now stay out (`AgentHistoryQueries`, with the ID rules of
-  `conversation-narration.ts`). One call scans 200 messages and at most 1,000 progress notes between
-  them; `nextCursor` continues after either limit.
+  `conversation-narration.ts`). One call scans up to 2,000 messages, in slices of 200 messages and at
+  most 1,000 progress notes between them, and other work runs between two slices. It stops when it has
+  `limit` matches. A search of all chats shares the 2,000 messages, with at least 200 for each chat.
+  `searched` gives the number of messages read. `partlySearched` gives the `taskId` of each other listed
+  chat that has older messages or more matches, and `nextCursor` continues the current chat. A search with
+  no match that did not reach the start of each chat says that it is not finished.
 - `history_read` returns recent messages, a named message, or a page before a returned cursor or
   a returned `messageId` of the same conversation.
   A read of one visual reply by its `messageId` gives the page title and then the text of the page
