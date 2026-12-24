@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chmod, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
@@ -37,6 +38,7 @@ const loginErrorsFile = join(root, "login-errors");
 const servedFile = join(root, "served.json");
 const sessionLog = join(root, "claude-sessions.log");
 const heldTurnEnd = join(root, "held-turn-end");
+const startedTask = join(root, "started-task");
 for (const name of Object.keys(process.env)) if (/^(ANTHROPIC|CLAUDE)/.test(name)) delete process.env[name];
 process.env.HOME = home;
 process.env.CLAUDE_CONFIG_DIR = claudeHome;
@@ -130,6 +132,7 @@ const sessionId = option("--resume") ?? option("--session-id") ?? randomUUID();
 const models = [{ value: ${JSON.stringify(MODEL)}, resolvedModel: ${JSON.stringify(MODEL)}, displayName: "Claude", description: "" }];
 const served = () => readJson(${JSON.stringify(servedFile)});
 let model = option("--model") ?? args.find((arg) => arg.startsWith("--model="))?.slice("--model=".length) ?? null;
+let endStartTask = null;
 let buffer = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -141,6 +144,7 @@ process.stdin.on("data", (chunk) => {
     newline = buffer.indexOf(NL);
     if (!line) continue;
     const message = JSON.parse(line);
+    if (message.type === "control_response") { endStartTask?.(); endStartTask = null; continue; }
     if (message.type === "control_request") {
       if (message.request?.subtype === "set_model") model = message.request.model ?? model;
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: { models, commands: [], agents: [], ...served().answer } } });
@@ -167,7 +171,19 @@ process.stdin.on("data", (chunk) => {
       write({ type: "result", subtype: "success", is_error: false, result: "Done.", session_id: sessionId, uuid: randomUUID(),
         duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 }, permission_denials: [] });
       };
-      if (!JSON.stringify(message.message).includes("HELD-")) { answer(); continue; }
+      const prompt = JSON.stringify(message.message);
+      if (prompt.includes("ACTED-") && fs.existsSync(${JSON.stringify(refusalFile)}))
+        write({ type: "assistant", parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID(),
+          message: { id: randomUUID(), type: "message", role: "assistant", model: ${JSON.stringify(MODEL)}, content: [{ type: "tool_use", id: randomUUID(), name: "Bash", input: { command: "true" } }],
+            stop_reason: "tool_use", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } });
+      if (prompt.includes("START-TASK") && !fs.existsSync(${JSON.stringify(startedTask)})) {
+        fs.writeFileSync(${JSON.stringify(startedTask)}, "");
+        endStartTask = answer;
+        write({ type: "control_request", request_id: "req_start_task", request: { subtype: "mcp_message", server_name: "openbot",
+          message: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "start_task", arguments: { title: "Side work", brief: "HELD-SIDE-WORK" } } } } });
+        continue;
+      }
+      if (!prompt.includes("HELD-")) { answer(); continue; }
       const poll = setInterval(() => { if (fs.existsSync(${JSON.stringify(heldTurnEnd)})) { clearInterval(poll); answer(); } }, 20);
     }
   }
@@ -377,9 +393,10 @@ async function openService(name: string, startKey: string | null, startVariables
     assert.ok(deliveryId, `No delivery for "${text}".`);
     const delivery = await waitFor(`"${text}" to end`, () => {
       const current = mailbox.getDelivery(deliveryId)?.delivery;
-      return current && (current.status === "completed" || current.status === "failed") ? current : null;
+      const waitsAgain = current?.status === "queued" && turnsWith(text).length > 0;
+      return current && (current.status === "completed" || current.status === "failed" || waitsAgain) ? current : null;
     });
-    return { status: delivery.status, error: delivery.error ?? null, turns: turnsWith(text) };
+    return { id: deliveryId, status: delivery.status, error: delivery.error ?? null, turns: turnsWith(text) };
   };
   const lastNotice = async (agentId: string) =>
     (await runCauseEffect(agents.readConversation(agentId))).messages.findLast(
@@ -413,6 +430,18 @@ async function openService(name: string, startKey: string | null, startVariables
     send,
     lastNotice,
     create,
+    deliveries: () => {
+      const saved = new Database(join(userData, "openbot.db"), { readonly: true });
+      try {
+        return saved
+          .query<{ id: string; status: string; sender: string; text: string }, []>(
+            "SELECT d.delivery_id AS id, d.status, m.sender_kind AS sender, m.text FROM projection_deliveries d JOIN projection_mailbox_messages m ON m.message_id = d.message_id ORDER BY d.rowid",
+          )
+          .all();
+      } finally {
+        saved.close();
+      }
+    },
     addPlanAccount: async () => {
       const added = await runCauseEffect(accounts.create("claude"));
       assert.ok(added, "No room for an added account.");
@@ -683,7 +712,7 @@ async function refusedPlan() {
     const refused = await service.send(agent, "REFUSED-PLAN");
     pass(
       "A refused plan sign-in marks the default account and gives the reason",
-      refused.status === "failed" && showsRefusal(service, EXPIRED),
+      refused.status === "queued" && showsRefusal(service, EXPIRED),
       { refused, row: ownRow(service) },
     );
     await restart(service);
@@ -692,8 +721,17 @@ async function refusedPlan() {
       showsRefusal(service, EXPIRED),
       ownRow(service),
     );
-    const again = await service.send(agent, "REFUSED-AGAIN");
-    pass("The agent still tries the next message", again.turns.length > 0 && again.error === EXPIRED, again);
+    const tries = turnsWith("REFUSED-PLAN").length;
+    const next = await runCauseEffect(service.agents.sendMessage({ agentId: agent, text: "REFUSED-AGAIN" }));
+    await waitFor("the next message to start a new try", () => turnsWith("REFUSED-PLAN").length > tries);
+    await waitFor("both messages to wait", () => service.agents.listQueue(agent).hold?.reason === "sign-in");
+    pass(
+      "A new message starts a new try of the message that waits first",
+      service.deliveries().filter(({ status }) => status === "queued").length === 2,
+      service.deliveries(),
+    );
+    for (const id of [refused.id, ...next.deliveries.map((delivery) => delivery.id)])
+      await runCauseEffect(service.agents.cancelQueuedMessage(agent, id));
 
     const local = await service.send(agent, "LOCAL-COMMAND");
     pass(
@@ -712,16 +750,22 @@ async function refusedPlan() {
     writeFileSync(refusalFile, TOKEN_REFUSED);
     await service.send(agent, "REFUSED-LOGIN");
     assert.ok(showsRefusal(service, EXPIRED));
+    await rm(refusalFile);
     await runCauseEffect(service.agents.connectProvider("claude", async () => {}));
     await waitFor("the new sign-in to end the mark", () => ownRow(service).state === "connected");
+    await waitFor("the waiting message to run after the sign-in", () =>
+      service.deliveries().some(({ text, status }) => text === "REFUSED-LOGIN" && status === "completed"),
+    );
     pass(
       "Sign in again ends the mark, also for the same account",
       readFileSync(join(claudeHome, ".credentials.json"), "utf8").includes("rt-login"),
       ownRow(service),
     );
 
+    writeFileSync(refusalFile, TOKEN_REFUSED);
     await service.send(agent, "REFUSED-LOGOUT");
     assert.ok(showsRefusal(service, EXPIRED));
+    await rm(refusalFile);
     writeSignIn("");
     await runCauseEffect(service.agents.restartProvider("claude"));
     await waitFor("Claude to ask for a sign-in", () => service.claude()?.state === "sign-in-required");
@@ -755,6 +799,10 @@ async function refusedPlan() {
       ownRow(service),
     );
 
+    await waitFor("the waiting message to run after the sign-out", () =>
+      service.deliveries().some(({ text, status }) => text === "REFUSED-LOGOUT" && status === "completed"),
+    );
+    writeFileSync(refusalFile, TOKEN_REFUSED);
     await service.send(agent, "REFUSED-KEY");
     assert.ok(showsRefusal(service, EXPIRED));
     const starts = service.starts();
@@ -765,6 +813,87 @@ async function refusedPlan() {
     );
     pass("A saved key for another account keeps the mark", showsRefusal(service, EXPIRED), ownRow(service));
   } finally {
+    await rm(refusalFile, { force: true });
+    await service.close();
+  }
+}
+
+async function refusedPlanKeepsMessages() {
+  writeSignIn("rt-waits");
+  const service = await openService("refused-plan-waits", null);
+  const setTimer = globalThis.setTimeout;
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const agent = await service.create("Waits", "WAITS-FIRST");
+    await rm(heldTurnEnd, { force: true });
+    await service.send(agent, "START-TASK");
+    await waitFor("the side work to run", () => turnsWith("HELD-SIDE-WORK").length > 0);
+    const before = service.deliveries().length;
+    const during = () => service.deliveries().slice(before);
+
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    await service.send(agent, "WAITS-ONE");
+    writeFileSync(heldTurnEnd, "");
+    await waitFor("the side work to wait", () =>
+      service.deliveries().some(({ text, status }) => text === "HELD-SIDE-WORK" && status === "queued"),
+    );
+    const routine = service.agents.createRoutine({
+      agentId: agent,
+      name: "Check",
+      instruction: "WAITS-ROUTINE",
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "once", date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), time: "09:00" },
+      missedPolicy: "run-once",
+    });
+    await runCauseEffect(service.agents.testRoutine({ agentId: agent, routineId: routine.id }));
+    await runCauseEffect(service.agents.sendMessage({ agentId: agent, text: "WAITS-TWO" }));
+    await waitFor("the second try to end", () => service.agents.listQueue(agent).hold?.reason === "sign-in");
+    const waiting = during();
+    const conversation = await runCauseEffect(service.agents.readConversation(agent));
+    const notices = conversation.messages.filter((message) => message.text === EXPIRED);
+    pass(
+      "User messages, a routine run and side work wait for a refused sign-in, with one notice and no error result",
+      waiting.length === 3 &&
+        waiting.every(({ status }) => status === "queued") &&
+        service.deliveries().every(({ text }) => text !== EXPIRED) &&
+        notices.length === 1,
+      { waiting, notices },
+    );
+    await rm(refusalFile);
+    const last = await service.send(agent, "WAITS-THREE");
+    await waitFor("all waiting work to end", () => service.deliveries().every(({ status }) => status === "completed"));
+    const ran = readFileSync(startLog, "utf8");
+    pass(
+      "The next message sends the waiting ones first, in their order",
+      last.status === "completed" &&
+        ran.lastIndexOf('WAITS-ONE\\"') < ran.lastIndexOf('WAITS-TWO\\"') &&
+        ran.lastIndexOf('WAITS-TWO\\"') < ran.lastIndexOf('WAITS-THREE\\"'),
+      service.deliveries(),
+    );
+
+    globalThis.setTimeout = Object.assign(
+      (handler: () => void, delay?: number) => setTimer(handler, delay === 30_000 ? 300 : delay),
+      setTimer,
+    );
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const alone = await service.send(agent, "WAITS-ALONE");
+    await rm(refusalFile);
+    await waitFor("the message to run with no action", () =>
+      service.deliveries().some(({ id, status }) => id === alone.id && status === "completed"),
+    );
+    pass("A waiting message runs again with no action of the user", alone.status === "queued", alone);
+    globalThis.setTimeout = setTimer;
+
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const acted = await service.send(agent, "ACTED-BEFORE-REFUSAL");
+    pass(
+      "A turn that did work before the refusal fails and does not run again",
+      acted.status === "failed" && acted.error === EXPIRED && acted.turns.length === 1,
+      acted,
+    );
+  } finally {
+    globalThis.setTimeout = setTimer;
     await rm(refusalFile, { force: true });
     await service.close();
   }
@@ -825,7 +954,7 @@ async function brokenClaudeFolder() {
     const refused = await service.send(agent, "FOLDER-WORKS-REFUSED");
     pass(
       "With a folder that works, a refused sign-in gives the sign-in reason again",
-      refused.error === EXPIRED && showsRefusal(service, EXPIRED),
+      refused.status === "queued" && showsRefusal(service, EXPIRED),
       { refused, row: ownRow(service) },
     );
     await rm(refusalFile);
@@ -1468,6 +1597,7 @@ try {
   await firstKeyAfterEndedPlan();
   await firstKeyAfterTerminalSignIn();
   await refusedPlan();
+  await refusedPlanKeepsMessages();
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();

@@ -2211,6 +2211,19 @@ while a refused hold of the account lasts. Pi, OpenCode and other providers that
 key for each model keep the hold on the one model. `TurnLifecycle` records the hold when the error comes, before the end of the turn picks a backup,
 so no backup model on the refused account runs, and a backup on another provider or account takes over.
 A completed turn on that account, or a new sign-in (`credentialChanged`), ends the hold (#19025).
+
+When Claude refuses the sign-in inside a turn and no backup takes over, the messages of that turn go back
+to the queue with the `sign-in` hold (`SignInRefusals`, #38283). The provider state stays `available`,
+because `claude auth status` can still say that the user is signed in. So only a turn proves that the
+sign-in works. The hold is for the provider account: all agents on it wait, and one message at a time
+makes a try, after 30 seconds, 1, 2 and 5 minutes, and then each 15 minutes. A new message of the user
+starts a try at once. A turn that works, or `credentialChanged`, ends the hold and wakes each agent.
+The hold is not saved: after a restart the messages try again. These turns still fail: a turn that did
+work or sent a message, channel work, external chats, and a refusal that a new sign-in does not
+fix (an API key, a token variable, a 403 or a Claude folder problem). The chat gets one
+`sign-in-failure` notice for each hold. From the second refusal, a backup model that becomes ready
+takes the waiting messages.
+
 A message in the agent's own chat, in a task or from a routine that waits because the provider needs a
 sign-in (the `sign-in` hold) also moves to the first ready backup when the agent switches without
 asking (`DrainScheduler.waitsForMissingSignIn`, #37945). The return check for the agent's own model

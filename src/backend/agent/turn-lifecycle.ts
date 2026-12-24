@@ -410,6 +410,25 @@ function safetyBlockText(block: SafetyBlock, reason: string, dropped: boolean, p
     : sourceText("error.provider.codexSafetyBlockedKept", { provider, reason: shortReason });
 }
 
+function isSignInRefusal(params: unknown, message: string, provider: AgentClient["provider"]): boolean {
+  return (
+    getString(getRecord(params, "credentialRefusal"), "kind") === "sign-in" &&
+    message === sourceText("error.provider.signInExpired", { provider: agentProviderName(provider) })
+  );
+}
+
+function signInFailureNotice(turnId: string, provider: AgentProviderId, text: string): ConversationMessage {
+  return {
+    id: `${turnId}:sign-in-failure`,
+    author: "system",
+    source: "system",
+    status: "completed",
+    createdAt: new Date().toISOString(),
+    itemType: `${SIGN_IN_FAILURE_ITEM_TYPE_PREFIX}${provider}`,
+    text,
+  };
+}
+
 function isRefusedGeminiToken(provider: string | undefined, message: string): boolean {
   return provider === "antigravity" && GEMINI_INVALID_CREDENTIALS.test(message);
 }
@@ -449,6 +468,7 @@ interface HeldProviderError {
   link?: string;
   movesToBackup?: true;
   continuesAfterWork?: true;
+  signInRefused?: true;
   retryAfterMs?: number;
 }
 
@@ -3991,6 +4011,11 @@ export class TurnLifecycle {
             null,
             this.#runningTurns.get(errorTurnId),
           );
+        const signInRefused =
+          runningFailure &&
+          !passedOver &&
+          isSignInRefusal(params, message, source.provider) &&
+          !this.#hooks.runsOnBackup(agentId, context.model);
         const failoverCause =
           failsOver(context.causeCode, params, message) ||
           (context.causeCode === "stalled" && isRecord(params) && params.silentWithoutWork === true);
@@ -4003,6 +4028,7 @@ export class TurnLifecycle {
           ((context.causeCode === "empty_answer" &&
             !(threadId && this.#compaction.isCompactionTurn(threadId, errorTurnId))) ||
             isRefusedGeminiToken(source.provider, message) ||
+            signInRefused ||
             this.#mayHoldError(agentId, errorTurnId, context.causeCode))
         ) {
           this.#failoverTurns.set(errorTurnId, {
@@ -4011,6 +4037,7 @@ export class TurnLifecycle {
             ...retryAfter,
             ...(link ? { link } : {}),
             ...(isRecord(params) && params.continuesAfterWork === true ? { continuesAfterWork: true as const } : {}),
+            ...(signInRefused ? { signInRefused: true as const } : {}),
           });
           return;
         }
@@ -4968,6 +4995,14 @@ export class TurnLifecycle {
           (tokenRefused ||
             (failover.context.causeCode === "empty_answer" &&
               deliveries.every(({ delivery }) => teammateReply(delivery)))));
+      const waitsForSignIn =
+        mayRunAgain &&
+        failover.signInRefused === true &&
+        !movesToBackup &&
+        sentMessages.length === 0 &&
+        deliveries.length > 0 &&
+        this.#conversation.channelForThread(snapshot.threadId) === null &&
+        !this.#hooks.inMessagingLane(agentId, publicThreadId);
       const continuedWork = Effect.gen({ self: this }, function* () {
         let workSteps: string | undefined;
         if (running) {
@@ -5015,7 +5050,13 @@ export class TurnLifecycle {
         if (message.status !== "streaming") continue;
         if (message.turnId !== turnId && this.#itemTurns.get(message.id) !== turnId) continue;
         message.status = normalizeCompletionStatus(
-          repeatable || resumed || failedOver || runsAgainHere || compactionContinuation || continuesAfterRefusal
+          repeatable ||
+            resumed ||
+            failedOver ||
+            runsAgainHere ||
+            waitsForSignIn ||
+            compactionContinuation ||
+            continuesAfterRefusal
             ? "interrupted"
             : status,
         );
@@ -5101,6 +5142,15 @@ export class TurnLifecycle {
         this.#hooks.scheduleDrain(agentId);
         return;
       }
+      if (waitsForSignIn) {
+        this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...failover.context });
+        this.#usageLimits.signInRefused(agentId, run, running.startedAt);
+        if (!taskTurn && this.#usageLimits.takeSignInNotice(agentId, run, publicThreadId))
+          snapshot.messages.push(signInFailureNotice(turnId, running.client.provider, failover.message));
+        yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, deliveries, undefined, running.failureReports);
+        this.#hooks.scheduleDrain(agentId);
+        return;
+      }
       if (
         failover &&
         failedKey !== null &&
@@ -5127,13 +5177,15 @@ export class TurnLifecycle {
       if (limited) {
         if (!running?.credentialReplaced)
           yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused, heldText);
-      } else if (status === "completed")
+      } else if (status === "completed") {
+        if (running?.produced) this.#usageLimits.signInServed(agentId, run, running.startedAt);
         yield* this.#usageLimits.completed(
           agentId,
           model,
           run,
           running ? (running.ownFailureAt ?? running.startedAt) : null,
         );
+      }
       let requeued = repeatable && channelTurn;
       for (const { delivery } of requeued ? deliveries : []) {
         if (yield* this.#hooks.requeueChannelDelivery(delivery.id)) continue;
@@ -5655,15 +5707,7 @@ export class TurnLifecycle {
         snapshot.messages.push(turnFailureNotice(turnId, reason, failedProvider));
       }
       if (ownLane && outcome === "failed" && !this.#hooks.inMessagingLane(agentId, publicThreadId) && signInExpired)
-        snapshot.messages.push({
-          id: `${turnId}:sign-in-failure`,
-          author: "system",
-          source: "system",
-          status: "completed",
-          createdAt: new Date().toISOString(),
-          itemType: `${SIGN_IN_FAILURE_ITEM_TYPE_PREFIX}${provider}`,
-          text: failure,
-        });
+        snapshot.messages.push(signInFailureNotice(turnId, provider, failure));
       this.#dropSkippedWelcomeReply(snapshot.messages, turnId);
       this.#skippedWelcomes.delete(turnId);
       let reportedTo: string | null = null;

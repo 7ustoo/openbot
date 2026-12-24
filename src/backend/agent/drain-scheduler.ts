@@ -538,7 +538,7 @@ export class DrainScheduler {
     }
     if (
       agent &&
-      this.#providers.signInRequired(providerForAgent(agent)) &&
+      (this.#providers.signInRequired(providerForAgent(agent)) || this.#usageLimits.holdsForSignIn(agentId)) &&
       this.#waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery) &&
       !this.#leavesMoveUp(agentId, agent.model, undefined)
     )
@@ -636,7 +636,8 @@ export class DrainScheduler {
     const agent = this.#store.get(agentId);
     if (!agent) return false;
     const provider = providerForAgent(agent);
-    if (!this.#providers.signInRequired(provider) || this.#providers.signInRecheckPending(provider)) return false;
+    const signedOut = this.#providers.signInRequired(provider) && !this.#providers.signInRecheckPending(provider);
+    if (!signedOut && !this.#usageLimits.signInRefusedAgain(agentId)) return false;
     return [null, ...this.#mailbox.queuedTaskIds(agentId)].some((taskId) => {
       const next = this.#mailbox.nextQueued(agentId, taskId);
       return next !== null && this.#waitsForSignIn(next.delivery);
@@ -1034,6 +1035,8 @@ export class DrainScheduler {
       return;
     }
     this.#reportedHolds.delete(key);
+    const next = this.#mailbox.nextQueued(agentId, taskId)?.delivery;
+    if (next && this.#waitsForSignIn(next)) this.#usageLimits.signInTryStarted(agentId);
     this.#drainingLanes.add(key);
     yield* Effect.gen({ self: this }, function* () {
       if (this.#laneTurnActive(lane)) return;

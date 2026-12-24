@@ -19,10 +19,12 @@ export class ProviderSignInWaits extends EventEmitter<{
 }> {
   readonly #waits = new Map<string, AgentProvider>();
   readonly #agentExists: (agentId: string) => boolean;
+  readonly #signInRefused: (agentId: string) => boolean;
 
-  constructor(agentExists: (agentId: string) => boolean) {
+  constructor(agentExists: (agentId: string) => boolean, signInRefused: (agentId: string) => boolean = () => false) {
     super();
     this.#agentExists = agentExists;
+    this.#signInRefused = signInRefused;
   }
 
   note(agentId: string, provider: AgentProvider): void {
@@ -38,7 +40,9 @@ export class ProviderSignInWaits extends EventEmitter<{
   statusChanged(status: Pick<AgentStatus, "providers">): void {
     const providers = status.providers ?? [];
     for (const [agentId, provider] of this.#waits) {
-      const available = providers.some((entry) => entry.id === provider && entry.state === "available");
+      const available =
+        !this.#signInRefused(agentId) &&
+        providers.some((entry) => entry.id === provider && entry.state === "available");
       if (available || !this.#agentExists(agentId)) this.#waits.delete(agentId);
     }
   }
