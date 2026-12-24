@@ -76,13 +76,21 @@ export function votedTextDirection(text: string): VotedDirection | undefined {
   return holdsSentence ? "ltr" : "unclear";
 }
 
+function writtenLines(text: string): string[] {
+  const lines = text.split("\n");
+  return lines.length > 1 && !hasMoreRightToLeftWords(lines.at(-1) ?? "") ? lines.slice(0, -1) : lines;
+}
+
 export function surroundingDirectionOverride(
   text: string,
   surroundings: TextDirection | undefined,
   beingWritten: boolean,
 ): "rtl" | undefined {
-  if (surroundings !== "rtl" || votedTextDirection(text) !== "unclear") return undefined;
-  return beingWritten && !hasMoreRightToLeftWords(text.split("\n").at(-1) ?? "") ? undefined : "rtl";
+  if (surroundings !== "rtl" || textDirection(text) !== "ltr") return undefined;
+  if (!beingWritten) return votedTextDirection(text) === "unclear" ? "rtl" : undefined;
+  const lines = writtenLines(text);
+  const settled = lines.every((line) => textDirection(line) !== "ltr" || hasMoreRightToLeftWords(line));
+  return settled && votedTextDirection(lines.join("\n")) !== "ltr" ? "rtl" : undefined;
 }
 
 export function voteDirection(votes: readonly (VotedDirection | undefined)[]): VotedDirection | undefined {
