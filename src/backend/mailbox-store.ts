@@ -1802,6 +1802,8 @@ export class MailboxStore {
         request.sender.agentId === agentId &&
         request.expectsReply !== false &&
         !request.channelId &&
+        !request.messagingReturn &&
+        !request.senderChannelId &&
         (request.senderTaskId ?? null) === taskId,
     );
     if (requests.length === 0) return [];
@@ -1819,8 +1821,7 @@ export class MailboxStore {
           return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
             ? [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
             : [];
-        const receivedAt = this.#replyReceivedAt(agentId, reply);
-        if (answeredAfter !== null && receivedAt !== null && receivedAt <= answeredAfter) return [];
+        if (this.#handledReply(agentId, reply, answeredAfter)) return [];
         const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
         return [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
       }),
@@ -1830,11 +1831,13 @@ export class MailboxStore {
     return [...open, ...answered.slice(Math.max(0, answered.length - TEAMMATE_REQUEST_STATE_LIMIT + open.length))];
   }
 
-  #replyReceivedAt(agentId: string, reply: StoredMessage): number | null {
+  #handledReply(agentId: string, reply: StoredMessage, answeredAfter: number | null): boolean {
     const delivery = this.#deliveriesOfMessage(reply.id).find(({ recipientAgentId }) => recipientAgentId === agentId);
-    if (delivery?.status === "queued" || delivery?.status === "starting") return null;
+    if (delivery?.status === "queued" || delivery?.status === "starting") return false;
+    if (delivery?.status === "completed" || delivery?.status === "cancelled") return true;
+    if (answeredAfter === null) return false;
     const startedAt = delivery?.turnId ? turnStartedAt(delivery.turnStarts, delivery.turnId).turnStartedAt : undefined;
-    return Date.parse(delivery?.steeredAt ?? startedAt ?? reply.createdAt);
+    return Date.parse(delivery?.steeredAt ?? startedAt ?? reply.createdAt) <= answeredAfter;
   }
 
   #awaitsTeammateDelivery(

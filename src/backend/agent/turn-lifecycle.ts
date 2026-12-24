@@ -4876,7 +4876,6 @@ export class TurnLifecycle {
       const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
       if (snapshot.activeTurnId === turnId || !this.#runningTurns.has(snapshot.activeTurnId ?? ""))
         snapshot.activeTurnId = null;
-      this.#hooks.teammateRequestsChanged(agentId, threadId);
       const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
       const taskTurn = this.#conversation.isTaskThread(snapshot.threadId);
       const laneTaskId = taskTurn ? this.#taskForThread(agentId, threadId) : null;
@@ -5865,6 +5864,7 @@ export class TurnLifecycle {
         yield* this.#hooks.conversationTurnEnded(agentId, sideThreadId, counts, memoryCommitted);
       }
       releaseTaskQueue();
+      this.#hooks.teammateRequestsChanged(agentId, threadId);
       if (shouldCompact) yield* this.#compaction.request(agentId, threadId);
       else this.#hooks.scheduleDrain(agentId);
     },

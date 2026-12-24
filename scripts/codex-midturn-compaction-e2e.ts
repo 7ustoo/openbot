@@ -19,6 +19,7 @@ const fakeLog = join(root, "codex.jsonl");
 const releaseReportFile = join(root, "release-report");
 const releaseJoinFile = join(root, "release-join");
 const releaseRefusedFile = join(root, "release-refused");
+const releaseQuietFile = join(root, "release-quiet");
 const releaseBusyFile = join(root, "release-busy");
 const releaseHoldFile = join(root, "release-hold");
 const NOTE_MARKER = "OpenBot note, not a message from the user";
@@ -53,7 +54,9 @@ type FakeTurn =
   | "report"
   | "join"
   | "answerRefused"
-  | "answerCompact";
+  | "answerCompact"
+  | "answerQuiet"
+  | "quiet";
 const turns = (...list: FakeTurn[]) => `<<TURNS${JSON.stringify(list)}TURNS>>`;
 const asks = (...list: { recipientAgentIds: string[]; text: string }[]) =>
   `<<ASKS${Buffer.from(JSON.stringify(list)).toString("base64")}ASKS>>`;
@@ -115,6 +118,14 @@ const run = (threadId, turnId, kind, text) => {
   if (kind === "join") return finishAfter(${JSON.stringify(releaseJoinFile)}, threadId, turnId, "The disk is full.");
   if (kind === "answerRefused")
     return finishAfter(${JSON.stringify(releaseRefusedFile)}, threadId, turnId, ${JSON.stringify(`RESULT-7. ${turns("refused")}`)});
+  if (kind === "answerQuiet")
+    return finishAfter(${JSON.stringify(releaseQuietFile)}, threadId, turnId, ${JSON.stringify(`RESULT-5. ${turns("quiet")}`)});
+  if (kind === "quiet") {
+    const id = "tool-" + turnId;
+    toolCalls.set(id, () => write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } }));
+    const tool = { name: "openbot.routine_no_update", arguments: {} };
+    return write({ id, method: "item/tool/call", params: { threadId, turnId, callId: "call-" + id, namespace: "openbot", tool: "tool_call", arguments: tool } });
+  }
   if (kind === "answerCompact") return finish(threadId, turnId, ${JSON.stringify(`RESULT-9. ${turns("compact")}`)});
   if (kind === "compactThenSteer") return compactThen(() => steerable.add(turnId))(threadId, turnId);
   if (kind === "compact") return compactThenFinish(threadId, turnId);
@@ -488,6 +499,7 @@ try {
     const lead = await newAgent("Lead");
     const second = await newAgent("Second");
     const third = await newAgent("Third");
+    const fourth = await newAgent("Fourth");
     const requestLines = (text = "") =>
       /<openbot_teammate_requests>[\s\S]*?<\/openbot_teammate_requests>/.exec(text)?.[0].match(/^- To .*$/gmu) ?? [];
     const idle = (agentId: string) => service.listQueue(agentId).deliveries.every((delivery) => ended(delivery.status));
@@ -586,6 +598,46 @@ try {
     const givenResult = await promptOf("What is next?", { agentId: third.id });
     assert.ok(givenResult.text?.includes("Your context was summarized."), "The chat was not compacted.");
     assert.deepEqual(requestLines(givenResult.text), [], "A result that the user already has came back.");
+
+    const askFourth = await promptOf(
+      `Ask. ${turns("ask")} ${asks(
+        { recipientAgentIds: [joiner.id], text: "Check the name." },
+        { recipientAgentIds: [refuser.id], text: `Check the color. ${turns("answerQuiet")}` },
+      )}`,
+      { agentId: fourth.id },
+    );
+    const promptsOfFourth = () =>
+      logged().filter((entry) => entry.method === "turn" && entry.threadId === askFourth.threadId);
+    await waitFor(
+      "the first result to reach the user",
+      () => promptsOfFourth().some((entry) => entry.text?.includes("collaborator message")) && idle(fourth.id),
+    );
+    writeFileSync(releaseQuietFile, "");
+    await waitFor(
+      "the second result to end quietly",
+      () => promptsOfFourth().some((entry) => entry.kind === "quiet") && idle(fourth.id),
+    );
+    const external = await runCauseEffect(
+      mailbox.enqueue({
+        sender: { kind: "agent", agentId: fourth.id },
+        recipientAgentIds: [joiner.id],
+        text: "A contact in an external chat asks for the price.",
+        messagingReturn: { linkId: "link", authorId: "author", authorName: "Contact", platformMessageId: "message" },
+      }),
+    );
+    await runCauseEffect(service.compactAgentContext(fourth.id));
+    await waitFor("the compaction after the quiet result", () =>
+      logged().some((entry) => entry.method === "compaction" && entry.threadId === askFourth.threadId),
+    );
+    const afterQuiet = await promptOf("What else?", { agentId: fourth.id });
+    assert.ok(afterQuiet.text?.includes("Your context was summarized."), "The chat was not compacted.");
+    assert.deepEqual(
+      requestLines(afterQuiet.text),
+      [],
+      "A result that the agent kept quiet or a request of an external chat is in the block.",
+    );
+    for (const delivery of external.deliveries)
+      await runCauseEffect(service.cancelQueuedMessage(joiner.id, delivery.id));
 
     const task = await runCauseEffect(
       service.startTask({
