@@ -1169,7 +1169,8 @@ try {
   await step("a chat that asks for the tab of a waiting routine card gets its own card", async () => {
     const chatThread = "chat-thread";
     const moveEvents: AgentEvent[] = [];
-    const taken = new Set<string>();
+    let loginReads = 0;
+    let checkReads = 0;
     const shared = limitedRegistry((_agentId, threadId) => (threadId === chatThread ? {} : null), {
       conversation: {
         agentForThread: () => AGENT,
@@ -1180,13 +1181,22 @@ try {
       browser: {
         listTabs: () => tabs,
         toolCanUseTab: () => true,
-        prepareSecret: () =>
-          taken.has(TAB) ? Effect.fail(browserFailure(new Error("The tab is taken."))) : Effect.sync(preparedSecret),
-        beginTakeover: (tabId) => Effect.sync(() => !taken.add(tabId)),
-        endTakeover: (tabId) => {
-          taken.delete(tabId);
+        untriedCheckHost: () => {
+          checkReads += 1;
+          return undefined;
         },
+        beginTakeover: () => Effect.succeed(false),
+        endTakeover: () => {},
       },
+      passwordVault: {
+        connected: () => true,
+        loginsFor: () => {
+          loginReads += 1;
+          return Effect.succeed([]);
+        },
+        secretFor: () => Effect.succeed(VAULT_SECRET),
+      },
+      securityChecks: { needed: () => true, approve: () => {} },
       routineTakeoverTarget: () => ({ taskId: "routine-task" }),
       emit: (event) => moveEvents.push(event),
     });
@@ -1208,44 +1218,43 @@ try {
       );
     };
     const cards = () => shared.runtimeAttention().pendingBrowserTakeovers;
+    const cardThreads = () => cards().map((card) => card.threadId);
     const late = releasedAnswers.length;
-    for (const tool of ["request_takeover", "submit_secret"] as const) {
-      assert.equal(answerOf(await ask("request_takeover", THREAD, `routine-${tool}`)).status, "waiting");
-      shared.clearForTurn(THREAD, `routine-${tool}`, true);
-      moveEvents.length = 0;
-      const asked = ask(tool, chatThread, `chat-${tool}`);
-      await withinFiveSeconds(
-        (async () => {
-          while (!moveEvents.some((event) => event.type === "browser-takeover-requested"))
-            await new Promise<void>((done) => setTimeout(done, 1));
-        })(),
-        `${tool} in the chat showed no card`,
-      );
-      assert.deepEqual(
-        moveEvents.map((event) => event.type),
-        ["browser-takeover-resolved", "browser-takeover-requested"],
-      );
-      assert.deepEqual(
-        cards().map((card) => card.threadId),
-        [chatThread],
-      );
-      const requestId = cards()[0]?.requestId;
-      assert(requestId !== undefined);
-      await runCauseEffect(shared.respondToBrowserTakeover({ requestId, decision: "complete" }));
-      assert.equal(answerOf(await asked).status, "completed");
-      assert.equal(cards().length, 0);
-    }
-    assert.equal(releasedAnswers.length, late, "the replaced card sent an answer to the routine");
+    assert.equal(answerOf(await ask("request_takeover", THREAD, "routine-waits")).status, "waiting");
+    shared.clearForTurn(THREAD, "routine-waits", true);
+    moveEvents.length = 0;
 
-    const chatCard = ask("request_takeover", chatThread, "chat-first");
-    await Promise.resolve();
+    const secret = answerOf(await ask("submit_secret", chatThread, "chat-secret"));
+    assert.equal(secret.success, false);
+    assert.match(secret.next ?? "", /call request_takeover on this tab/);
+    assert.deepEqual(cardThreads(), [THREAD], "a refused password request closed the card of the routine");
+    assert.equal(moveEvents.length, 0, "a refused password request withdrew the notification");
+
+    const readsBefore = [loginReads, checkReads];
+    const asked = ask("request_takeover", chatThread, "chat-asks");
+    await withinFiveSeconds(
+      (async () => {
+        while (!moveEvents.some((event) => event.type === "browser-takeover-requested"))
+          await new Promise<void>((done) => setTimeout(done, 1));
+      })(),
+      "the request of the chat showed no card",
+    );
+    assert.deepEqual(
+      moveEvents.map((event) => event.type),
+      ["browser-takeover-resolved", "browser-takeover-requested"],
+    );
+    assert.deepEqual(cardThreads(), [chatThread]);
+    assert.deepEqual([loginReads, checkReads], readsBefore, "a check ran before the card moved");
+
     const refused = answerOf(await ask("request_takeover", THREAD, "routine-second"));
     assert.equal(refused.success, false, "a routine run took the card of a chat");
-    const chatRequest = cards()[0]?.requestId;
-    assert(chatRequest !== undefined);
-    await runCauseEffect(shared.respondToBrowserTakeover({ requestId: chatRequest, decision: "cancel" }));
-    await chatCard;
-    return { refused: refused.next };
+    const requestId = cards()[0]?.requestId;
+    assert(requestId !== undefined);
+    await runCauseEffect(shared.respondToBrowserTakeover({ requestId, decision: "complete" }));
+    assert.equal(answerOf(await asked).status, "completed");
+    assert.equal(cards().length, 0);
+    assert.equal(releasedAnswers.length, late, "the replaced card sent an answer to the routine");
+    return { secret: secret.next, refused: refused.next };
   });
 
   await step("a message of a script closes a released card and leaves an open question", async () => {

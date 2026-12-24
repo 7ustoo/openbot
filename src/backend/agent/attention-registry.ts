@@ -1839,12 +1839,6 @@ export class AttentionRegistry {
       : BROWSER_TAKEOVER_BLOCKS_TOOLS;
   }
 
-  #closeReplacedRoutineTakeovers(tabId: string, askingThreadId: string): void {
-    for (const [requestId, pending] of this.#takeovers)
-      if (pending.request.tabId === tabId && replaceableRoutineTakeover(pending, askingThreadId))
-        this.#resolveBrowserTakeover(requestId, pending, "cancel");
-  }
-
   closeTakeoversOfEarlierRuns(agentId: string, publicThreadId: string): void {
     for (const [requestId, pending] of this.#takeovers) {
       if (!pending.untilNextRun || pending.submitting) continue;
@@ -2381,11 +2375,7 @@ export class AttentionRegistry {
       !this.#browser.toolCanUseTab(params, tab.id)
     )
       return browserTakeoverError("The tab or turn changed. Check the current tab before you continue.");
-    if (
-      [...this.#takeovers.values()].some(
-        (pending) => pending.request.tabId === tab.id && !replaceableRoutineTakeover(pending, threadId),
-      )
-    )
+    if ([...this.#takeovers.values()].some((pending) => pending.request.tabId === tab.id))
       return browserTakeoverError(TAKEOVER_ALREADY_WAITING);
     if (!listed || current.httpSignIn) return null;
     const logins = Result.isFailure(listed) ? listed.failure.logins : listed.success;
@@ -2482,10 +2472,12 @@ export class AttentionRegistry {
       this.#heldTakeoverResults.delete(heldKey);
       if (held.turnId === turnId) return held.result;
     }
-    const waiting = [...this.#takeovers].find(
-      ([, pending]) => pending.request.tabId === tabId && !replaceableRoutineTakeover(pending, publicThreadId),
-    );
-    if (waiting) {
+    const waiting = [...this.#takeovers].find(([, pending]) => pending.request.tabId === tabId);
+    const movesRoutineCard =
+      waiting !== undefined &&
+      params.tool === "request_takeover" &&
+      replaceableRoutineTakeover(waiting[1], publicThreadId);
+    if (waiting && !movesRoutineCard) {
       const [waitingId, pending] = waiting;
       if (pending.released && pending.request.threadId === publicThreadId && pending.params.tool === params.tool) {
         if (pending.params.turnId === turnId) return this.#releasedResult(pending, takeVaultWaitNote(pending));
@@ -2511,7 +2503,7 @@ export class AttentionRegistry {
         pending.params.turnId !== turnId ||
         pending.params.tool !== params.tool
       )
-        return browserTakeoverError(TAKEOVER_ALREADY_WAITING);
+        return browserTakeoverError(pending.untilNextRun ? ROUTINE_TAKEOVER_BLOCKS_TOOLS : TAKEOVER_ALREADY_WAITING);
       const call = takeoverCall();
       pending.client = client;
       pending.providerRequestId = request.id;
@@ -2527,7 +2519,7 @@ export class AttentionRegistry {
     if (params.tool === "submit_secret") {
       const url = websiteUrl(tab.url);
       if (url) this.#loginChecks.set(tabId, { threadId: publicThreadId, turnId, origin: url.origin });
-    } else if (tab.ownerAgentId === agentId && !isOneOf(BROWSER_TAKEOVER_REASONS, reason)) {
+    } else if (!movesRoutineCard && tab.ownerAgentId === agentId && !isOneOf(BROWSER_TAKEOVER_REASONS, reason)) {
       const started = Date.now();
       const next = yield* this.#checkLoginBeforeTakeover(
         tab,
@@ -2570,7 +2562,7 @@ export class AttentionRegistry {
       releaseAt: Date.now() + this.#userAnswerLimitMs,
       ...(request.subagent ? { subagent: true as const } : {}),
     };
-    this.#closeReplacedRoutineTakeovers(tabId, publicThreadId);
+    if (waiting && movesRoutineCard) this.#resolveBrowserTakeover(waiting[0], waiting[1], "cancel");
     this.#takeovers.set(requestId, pending);
     const show = Effect.gen({ self: this }, function* () {
       const prepare = Effect.gen({ self: this }, function* () {

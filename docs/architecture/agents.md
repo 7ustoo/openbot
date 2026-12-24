@@ -916,8 +916,8 @@ It also waits for an open browser card in that thread.
 A browser takeover of a routine run ends its call after 10 minutes, as in the main chat, but its card has
 no one-hour limit: a nightly run can ask while the user sleeps. The card and its notification stay until
 the user answers, writes in the thread, or the next run of the routine starts
-(`AttentionRegistry.closeTakeoversOfEarlierRuns`). When a different chat of the agent asks for a step in
-the same tab, the card of that chat replaces the waiting one. A late answer starts a turn in the routine thread. The
+(`AttentionRegistry.closeTakeoversOfEarlierRuns`). When a different chat of the agent calls
+`request_takeover` on the same tab, the card of that chat replaces the waiting one. A late answer starts a turn in the routine thread. The
 waiting card holds the automatic continuation of its own thread, not the other chats of the agent. A
 restart, or the end of the browser tab, closes the card. The browser step of a workflow or of a channel
 routine still expires after 10 minutes.
