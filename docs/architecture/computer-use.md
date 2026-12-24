@@ -719,20 +719,22 @@ process writes its own instructions, which name `run_script` without it. A hover
 control with `get_window_state` instead. The agent instructions on these displays say that the app comes
 to the front for each action.
 
-In the foreground, the driver refuses an `element_token` click on an item of an open menu or dropdown,
-because the point of the item is in the popup window (#32874). `invoke_menu` works. The accessibility
-route of the background also works, but it refuses text fields and combo boxes. So on a separate agent
-display, the tap keeps the accessibility route where it works:
+In the foreground, the driver refuses an `element_token` click on an item of an open native menu or
+dropdown, because its point is in the popup window (#32874). In the background, the driver clicks an
+element through accessibility, which works there, but not for text fields, combo boxes and web menu
+items. So on a separate agent display, the tap does not choose the mode of an element click:
 
-- `run_steps`: a click step with no `x` and `y` gets no mode, and the call gets `foreground_fallback`.
-  The driver then uses accessibility first, and sends a refused click in the foreground by itself. Each
+- `click` with no `x` and `y` goes to the driver as the agent sent it, also with an explicit
+  `delivery_mode`. When the driver answers `background_unavailable`, the agent instructions say to send
+  the click again in the foreground.
+- A click on a text field or combo box with no `click` action gets the foreground at once. The tap knows
+  these rows from the last full read of the window. An unknown row goes as the agent sent it.
+- In `run_steps`, a click step with no `x` and `y` stays as it is, and the call gets
+  `foreground_fallback`, so the driver sends a refused click again in the foreground by itself. Each
   other step gets `delivery_mode: "foreground"`.
-- `click` with an `element_token`: the tap keeps the rows of open menus of each window read (`menu item`
-  rows, and `menu` rows that the driver does not mark `closed menu`). A click on such a row gets
-  `delivery_mode: "background"`. All other clicks get the foreground.
 
 A Linux desktop without a separate display does not get these routes: a background click there can add
-the second pointer when the accessibility route does not apply.
+the second pointer when accessibility does not apply.
 
 `scripts/cua-driver-foreground-input-e2e.ts` runs the real driver behind the tap on a separate Xvfb
 agent display, as on a server. It checks that typed text reaches an Electron window, that the text of

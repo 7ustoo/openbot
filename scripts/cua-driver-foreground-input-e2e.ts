@@ -178,23 +178,25 @@ function serverTap(foregroundInput: boolean): CuaDriverActionTap {
   );
 }
 
-const MENU_TREE = [
+const ELEMENT_TREE = [
   '- frame = "files"',
-  '  - [0] menu "File" [actions=[click]] (closed menu, 11 items; click it to open)',
-  '  - [1] menu "View" [actions=[click]]',
-  '    - [2] check menu item "Show Hidden" [actions=[click]]',
-  '    - [3] menu "Side Pane" [actions=[click]]',
-  '  - [4] push button "Menu item" [actions=[click]]',
+  '  - [0] menu item "Show Hidden" [actions=[click]]',
+  '  - [1] text "/files" (description "Folder location bar") value="/files" [actions=[activate]]',
+  '  - [2] combo box "Copy" [actions=[press]]',
+  '  - [3] text "Search" [actions=[activate,click]]',
 ].join("\n");
-const MENU_DIFF = [
-  "since s00000001: 1 added, 1 changed, 1 removed.",
-  '+ [5] menu item "Preferences" [actions=[click]]',
-  '- [6] menu item "Paste" [actions=[click]]',
-].join("\n");
+const NO_CHANGE = { since_status: "no_change", since: "s00000001", tree_diff: "no change since s00000001" };
+const DIFF = { since_status: "diff", since: "s00000002", tree_diff: '+ [1] menu item "Paste" [actions=[click]]' };
+const ELEMENT_READS = [
+  { snapshot_id: "s00000001", tree_markdown: ELEMENT_TREE },
+  { snapshot_id: "s00000002", ...NO_CHANGE },
+  { snapshot_id: "s00000003", ...DIFF },
+];
 
 async function elementRoutesCase(directory: string): Promise<ElementRouteReport[]> {
   const upstream = join(directory, "recorded.sock");
   const forwarded: DynamicRecord[] = [];
+  const unread = [...ELEMENT_READS];
   const deliveryMode = { input_schema: { properties: { delivery_mode: {} } } };
   const tools = ["click", "type_text", "run_steps"].map((name) => ({ name, ...deliveryMode }));
   const driver = createServer((socket) => {
@@ -202,9 +204,9 @@ async function elementRoutesCase(directory: string): Promise<ElementRouteReport[
       const request = parseAnswerLine(line);
       if (!request) return;
       const args = isDynamicRecord(request.args) ? request.args : {};
-      const tree = args.since ? { snapshot_id: "s00000002", tree_diff: MENU_DIFF } : { tree_markdown: MENU_TREE };
-      const structuredContent = { snapshot_id: "s00000001", pid: 1, window_id: 2, ...tree };
-      if (request.name !== "get_window_state") forwarded.push(args);
+      const reads = request.name === "get_window_state";
+      const structuredContent = { pid: 1, window_id: 2, ...(reads ? unread.shift() : {}) };
+      if (!reads) forwarded.push(args);
       const result = request.method === "list" ? { tools } : { content: [], structuredContent };
       socket.write(`${JSON.stringify({ ok: true, result })}\n`);
     });
@@ -212,37 +214,44 @@ async function elementRoutesCase(directory: string): Promise<ElementRouteReport[
   await new Promise<void>((done) => driver.listen(upstream, done));
   const tap = serverTap(true);
   const window = { pid: 1, window_id: 2 };
-  const click = (token: string) => ({ name: "click", args: { ...window, element_token: token } });
-  const text = { text: "a" };
+  const click = (token: string, mode: DynamicRecord = {}) => ({
+    name: "click",
+    args: { ...window, element_token: token, ...mode },
+  });
+  const foreground = { delivery_mode: "foreground" };
+  const checked = { expect: [{ name: "Close" }], timeout_ms: 5 };
   const requests: { name: string; args: DynamicRecord; expect: DynamicRecord }[] = [
-    { ...click("s00000001:0"), expect: { delivery_mode: "foreground" } },
-    { ...click("s00000001:2"), expect: { delivery_mode: "background" } },
-    { ...click("s00000001:3"), expect: { delivery_mode: "background" } },
-    { ...click("s00000001:4"), expect: { delivery_mode: "foreground" } },
-    { ...click("s00000002:5"), expect: { delivery_mode: "background" } },
-    { ...click("s00000002:6"), expect: { delivery_mode: "foreground" } },
-    { name: "click", args: { ...window, x: 1, y: 2 }, expect: { delivery_mode: "foreground" } },
+    { ...click("s00000001:0"), expect: {} },
+    { ...click("s00000001:0", foreground), expect: foreground },
+    { ...click("s00000001:1"), expect: foreground },
+    { ...click("s00000001:2"), expect: foreground },
+    { ...click("s00000001:3"), expect: {} },
+    { ...click("s00000002:0"), expect: {} },
+    { ...click("s00000002:1"), expect: foreground },
+    { ...click("s00000003:1"), expect: {} },
+    { ...click("s0000000f:1"), expect: {} },
+    { name: "click", args: { ...window, x: 1, y: 2 }, expect: foreground },
+    { name: "type_text", args: { ...window, text: "a", delivery_mode: "background" }, expect: foreground },
     {
       name: "run_steps",
       args: {
         ...window,
-        delivery_mode: "foreground",
         steps: [
           { click: { role: "menu", name: "View" } },
-          { tool: "click", name: "Show Hidden", delivery_mode: "foreground", timeout_ms: 5 },
-          { tool: "click", args: { x: 1, y: 2 } },
-          { tool: "type_text", args: { ...text, delivery_mode: "background" } },
-          { tool: "click", args: { element_token: "s00000001:2" } },
+          { tool: "click", args: { name: "Show Hidden", ...foreground } },
+          { tool: "click", args: { x: 1, y: 2 }, ...checked },
+          { tool: "type_text", text: "a", ...checked },
+          { type_text: { text: "b", delivery_mode: "background" } },
         ],
       },
       expect: {
         foreground_fallback: true,
         steps: [
-          { tool: "click", args: { role: "menu", name: "View" } },
-          { timeout_ms: 5, tool: "click", args: { name: "Show Hidden" } },
-          { tool: "click", args: { x: 1, y: 2, delivery_mode: "foreground" } },
-          { tool: "type_text", args: { ...text, delivery_mode: "foreground" } },
-          { tool: "click", args: { element_token: "s00000001:2" } },
+          { click: { role: "menu", name: "View" } },
+          { tool: "click", args: { name: "Show Hidden", ...foreground } },
+          { tool: "click", args: { x: 1, y: 2, ...foreground }, ...checked },
+          { tool: "type_text", args: { text: "a", ...foreground }, ...checked },
+          { tool: "type_text", args: { text: "b", ...foreground } },
         ],
       },
     },
@@ -252,15 +261,13 @@ async function elementRoutesCase(directory: string): Promise<ElementRouteReport[
   const client = new LineClient(tapSocket);
   try {
     await client.request({ method: "list" });
-    await client.request({ method: "call", name: "get_window_state", args: window });
-    await client.request({ method: "call", name: "get_window_state", args: { ...window, since: "latest" } });
+    for (const _read of ELEMENT_READS) await client.request({ method: "call", name: "get_window_state", args: window });
     const report: ElementRouteReport[] = [];
     for (const { name, args, expect } of requests) {
       await client.request({ method: "call", name, args });
       const sent = forwarded.at(-1);
       report.push({ name, args, sent });
-      const { delivery_mode: _, steps: __, ...given } = args;
-      assert.deepEqual(sent, { ...given, ...expect }, `The route of ${JSON.stringify(args)}`);
+      assert.deepEqual(sent, { ...args, ...expect }, `The route of ${JSON.stringify(args)}`);
     }
     return report;
   } finally {

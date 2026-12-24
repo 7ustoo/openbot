@@ -243,7 +243,6 @@ export const HIDDEN_TOOLS: ReadonlySet<string> = new Set([...DRIVER_CURSOR_TOOLS
 const FOREGROUND_HIDDEN_TOOLS = new Set([...HIDDEN_TOOLS, "parallel_mouse_drag"]);
 
 const FOREGROUND = "foreground";
-const BACKGROUND = "background";
 const CLICK_TOOL = "click";
 
 const POINTER_TOOLS = new Set([CLICK_TOOL, "move_cursor", "scroll"]);
@@ -401,53 +400,41 @@ function deliveryModeTools(tools: readonly unknown[]): Set<string> {
   return names;
 }
 
-function inForeground(
-  line: string,
-  tools: ReadonlySet<string>,
-  elementRoutes: { clicksOpenMenu: boolean } | null,
-): string {
+function inForeground(line: string, tools: ReadonlySet<string>): string {
   if (!line.includes('"call"')) return line;
   const parsed = parseAnswerLine(line);
   if (parsed?.method !== "call" || typeof parsed.name !== "string") return line;
   if (!tools.has(parsed.name)) return line;
   const args: DynamicRecord = isDynamicRecord(parsed.args) ? parsed.args : {};
-  if (elementRoutes?.clicksOpenMenu) return JSON.stringify({ ...parsed, args: { ...args, delivery_mode: BACKGROUND } });
-  if (parsed.name !== RUN_STEPS_TOOL || !Array.isArray(args.steps))
-    return JSON.stringify({ ...parsed, args: { ...args, delivery_mode: FOREGROUND } });
-  if (elementRoutes) return JSON.stringify({ ...parsed, args: stepsWithElementRoutes(args, args.steps, tools) });
-  const steps = args.steps.map((step) => (isDynamicRecord(step) ? stepInForeground(step) : step));
-  return JSON.stringify({ ...parsed, args: { ...args, steps, delivery_mode: FOREGROUND } });
+  const steps =
+    parsed.name === RUN_STEPS_TOOL && Array.isArray(args.steps)
+      ? { steps: args.steps.map((step) => (isDynamicRecord(step) ? stepInForeground(step) : step)) }
+      : {};
+  return JSON.stringify({ ...parsed, args: { ...args, ...steps, delivery_mode: FOREGROUND } });
 }
 
-function stepsWithElementRoutes(args: DynamicRecord, steps: unknown[], tools: ReadonlySet<string>): DynamicRecord {
-  return {
-    ...withoutDeliveryMode(args),
-    foreground_fallback: true,
-    steps: steps.map((step) => (isDynamicRecord(step) ? stepWithElementRoute(step, tools) : step)),
-  };
+function withElementRoutes(line: string, tools: ReadonlySet<string>, needsPointer: boolean): string {
+  const parsed = parseAnswerLine(line);
+  if (parsed?.method !== "call" || !isDynamicRecord(parsed.args)) return inForeground(line, tools);
+  const { args } = parsed;
+  if (parsed.name === CLICK_TOOL && clicksElement(args) && !needsPointer) return line;
+  if (parsed.name !== RUN_STEPS_TOOL || !Array.isArray(args.steps)) return inForeground(line, tools);
+  const steps = args.steps.map((step) => (isDynamicRecord(step) ? stepWithElementRoute(step, tools) : step));
+  return JSON.stringify({ ...parsed, args: { ...args, steps, foreground_fallback: true } });
 }
 
 function stepWithElementRoute(step: DynamicRecord, tools: ReadonlySet<string>): DynamicRecord {
   const read = readStep(step);
-  if (!read || !tools.has(read.tool)) return stepInForeground(step);
-  const args = withStepRoute(read.tool, read.args);
-  if (isDynamicRecord(step.args)) return { ...withoutDeliveryMode(step), args };
+  if (!read || !tools.has(read.tool)) return step;
+  if (read.tool === CLICK_TOOL && clicksElement(read.args)) return step;
+  const args = { ...read.args, delivery_mode: FOREGROUND };
+  if (isDynamicRecord(step.args)) return { ...step, args };
   const checks = Object.entries(step).filter(([key]) => STEP_KEYS.has(key));
   return { ...Object.fromEntries(checks), tool: read.tool, args };
 }
 
-function withStepRoute(tool: string, args: DynamicRecord): DynamicRecord {
-  const clicksElement = tool === CLICK_TOOL && !isGiven(args.x) && !isGiven(args.y);
-  return clicksElement ? withoutDeliveryMode(args) : { ...args, delivery_mode: FOREGROUND };
-}
-
-function isGiven(value: unknown): boolean {
-  return value !== undefined && value !== null;
-}
-
-function withoutDeliveryMode(args: DynamicRecord): DynamicRecord {
-  const { delivery_mode: _, ...rest } = args;
-  return rest;
+function clicksElement(args: DynamicRecord): boolean {
+  return [args.x, args.y].every((value) => value === undefined || value === null);
 }
 
 function stepInForeground(step: DynamicRecord): DynamicRecord {
@@ -1615,7 +1602,7 @@ export class CuaDriverActionTap {
       windowId: read.windowId,
       scope,
       roles: read.roles ?? inherited?.roles ?? null,
-      openMenuRows: read.openMenuRows ?? inherited?.openMenuRows ?? null,
+      pointerRows: read.pointerRows ?? inherited?.pointerRows ?? null,
     });
     const oldest = this.#snapshots.keys().next();
     if (this.#snapshots.size > MAX_ELEMENT_SNAPSHOTS && !oldest.done) this.#snapshots.delete(oldest.value);
@@ -1734,18 +1721,17 @@ export class CuaDriverActionTap {
 
   #forwarded(line: string, { tool, session, element }: ObservedRequest): string {
     const cleaned = withoutEmptyScreenshotFiles(line);
-    const elementRoutes = this.#keepsElementRoutes
-      ? { clicksOpenMenu: tool === CLICK_TOOL && this.#isInOpenMenu(element) }
-      : null;
-    const placed = this.#foregroundInput ? inForeground(cleaned, this.#deliveryModeTools, elementRoutes) : cleaned;
+    const placed = this.#placed(cleaned, element);
     if (!this.#limitsRecoveryReads || tool !== RUN_STEPS_TOOL || !session) return placed;
     return withPictureOnlyRecovery(placed, this.#picturedWindows.get(driverSessionKey(session)) ?? new Set());
   }
 
-  #isInOpenMenu(element: ElementTarget | null): boolean {
-    if (!element) return false;
-    const snapshot = this.#snapshots.get(snapshotKey(element.sessionId, element.snapshotId));
-    return snapshot?.openMenuRows?.has(element.row) ?? false;
+  #placed(line: string, element: ElementTarget | null): string {
+    if (!this.#foregroundInput) return line;
+    if (!this.#keepsElementRoutes) return inForeground(line, this.#deliveryModeTools);
+    const snapshot = element ? this.#snapshots.get(snapshotKey(element.sessionId, element.snapshotId)) : undefined;
+    const needsPointer = element !== null && (snapshot?.pointerRows?.has(element.row) ?? false);
+    return withElementRoutes(line, this.#deliveryModeTools, needsPointer);
   }
 
   #listed(line: Buffer): Buffer {
