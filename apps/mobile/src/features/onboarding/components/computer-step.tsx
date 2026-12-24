@@ -159,7 +159,7 @@ export function ComputerStep({ motion, connecting }: { motion: OnboardingMotion;
       <View className="gap-2">
         <View className="flex-row flex-wrap gap-2">
           <OnboardingPillButton
-            label={copied ? t("common.copied") : t("common.copy")}
+            label={copied ? t("common.copied") : t("mobile.server.members.copyLink")}
             icon={copied ? Check : Copy}
             appearDelay={glassAfter(STAGGER_MS * 6)}
             onPress={() => void copy()}

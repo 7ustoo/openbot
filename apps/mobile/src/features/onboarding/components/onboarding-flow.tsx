@@ -187,6 +187,7 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
     userId !== null && useComputerSetup.getState().waiting.includes(userId) ? "computer" : "hello",
   );
   const [step, setStep] = useState<Step>(firstStep);
+  const [restored, setRestored] = useState(firstStep === "computer");
   const [direction, setDirection] = useState<1 | -1>(1);
   const [choice, setChoice] = useState(0);
   const choiceProgress = useSharedValue(0);
@@ -289,6 +290,7 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
         action: nextDirection === 1 ? "next" : "back",
       });
       setDirection(nextDirection);
+      setRestored(false);
       setStep(next);
     },
     [heroDrag],
@@ -604,7 +606,9 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
         >
           <Animated.View
             key={step}
-            entering={stepEntering(step === "ready" && motion === "full" ? "fade" : motion, direction)}
+            entering={
+              restored ? undefined : stepEntering(step === "ready" && motion === "full" ? "fade" : motion, direction)
+            }
             exiting={stepExiting(motion, direction)}
             style={
               restingHeight === null || TYPING_STEPS.has(step)
