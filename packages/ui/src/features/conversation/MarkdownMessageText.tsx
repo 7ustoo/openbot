@@ -10,9 +10,15 @@ import {
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
 import { type ChatPageToken, splitChatPages } from "@openbot/contracts/chat-page-links";
+import { chatTagReferences } from "@openbot/contracts/chat-tag-references";
 import { type DashboardPageBlocks, dashboardPageBlocks } from "@openbot/contracts/dashboard-page-document";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { dashboardPageActionId, dashboardPageLinkId, mailLinkAddress } from "@openbot/contracts/ipc";
+import {
+  type AttachmentSummary,
+  dashboardPageActionId,
+  dashboardPageLinkId,
+  mailLinkAddress,
+} from "@openbot/contracts/ipc";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
 import { lexStreamedMarkdown, type StreamedMarkdown } from "@openbot/contracts/markdown-stream";
 import { replyTables } from "@openbot/contracts/markdown-tables";
@@ -25,7 +31,14 @@ import { Marked, type MarkedExtension, type Token, type Tokens, type TokensList 
 import markedCjkFriendly from "marked-cjk-friendly";
 import { createMemo, createSignal, For, Match, Show, Switch, untrack } from "solid-js";
 import { ScrollEdges } from "../../components/ScrollEdges";
-import { blockDirectionOverride, textDirection } from "../../content-direction";
+import {
+  blockDirectionOverride,
+  hasQuantity,
+  hasRightToLeftLetter,
+  lineStartDirection,
+  splitQuantities,
+  textDirection,
+} from "../../content-direction";
 import type { ComposerAgent } from "../../data";
 import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
@@ -35,6 +48,7 @@ import { CodePreview } from "./CodePreview";
 import { ComparisonTable } from "./ComparisonTable";
 import { useCodePreviewKind } from "./chat-chart-view";
 import { DataTable, TableRows } from "./DataTable";
+import { messageFileReferences } from "./FileReference";
 import { MathFormula } from "./MathFormula";
 import { linkTitle, MessageLink, RichMessageText, type RichMessageTextProps, safeBrowserUrl } from "./RichMessageText";
 import {
@@ -103,6 +117,12 @@ interface MarkdownTokenByType {
   inlineMath: MathToken;
   attachmentTag: AttachmentTagToken;
   chatPage: ChatPageToken;
+  quantity: QuantityToken;
+}
+
+interface QuantityToken extends Tokens.Generic {
+  type: "quantity";
+  text: string;
 }
 
 interface AttachmentTagToken extends Tokens.Generic {
@@ -359,7 +379,7 @@ export function MarkdownInlineText(
     mailLinks: props.mailLinks,
     fileDirectory: messageFileDirectory(tokens()),
   });
-  return <MarkdownInline tokens={tokens()} content={contentProps()} />;
+  return <MarkdownInline tokens={isolateQuantities(tokens(), props.attachments)} content={contentProps()} />;
 }
 
 interface RenderedToken {
@@ -563,7 +583,7 @@ function MarkdownTextBlock(props: {
           dir={proseDirection(token.tokens)}
         >
           <MarkdownInline
-            tokens={token.tokens}
+            tokens={isolateQuantities(token.tokens, props.content.attachments)}
             content={props.content}
             streaming={props.streaming}
             streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -576,7 +596,7 @@ function MarkdownTextBlock(props: {
       return (
         <p dir={proseDirection(token.tokens)}>
           <MarkdownInline
-            tokens={token.tokens}
+            tokens={isolateQuantities(token.tokens, props.content.attachments)}
             content={props.content}
             streaming={props.streaming}
             streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -600,7 +620,7 @@ function MarkdownTextBlock(props: {
       if (!tokenIs(token, "text")) return token.raw;
       return token.tokens ? (
         <MarkdownInline
-          tokens={token.tokens}
+          tokens={isolateQuantities(token.tokens, props.content.attachments)}
           content={props.content}
           streaming={props.streaming}
           streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -713,7 +733,7 @@ function MarkdownTable(props: {
   );
   const renderCell = (cell: Tokens.TableCell) => (
     <MarkdownInline
-      tokens={cell.tokens}
+      tokens={isolateQuantities(cell.tokens, props.content.attachments)}
       content={props.content}
       streaming={cell === rows().at(-1)?.[streamingCellIndex()]}
     />
@@ -1010,6 +1030,13 @@ function MarkdownInline(props: {
               />
             );
           }
+          case "quantity":
+            if (!tokenIs(token, "quantity")) return token.raw;
+            return (
+              <bdi dir="ltr">
+                <RichText body={token.text} content={props.content} streamingTailAfter={after()} />
+              </bdi>
+            );
           case "attachmentTag": {
             if (!tokenIs(token, "attachmentTag")) return token.raw;
             const body = () =>
@@ -1039,8 +1066,8 @@ function tokensDirection(tokens: readonly Token[]): "ltr" | "rtl" | undefined {
 function tokenDirection(token: Token): "ltr" | "rtl" | undefined {
   if (!isProseToken(token)) return undefined;
   if ((tokenIs(token, "paragraph") || tokenIs(token, "heading") || tokenIs(token, "text")) && token.tokens) {
-    const override = blockDirectionOverride(proseText(token.tokens));
-    if (override) return override;
+    const isolated = isolateQuantities(token.tokens);
+    return blockDirectionOverride(proseText(isolated)) ?? tokensDirection(isolated);
   }
   if (tokenIs(token, "list")) return tokensDirection(token.items);
   if (tokenIs(token, "table")) return cellsDirection([...token.header, ...token.rows.flat()]);
@@ -1057,6 +1084,7 @@ function isProseToken(token: Token): boolean {
     case "html":
     case "image":
     case "checkbox":
+    case "quantity":
       return false;
   }
   return !(tokenIs(token, "link") && linkTitle(token.text, token.href) === undefined);
@@ -1073,24 +1101,51 @@ function proseText(tokens: readonly Token[]): string {
     .join("");
 }
 
+function isolateQuantities(tokens: Token[], attachments?: AttachmentSummary[]): Token[] {
+  const prose = proseText(tokens);
+  if (!hasQuantity(prose) || !hasRightToLeftLetter(prose)) return tokens;
+  const lines = prose.split("\n").map(lineStartDirection);
+  let direction: "ltr" | "rtl" | undefined = lines.shift();
+  const isolate = (children: Token[]): Token[] =>
+    children.flatMap((token): Token[] => {
+      if (token.type === "br") direction = lines.shift();
+      if (!isProseToken(token) || showsAsChip(token)) return [token];
+      if ("tokens" in token && token.tokens) return [{ ...token, tokens: isolate(token.tokens) }];
+      const { parts, directionAfter } = splitQuantities(token.raw, direction, [
+        ...chatTagReferences(token.raw),
+        ...messageFileReferences(token.raw, attachments),
+      ]);
+      direction = directionAfter;
+      if (!tokenIs(token, "text") || token.raw !== token.text) return [token];
+      return parts.map(({ text, quantity }) =>
+        quantity ? { type: "quantity", raw: text, text } : { ...token, raw: text, text },
+      );
+    });
+  return isolate(tokens);
+}
+
+function showsAsChip(token: Token): boolean {
+  return tokenIs(token, "attachmentTag") || (tokenIs(token, "link") && safeBrowserUrl(token.href) === null);
+}
+
 function blocksProseText(tokens: readonly Token[]): string {
   return tokens
     .filter((token) => tokenIs(token, "paragraph") || tokenIs(token, "text"))
-    .map((token) => ("tokens" in token && token.tokens ? proseText(token.tokens) : token.raw))
+    .map((token) => ("tokens" in token && token.tokens ? proseText(isolateQuantities(token.tokens)) : token.raw))
     .join("\n");
 }
 
-function proseDirection(tokens: readonly Token[]): "rtl" | "auto" {
-  return blockDirectionOverride(proseText(tokens)) ?? "auto";
+function proseDirection(tokens: Token[]): "rtl" | "auto" {
+  return blockDirectionOverride(proseText(isolateQuantities(tokens))) ?? "auto";
 }
 
 function cellDirectionOverride(cell: Tokens.TableCell): "rtl" | undefined {
-  return blockDirectionOverride(proseText(cell.tokens));
+  return blockDirectionOverride(proseText(isolateQuantities(cell.tokens)));
 }
 
 function cellsDirection(cells: readonly Tokens.TableCell[]): "ltr" | "rtl" | undefined {
   for (const cell of cells) {
-    const direction = cellDirectionOverride(cell) ?? tokensDirection(cell.tokens);
+    const direction = cellDirectionOverride(cell) ?? tokensDirection(isolateQuantities(cell.tokens));
     if (direction) return direction;
   }
   return undefined;
