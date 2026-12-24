@@ -20,8 +20,11 @@ import { Effect } from "effect";
 import { cliSpawnTarget } from "./cli";
 import {
   boundedError,
+  countToolsEffect,
+  LISTED_TOOLS_PAGE,
   MCP_STDIO_PROBE_TIMEOUT_MS,
   MCP_TOOL_CALL_TIMEOUT_MS,
+  type McpProbeOutcome,
   type McpToolArguments,
   type McpToolCallResult,
 } from "./mcp-probe";
@@ -48,6 +51,8 @@ export interface StdioMcpLaunch {
 
 export type RelayedMcpToolOutcome = { result: McpToolCallResult } | { error: string };
 
+export type RelayedMcpTools = Pick<McpProbeOutcome, "toolCount" | "tools">;
+
 export interface RelayedMcpCopy {
   ended: () => boolean;
 }
@@ -57,6 +62,7 @@ export interface StdioMcpRelay {
   token: string;
   close: () => Effect.Effect<void, ProviderClientOperationError>;
   callTool: (name: string, args: McpToolArguments) => Effect.Effect<RelayedMcpToolOutcome | null>;
+  listTools: () => Effect.Effect<RelayedMcpTools | null>;
   runningCopies: () => RelayedMcpCopy[];
 }
 
@@ -305,25 +311,27 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       });
   };
 
-  const callTool = (name: string, args: McpToolArguments) =>
-    Effect.callback<RelayedMcpToolOutcome | null>((resume, signal) => {
+  const askServer = (method: string, params: NonNullable<JSONRPCRequest["params"]>) =>
+    Effect.callback<ServerAnswer | "stopped" | null>((resume, signal) => {
       const target = newestInitialized();
       if (closing || !target) return resume(Effect.succeed(null));
       const id = `openbot-${randomBytes(12).toString("hex")}`;
       target.output.own.set(id, (answer) => {
         target.output.own.delete(id);
-        resume(Effect.succeed(relayedOutcome(answer)));
+        resume(Effect.succeed(answer ?? "stopped"));
       });
-      target.child.stdin?.write(
-        serializeMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
-      );
+      target.child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id, method, params }));
       signal.addEventListener("abort", () => {
         if (!target.output.own.delete(id)) return;
         target.child.stdin?.write(
           serializeMessage({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: id } }),
         );
       });
-    }).pipe(
+    });
+
+  const callTool = (name: string, args: McpToolArguments): Effect.Effect<RelayedMcpToolOutcome | null> =>
+    askServer("tools/call", { name, arguments: args }).pipe(
+      Effect.map((answer) => (answer === null ? null : relayedOutcome(answer))),
       Effect.timeoutOrElse({
         duration: MCP_TOOL_CALL_TIMEOUT_MS,
         orElse: () =>
@@ -331,6 +339,13 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
             error: sourceText("error.backend.mcpServerNoAnswer", { seconds: MCP_TOOL_CALL_TIMEOUT_MS / 1000 }),
           }),
       }),
+    );
+
+  const listTools = (): Effect.Effect<RelayedMcpTools | null> =>
+    countToolsEffect((params) => askServer("tools/list", params ?? {}).pipe(Effect.flatMap(relayedToolsPage))).pipe(
+      Effect.map(({ count, names }) => ({ toolCount: count, tools: names })),
+      Effect.timeoutOrElse({ duration: MCP_STDIO_PROBE_TIMEOUT_MS, orElse: () => Effect.succeed(null) }),
+      Effect.orElseSucceed(() => null),
     );
 
   const server = createServer(handle);
@@ -364,13 +379,24 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
         await closed;
       }),
     callTool,
+    listTools,
     runningCopies: () =>
       closing ? [] : readyServers().map(({ child }) => ({ ended: () => processGroupEnded(child) })),
   } satisfies StdioMcpRelay;
 });
 
-function relayedOutcome(answer: JSONRPCResultResponse | JSONRPCErrorResponse | null): RelayedMcpToolOutcome {
-  if (answer === null) return { error: sourceText("error.backend.mcpServerStoppedDuringCall") };
+function relayedToolsPage(answer: ServerAnswer | "stopped" | null) {
+  const page =
+    answer !== null && answer !== "stopped" && isJSONRPCResultResponse(answer)
+      ? LISTED_TOOLS_PAGE.safeParse(answer.result)
+      : null;
+  return page?.success
+    ? Effect.succeed(page.data)
+    : Effect.fail(providerFailure(new Error("The running MCP server did not list its tools.")));
+}
+
+function relayedOutcome(answer: ServerAnswer | "stopped"): RelayedMcpToolOutcome {
+  if (answer === "stopped") return { error: sourceText("error.backend.mcpServerStoppedDuringCall") };
   if (!isJSONRPCResultResponse(answer)) return { error: boundedError(answer.error.message) };
   const decoded = CallToolResultSchema.safeParse(answer.result);
   return decoded.success ? { result: decoded.data } : { error: boundedError(decoded.error.message) };

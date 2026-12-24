@@ -690,7 +690,7 @@ const connectAndCountEffect = Effect.fnUntraced(function* (
   });
 });
 
-const LISTED_TOOLS_PAGE = z.object({
+export const LISTED_TOOLS_PAGE = z.object({
   tools: z.array(z.object({ name: z.string(), inputSchema: z.unknown().optional() })),
   nextCursor: z.string().optional(),
 });
@@ -731,7 +731,10 @@ const countOverEffect = Effect.fnUntraced(function* (timeoutMs: number, open: ()
     ({ client, transport, connect, checkTool }) =>
       Effect.gen(function* () {
         yield* startIo(connect).pipe(Effect.mapError((failure) => unreadableInitialize(failure, transport)));
-        return yield* countToolsEffect(client, checkTool);
+        return yield* countToolsEffect(
+          (params) => probeIo((signal) => client.listTools(params, { signal })),
+          checkTool,
+        );
       }).pipe(
         Effect.timeoutOrElse({
           duration: timeoutMs,
@@ -959,15 +962,18 @@ export const findUnsupportedMcpTool = Effect.fn("McpProbe.findUnsupportedTool")(
   return Result.isSuccess(listed) ? listed.success.unsupported : undefined;
 });
 
-const countToolsEffect = Effect.fnUntraced(function* (client: ProbeClient, checkTool?: McpToolRule) {
+type ListedToolsPage = Awaited<ReturnType<ProbeClient["listTools"]>>;
+
+export const countToolsEffect = Effect.fnUntraced(function* <Failure>(
+  listPage: (params: { cursor: string } | undefined) => Effect.Effect<ListedToolsPage, Failure>,
+  checkTool?: McpToolRule,
+) {
   const seen = new Set<string>();
   const names: string[] = [];
   let count = 0;
   let cursor: string | undefined;
   for (;;) {
-    const page = yield* probeIo((signal) =>
-      client.listTools(cursor === undefined ? undefined : { cursor }, { signal }),
-    );
+    const page: ListedToolsPage = yield* listPage(cursor === undefined ? undefined : { cursor });
     for (const tool of page.tools) {
       if (names.length < MCP_PROBE_TOOL_NAMES) names.push(tool.name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH));
       const reason = checkTool?.(tool.name, tool.inputSchema);

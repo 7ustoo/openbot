@@ -114,6 +114,7 @@ import {
   AgentProcessExitError,
   type AgentProvider,
   type DiagnosticOrigin,
+  type OwnMcpServerCopy,
   ProviderSessionBusyError,
   ProviderSessionOpenTimedOutError,
   ProviderSignInUnreachableError,
@@ -151,6 +152,7 @@ import {
   type McpServerSource,
   type McpToolRuntimeSource,
   mcpAgentParam,
+  mcpFingerprintValues,
   type UsableMcpServer,
   usableMcpServers,
 } from "./mcp-provider-shapes";
@@ -520,6 +522,7 @@ function takeUnusedGenerations(entry: SharedStdioRelay): StdioRelayGeneration[] 
 interface RelayedMcpServers {
   own: readonly string[];
   byName: ReadonlyMap<string, StdioMcpRelay>;
+  settings: ReadonlySet<string>;
 }
 
 interface AcpThread {
@@ -1409,6 +1412,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   relaysMcpServer(externalThreadId: string, config: McpServerConfig): boolean {
     return this.#relayFor(externalThreadId, config) !== undefined;
+  }
+
+  ownMcpServerCopy(externalThreadId: string, config: McpServerConfig): Effect.Effect<OwnMcpServerCopy | null> {
+    const relay = this.#relayFor(externalThreadId, config);
+    if (!relay) return Effect.succeed(null);
+    const started = this.#threads.get(externalThreadId)?.relayed.settings;
+    const sameSettings = mcpFingerprintValues([{ ...config, enabled: true }]).some((key) => started?.has(key));
+    return relay.listTools().pipe(Effect.map((listed) => listed && { ...listed, sameSettings }));
   }
 
   mcpServerCopies(config: McpServerConfig): number {
@@ -2658,7 +2669,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     let threadRef: AcpThread | null = null;
     let transport: AcpConnection | null = null;
     let closeRelays: Effect.Effect<void> | null = null;
-    let relayedServers: RelayedMcpServers = { own: [], byName: new Map() };
+    let relayedServers: RelayedMcpServers = { own: [], byName: new Map(), settings: new Set() };
     let retained = false;
     const listsEachOpen = this.#flavor.mcpListedBeforeOpenReply === true && !this.#sessionProcesses;
     const relaysStdio =
@@ -2733,7 +2744,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               const relayed = providerResult(yield* Effect.result(this.#relayStdioMcpServers(given, cwd)));
               given = relayed.servers;
               closeRelays = relayed.close;
-              relayedServers = { own: ownMcpServerNames, byName: relayed.byName };
+              relayedServers = {
+                own: ownMcpServerNames,
+                byName: relayed.byName,
+                settings: new Set(mcpFingerprintValues(usable.map(({ config }) => config))),
+              };
             }
             given = this.#withMcpReconnects(given, usable, ownMcpServerNames);
             if (!sessionTransport) given = this.#holdDirectoryMcpServers(cwd, agentId, given);

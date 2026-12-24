@@ -625,6 +625,11 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   process group, because a launcher such as `npx` can end before the server, and 10 s at most. It does
   not wait for the provider to confirm the session close. Copies that Claude, Codex or Pi hold are not
   counted and not stopped.
+  The chat of an agent that calls `test_mcp_server` has a turn, so its own copy is never stopped. When
+  the new copy stops at its start, the tool asks the relay of that chat for its tools
+  (`ownMcpServerCopy`) and answers `running`, not `ready`, with the error of the new copy.
+  `save_mcp_server` and the status of an installed Marketplace app do the same. A copy that started
+  with other settings does not count.
 - One Codex app server holds every thread of its account, and stops the MCP servers of a thread only
   when it unloads that thread. `CodexIdleSessions` (`src/backend/agent/codex-idle-sessions.ts`)
   releases an agent session 5 minutes after its last turn ends. When a turn ends, it releases at once
