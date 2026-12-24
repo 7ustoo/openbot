@@ -414,6 +414,7 @@ interface AcpTurn {
   interruptedAnswer: string | null;
   providerError: string | null;
   toolsNotLoaded: string | null;
+  command: boolean;
   signInLost: boolean;
   failureCause: CauseCode | null;
   stoppedByOpenBot: boolean;
@@ -2460,6 +2461,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return mcp.listedWithin(sentAt, Math.max(limit.ms + ACP_MCP_LIST_MARGIN_MS, waitedMs));
   }
 
+  #answeredByCommand(turn: AcpTurn, response: PromptResponse): boolean {
+    return this.#flavor.mcpListLimit?.keepsTurn === true && turn.command && !response.usage;
+  }
+
   get #sessionProcesses(): boolean {
     if (this.#flavor.sessionProcesses) return true;
     const before = this.#flavor.sessionProcessesBefore;
@@ -3556,6 +3561,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       answerOptional: isRecord(params) && params.answerOptional === true,
     });
     turn.continuesWhenCut = isRecord(params) && params.continueCutAnswer === true;
+    turn.command = command;
     if (!command) turn.promptSent = Deferred.makeUnsafe<void>();
     turn.task = yield* Effect.forkIn(this.#consumePrompt(thread, turn, blocks, params), this.#scope, {
       startImmediately: true,
@@ -3632,6 +3638,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       interruptedAnswer: null,
       providerError: null,
       toolsNotLoaded: null,
+      command: false,
       signInLost: false,
       failureCause: null,
       stoppedByOpenBot: false,
@@ -4013,6 +4020,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         !turn.providerError &&
         !turn.stopped &&
         response.stopReason === "end_turn" &&
+        !this.#answeredByCommand(turn, response) &&
         (!thread.mcpListed || this.#openBotToolsDropped(thread))
       ) {
         const toolsNotLoaded = sourceText("error.provider.acpToolsNotLoaded", { provider: this.#label });

@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS, type McpServerConfig } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { isCauseCode } from "@openbot/telemetry";
+import { Effect } from "effect";
 import { visibleDynamicTools } from "../src/backend/agent/tool-catalog";
 import { FAILOVER_CAUSES } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient } from "../src/backend/agent-client";
+import { AgentRoutineStore } from "../src/backend/agent-routine-store";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
 import type { AgentCliInfo } from "../src/backend/cli";
@@ -17,6 +20,14 @@ import type { McpServerDrop } from "../src/backend/mcp-provider-shapes";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { type AppServerRequest, getRecord, getString } from "../src/backend/protocol";
 import { NO_PROVIDER_CREDENTIALS, requireProviderDriver } from "../src/backend/provider-drivers";
+import { routineFlowRoutines } from "../src/backend/routine-flows/routine-flow-routines";
+import { RoutineFlowStore } from "../src/backend/routine-flows/routine-flow-store";
+import { createRoutineFlows } from "../src/backend/routine-flows/routine-flows";
+import { WorkflowGitHubStore } from "../src/backend/workflows/workflow-github-store";
+import { WorkflowRunStore } from "../src/backend/workflows/workflow-run-store";
+import { WorkflowStore } from "../src/backend/workflows/workflow-store";
+import { workflowScheduleDueAt } from "../src/backend/workflows/workflow-triggers";
+import { createWorkflows } from "../src/backend/workflows/workflows";
 import {
   idleAgentBrowser,
   installFakeAgent,
@@ -67,7 +78,17 @@ interface CopilotServiceRun {
   chat: string[];
   routineRun: { status: string; error: string | null };
   teammateResults: string[];
+  workflow: { run: string; steps: (string | null)[] };
+  linkedRoutine: { status: string; output: string | null }[];
 }
+
+const ROUTINE = {
+  instruction: "Find the bug.",
+  active: true,
+  timezone: "UTC",
+  schedule: { kind: "daily", time: "09:00" },
+  missedPolicy: "run-once",
+} as const;
 
 async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
   const executable = join(folder, "copilot-service", "copilot");
@@ -89,6 +110,47 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
     preferredProvider: "copilot",
     offProviders: AGENT_PROVIDERS.filter((id) => id !== "copilot"),
     credentials: NO_PROVIDER_CREDENTIALS,
+  });
+  const routineStore = new AgentRoutineStore(store.database);
+  const flowStore = new RoutineFlowStore({ database: store.database });
+  const handOn = {
+    delivery: (deliveryId: string) => {
+      const found = mailbox.getDelivery(deliveryId)?.delivery;
+      return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
+    },
+    turnAnswer: (agentId: string, turnId: string) => routineStore.answerToHandOn(agentId, turnId),
+    stopDelivery: () => Effect.void,
+    changed: () => {},
+  };
+  const flows = await Effect.runPromise(
+    createRoutineFlows({
+      ...handOn,
+      store: flowStore,
+      routines: routineFlowRoutines(routineStore),
+      agentName: (agentId) => agentId,
+      sendHandoff: (input) => agents.enqueueRoutineHandoff(input),
+      stopRoutineRun: (input) => agents.stopRoutineRun(input),
+    }),
+  );
+  const workflows = await Effect.runPromise(
+    createWorkflows({
+      ...handOn,
+      store: new WorkflowStore({ database, nextDueAt: workflowScheduleDueAt(() => "UTC") }),
+      runs: new WorkflowRunStore({ database }),
+      github: new WorkflowGitHubStore({ database }),
+      githubApp: () => null,
+      sendHandoff: (input) => agents.enqueueRoutineHandoff(input),
+      generateText: () => Effect.die(new Error("No model step runs in this check.")),
+      notify: () => {},
+      connectionOn: () => false,
+      post: () => Effect.die(new Error("No output step runs in this check.")),
+      rearm: () => {},
+      timezone: () => "UTC",
+    }),
+  );
+  agents.on("event", (event) => {
+    Effect.runFork(flows.notice(event));
+    Effect.runFork(workflows.notice(event));
   });
   const waitFor = async <T>(label: string, read: () => T | undefined | false): Promise<T> => {
     const deadline = Date.now() + 30_000;
@@ -126,15 +188,7 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
     await waitFor("the chat turn with the tools", () => idle(chatAgent));
     const { messages } = await runCauseEffect(agents.readConversation(chatAgent));
 
-    const routine = agents.createRoutine({
-      agentId: routineAgent,
-      name: "Report",
-      instruction: "Find the bug.",
-      active: true,
-      timezone: "UTC",
-      schedule: { kind: "daily", time: "09:00" },
-      missedPolicy: "run-once",
-    });
+    const routine = agents.createRoutine({ ...ROUTINE, agentId: routineAgent, name: "Report" });
     database.connection
       .prepare("UPDATE projection_routine_triggers SET next_run_at = ? WHERE routine_id = ?")
       .run(new Date(Date.now() - 1_000).toISOString(), routine.id);
@@ -160,12 +214,64 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
         .listQueue(lead)
         .deliveries.filter((delivery) => delivery.sender.kind === "agent" && delivery.sender.agentId === teammate);
     await waitFor("the teammate's result", () => results().length > 0 && idle(teammate));
+
+    const created = await runCauseEffect(workflows.create({ title: "Bug report" }));
+    const saved = await runCauseEffect(
+      workflows.saveGraph({
+        workflowId: created.summary.id,
+        baseRevision: created.revision,
+        graph: {
+          nodes: [
+            { id: "prompt", kind: "prompt", at: { x: 0, y: 0 }, fields: { text: "A bug report." } },
+            { id: "find", kind: "agent", at: { x: 300, y: 0 }, fields: { agentId: chatAgent, task: "Find the bug." } },
+            { id: "check", kind: "agent", at: { x: 600, y: 0 }, fields: { agentId: teammate, task: "Check it." } },
+          ],
+          edges: [
+            { id: "first", from: "prompt", to: "find", type: "text" },
+            { id: "second", from: "find", to: "check", type: "text" },
+          ],
+          strokes: [],
+        },
+      }),
+    );
+    assert.ok(saved.ok, "The workflow saves.");
+    const { run: workflowRun } = await runCauseEffect(
+      workflows.startRun({ workflowId: created.summary.id, requestId: randomUUID() }),
+    );
+    let workflowEnd = await runCauseEffect(workflows.run(workflowRun.id));
+    while (workflowEnd.run.status === "running") {
+      await new Promise((done) => setTimeout(done, 50));
+      workflowEnd = await runCauseEffect(workflows.run(workflowRun.id));
+    }
+
+    const linked = agents.createRoutine({ ...ROUTINE, agentId: lead, name: "Linked report" });
+    await runCauseEffect(
+      flows.connect({
+        routineId: linked.id,
+        fromAgentId: lead,
+        toAgentId: teammate,
+        instruction: "Check the bug.",
+      }),
+    );
+    await runCauseEffect(agents.testRoutine({ agentId: lead, routineId: linked.id }));
+    const linkedSteps = await waitFor("the linked agent", () => {
+      const [entry] = agents.listRoutineRuns({ agentId: lead, routineId: linked.id });
+      const steps = entry ? flowStore.steps(entry.id) : [];
+      return steps.length === 2 && steps.every(({ status }) => !["queued", "running"].includes(status)) && steps;
+    });
     return {
+      workflow: {
+        run: workflowEnd.run.status,
+        steps: workflowEnd.steps.filter(({ nodeId }) => nodeId !== "prompt").map(({ output }) => output),
+      },
+      linkedRoutine: linkedSteps.map(({ status, output }) => ({ status, output })),
       chat: messages.filter((message) => message.author !== "user").map((message) => message.text),
       routineRun: { status: run.status, error: run.error ?? null },
       teammateResults: results().map((delivery) => delivery.text),
     };
   } finally {
+    await Effect.runPromise(flows.close());
+    await Effect.runPromise(workflows.close());
     await runCauseEffect(agents.stop());
     database.close();
   }
@@ -820,6 +926,29 @@ try {
   assert.equal(copilotListed.status, "completed", "A Copilot turn that lists the tools completes.");
   assert.deepEqual(copilotNever.missing, [copilotReason, null], "The turn with the tools reports nothing.");
 
+  const copilotCommand = await listAgent(
+    "copilot-command",
+    { FAKE_OPEN_LIST: "never", FAKE_VERSION: "1.0.118" },
+    "copilot",
+  );
+  const copilotCommandTurn = await runTurn(copilotCommand.listClient, copilotCommand.threadId, {
+    ...plain,
+    text: "/context",
+  });
+  report.turns.copilotCommand = copilotCommandTurn;
+  assert.equal(copilotCommandTurn.status, "completed", "A command that Copilot answers itself completes.");
+  await runTurn(copilotCommand.listClient, copilotCommand.threadId, { ...plain, text: "/review the code" });
+  assert.deepEqual(
+    copilotCommand.missing,
+    [null, copilotReason],
+    "Only a command that the model answers is checked for the tools.",
+  );
+  assert.equal(
+    (await readJsonl<LogEntry>(copilotCommand.log)).filter((entry) => entry.method === "session/resume").length,
+    0,
+    "The command does not open the session again.",
+  );
+
   const copilotAfter = await listAgent(
     "copilot-after-reply",
     { FAKE_OPEN_LIST: "afterReply", FAKE_VERSION: "1.0.118" },
@@ -850,7 +979,7 @@ try {
   assert.deepEqual(copilotOlder.missing, [null], "An older Copilot CLI is not checked.");
 
   report.copilotService = await copilotServiceRun(root);
-  const { chat, routineRun, teammateResults } = report.copilotService;
+  const { chat, routineRun, teammateResults, workflow, linkedRoutine } = report.copilotService;
   assert.deepEqual(
     chat,
     [COPILOT_ANSWER, copilotReason, COPILOT_ANSWER],
@@ -858,6 +987,13 @@ try {
   );
   assert.deepEqual(routineRun, { status: "failed", error: copilotReason }, "The routine run fails with the reason.");
   assert.deepEqual(teammateResults, [COPILOT_ANSWER], "The lead gets the teammate's answer.");
+  assert.deepEqual(
+    workflow,
+    { run: "done", steps: [COPILOT_ANSWER, COPILOT_ANSWER] },
+    "The workflow steps keep their answers and the run ends as done.",
+  );
+  const handedOn = { status: "succeeded", output: COPILOT_ANSWER };
+  assert.deepEqual(linkedRoutine, [handedOn, handedOn], "A linked routine hands the answer on.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

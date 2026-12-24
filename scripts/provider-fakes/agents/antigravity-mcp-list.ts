@@ -119,7 +119,10 @@ serveFakeAcpAgent({
     const finish = (listed: number | null, outcome = NO_CALL) => {
       logEntry({ method: request.method, sessionId, listed, ...outcome });
       peer.say(sessionId, ANSWER);
-      peer.reply(request, { stopReason: "end_turn" });
+      peer.reply(request, {
+        stopReason: "end_turn",
+        ...(text === "/context" ? {} : { usage: { inputTokens: 10, outputTokens: 1, totalTokens: 11 } }),
+      });
     };
     if (text.includes("call the tool")) void callOpenBotTool(sessionId).then((outcome) => finish(null, outcome));
     else if (text.includes("list the tools")) void listOpenBotTools(sessionId).then((listed) => finish(listed));

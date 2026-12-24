@@ -2476,7 +2476,15 @@ export class TurnLifecycle {
 
   #noteTurnWithoutTools(agentId: string, turnId: string, reason: string): void {
     keepBounded(this.#turnsWithoutTools, turnId, reason);
-    if (!this.#reportedFailures.has(turnId)) this.reportRoutineFailure(agentId, turnId, reason);
+    const routineDeliveries = this.#mailbox
+      .findDeliveriesByTurn(agentId, turnId)
+      .filter(({ delivery }) => delivery.sender.kind === "routine");
+    if (
+      routineDeliveries.length > 0 &&
+      routineDeliveries.every(({ delivery }) => this.#hooks.startedRoutineRun(delivery.id)) &&
+      !this.#reportedFailures.has(turnId)
+    )
+      this.#reportedFailures.set(turnId, reason);
   }
 
   toolSucceeded(turnId: string, tool: string, args: unknown): void {
