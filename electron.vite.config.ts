@@ -25,7 +25,6 @@ const UNBUNDLED_MAIN_PACKAGES = new Set([
   "@indutny/simple-windows-notifications",
   "@jitl/quickjs-wasmfile-release-sync",
   "@lydell/node-pty",
-  "@norbert_bodziony/bloub",
   "@solidjs/web",
   "electron-updater",
   "koffi",
@@ -62,6 +61,9 @@ export default defineConfig({
       watch: devWatch,
       rollupOptions: {
         external: ["jimp", "sharp", "audio-decode", "link-preview-js", "x11"],
+        treeshake: {
+          moduleSideEffects: [{ test: /^(?:solid-js|@solidjs\/web)$/u, external: true, sideEffects: false }],
+        },
         input: {
           start: resolve("src/main/start.ts"),
           index: resolve("src/main/index.ts"),
