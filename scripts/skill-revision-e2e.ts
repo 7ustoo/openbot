@@ -309,7 +309,7 @@ async function main(): Promise<void> {
       assert.deepEqual(await saved("caller", "Windows 安装检查"), ["Windows 安装检查 3", "windows-3"]);
       assert.deepEqual(await saved("caller", "Invoice export"), ["Invoice export", "invoice-export"]);
       assert.deepEqual(await saved("other", "Invoice export"), ["Invoice export 2", "invoice-export-2"]);
-      assert.deepEqual(await saved("other", "月次レポート"), ["月次レポート 2", "2"]);
+      assert.deepEqual(await saved("caller", "月次レポート"), ["月次レポート 2", "2"]);
 
       const long = `${"Quarterly invoice export ".repeat(4).slice(0, 59)}🚀 and the rest`;
       assert.deepEqual((await saved("caller", long))[0], long);
