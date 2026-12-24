@@ -3112,8 +3112,9 @@ export class BrowserCdpEngine {
       this.#location = location;
       this.#locationApplied = false;
       yield* this.#leaseEffect(() => Effect.void, false).pipe(
-        Effect.tapError(() =>
+        Effect.onError(() =>
           Effect.sync(() => {
+            if (this.#location !== location) return;
             this.#location = previous;
             this.#locationApplied = false;
           }),
