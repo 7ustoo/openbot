@@ -1516,6 +1516,26 @@ are left, the chat shows `error.provider.opencodeContextFull`, which says to com
 start a new chat. No row, no window, or more room keeps the output-limit text, which for a custom
 endpoint asks for a larger Max output.
 
+Ollama cuts the oldest messages, with no error, when a request is larger than the window that it
+loaded the model with. This is 4,096 tokens by default on a computer with less than about 23 GiB of GPU
+memory, and `/v1` has no field to change it (#18463). The `prompt_tokens` in the answer count the prompt
+after the cut. So before each turn on a custom provider, `applyServedWindow` (`provider-runtime.ts`)
+reads the real window with `createServedWindows` (`served-windows.ts`): an empty `/api/generate` loads
+the model with the window that `/v1` uses, and `/api/ps` gives its `context_length`. An Ollama before
+0.11, a cloud model, another server, or a load longer than 60 s gives no window, and the turn runs as
+before.
+OpenCode and Pi get the smaller of this window and the saved Context window. The saved value does not
+change. When the window changes, OpenBot restarts the provider before the turn. When other work uses the
+provider, the agent waits (`endpoint-reload`) until the provider is free.
+Both harnesses compact at their limit, but they still send a request that stays too large. The Pi
+extension (`before_provider_request`) and the OpenCode plugin `openbot-served-window` (`context` and
+`compaction` hooks) stop such a request with the text of llama.cpp, so the chat shows
+`error.provider.opencodeContextTooSmall`. They count JSON characters / 4 (`oversized-request.ts`), only
+for a window that OpenBot read, and without media. OpenCode gets one compaction first, except when the
+instructions and tools alone are too large. Its `context` event holds a copy of the text in `metadata`,
+which it does not send. OpenCode 1 has no plugins, so there only the limit applies. Pi keeps 20,000 recent tokens when it compacts, so a
+long Pi chat needs a window of about 48,000 tokens.
+
 In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row
 (OpenCode issue anomalyco/opencode#58394). OpenCode finds that row by the provider's `integrationID`.
 So with a saved key or an account key, OpenBot adds the plugin folder `opencode/openbot-go-key` of

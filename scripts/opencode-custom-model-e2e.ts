@@ -17,6 +17,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { CustomProviderConfig } from "../src/backend/opencode-config";
 import { getArray, getString, isRecord } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
+import { createServedWindows } from "../src/backend/served-windows";
 import { createModelReasoningSupport } from "../src/main/model-reasoning-probe";
 import { runTurn, startThread, stopClients } from "./provider-fakes/host";
 
@@ -98,6 +99,8 @@ const EFFORT_MODEL = "effort-model";
 const SAVED_EFFORTS = ["low", "high", "max"] as const;
 const NO_EFFORT_MODEL = "no-effort-model";
 const PLAIN_MODEL = "plain-model";
+const SMALL_MODEL = "small-window-model";
+const SMALL_WINDOW = 2_048;
 const GATEWAY_ENDPOINT = "gateway";
 const GATEWAY_PATH = "/gateway/";
 const LISTED_MODEL = "listed-model";
@@ -228,7 +231,9 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
         JSON.stringify(
           path === "/api/version"
             ? { version: "0.0.0-e2e" }
-            : { capabilities: model === PLAIN_MODEL ? ["completion", "tools"] : ["completion", "tools", "thinking"] },
+            : path === "/api/ps"
+              ? { models: [{ model: `${SMALL_MODEL}:latest`, context_length: SMALL_WINDOW }] }
+              : { capabilities: model === PLAIN_MODEL ? ["completion", "tools"] : ["completion", "tools", "thinking"] },
         ),
       );
       return;
@@ -374,6 +379,7 @@ try {
       { id: VISION_MODEL, name: "Vision model", inputs: ["image", "pdf"] },
       { id: TEXT_MODEL, name: "Text model", inputs: [] },
       { id: PLAIN_MODEL, name: "Plain model" },
+      { id: SMALL_MODEL, name: "Small window model", contextWindow: 128_000, maxOutput: 8_192 },
       ...VENDOR_MODELS.map((id) => ({ id, name: id })),
     ],
   };
@@ -398,6 +404,16 @@ try {
     "The probe must ask only about the models with no saved efforts.",
   );
 
+  const windows = createServedWindows(() => reasoning.configs());
+  const smallModel = `${ENDPOINT}/${SMALL_MODEL}`;
+  const readsWindow = () => runCauseEffect(windows.refresh(smallModel, () => true));
+  assert.equal(await readsWindow(), true, "The first answer must change the window.");
+  assert.equal(await readsWindow(), false, "The same answer must not change the window.");
+  const served = windows.configs()[0]?.models.find(({ id }) => id === SMALL_MODEL);
+  assert.equal(served?.contextWindow, SMALL_WINDOW, "The window of the server must win over a larger saved one.");
+  assert.equal(served?.maxOutput, undefined, "A saved output limit above the window must go.");
+  assert.equal(endpoint.models.find(({ id }) => id === SMALL_MODEL)?.contextWindow, 128_000);
+
   const cli = await runCauseEffect(resolveOpencodeCli({ bundledExecutable: process.env.OPENCODE_CLI }));
   report.openCodeVersion = cli.version;
   cliPath = cli.executable;
@@ -405,7 +421,7 @@ try {
 
   const client = requireProviderDriver("opencode").createClient(cli, 60_000, {
     apiKey: () => null,
-    customProviders: () => reasoning.configs(),
+    customProviders: () => windows.configs(),
     mcpServers: () => [],
     providerStateDirectory: join(root, "provider-state"),
   });
@@ -450,6 +466,15 @@ try {
     report.turns.push(turn);
     assert.equal(turn.error, null, `The turn failed: ${turn.error}`);
   }
+
+  const smallThread = await startThread(client, { cwd: workspace, model: smallModel });
+  const smallTurn = await runTurn(client, smallThread, { text: "Say one word.", timeoutMs: 120_000 });
+  report.turns.push(smallTurn);
+  assert.equal(smallTurn.error, sourceText("error.provider.opencodeContextTooSmall"));
+  assert.ok(
+    !report.requests.some((request) => request.model === SMALL_MODEL),
+    "A request that the server would cut must not go out.",
+  );
 
   for (const vendorId of VENDOR_MODELS) {
     const vendorModel = composedCustomModelId(ENDPOINT, vendorId);

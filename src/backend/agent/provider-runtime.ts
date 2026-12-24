@@ -519,6 +519,9 @@ export class ProviderRuntime implements ProviderPort {
   #customAgentsReloadPending = false;
   readonly #environmentReloadPending = new Set<AgentProvider>();
   readonly #environmentReloadWaitsSince = new Map<AgentProvider, number>();
+  #windowRevision = 0;
+  readonly #windowChanges = new Map<string, number>();
+  readonly #clientWindowRevisions = new WeakMap<AgentClient, number>();
   readonly #endpointWaitShown = new Map<AgentProvider, string>();
   readonly #lastUsed = new Map<AgentProvider, number>();
   readonly #compactionModes = new Map<AgentProvider, NonNullable<AgentClient["contextCompaction"]>>();
@@ -3480,6 +3483,51 @@ export class ProviderRuntime implements ProviderPort {
     return this.#environmentReloadPending.has(provider);
   }
 
+  windowStale(provider: AgentProvider, model: string | null): boolean {
+    const client = this.#clients.get(provider);
+    const changed = model === null ? undefined : this.#windowChanges.get(model);
+    return client !== undefined && changed !== undefined && changed > (this.#clientWindowRevisions.get(client) ?? 0);
+  }
+
+  readonly #reloadWhenFree = Effect.fn("ProviderRuntime.reloadWhenFree")(function* (
+    this: ProviderRuntime,
+    provider: AgentProvider,
+  ) {
+    while (this.#environmentReloadPending.has(provider) && this.#hooks.isProviderBusy(provider))
+      yield* Effect.sleep(PROVIDER_RESTART_POLL_MS);
+    if (this.#environmentReloadPending.has(provider)) yield* this.#reloadAgentEnvironment(provider);
+    this.#hooks.onProviderResumed(provider);
+  });
+
+  readonly applyServedWindow = Effect.fn("ProviderRuntime.applyServedWindow")(function* (
+    this: ProviderRuntime,
+    agent: AgentSummary,
+    stillWaits: () => boolean,
+  ) {
+    const provider = providerForAgent(agent);
+    const { model } = agent;
+    const refresh = this.#credentials.refreshServedWindow;
+    if (!refresh || !model || !isCustomProviderHarness(provider)) return true;
+    if (yield* refresh(model, stillWaits)) {
+      this.#windowRevision += 1;
+      this.#windowChanges.set(model, this.#windowRevision);
+    }
+    if (this.#providerStarts.has(provider)) yield* this.ensureProvider(provider).pipe(Effect.ignore);
+    const shared = this.#clients.get(provider);
+    if (!shared || !this.windowStale(provider, model)) return true;
+    if (this.#providerInUse(provider, agent.id)) {
+      if (!this.#environmentReloadPending.has(provider)) {
+        this.#environmentReloadPending.add(provider);
+        yield* this.#reloadWhenFree(provider).pipe(Effect.forkIn(this.#scope));
+      }
+      return false;
+    }
+    logger.info("Restarted a provider CLI to give it the context window that the model server uses.", { provider });
+    this.#environmentReloadPending.delete(provider);
+    yield* this.#releaseClient(provider, shared);
+    return true;
+  }, Effect.uninterruptible).bind(this);
+
   readonly ensureAgentClient = Effect.fn("ProviderRuntime.ensureAgentClient")(function* (
     this: ProviderRuntime,
     agent: AgentSummary,
@@ -3589,6 +3637,7 @@ export class ProviderRuntime implements ProviderPort {
       cli?.executable ?? null,
       cli?.version ?? null,
       this.#activations.get(provider) ?? 0,
+      isCustomProviderHarness(provider) ? this.#windowRevision : 0,
       own.confinement?.writableRoots ?? null,
       own.confinement?.excludedFolders ?? null,
       own.account?.id ?? null,
@@ -5154,6 +5203,7 @@ export class ProviderRuntime implements ProviderPort {
 
   #bindClient(client: AgentClient): void {
     this.#configRevisions.set(client, this.#hooks.captureConfigRevision());
+    this.#clientWindowRevisions.set(client, this.#windowRevision);
     this.#clientCredentialSettings.set(client, this.#credentialSettings(client.provider));
     this.#hooks.bindClient(client);
     const readAcpRequestEcho = createAcpRequestEchoReader();

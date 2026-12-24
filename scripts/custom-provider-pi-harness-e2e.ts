@@ -17,6 +17,7 @@ import {
 } from "../src/backend/opencode-config";
 import { getArray, getRecord, getString, isRecord } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
+import { createServedWindows } from "../src/backend/served-windows";
 import { runTurn, startThread, stopClients } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/custom-provider-pi-harness");
@@ -32,6 +33,8 @@ const SESSION_HEADER = "commandcode-session-id";
 const SESSION_MODEL = "fake-session";
 const OWN_SESSION_MODEL = "fake-own-session";
 const OWN_SESSION = "my-own-session";
+const SMALL_MODEL = "fake-small-window";
+const SMALL_WINDOW = 1_024;
 const LONG_TEXT = "lorem ipsum ".repeat(8_000);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -59,6 +62,7 @@ interface Report {
   status?: string | null;
   failure?: { error: string | null; status: string | null; messages: string[] };
   unreachable?: { error: string | null; status: string | null };
+  smallWindow?: { error: string | null; status: string | null };
   extensionFiles?: string[];
   openCodeEndpoints?: string[];
   error?: string;
@@ -96,8 +100,22 @@ function chunk(model: string, content: string | null): string {
   return `data: ${JSON.stringify(value)}\n\n`;
 }
 
+const OLLAMA_ANSWERS: ReadonlyMap<string, string> = new Map([
+  ["/api/version", JSON.stringify({ version: "0.0.0-e2e" })],
+  ["/api/show", JSON.stringify({ capabilities: ["completion", "tools"] })],
+  ["/api/generate", JSON.stringify({ done: true, done_reason: "load" })],
+  ["/api/ps", JSON.stringify({ models: [{ model: SMALL_MODEL, context_length: SMALL_WINDOW }] })],
+]);
+
 const server = createServer((request: IncomingMessage, response: ServerResponse) => {
   void (async () => {
+    const ollamaAnswer = OLLAMA_ANSWERS.get(request.url ?? "");
+    if (ollamaAnswer) {
+      request.resume();
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(ollamaAnswer);
+      return;
+    }
     const sent = await requestedModel(request);
     const { model } = sent;
     const authorization = header(request, "authorization");
@@ -199,6 +217,7 @@ try {
       { id: FAILING_MODEL, name: "Fake broken" },
       { id: EFFORT_MODEL, name: "Fake thinker", reasoningEfforts: [...SAVED_EFFORTS] },
       { id: VISION_MODEL, name: "Fake vision", inputs: ["image", "pdf"] },
+      { id: SMALL_MODEL, name: "Fake small window" },
       ...VENDOR_MODELS.map((id) => ({ id, name: id })),
     ],
     harness: "pi",
@@ -236,7 +255,15 @@ try {
     models: [{ id: "stopped-model", name: "Stopped model" }],
     harness: "pi",
   };
-  const source = () => [onPi, onOpenCode, commandCode, ownSession, stopped];
+  const windows = createServedWindows(() => [onPi, onOpenCode, commandCode, ownSession, stopped]);
+  const source = () => windows.configs();
+  assert.equal(await runCauseEffect(windows.refresh(`spark-e2e/${SMALL_MODEL}`, () => true)), true);
+  assert.equal(await runCauseEffect(windows.refresh("stopped-e2e/stopped-model", () => true)), false);
+  assert.equal(
+    source()[0]?.models.find(({ id }) => id === SMALL_MODEL)?.contextWindow,
+    SMALL_WINDOW,
+    "An empty context window must take the window of the server.",
+  );
 
   const layer = openCodeConfigEnv(OPENCODE_PROFILE_CONFIG, customProvidersOn(source, "opencode"), null);
   report.openCodeEndpoints = Object.keys(
@@ -407,6 +434,21 @@ try {
   assert.ok(
     unreachable.error?.startsWith(`${unreachableAdvice}\n`),
     `A refused connection must name the endpoint and its host: ${unreachable.error}`,
+  );
+
+  const smallThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${SMALL_MODEL}` });
+  const smallErrors: string[] = [];
+  client.on("notification", (notification) => {
+    if (notification.method !== "error" || getString(notification.params, "threadId") !== smallThread) return;
+    smallErrors.push(getString(getRecord(notification.params, "error"), "message") ?? "");
+  });
+  const smallTurn = await runTurn(client, smallThread, { text: "Say pong.", timeoutMs: 60_000 });
+  report.smallWindow = { error: smallErrors.at(-1) ?? null, status: smallTurn.status };
+  assert.equal(smallTurn.status, "failed");
+  assert.equal(smallErrors.at(-1), sourceText("error.provider.opencodeContextTooSmall"));
+  assert.ok(
+    !report.requests.some((request) => request.model === SMALL_MODEL),
+    "A request that the server would cut must not go out.",
   );
 
   for (const message of messages) {

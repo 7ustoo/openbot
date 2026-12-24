@@ -678,7 +678,8 @@ export class DrainScheduler {
     return (
       client !== null &&
       this.#hooks.servesModel(agent.model, provider, null) &&
-      !this.#hooks.servesModel(agent.model, provider, this.#providers.configRevision(client))
+      (this.#providers.windowStale(provider, agent.model) ||
+        !this.#hooks.servesModel(agent.model, provider, this.#providers.configRevision(client)))
     );
   }
 
@@ -1172,7 +1173,11 @@ export class DrainScheduler {
       yield* drainStep(requireServedModel(null));
       yield* this.#threads.applyPendingRuntimeRefresh(agent, new Set(batch.map((item) => item.delivery.id)));
       releaseRuntimeRefresh = this.#threads.holdRuntimeRefresh(agent.id, laneId !== null && laneId !== MESSAGING_LANE);
-      if (this.#otherWorkUsesRetiredAgentProcess(agent.id, batch)) {
+      const windowApplied = yield* this.#providers.applyServedWindow(agent, () => {
+        const status = this.#mailbox.getDelivery(delivery.id)?.delivery.status;
+        return status === "starting" && !this.#hooks.isStopping();
+      });
+      if (!windowApplied || this.#otherWorkUsesRetiredAgentProcess(agent.id, batch)) {
         for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
         this.#mailboxSync.emitQueue(agent.id);
         return;

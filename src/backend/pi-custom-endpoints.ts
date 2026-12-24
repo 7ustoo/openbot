@@ -8,6 +8,7 @@ import {
   customProviderSecretValues,
   isMistralApi,
 } from "./opencode-config";
+import { OVERSIZED_REQUEST_SOURCE } from "./oversized-request";
 import { piExtensionFolders } from "./pi-extension-folders";
 import type { PiMcpExtension } from "./pi-mcp";
 import { providerCall } from "./provider-client-effects";
@@ -93,6 +94,7 @@ interface PiModelPayload {
   readonly id: string;
   readonly name: string;
   readonly contextWindow: number;
+  readonly servedWindow?: number;
   readonly maxTokens: number;
   readonly thinkingLevelMap?: PiThinkingLevelMap;
   readonly input: readonly ("text" | "image")[];
@@ -124,6 +126,7 @@ const SOURCE = `import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+${OVERSIZED_REQUEST_SOURCE}
 const CHILD_REGISTRY = Symbol.for("pi-subagents.required-child-extensions.v1");
 
 function ownPath() {
@@ -181,6 +184,27 @@ function sendSessionId(pi) {
   });
 }
 
+function refuseOversizedRequests(pi, endpoints) {
+  const served = new Map(
+    endpoints.flatMap((endpoint) =>
+      endpoint.models.flatMap((model) =>
+        model.servedWindow === undefined ? [] : [[endpoint.id + "/" + model.id, model.servedWindow]],
+      ),
+    ),
+  );
+  if (served.size === 0) return;
+  pi.on("before_provider_request", (event, ctx) => {
+    const oversized = oversizedRequest(event.payload, served.get(ctx.model?.provider + "/" + ctx.model?.id));
+    if (!oversized) return undefined;
+    return {
+      ...event.payload,
+      toJSON() {
+        throw oversized;
+      },
+    };
+  });
+}
+
 export default function (pi) {
   const extensionPath = ownPath();
   const slot = Symbol.for("openbot.pi.customEndpoints");
@@ -190,7 +214,9 @@ export default function (pi) {
   loadInSubagents(pi, extensionPath);
   sendSessionId(pi);
   const literal = (value) => value.replaceAll("$", "$$$$").replace(/^!/, "$$!");
-  for (const endpoint of JSON.parse(payload)) {
+  const endpoints = JSON.parse(payload);
+  refuseOversizedRequests(pi, endpoints);
+  for (const endpoint of endpoints) {
     pi.registerProvider(endpoint.id, {
       name: endpoint.name,
       baseUrl: endpoint.baseUrl,
@@ -226,10 +252,12 @@ function payload(endpoint: CustomProviderConfig): EndpointPayload {
     headers: requestHeaders(endpoint),
     models: endpoint.models.map((model) => {
       const contextWindow = model.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+      const servedWindow = endpoint.servedWindows?.get(model.id);
       return {
         id: model.id,
         name: model.name,
         contextWindow,
+        ...(servedWindow === undefined ? {} : { servedWindow }),
         maxTokens: customModelOutputLimit(model, contextWindow),
         ...(model.reasoningEfforts?.length
           ? { thinkingLevelMap: thinkingLevelMap(model.reasoningEfforts, piApi.api) }

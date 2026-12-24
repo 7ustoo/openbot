@@ -3318,6 +3318,9 @@ answer. When the address ends in `/v1`, OpenBot first sends `GET <origin>/api/ve
 server is an Ollama server. When it is, OpenBot sends `POST <origin>/api/show` with the model ID for
 each such model, to learn if the model can reason. For each other server, it sends
 `GET <address>/models`.
+Before a turn on an Ollama server, OpenBot also asks for the context window of the turn's model. It
+sends `GET <origin>/api/ps`, and when the model is not loaded with the known window, `POST
+<origin>/api/generate` with the model ID and no prompt, which makes Ollama load the model.
 These requests contain the stored key and headers and no conversation or file data. OpenBot does not
 follow a redirect and does not save the answers. Local detection can be turned off in Settings. Its switch, addresses, folders and hidden
 rows are in `openbot-provider-detection-v1.json` in the app profile.
