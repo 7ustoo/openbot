@@ -12,6 +12,7 @@ import {
   rmSync,
   statSync,
   writeFileSync,
+  symlinkSync,
 } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { connect } from "node:net";
@@ -80,6 +81,7 @@ import {
   decodeHostWhatsAppOverview,
   decodeInstalledSkills,
   decodeLibrarySkillList,
+  decodeProviderRuntimeSnapshot,
   decodeServerRecap,
   disconnectedPasswordManager,
   EMAIL_PICTURE_ERROR,
@@ -273,6 +275,7 @@ import {
   AGENT_THREAD_REPLIES_CAPABILITY,
   AGENT_THREAD_REPLIES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
+import { AGENT_TASK_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-task-steps-v1";
 import { AGENT_THREAD_REQUESTS_EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-requests-events-v1";
 import {
   AGENT_THREAD_REQUESTS_CAPABILITY,
@@ -391,6 +394,10 @@ import {
   CHANNEL_PICTURE_CAPABILITY,
   CHANNEL_PICTURE_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
+import {
+  CHANNEL_THREADS_CAPABILITY,
+  CHANNEL_THREADS_ROUTES,
+} from "@openbot/contracts/team-protocol/channel-threads-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
@@ -455,6 +462,7 @@ import {
   teamCapabilitiesForProtocol,
   TEAM_WATCH_CAPABILITIES,
   teamCapabilityHeaders,
+  TEAM_AGENT_ACTIVITY_CAPABILITY,
 } from "@openbot/contracts/team-protocol/current";
 import {
   CUSTOM_AGENTS_CAPABILITY,
@@ -621,6 +629,7 @@ import {
 import {
   LIVE_VOICE_CAPABILITY,
   LIVE_VOICE_MODEL_CAPABILITY,
+  LIVE_VOICE_THREADS_CAPABILITY,
   LIVE_VOICE_ROUTES,
   type LiveVoiceEvent,
   liveVoiceEvent,
@@ -764,6 +773,11 @@ import {
   PROVIDER_DEFAULT_CAPABILITY,
   PROVIDER_DEFAULT_ROUTES,
 } from "@openbot/contracts/team-protocol/provider-default-v1";
+import {
+  PROVIDER_DOWNLOAD_CAPABILITY,
+  PROVIDER_DOWNLOAD_CODECS,
+  PROVIDER_DOWNLOAD_ROUTES,
+} from "@openbot/contracts/team-protocol/provider-download-v1";
 import {
   PROVIDER_DETECTION_CAPABILITY,
   PROVIDER_DETECTION_ROUTES,
@@ -1160,6 +1174,7 @@ import { isPeerHiddenProvider } from "../src/main/team-api/provider-visibility";
 import { WEBRTC_FRAME_BODY_BUDGET } from "../src/main/team-api/request-helpers";
 import { visiblePeerChannelsByIds } from "../src/main/team-api/route-channels";
 import type { TeamApiGeminiLiveVoice } from "../src/main/team-api/route-gemini-live-voice";
+import { ProviderRuntimeFailure } from "../src/main/provider-runtime-effects";
 import { peerSidebarPins } from "../src/main/team-api/route-sidebar-pins";
 import { TeamApiServer } from "../src/main/team-api-server";
 import { TeamStore } from "../src/main/team-store";
@@ -1553,6 +1568,12 @@ const workspaceWorkbookPath = join(files, "workspace-budget.xlsx");
 writeFileSync(workspaceWorkbookPath, budgetWorkbook());
 const sharedWorkbookName = "shared-budget.xlsx";
 writeFileSync(join(files, sharedWorkbookName), budgetWorkbook());
+const linkedFolderName = "cloud";
+const linkedFolderTarget = join(root, "cloud-drive");
+mkdirSync(linkedFolderTarget, { recursive: true });
+writeFileSync(join(linkedFolderTarget, "linked.txt"), "linked file bytes\n");
+writeFileSync(join(linkedFolderTarget, sharedWorkbookName), budgetWorkbook());
+symlinkSync(linkedFolderTarget, join(files, linkedFolderName), "junction");
 const workbookCell = (path: string, reference: string): string =>
   strFromU8(unzipSync(readFileSync(path))["xl/worksheets/sheet1.xml"] ?? new Uint8Array()).match(
     new RegExp(`<c r="${reference}"[^>]*?(?:/>|>.*?</c>)`, "u"),
@@ -1731,6 +1752,15 @@ function queueSnapshot(agentId: string): QueueSnapshot {
 const providerKeys = new Set<string>();
 let codexOnKey = false;
 const offProviders = new Set<string>();
+const notDownloaded = { phase: "not-downloaded", progress: null, message: null, version: null };
+const removedDownloadRuntimes = decodeProviderRuntimeSnapshot({
+  revision: 1,
+  providers: { codex: notDownloaded, claude: notDownloaded, grok: notDownloaded, opencode: notDownloaded },
+  toolRuntimes: { bun: notDownloaded },
+});
+const providerDownloads = new Map<string, { bytes: number; versions: number }>([
+  ["copilot", { bytes: 225_000_000, versions: 2 }],
+]);
 const mutedCreditAskMembers = new Set<string>();
 const NO_STATUS: AgentStatus = {
   phase: "ready",
@@ -2342,14 +2372,14 @@ const fakeAgents: TeamApiAgents = {
       }));
     }),
   discardDraftAttachment: (id) => Effect.sync(() => record("discardDraftAttachment", id)),
-  resolveSharedFile: (path) =>
+  resolveSharedFile: (path, options) =>
     Effect.sync(() => {
       record("resolveSharedFile", path);
     }).pipe(
       Effect.flatMap(() =>
         path === "big.bin"
           ? Effect.succeed({ path: sharedPath, name: "big.bin", size: ATTACHMENT_LIMITS.fileBytes + 1 })
-          : resolveSharedFileOnDisk(files, path).pipe(
+          : resolveSharedFileOnDisk(files, path, options).pipe(
               Effect.mapError(
                 (failure) => new AgentLifecycleFailed({ operation: "resolveSharedFile", cause: failure.cause }),
               ),
@@ -4016,7 +4046,13 @@ let geminiKey: string | null = null;
 let geminiStopped: (() => void) | null = null;
 let geminiSendGate: Promise<void> | null = null;
 let geminiSendsStarted = 0;
-const geminiSends: { agentId: string; relayed: LiveVoiceRelayed; senderId: string | null; privileged: boolean }[] = [];
+const geminiSends: {
+  agentId: string;
+  relayed: LiveVoiceRelayed;
+  senderId: string | null;
+  privileged: boolean;
+  taskId: string | null;
+}[] = [];
 const geminiReplies = new Map<string, LiveVoiceReply>();
 const geminiTurns = new Map<string, string>();
 const geminiEarlierTurns = new Map<string, string[]>();
@@ -4028,15 +4064,18 @@ const geminiVoice = new GeminiLiveVoice({
     if (!found) throw new Error(sourceText("error.agent.selectedGone"));
     return found;
   },
+  requireThread: (_agentId, taskId) => {
+    if (taskId !== "task-1") throw new Error(sourceText("error.backend.threadNotFound"));
+  },
   apiKey: () => geminiKey,
-  send: (agentId, relayed, sender, privileged) =>
+  send: (agentId, relayed, sender, privileged, taskId) =>
     Effect.sync(() => {
       geminiSendsStarted += 1;
     }).pipe(
       Effect.andThen(Effect.promise(() => geminiSendGate ?? Promise.resolve())),
       Effect.andThen(
         Effect.sync(() => {
-          geminiSends.push({ agentId, relayed, senderId: sender?.id ?? null, privileged });
+          geminiSends.push({ agentId, relayed, senderId: sender?.id ?? null, privileged, taskId });
           return `gemini-delivery-${geminiSends.length}`;
         }),
       ),
@@ -4058,7 +4097,7 @@ const geminiLive: TeamApiGeminiLiveVoice = {
       record("setGeminiLiveKey", key === null ? null : "saved");
       geminiKey = key;
     }),
-  start: (agentId, owner) => geminiVoice.start(agentId, owner),
+  start: (input, owner) => geminiVoice.start(input, owner),
   ask: (input, memberId) => geminiVoice.ask(input, memberId),
   stop: (sessionId, memberId) =>
     Effect.sync(() => {
@@ -5031,6 +5070,21 @@ try {
             Effect.sync(() => {
               record("startKeyProviderCli", provider);
               return provider === "inception";
+            }),
+          measureDownload: (provider) =>
+            Effect.sync(() => {
+              record("measureProviderDownload", provider);
+              return providerDownloads.get(provider) ?? { bytes: 0, versions: 0 };
+            }),
+          removeDownload: (provider) =>
+            Effect.suspend(() => {
+              if (provider !== "copilot")
+                return Effect.fail(
+                  new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.removeWhileOn")) }),
+                );
+              record("removeProviderDownload", provider);
+              providerDownloads.delete(provider);
+              return Effect.succeed(removedDownloadRuntimes);
             }),
         },
         customProviders: {
@@ -16901,6 +16955,50 @@ try {
   }
 
   {
+    const download = { token: adaToken, protocol: TEAM_PROTOCOL_V10, capabilities: [PROVIDER_DOWNLOAD_CAPABILITY] };
+    const { measure, remove } = PROVIDER_DOWNLOAD_ROUTES;
+    const decoded = (route: string, reply: Reply) => PROVIDER_DOWNLOAD_CODECS.get(route)?.response(200, reply.body);
+    const current = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const member = await call("POST", remove, { ...download, token: bobToken, json: { provider: "copilot" } });
+    const memberSize = await call("POST", measure, { ...download, token: bobToken, json: { provider: "copilot" } });
+    const notManaged = await call("POST", remove, { ...download, json: { provider: "acp" } });
+    const noCapability = await call("POST", remove, {
+      token: adaToken,
+      protocol: TEAM_PROTOCOL_V10,
+      json: { provider: "copilot" },
+    });
+    const stillOn = await call("POST", remove, { ...download, json: { provider: "claude" } });
+    check(
+      "a member cannot measure or delete a provider download, the host refuses a provider that is on or not managed, and a client without provider-download-v1 gets 400",
+      member.status === 403 &&
+        memberSize.status === 403 &&
+        errorIs(notManaged, 400, sourceText("error.team.providerNotManaged")) &&
+        errorIs(noCapability, 400, sourceText("error.team.providersUnsupported")) &&
+        errorIs(stillOn, 409, sourceText("error.provider.removeWhileOn")) &&
+        callsOf("removeProviderDownload").length === 0 &&
+        providerDownloads.has("copilot"),
+      [summary(member), summary(memberSize), summary(notManaged), summary(noCapability), summary(stillOn)],
+    );
+    const before = await call("POST", measure, { ...download, json: { provider: "copilot" } });
+    const removed = await call("POST", remove, { ...download, json: { provider: "copilot" } });
+    const after = await call("POST", measure, { ...download, json: { provider: "copilot" } });
+    check(
+      "the host advertises provider-download-v1 to protocol 10, and an admin measures and deletes a provider download",
+      list(field(current.body, "capabilities")).includes(PROVIDER_DOWNLOAD_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(PROVIDER_DOWNLOAD_CAPABILITY) &&
+        before.status === 200 &&
+        isDeepStrictEqual(before.body, { bytes: 225_000_000, versions: 2 }) &&
+        isDeepStrictEqual(decoded(measure, before), { bytes: 225_000_000, versions: 2 }) &&
+        removed.status === 200 &&
+        decoded(remove, removed) !== undefined &&
+        isDeepStrictEqual(after.body, { bytes: 0, versions: 0 }) &&
+        callsOf("removeProviderDownload").length === 1,
+      [summary(before), summary(removed), summary(after)],
+    );
+  }
+
+  {
     const setup = { token: adaToken, protocol: TEAM_PROTOCOL_V9, capabilities: [CLAUDE_USER_SETUP_CAPABILITY] };
     const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
     const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: 8 });
@@ -18703,6 +18801,83 @@ try {
       ],
       assignments: [],
     });
+    const threaded = { ...use, capabilities: [...pictured, CHANNEL_THREADS_CAPABILITY] };
+    const threadId = "thread-of-work";
+    const threadCommand = (token: typeof bobToken, json: DynamicRecord, options: typeof threaded = threaded) =>
+      call("POST", CHANNEL_THREADS_ROUTES.command, { ...options, token, json: { operationId: randomUUID(), ...json } });
+    const threadList = async (token: typeof bobToken) =>
+      list(
+        field((await call("POST", CHANNEL_THREADS_ROUTES.list, { ...threaded, token, json: {} })).body, "threads"),
+      ).map((row) => field(row, "id"));
+    accessLevels = { revision: 14, everyone: {}, roles: [] };
+    const threadOld = await threadCommand(
+      bobToken,
+      { type: "create", threadId, channelId: workChannel.id, title: "Launch" },
+      { ...threaded, capabilities: pictured },
+    );
+    const threadMade = await threadCommand(bobToken, {
+      type: "create",
+      threadId,
+      channelId: workChannel.id,
+      title: "Launch",
+    });
+    const threadsSeen = await threadList(bobToken);
+    const threadSent = await call("POST", CHANNEL_ROUTES.command, {
+      ...threaded,
+      token: bobToken,
+      json: {
+        type: "send",
+        operationId: "thread-send",
+        channelId: threadId,
+        text: "TEST-thread",
+        recipientAgentId: null,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      },
+    });
+    const threadPage = await call("POST", CHANNEL_ROUTES.read, {
+      ...threaded,
+      token: bobToken,
+      json: { channelId: threadId },
+    });
+    const channelIdsFor = async (options: typeof threaded) =>
+      list((await call("GET", CHANNEL_ROUTES.list, options)).body).map((row) => field(row, "id"));
+    const [newList, oldList] = [await channelIdsFor(threaded), await channelIdsFor({ ...threaded, capabilities: pictured })];
+    const threadBad = await threadCommand(bobToken, { type: "rename", threadId, title: "  " });
+    const threadDelete = await threadCommand(bobToken, { type: "delete", threadId });
+    accessLevels = { revision: 15, everyone: { "agent-ada": "none", "agent-oc": "none" }, roles: [] };
+    const threadsHidden = await threadList(bobToken);
+    const threadHiddenPage = await call("POST", CHANNEL_ROUTES.read, {
+      ...threaded,
+      token: bobToken,
+      json: { channelId: threadId },
+    });
+    const threadHiddenRename = await threadCommand(bobToken, { type: "rename", threadId, title: "Taken" });
+    const threadGone = await threadCommand(adaToken, { type: "delete", threadId });
+    check(
+      "a member with channel-threads-v1 makes, lists, writes and reads a channel thread, and a client without it gets 400",
+      threadOld.status === 400 &&
+        threadMade.status === 200 &&
+        isDeepStrictEqual(threadsSeen, [threadId]) &&
+        threadSent.status === 200 &&
+        list(field(threadPage.body, "messages")).length === 1,
+      [summary(threadOld), summary(threadMade), threadsSeen, summary(threadSent), summary(threadPage)],
+    );
+    check(
+      "a thread is in no channel list, for a new and for a released client",
+      !newList.includes(threadId) && !oldList.includes(threadId) && oldList.includes(workChannel.id),
+      [newList, oldList],
+    );
+    check(
+      "a thread needs a title, and only an admin deletes one",
+      threadBad.status === 400 && threadDelete.status === 403 && threadGone.status === 200,
+      [summary(threadBad), summary(threadDelete), summary(threadGone)],
+    );
+    check(
+      "a member who sees no agent of the channel cannot list, read or rename its threads",
+      threadsHidden.length === 0 && threadHiddenPage.status === 404 && threadHiddenRename.status === 404,
+      [threadsHidden, summary(threadHiddenPage), summary(threadHiddenRename)],
+    );
     const historyUse = { ...use, capabilities: [...pictured, CHAT_HISTORY_CAPABILITY] };
     type WorkCommand<T = ChannelCommand> = T extends ChannelCommand ? Omit<T, "operationId" | "channelId"> : never;
     const workCommand = (token: typeof bobToken, json: WorkCommand & { operationId?: string }) =>
@@ -25058,6 +25233,31 @@ try {
         ]),
       [summary(wrongModel), callsOf("startLiveVoice").at(-1)],
     );
+    const threadStart = { agentId: "agent-ada", sdp: "offer-without-sign-in", taskId: "task-1" };
+    const startsBeforeThread = starts();
+    const threadUnsupported = await call("POST", LIVE_VOICE_ROUTES.start, {
+      token: bobToken,
+      ...v10,
+      json: threadStart,
+    });
+    const withThreads = { ...v10, capabilities: [...v10.capabilities, LIVE_VOICE_THREADS_CAPABILITY] };
+    const badThread = await call("POST", LIVE_VOICE_ROUTES.start, {
+      token: bobToken,
+      ...withThreads,
+      json: { ...threadStart, taskId: "" },
+    });
+    const startsAfterRefusedThreads = starts();
+    await call("POST", LIVE_VOICE_ROUTES.start, { token: bobToken, ...withThreads, json: threadStart });
+    check(
+      "live voice starts in a thread only with live-voice-threads-v1, and a refused thread never becomes a main chat call (#17051)",
+      list(field(current.body, "capabilities")).includes(LIVE_VOICE_THREADS_CAPABILITY) &&
+        !list(field(compatibility.body, "capabilities")).includes(LIVE_VOICE_THREADS_CAPABILITY) &&
+        errorIs(threadUnsupported, 400, sourceText("error.team.liveVoiceUnsupported")) &&
+        badThread.status === 400 &&
+        startsAfterRefusedThreads === startsBeforeThread &&
+        isDeepStrictEqual(callsOf("startLiveVoice").at(-1), [threadStart, null, bobId, bobId, false]),
+      [summary(threadUnsupported), summary(badThread), callsOf("startLiveVoice").at(-1)],
+    );
     const codexFailed = await call("POST", LIVE_VOICE_ROUTES.start, {
       token: bobToken,
       ...v9,
@@ -25288,6 +25488,7 @@ try {
             },
             senderId: bobId,
             privileged: false,
+            taskId: null,
           },
         ]),
       [summary(asked), geminiSends],
@@ -25347,6 +25548,42 @@ try {
         geminiSends.length === 1,
       [summary(stopped), summary(afterStop), bobSocket.events],
     );
+    {
+      const threadStart = { ...start, taskId: "task-1" };
+      const withThreads = { ...v10, capabilities: [...capabilities, LIVE_VOICE_THREADS_CAPABILITY] };
+      const tokensBefore = geminiTokenRequests.length;
+      const threadUnsupported = await call("POST", route.start, { token: bobToken, ...v10, json: threadStart });
+      const missingThread = await call("POST", route.start, {
+        token: bobToken,
+        ...withThreads,
+        json: { ...start, taskId: "task-gone" },
+      });
+      const tokensAfterRefusals = geminiTokenRequests.length;
+      const threadCall = await call("POST", route.start, { token: bobToken, ...withThreads, json: threadStart });
+      const threadSessionId = String(field(threadCall.body, "sessionId"));
+      const sendsBefore = geminiSends.length;
+      await call("POST", route.ask, {
+        token: bobToken,
+        ...v10,
+        json: { sessionId: threadSessionId, callId: "thread-1", request: "Update the site", heard: [] },
+      });
+      check(
+        "Gemini live voice sends the requests of a thread call to that thread, and a client without the capability or a missing thread gets no call (#17051)",
+        errorIs(threadUnsupported, 400, sourceText("error.team.geminiLiveVoiceUnsupported")) &&
+          errorIs(missingThread, 409, sourceText("error.backend.threadNotFound")) &&
+          tokensAfterRefusals === tokensBefore &&
+          threadCall.status === 200 &&
+          geminiSends.length === sendsBefore + 1 &&
+          geminiSends.at(-1)?.taskId === "task-1",
+        [summary(threadUnsupported), summary(missingThread), summary(threadCall), geminiSends.at(-1)],
+      );
+      geminiReplies.set(`gemini-delivery-${geminiSends.length}`, { success: true, text: "Updated." });
+      geminiVoice.observe({ type: "queue-changed", snapshot: queueSnapshot("agent-ada") });
+      await bobSocket.until(() =>
+        bobSocket.events.some((event) => event.kind === "answer" && event.sessionId === threadSessionId),
+      );
+      await call("POST", route.stop, { token: bobToken, ...v10, json: { sessionId: threadSessionId } });
+    }
     {
       const raceStart = await call("POST", route.start, { token: bobToken, ...v10, json: start });
       const raceSessionId = String(field(raceStart.body, "sessionId"));
@@ -25757,6 +25994,17 @@ try {
         errorIs(sharedBig, 413, sourceText("error.team.sharedFileTooLarge")),
       [summary(sharedMissing), summary(shared), summary(sharedBig)],
     );
+    const linkedFile = `${TEAM_API_ROUTES.sharedFiles}?path=${linkedFolderName}/linked.txt`;
+    const linkedForOwner = await call("GET", linkedFile, { token: adaToken });
+    const linkedForMember = await call("GET", linkedFile, { token: bobToken });
+    check(
+      "shared files: a file in a linked folder opens for the owner, and a member does not leave the shared folder",
+      linkedForOwner.status === 200 &&
+        linkedForOwner.text === "linked file bytes\n" &&
+        linkedForMember.status >= 400 &&
+        !linkedForMember.text.includes("linked file bytes"),
+      [summary(linkedForOwner), summary(linkedForMember)],
+    );
     const sharedAtLine = await call(
       "GET",
       `${TEAM_API_ROUTES.sharedFiles}?path=${encodeURIComponent("shared.txt:26")}`,
@@ -25926,6 +26174,20 @@ try {
         /<v>2000<\/v>/u.test(workbookCell(sharedPathOnDisk, "B1")) &&
         /<v>2250<\/v>/u.test(workbookCell(sharedPathOnDisk, "B3")),
       [summary(memberShared), summary(ownerShared), workbookCell(sharedPathOnDisk, "B1")],
+    );
+    const linkedCell = { ...sharedCell(0, 1), file: { kind: "shared", path: `${linkedFolderName}/${sharedWorkbookName}` } };
+    const linkedRead = await call("POST", SPREADSHEET_CELLS_ROUTES.read, { ...use, token: adaToken, json: linkedCell });
+    const linkedEdit = await call("POST", SPREADSHEET_CELLS_ROUTES.edit, {
+      ...use,
+      token: adaToken,
+      json: { ...linkedCell, input: "7" },
+    });
+    check(
+      "spreadsheet cells: a workbook in a linked folder is refused before an edit can start, and the file stays the same",
+      linkedRead.status >= 400 &&
+        linkedEdit.status >= 400 &&
+        /<v>1000<\/v>/u.test(workbookCell(join(linkedFolderTarget, sharedWorkbookName), "B1")),
+      [summary(linkedRead), summary(linkedEdit)],
     );
     const missingSheet = await call("POST", SPREADSHEET_CELLS_ROUTES.edit, {
       ...use,
@@ -27250,7 +27512,7 @@ try {
         field(tasks.body, "tasks", 1, "awaitedReplies") === undefined,
       [summary(listed), summary(tasks)],
     );
-    const openRequestsSocket = async (capabilities: string[]) => {
+    const openRequestsSocket = async (capabilities: string[], includeConversations = false) => {
       const socket = new WebSocket(`ws://127.0.0.1:${port}${TEAM_API_ROUTES.events}`, [
         TEAM_PROTOCOL_V1_WEBSOCKET,
         `openbot-token.${bobToken}`,
@@ -27264,6 +27526,8 @@ try {
         if (
           isDynamicRecord(value) &&
           (value.type === "agent-thread-requests-changed" ||
+            value.type === "agent-task-step" ||
+            value.type === "turn-progress" ||
             value.type === "conversation-invalidated" ||
             value.type === "agent-tasks-changed" ||
             value.type === "routine-thread-turn-completed")
@@ -27279,7 +27543,7 @@ try {
       socket.send(
         JSON.stringify({
           type: "agent-event-scope",
-          includeConversations: false,
+          includeConversations,
           capabilities: [...capabilities, AGENT_THREAD_READS_EVENTS_CAPABILITY],
         }),
       );
@@ -27397,6 +27661,56 @@ try {
         list(field(compatibility.body, "capabilities")).includes(AGENT_THREAD_REQUESTS_EVENTS_CAPABILITY) &&
         !list(field(olderCompatibility.body, "capabilities")).includes(AGENT_THREAD_REQUESTS_EVENTS_CAPABILITY),
       [withEvents.seen, withoutEvents.seen, summary(compatibility)],
+    );
+    const stepTurn = {
+      type: "agent-task-step" as const,
+      taskId: "task-idle",
+      agentId: "agent-ada",
+      threadId: "thread-task-idle",
+      turnId: "turn-step-ada",
+    };
+    const threadStep = { ...stepTurn, step: 0, detail: "Run the tests", running: true };
+    const failedStep = { ...stepTurn, step: 1, detail: "Read the log", error: "No such file" };
+    const stepClient = [AGENT_TASKS_CAPABILITY, TEAM_AGENT_ACTIVITY_CAPABILITY];
+    const withSteps = await openRequestsSocket([...stepClient, AGENT_TASK_STEPS_CAPABILITY], true);
+    const withoutSteps = await openRequestsSocket(stepClient, true);
+    const withoutChats = await openRequestsSocket([...stepClient, AGENT_TASK_STEPS_CAPABILITY]);
+    const emitSteps = () => {
+      emitAgentEvent(threadStep);
+      emitAgentEvent(failedStep);
+    };
+    const stepEvents = (seen: unknown[]) =>
+      seen.filter(
+        (value) => isDynamicRecord(value) && (value.type === "agent-task-step" || value.type === "turn-progress"),
+      );
+    const stepSockets = [withSteps, withoutSteps, withoutChats];
+    const reachStepSockets = async (revision: number) => {
+      emitAgentEvent({ type: "conversation-invalidated", agentId: "agent-ada", revision });
+      return (await Promise.all(stepSockets.map((opened) => opened.barrier(revision)))).every(Boolean);
+    };
+    const stepsScoped = await reachStepSockets(91_010);
+    emitSteps();
+    const stepsSettled = stepsScoped && (await reachStepSockets(91_011));
+    const stepsBefore = stepEvents(withSteps.seen);
+    accessLevels = { revision: 98, everyone: { "agent-ada": "none" }, roles: [] };
+    emitSteps();
+    accessLevels = { revision: 100, everyone: {}, roles: [] };
+    const hiddenSettled = await reachStepSockets(91_012);
+    for (const opened of stepSockets) opened.socket.close();
+    check(
+      "a socket that declares agent-task-steps-v1 and shows chats gets each step of a thread, and an older peer gets no step and no turn-progress",
+      stepsSettled &&
+        isDeepStrictEqual(stepsBefore, [threadStep, failedStep]) &&
+        stepEvents(withoutSteps.seen).length === 0 &&
+        stepEvents(withoutChats.seen).length === 0 &&
+        list(field(compatibility.body, "capabilities")).includes(AGENT_TASK_STEPS_CAPABILITY) &&
+        !list(field(olderCompatibility.body, "capabilities")).includes(AGENT_TASK_STEPS_CAPABILITY),
+      [withSteps.seen, withoutSteps.seen, withoutChats.seen],
+    );
+    check(
+      "a member with no access to the agent gets no step of its threads",
+      hiddenSettled && stepEvents(withSteps.seen).length === stepsBefore.length,
+      withSteps.seen,
     );
     accessLevels = { revision: 99, everyone: { "agent-ada": "view" }, roles: [] };
     const viewOnly = await openRequestsSocket([

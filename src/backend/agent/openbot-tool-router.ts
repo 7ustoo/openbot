@@ -415,7 +415,7 @@ import { handleStartNewChatTool, type NewChatStart } from "./start-new-chat-tool
 import { PREVIOUS_GAME_FILE_TOOL } from "./studio-history";
 import { keepTeammateApprovals, teammateLimits } from "./teammate-limits";
 import { ANSWER_TEAMMATE_QUESTION_TOOL, type TeammateQuestionRelay } from "./teammate-question-relay";
-import { isDynamicToolCall } from "./thread-items";
+import { isDynamicToolCall, providerLabel } from "./thread-items";
 import { toolCallIdempotencyKey } from "./tool-call-idempotency";
 import {
   ANTIGRAVITY_DEFERRED_MCP_NOTE,
@@ -563,6 +563,11 @@ export type FeedbackWithdrawResult =
   | { readonly status: "limited"; readonly retryAfterSeconds: number | null };
 
 export type OwnTurnReason = "reply-expects-answer" | "group-answer" | "person-turn" | "new-chat" | "own-turn";
+
+export interface ProviderWait {
+  reason: "sign-in" | "provider-restart";
+  provider: AgentProvider;
+}
 
 export type AgentMessageSteer =
   | OwnTurnReason
@@ -755,6 +760,7 @@ export interface OpenBotToolRouterHooks {
   requestNewChat(agentId: string, routineDeliveryId: string | null): void;
   startNewChatFor(agentId: string, requesterId: string): Effect.Effect<NewChatStart>;
   steerAgentMessage(recipientAgentId: string, deliveryId: string): Effect.Effect<AgentMessageSteer>;
+  providerWait(agentId: string, deliveryId: string): ProviderWait | null;
   searchWeb(agentId: string, query: string): Effect.Effect<string, ToolOperationFailed>;
   providerVersion(provider: AgentProvider): string | null;
   mcpSignInRequested(agentId: string, threadId: string, server: string): void;
@@ -3144,7 +3150,7 @@ export class OpenBotToolRouter {
         channels: this.#channels,
         listAgents: () => withoutWorkflowBuilder(this.#hooks.listAgents()),
         decodeAvatar: this.#avatarDecoder,
-        taskChannelId: channelId,
+        taskChannelId: channelId ? this.#channels.store.parentId(channelId) : channelId,
       });
     }
     if (params.tool === "send_to_channel") {
@@ -3419,8 +3425,10 @@ export class OpenBotToolRouter {
         const awaited = awaitedTeammates.get(agent.id);
         const waitingForAgents = [...(awaited ?? [])].filter((id) => reachableIds.has(id));
         const deliveries = this.#mailbox.listQueue(agent.id).deliveries;
-        const queuedMessages = deliveries.filter((delivery) => delivery.status === "queued").length;
+        const queued = deliveries.filter((delivery) => delivery.status === "queued");
+        const queuedMessages = queued.length;
         const working = workingAgentIds.has(agent.id);
+        const providerWait = working ? null : this.#firstProviderWait(agent.id, queued);
         const activeTurnId =
           this.#conversation.workingSnapshot(agent.id)?.activeTurnId ??
           this.#conversation.workingChannelSnapshots(agent.id).find((snapshot) => snapshot.activeTurnId)
@@ -3447,6 +3455,7 @@ export class OpenBotToolRouter {
                   ? "waiting"
                   : "ready",
           queuedMessages,
+          ...(providerWait ? { queuedBecause: providerWait.reason } : {}),
           ...(working && startedAt !== null ? { turnStartedAt: new Date(startedAt).toISOString() } : {}),
           ...(waitingFor.length > 0 ? { waitingFor } : {}),
           ...(waitingForAgents.length > 0 ? { waitingForAgents } : {}),
@@ -3662,7 +3671,7 @@ export class OpenBotToolRouter {
       params.arguments,
       this.#sidebarLayout,
       () => new Set(withoutWorkflowBuilder(this.#hooks.listAgents()).map((agent) => agent.id)),
-      () => new Set(this.#channels.store.ids()),
+      () => new Set(this.#channels.store.listedIds()),
       this.#sidebarUnpinForTurn(senderAgentId, params.turnId, params.threadId),
     );
     if (sidebarResult) return sidebarResult;
@@ -4478,7 +4487,7 @@ export class OpenBotToolRouter {
     const target = yield* this.#captureApprovalReason(host, capture);
     if (typeof target !== "string") return target;
     const promptsForPermission = yield* host.promptsForPermission();
-    const channelName = channelId ? this.#channels.store.get(channelId).name : null;
+    const channelName = channelId ? this.#channels.store.channelName(channelId) : null;
     const reason = [
       target,
       promptsForPermission ? sourceText("status.agent.screenCapturePermissionNext") : null,
@@ -4541,7 +4550,7 @@ export class OpenBotToolRouter {
       command: null,
       cwd: null,
       reason: channelId
-        ? `${reason} ${sourceText("status.agent.creditMediaChannel", { channel: this.#channels.store.get(channelId).name })}`
+        ? `${reason} ${sourceText("status.agent.creditMediaChannel", { channel: this.#channels.store.channelName(channelId) })}`
         : reason,
       grantRoot: null,
       permissions: null,
@@ -5778,7 +5787,7 @@ export class OpenBotToolRouter {
       const receipt = yield* this.#mailbox
         .enqueue({
           sender: { kind: "agent", agentId: senderAgentId },
-          senderChannelId: channelId,
+          senderChannelId: this.#channels.store.parentId(channelId),
           ...(requesterIds.length > 0 ? { requesterIds } : {}),
           recipientAgentIds: [senderAgentId],
           text: args.text,
@@ -5795,6 +5804,14 @@ export class OpenBotToolRouter {
     Effect.uninterruptible,
   );
 
+  #firstProviderWait(agentId: string, queued: readonly { id: string }[]): ProviderWait | null {
+    for (const { id } of queued) {
+      const wait = this.#hooks.providerWait(agentId, id);
+      if (wait) return wait;
+    }
+    return null;
+  }
+
   #steerDeliveries(deliveries: QueuedMessageReceipt["deliveries"]) {
     return Effect.forEach(
       deliveries,
@@ -5803,7 +5820,11 @@ export class OpenBotToolRouter {
           Effect.map((steer) => {
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
             this.#drain.scheduleDrain(delivery.recipientAgentId);
-            return sentDelivery(delivery, steer);
+            return sentDelivery(
+              delivery,
+              steer,
+              steer === null ? this.#hooks.providerWait(delivery.recipientAgentId, delivery.id) : null,
+            );
           }),
         ),
       { concurrency: "unbounded" },
@@ -5882,8 +5903,8 @@ export class OpenBotToolRouter {
         params.threadId,
       );
       const replyReference = cleanReplyReference(replyToMessageId);
-      const replyTo = replyReference && this.#mailbox.replyReferenceMessageId(replyReference);
-      if (replyReference && !replyTo) {
+      const referencedId = replyReference && this.#mailbox.replyReferenceMessageId(replyReference);
+      if (replyReference && !referencedId) {
         const requestIds = turnDeliveries
           .filter(
             ({ delivery }) =>
@@ -5901,6 +5922,9 @@ export class OpenBotToolRouter {
           ].join(" "),
         );
       }
+      const asksAboutUserMessage =
+        referencedId !== null && expectsReply !== false && this.#mailbox.isUserMessage(referencedId);
+      const replyTo = asksAboutUserMessage ? null : referencedId;
       const answeredRequestIds = replyTo
         ? [replyTo]
         : turnDeliveries
@@ -6000,7 +6024,7 @@ const OWN_CHAT_NOTE_SENT =
 
 type SentDelivery = QueuedMessageReceipt["deliveries"][number] & {
   outcome?: "steered" | "queued";
-  queuedBecause?: Exclude<AgentMessageSteer, "steered" | null>;
+  queuedBecause?: Exclude<AgentMessageSteer, "steered" | null> | ProviderWait["reason"];
   note?: string;
 };
 
@@ -6044,12 +6068,30 @@ const OWN_TURN_NOTES = {
 const isOwnTurnReason = (steer: AgentMessageSteer): steer is OwnTurnReason =>
   steer !== null && Object.hasOwn(OWN_TURN_NOTES, steer);
 
-function sentDelivery(delivery: QueuedMessageReceipt["deliveries"][number], steer: AgentMessageSteer): SentDelivery {
+function providerWaitNote({ reason, provider }: ProviderWait): string {
+  const name = providerLabel(provider);
+  return reason === "sign-in"
+    ? `The recipient's provider, ${name}, needs a sign-in, so the message waits. It starts by itself after the sign-in or on a ready backup model, so do not send it again. Tell the user to sign in to ${name} in OpenBot.`
+    : `The recipient's provider, ${name}, restarts when its running tasks end. The message starts by itself after the restart, so do not send it again.`;
+}
+
+function sentDelivery(
+  delivery: QueuedMessageReceipt["deliveries"][number],
+  steer: AgentMessageSteer,
+  providerWait: ProviderWait | null,
+): SentDelivery {
   if (steer === "steered") return { ...delivery, status: "running", position: null, outcome: "steered" };
   if (delivery.status !== "queued") return delivery;
   if (steer === "recipient-queues")
     return { ...delivery, outcome: "queued", queuedBecause: steer, note: RECIPIENT_QUEUES_NOTE };
   if (isOwnTurnReason(steer))
     return { ...delivery, outcome: "queued", queuedBecause: steer, note: OWN_TURN_NOTES[steer] };
+  if (providerWait)
+    return {
+      ...delivery,
+      outcome: "queued",
+      queuedBecause: providerWait.reason,
+      note: providerWaitNote(providerWait),
+    };
   return { ...delivery, outcome: "queued", ...(steer ? { queuedBecause: steer } : {}) };
 }

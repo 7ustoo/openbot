@@ -599,6 +599,23 @@ new capability. Without `model`, Codex uses its own default model. Each client s
 the device (Settings → Voice → Live voice → Model). It leaves out `model` when the user chose
 Automatic or the host does not advertise the capability.
 
+`live-voice-threads-v1` (protocol 10) adds an optional `taskId` to `POST /v1/live-voice/start` and
+`POST /v1/gemini-live-voice/start`. The call then belongs to that thread: the host checks that the
+thread is open and is a thread of the agent, sends each request to the thread, and says only the
+answers of the thread. Reports of other threads stay with calls in the main chat. A start with
+`taskId` from a client that did not declare the capability gets 400. A host without the capability
+drops the field and sends the words to the main chat, so a client sends `taskId` only when the host
+advertises it. Without it, the desktop uses the normal voice conversation in a thread, and the web
+client hides the voice button there.
+
+The normal voice conversation sends each spoken message to the thread like a typed one and follows
+the reply in the messages of the thread (`followDictatedThreadReply` in `speech-replies.ts`),
+because a joined client gets no turn event for a user thread. A call ends when its chat leaves the
+view: a main chat call ends when a thread opens in its place, and a thread call ends when the
+thread closes or another chat takes its place. During a reconnect the client has no thread list for a
+moment, and a member has no known chat access until the client reads the levels again; a thread call
+stays open then. The host checks the access for each request.
+
 ### Gemini live voice
 
 `gemini-live-voice-v1` (`team-protocol/gemini-live-voice-v1.ts`) lets a member talk to an agent of the
@@ -998,6 +1015,10 @@ the format number is the protection for older clients. The host refuses a create
 or changes a step value that it does not know (`error.workflow.unknownValue`), and keeps a value that
 is already saved. A server transfer copies saved values as they are. A client shows content of a
 newer format only when `hostFormat` is at least that format.
+
+Format 6 adds `runIn` on an agent step (see [Workflows](agents.md#workflows)). Only a graph with the
+value `thread` has this format. A host before it ignores the field and uses the main chat, so a client
+shows the switch only when `hostFormat` is 6 or higher.
 
 Format 2 adds the output `message` and `{{name}}` in the output title, labels and person. A host of
 format 1 sends the input and keeps `{{...}}` text as it is, so a client shows the message field only
@@ -1708,6 +1729,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `agent-speed-v1` | The speed of the agent: standard, fast or ultrafast. Its model list adds the Ultrafast tier ids and the Claude models, which `agent-fast-mode-v1` leaves out. A client that advertises it asks the user to confirm the price before it turns on a faster speed for a Claude agent. The access is that of `agent-fast-mode-v1`. A client uses it in place of `agent-fast-mode-v1` when the host has both. Protocol 9 only | `agentAdmin` |
 | `agent-folders-v1` | The folders that an agent can change besides its workspace, and the folders in them that it must not change: read, add, remove, exclude, include. Lists the folders in one host folder (no files, no hidden folders, at most 500), with the home folder and at most 32 disks, so that a phone or the desktop app of a member can pick one. The host checks each folder as the desktop folder picker does (`src/main/agent-folders.ts`). Protocol 9 only | `agentFolders` |
 | `channel-folders-v1` | The folders of a group chat, which all its member agents can change: read, add, remove, and a list of the folders in one host folder, as `agent-folders-v1` gives. The host checks each folder as the desktop folder picker does (`src/main/channel-folders.ts`). Owner and admin only. Protocol 10 only | `channelFolders` |
+| `channel-threads-v1` | The side threads of the group chats: list, create, rename, archive, restore, delete (`/v1/channel-threads/list`, `/command`). Each member who sees the channel can use them; only an owner or an admin can delete one. Messages use the channel routes with the thread ID. Only the desktop app and the web client advertise it; for another client, the host adds the agent contexts of the threads to the channel (see [Channel side threads](channels-and-messaging.md#channel-side-threads)). Protocol 10 only | none: each member, for a channel they can see |
 | `agent-instructions-v1` | Read and save the instruction file at the root of an agent's workspace (`AGENTS.md`, or `CLAUDE.md` in an older workspace). A save sends the text that the edit started from; the host refuses it with 409 when the file changed. The workspace path does not cross the wire, and a client cannot show the file in its file manager. Protocol 9 only | `agentInstructions` |
 | `browser-profiles-v1` | Named browser profiles of the host: list, create, rename, recolor, clear, delete, and the profile of each agent. One route, `/v1/browser/tab-profiles`, also answers a member: the profile label of each tab that the member can see. Cookies and site data stay on the host. Advertised when the host has `browserProfiles` | `agentAdmin` |
 | `browser-proxies-v1` | Saved proxies of the host's named browser profiles: list, save, delete, and the proxy of each named profile (`/v1/admin/browser-proxies`, `/save`, `/delete`, `/v1/admin/browser-profiles/proxy`). The list also has the computers of members, and `/computer` adds the computer of the member who sends it; no member can add the computer of another. A password goes to the host only in a save request and never comes back. Advertised when the host has `browserProfiles` | `agentAdmin` |
@@ -1736,6 +1758,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `codex-api-key-v1` | No routes. The host logs Codex in with an OpenAI API key sent through the `apiKeySet` route of `providers-v1`, `-v5` or `-v8` | `providerAdmin` |
 | `provider-usage-reset-v1` | Read the usage reset credits of each provider account on the host, and spend one. Only Codex gives credits | `providerAdmin` |
 | `provider-sign-out-v1` | Sign the host's own Claude or Codex sign-in out. The host's other accounts stay | `providerAdmin` |
+| `provider-download-v1` | Measure and delete the CLI that the host downloaded for a provider that is off. Protocol 10 only | `providerAdmin` |
 | `usage-credits-v1` | Whether each provider account of the host keeps working on credits when a plan window is spent (`/v1/usage-credits/list`). A member gets the provider's own sign-ins; an owner or admin also gets the accounts after them. Only the flag travels, no balance. The event `usage-credits-changed`, with no data, says that a flag changed. Protocol 9 only | `agent` |
 | `member-account-usage-v1` | The plan usage of the host's other provider accounts that the member's visible agents use: each agent's account, its next account, and each account of a provider pool that the pool does not leave out (`/v1/usage/accounts/list`). No label or email travels. Protocol 10 only | `agent` |
 | `usage-money-v1` | The balance and the spend of this month of an OpenRouter or DeepSeek key, in the usage route and the `usage-changed` event. Only owners and admins get the amounts. |
@@ -1768,6 +1791,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `sidebar-folder-pins-v1` | Read and save `folderItems` with the pins: the member's own list of agents and channels that stay first in their folder. Protocol 10 only | none: each member, own pins only |
 | `live-voice-v1` | Start and stop Codex live voice with an agent through the host's Codex sign-in. The `live-voice` event goes to the member who started it. Protocol 9 and later | Each member who can chat with the agent |
 | `live-voice-model-v1` | Choose the OpenAI model of a Codex live voice conversation at its start. Protocol 10 and later | Each member who can chat with the agent |
+| `live-voice-threads-v1` | Start Codex or Gemini live voice in a thread of an agent. Protocol 10 only | Each member who can chat with the agent |
 | `voice-agent-prepare-v1` | Load an idle Codex chat for a voice conversation. Protocol 10 and later | Each member who can chat with the agent |
 | `gemini-live-voice-v1` | Read if the host has a Gemini API key; start, ask and stop Gemini 4 Live voice with an agent; the `gemini-live-voice` event goes to the member who started it. Owner or admin set or remove the key. Protocol 10 only | none: each member who can chat with the agent; the key: owner or admin |
 | `machine-resources-v1` | Read the disk, memory and CPU use of the host machine; read and set the alert levels and the owner or admin who gets the `machine-alert` event | `storage`, `hostAdmin` |
