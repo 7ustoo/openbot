@@ -973,6 +973,7 @@ export class AttentionRegistry {
   readonly #nearWallet: NearWallet | null;
   readonly #securityChecks: SecurityCheckApprovals | null;
   readonly #nearAttempts = new Map<string, NearPaymentAttempt>();
+  #stopNearPayments: (() => void) | null = null;
   readonly #agentName: (agentId: string) => string | undefined;
   readonly #noteVaultChange: (agentId: string, threadId: string, turnId: string, text: string) => void;
   readonly #personAnsweredPrompt: AttentionRegistryOptions["personAnsweredPrompt"];
@@ -1037,7 +1038,11 @@ export class AttentionRegistry {
     this.#releasedTakeoverLimitMs = options.releasedTakeoverLimitMs ?? RELEASED_TAKEOVER_LIMIT_MS;
     this.#takeoverRecoveryLimitMs = options.takeoverRecoveryLimitMs ?? TAKEOVER_RECOVERY_LIMIT_MS;
     this.#codexSubagentParent = options.codexSubagentParent ?? (() => undefined);
-    this.#nearWallet?.onSettled((settlement) => this.#settleNearPayment(settlement));
+  }
+
+  followNearPayments(): void {
+    this.#stopNearPayments?.();
+    this.#stopNearPayments = this.#nearWallet?.onSettled((settlement) => this.#settleNearPayment(settlement)) ?? null;
   }
 
   #vaultAgent(agentId: string): VaultAgent {
@@ -4285,7 +4290,7 @@ export class AttentionRegistry {
   #unseenNearPayment(match: string): NearPaymentAttempt["state"] | null {
     const now = Date.now();
     for (const [key, attempt] of this.#nearAttempts) {
-      if (attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
+      if (attempt.state === "paid" && attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
       else if (attempt.match === match && (attempt.settled || attempt.lost())) return attempt.state;
     }
     return null;

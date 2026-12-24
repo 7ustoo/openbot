@@ -126,6 +126,7 @@ export class NearWalletService implements NearWallet {
   readonly #prepared = new Map<string, PreparedPayment>();
   readonly #live = new Set<string>();
   readonly #settledListeners = new Set<(settlement: NearPaymentSettlement) => void>();
+  readonly #unheardSettlements: NearPaymentSettlement[] = [];
   #signingState: NearSigning | null = null;
   #error: string | null = null;
   #readFailed = false;
@@ -202,6 +203,7 @@ export class NearWalletService implements NearWallet {
 
   onSettled(listener: (settlement: NearPaymentSettlement) => void): () => void {
     this.#settledListeners.add(listener);
+    for (const settlement of this.#unheardSettlements.splice(0)) this.#tellSettled(listener, settlement);
     return () => this.#settledListeners.delete(listener);
   }
 
@@ -226,6 +228,7 @@ export class NearWalletService implements NearWallet {
       this.#scope,
     );
     yield* Fiber.await(fiber);
+    if (this.#started) yield* Effect.forkIn(this.#background(this.#recheckSent()), this.#scope);
     return this.status();
   }).bind(this);
 
@@ -1131,8 +1134,7 @@ export class NearWalletService implements NearWallet {
     for (const payment of record.payments) {
       if (this.#live.has(payment.idempotencyKey)) continue;
       if (payment.correlationId) {
-        const result = yield* this.#follow(wallet.agentId, payment, payment.correlationId, STATUS_WAIT_MS, null);
-        if (result.status !== "uncertain") this.#settled(payment, result);
+        yield* this.#followAgain(wallet.agentId, payment, payment.correlationId);
         continue;
       }
       if (payment.createdAt + REPLAY_WINDOW_MS < this.#now() || wallet.frozen || !this.#sameGrant(payment)) {
@@ -1143,23 +1145,48 @@ export class NearWalletService implements NearWallet {
       const sent = yield* this.#send(wallet.agentId, payment).pipe(Effect.result);
       if (Result.isSuccess(sent)) {
         yield* this.#updatePayment(payment.idempotencyKey, { correlationId: sent.success });
-        const result = yield* this.#follow(wallet.agentId, payment, sent.success, STATUS_WAIT_MS, null);
-        if (result.status !== "uncertain") this.#settled(payment, result);
+        yield* this.#followAgain(wallet.agentId, payment, sent.success);
       } else if (sent.failure.cause instanceof AgentApiError && isRefusal(sent.failure.cause)) {
         yield* this.#removePayment(payment, true);
       }
     }
   });
 
+  readonly #recheckSent = Effect.fn("NearWallet.recheckSent")(function* (this: NearWalletService) {
+    const { wallet, payments } = this.#store.read();
+    if (!wallet) return;
+    for (const payment of payments) {
+      if (payment.correlationId && !this.#live.has(payment.idempotencyKey))
+        yield* this.#followAgain(wallet.agentId, payment, payment.correlationId);
+    }
+  });
+
+  readonly #followAgain = Effect.fn("NearWallet.followAgain")(function* (
+    this: NearWalletService,
+    agentId: string,
+    payment: NearStoredPayment,
+    correlationId: string,
+  ) {
+    this.#live.add(payment.idempotencyKey);
+    const result = yield* this.#follow(agentId, payment, correlationId, STATUS_WAIT_MS, null).pipe(
+      Effect.ensuring(Effect.sync(() => this.#live.delete(payment.idempotencyKey))),
+    );
+    if (result.status !== "uncertain") this.#settled(payment, result);
+  });
+
   #settled(payment: NearStoredPayment, result: NearPaymentResult): void {
-    const { threadId, turnId, requestId } = payment;
+    const { agentId, threadId, turnId, requestId } = payment;
     if (threadId === undefined || turnId === undefined || requestId === undefined) return;
-    for (const listener of this.#settledListeners) {
-      try {
-        listener({ agentId: payment.agentId, threadId, turnId, requestId, result });
-      } catch (error) {
-        logger.warn("A NEAR payment result could not update its chat card.", { cause: toLogValue(error) });
-      }
+    const settlement = { agentId, threadId, turnId, requestId, result };
+    if (this.#settledListeners.size === 0) this.#unheardSettlements.push(settlement);
+    for (const listener of this.#settledListeners) this.#tellSettled(listener, settlement);
+  }
+
+  #tellSettled(listener: (settlement: NearPaymentSettlement) => void, settlement: NearPaymentSettlement): void {
+    try {
+      listener(settlement);
+    } catch (error) {
+      logger.warn("A NEAR payment result could not update its chat card.", { cause: toLogValue(error) });
     }
   }
 

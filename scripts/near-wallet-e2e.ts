@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import {
+  type ConversationSnapshot,
   type NearWalletStatus,
   parseNearAgentsInput,
   parseNearAllowPaymentInput,
@@ -16,12 +18,16 @@ import {
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Exit, Fiber, Result } from "effect";
 import { z } from "zod";
+import { AttentionRegistry } from "../src/backend/agent/attention-registry";
+import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type {
   NearPaymentPlan,
   NearPaymentRequest,
   NearPaymentResult,
   NearPaymentSettlement,
+  NearWallet,
 } from "../src/backend/near-wallet";
+import type { AppServerNotification, AppServerRequest, DynamicToolResult } from "../src/backend/protocol";
 import { NearMemberSigning, NearWalletService } from "../src/main/near-wallet-service";
 import { NearOwnerSigning } from "../src/main/near-wallet-signing";
 import { NearWalletStore } from "../src/main/near-wallet-store";
@@ -165,6 +171,87 @@ class Wallet {
     if (result.error !== null) throw new Error(`pay(${requestId}) was refused: ${result.error}`);
     return result.value;
   }
+}
+
+interface ClientEvents {
+  notification: [AppServerNotification];
+  request: [AppServerRequest];
+  diagnostic: [string, DiagnosticOrigin?];
+  exit: [Error | null];
+}
+
+class ToolClient extends EventEmitter<ClientEvents> implements AgentClient {
+  readonly provider = "grok";
+  readonly running = true;
+  start(): void {}
+  stop() {
+    return Effect.void;
+  }
+  request() {
+    return Effect.never;
+  }
+  notify(): void {}
+  respond(): void {}
+  respondError(): void {}
+}
+
+class PaymentChat {
+  readonly #client = new ToolClient();
+  readonly #registry: AttentionRegistry;
+  readonly #snapshot: ConversationSnapshot = {
+    agentId: AGENT_A,
+    threadId: "thread-1",
+    activeTurnId: null,
+    revision: 0,
+    messages: [],
+  };
+
+  constructor(nearWallet: NearWallet) {
+    this.#registry = new AttentionRegistry({
+      conversation: {
+        agentForThread: () => AGENT_A,
+        publicThreadId: (_agentId, threadId) => threadId,
+        ensureSnapshot: () => this.#snapshot,
+        emitConversation: () => {},
+      },
+      browser: {
+        listTabs: () => [],
+        toolCanUseTab: () => false,
+        beginTakeover: () => Effect.succeed(false),
+        endTakeover: () => {},
+      },
+      hostedSites: { prepareApproval: () => Effect.succeed(null), resolveApproval: () => Effect.void },
+      routines: { markNeedsAttention: () => {}, markRunningForTurn: () => {}, runsTurn: () => false },
+      emit: () => {},
+      emitError: () => {},
+      emitRuntimeSnapshot: () => {},
+      nearWallet,
+    });
+    this.#registry.followNearPayments();
+  }
+
+  pay(id: string, amount: string) {
+    const params = {
+      threadId: "thread-1",
+      turnId: "turn-1",
+      callId: id,
+      namespace: "openbot_browser",
+      tool: "request_near_payment",
+      arguments: { domain: DOMAIN, recipient: MERCHANT, asset: "USDC", amount, reason: "An API call for the e2e test" },
+      ownerAgentId: AGENT_A,
+    };
+    return this.#registry.requestNearPayment(this.#client, { method: "item/tool/call", id, params }, params);
+  }
+
+  card(requestId: string): string | undefined {
+    return this.#snapshot.messages.find((message) => message.id === `near-payment:turn-1:${requestId}`)?.nearPayment
+      ?.state;
+  }
+}
+
+function refusalText(result: DynamicToolResult): string {
+  assert.equal(result.success, false);
+  return result.contentItems.map((item) => (item.type === "inputText" ? item.text : "")).join("");
 }
 
 function payment(requestId: string, overrides: Partial<NearPaymentRequest> = {}): NearPaymentRequest {
@@ -937,35 +1024,100 @@ async function main(): Promise<void> {
     });
 
     await scenario(
-      "an interrupted pay keeps following the payment and reports the result for its chat card",
+      "an ended tool call keeps following the payment, updates its chat card and refuses a repeat",
       async (details) => {
         const mark = api.requests.length;
+        const chat = new PaymentChat(wallet.service);
         const settled = new Promise<NearPaymentSettlement>((done) => {
           const stop = wallet.service.onSettled((settlement) => {
             stop();
             done(settlement);
           });
         });
-        assert.deepEqual(await wallet.prepare(payment("pay-interrupted", { amount: "1" })), {
-          kind: "auto",
-          amount: "1",
-          symbol: "USDC",
-        });
         api.latencyMs = (method, path) => (method === "GET" && path === "/v1/status" ? 500 : 0);
         const stored = cipher.nextWrite("the payment is stored before it is sent", (keys) => keys.length > 0);
-        const paying = Effect.runFork(wallet.service.pay("pay-interrupted"));
+        const paying = Effect.runFork(chat.pay("pay-ended", "1"));
         await stored;
         const exit = await Effect.runPromise(Fiber.interrupt(paying).pipe(Effect.andThen(Fiber.await(paying))));
+        const cardAfterEnd = chat.card("pay-ended");
+        const repeatWhileOpen = await Effect.runPromise(chat.pay("pay-again-1", "1"));
         const settlement = await withDeadline("the result arrives after the interrupt", settled);
         api.latencyMs = () => 0;
+        const repeatWhenPaid = await Effect.runPromise(chat.pay("pay-again-2", "1.00"));
         details.set("settlement", settlement);
+        details.set("cards", { afterEnd: cardAfterEnd, afterResult: chat.card("pay-ended") });
+        details.set("repeats", { whileOpen: repeatWhileOpen, whenPaid: repeatWhenPaid });
         assert.ok(Exit.hasInterrupts(exit), "the tool call ended before the payment had a result");
         assert.deepEqual(
           { ...settlement, result: settlement.result.status },
-          { agentId: AGENT_A, threadId: "thread-1", turnId: "turn-1", requestId: "pay-interrupted", result: "paid" },
+          { agentId: AGENT_A, threadId: "thread-1", turnId: "turn-1", requestId: "pay-ended", result: "paid" },
+        );
+        assert.deepEqual([cardAfterEnd, chat.card("pay-ended")], ["uncertain", "paid"]);
+        const values = { amount: "1", symbol: "USDC", recipient: MERCHANT };
+        assert.ok(refusalText(repeatWhileOpen).includes(sourceText("error.connector.nearRepeatOpen", values)));
+        assert.ok(
+          refusalText(repeatWhenPaid).includes(
+            sourceText("error.connector.nearRepeatPaid", { ...values, amount: "1.00" }),
+          ),
         );
         assert.equal(api.requests.slice(mark).filter(isTransfer).length, 1, "paid once");
         assert.equal(wallet.store.read().payments.length, 0, "the stored payment is removed when paid");
+      },
+    );
+
+    await scenario(
+      "a sent payment with no result settles when the wallet opens, and a result before the chats load is kept",
+      async (details) => {
+        const mark = api.requests.length;
+        const correlationId = [...api.executions.values()].at(-1)?.correlationId ?? "";
+        const keepUnfinished = (requestId: string) =>
+          Effect.runPromise(
+            wallet.store.update((record) => ({
+              ...record,
+              payments: [
+                {
+                  idempotencyKey: `openbot-${requestId}`,
+                  kind: "transfer" as const,
+                  assetId: USDC,
+                  atomicAmount: "1000000",
+                  recipient: MERCHANT,
+                  chain: null,
+                  domain: DOMAIN,
+                  agentId: AGENT_A,
+                  amountCents: 100,
+                  createdAt: Date.now(),
+                  correlationId,
+                  threadId: "thread-1",
+                  turnId: "turn-1",
+                  requestId,
+                },
+              ],
+            })),
+          );
+        const heard: string[] = [];
+        const listen = () =>
+          wallet.service.onSettled(({ requestId, result }) => heard.push(`${requestId} ${result.status}`));
+
+        await keepUnfinished("open-wallet");
+        const stop = listen();
+        const settledOnOpen = cipher.nextWrite("opening the wallet settles the payment", (keys) => keys.length === 0);
+        await Effect.runPromise(wallet.service.refresh());
+        await settledOnOpen;
+        await Effect.runPromise(wallet.store.update((record) => record));
+        stop();
+
+        await keepUnfinished("early-result");
+        await Effect.runPromise(wallet.service.dispose());
+        wallet = new Wallet(storePath, cipher, page, api.baseUrl);
+        const settledOnStart = cipher.nextWrite("the start settles the payment", (keys) => keys.length === 0);
+        await Effect.runPromise(wallet.service.load());
+        await settledOnStart;
+        await Effect.runPromise(wallet.store.update((record) => record));
+        listen()();
+        listen()();
+        details.set("heard", heard);
+        assert.deepEqual(heard, ["open-wallet paid", "early-result paid"]);
+        assert.equal(api.requests.slice(mark).filter(isTransfer).length, 0, "nothing is sent again");
       },
     );
 
