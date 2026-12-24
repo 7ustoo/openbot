@@ -789,6 +789,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
       thread.instructionsSent = thread.instructions;
     }
     const workspaceRoots = compact ? [] : yield* museWorkspaceRoots([thread.cwd, ...thread.roots]);
+    if (this.#stopping) return yield* this.#stoppedBeforeStart();
     const id = host.connection.mintCommandId();
     thread.turn = { id, compact, items: new Map(), deltaPending: new Map(), summaryParts: new Map() };
     this.#emit("turn/started", { threadId: thread.id, turn: { id, status: "inProgress" } });
