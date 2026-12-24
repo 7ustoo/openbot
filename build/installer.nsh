@@ -261,6 +261,8 @@
 
   !include LogicLib.nsh
 
+  Var openBotFilesAreMissing
+
   Function openBotFileSize
     Exch $0
     Push $1
@@ -349,7 +351,7 @@
       Nsis7z::Extract "$PLUGINSDIR\app-$packageArch.7z"
       !insertmacro openBotFindMissingFile $0
       ${if} $0 != ""
-        MessageBox MB_OK|MB_ICONEXCLAMATION "$(openBotFilesMissing)" /SD IDOK
+        StrCpy $openBotFilesAreMissing "1"
         SetErrorLevel 2
       ${endIf}
     ${endIf}
@@ -487,6 +489,7 @@
   Function openBotSkipFinishPageInUpdate
     ${if} ${isUpdated}
       ${if} ${isForceRun}
+      ${andIf} $openBotFilesAreMissing != "1"
         ; Otherwise the app window opens behind the installer window.
         HideWindow
         Call StartApp
@@ -495,7 +498,45 @@
     ${endIf}
   FunctionEnd
 
+  Function openBotDisableBack
+    GetDlgItem $0 $HWNDPARENT 3
+    EnableWindow $0 0
+  FunctionEnd
+
+  Function openBotLeaveFilesMissingPage
+    ${NSD_KillTimer} openBotLeaveFilesMissingPage
+    SendMessage $HWNDPARENT ${WM_COMMAND} 1 0
+  FunctionEnd
+
+  Function openBotFilesMissingPage
+    ${if} $openBotFilesAreMissing != "1"
+      Abort
+    ${endIf}
+    ${if} ${isUpdated}
+    ${andIf} ${isForceRun}
+      Call StartApp
+    ${endIf}
+    !insertmacro MUI_HEADER_TEXT "$(^Name)" ""
+    nsDialogs::Create 1018
+    Pop $0
+    ${NSD_CreateLabel} 0 0 100% 100% "$(openBotFilesMissing)"
+    Pop $0
+    Call openBotDisableBack
+    GetDlgItem $0 $HWNDPARENT 2
+    EnableWindow $0 0
+    ${if} ${isUpdated}
+      GetDlgItem $0 $HWNDPARENT 1
+      SendMessage $0 ${WM_SETTEXT} 0 "STR:$(^CloseBtn)"
+      System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -1, i 0, i 0, i 0, i 0, i 3)'
+      ${NSD_CreateTimer} openBotLeaveFilesMissingPage 120000
+    ${endIf}
+    nsDialogs::Show
+  FunctionEnd
+
+  Page custom openBotFilesMissingPage
+
   !define MUI_PAGE_CUSTOMFUNCTION_PRE openBotSkipFinishPageInUpdate
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW openBotDisableBack
   !define MUI_FINISHPAGE_RUN
   !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
   !insertmacro MUI_PAGE_FINISH

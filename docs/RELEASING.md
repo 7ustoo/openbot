@@ -207,8 +207,9 @@ name and size (`openBotCompleteInstalledFiles` in `build/installer.nsh`). The un
 miss a file too, so the folder must also be at least as large as the app at build time. On a nearly
 full disk the template deletes the unpacked package, and then only this size check runs: a second
 copy would fill the disk. When a file is missing, it unpacks the package into that folder and checks
-again. When a file is still missing, it tells the user to restart the computer and run the installer
-again, and the exit code is 2.
+again. When a file is still missing, a page tells the user to restart the computer and run the
+installer again, and the exit code is 2. In an update, the installer opens OpenBot before this page
+and closes the page after 2 minutes, because nobody may be at the computer.
 
 The signature removes the Unknown publisher warning. SmartScreen can still warn until the new
 certificate builds download reputation.
