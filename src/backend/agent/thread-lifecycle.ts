@@ -1425,7 +1425,7 @@ export class ThreadLifecycle {
         ...(yield* codexSandboxConfig(agent, this.#store.sharedRoot, this.writeAreas(), workspaceRoots).pipe(
           toThreadOperationFailed,
         )),
-        ...(yield* codexWindowsSandboxConfig(agent, client, own.read)),
+        ...(yield* codexWindowsSandboxConfig(agent, client)),
         ...Object.fromEntries(
           Object.entries({ ...this.#codexCommandCertificates(), ...environment }).map(([name, value]) => [
             `shell_environment_policy.set.${name}`,

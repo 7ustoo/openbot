@@ -58,7 +58,8 @@ const answer = (message) => {
     case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-5.5", displayName: "GPT-5.5" }] } });
     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
     case "config/read": {
-      const { mode } = control();
+      const { mode, projectMode } = control();
+      if (projectMode && params.cwd) return write({ id: message.id, result: config({ sandbox: projectMode, allow_mxc: null }) });
       if (mode === "unreadable") return write({ id: message.id, error: { code: -32603, message: "The config is not readable." } });
       return write({ id: message.id, result: config(mode ? { sandbox: mode, allow_mxc: null } : null) });
     }
@@ -127,6 +128,7 @@ interface SandboxCase {
   access: AgentAccess;
   readiness: Readiness;
   mode: SandboxMode;
+  projectMode?: SandboxMode;
   asked: boolean;
   sent: "unelevated" | null;
 }
@@ -170,6 +172,21 @@ const cases: SandboxCase[] = [
     name: "The Codex config is not readable",
     readiness: "notConfigured",
     mode: "unreadable",
+    sent: null,
+  },
+  {
+    ...workspaceOnWindows,
+    name: "The Codex config is not readable and the administrator setup is not complete",
+    readiness: "updateRequired",
+    mode: "unreadable",
+    sent: null,
+  },
+  {
+    ...workspaceOnWindows,
+    name: "The project of the agent selects a sandbox",
+    readiness: "notConfigured",
+    mode: null,
+    projectMode: "elevated",
     sent: null,
   },
   { ...workspaceOnWindows, name: "An older Codex", readiness: "unknown", mode: null, sent: null },
@@ -286,7 +303,10 @@ async function runTurn(agents: InstanceType<typeof AgentService>, agentId: strin
 await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
 try {
   for (const [index, entry] of cases.entries()) {
-    await writeFile(controlPath, JSON.stringify({ readiness: entry.readiness, mode: entry.mode }));
+    await writeFile(
+      controlPath,
+      JSON.stringify({ readiness: entry.readiness, mode: entry.mode, projectMode: entry.projectMode ?? null }),
+    );
     await writeFile(logPath, "");
     const data = join(userData, String(index));
     const agentId = await runInService(data, entry.platform, async (agents, store) => {
