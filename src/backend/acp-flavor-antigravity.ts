@@ -249,7 +249,8 @@ const GEMINI_LOG_TAIL_BYTES = 256 * 1024;
 
 const GEMINI_SIGN_IN_FAILED = /\[auth-login\] attempt=\d+ done\b([^\n]*\boutcome=error\b[^\n]*)\n/gu;
 const GEMINI_SIGN_IN_REFUSED = /\bfailure_kind=(verification_required|ineligible|tos_violation)\b/u;
-const GEMINI_SIGN_IN_FAILED_AFTER_GOOGLE = /\berror_stage=(?:token_exchange|load_code_assist|onboard_user|validate)\b/u;
+const GEMINI_SIGN_IN_FAILED_AFTER_GOOGLE =
+  /\berror_stage=(?:token_exchange|user_status|load_code_assist|onboard_user|validate)\b/u;
 const GEMINI_SIGN_IN_NETWORK_ERROR = /\berror_kind=(?:net_error|deadline_exceeded)\b/u;
 
 function geminiSignInFailure(log: string) {
@@ -264,8 +265,12 @@ function geminiSignInFailure(log: string) {
     : "error.provider.geminiSignInSetupFailed";
 }
 
+const GEMINI_CODE_SIGN_IN_NOT_ANSWERED = /^couldn.t log in: context deadline exceeded\s*$/mu;
+
 export function geminiCodeSignInFailure(output: string): string | null {
-  return googleTokenRequestUnreachable(output) ? sourceText("error.provider.geminiSignInGoogleUnreachable") : null;
+  return googleTokenRequestUnreachable(output) || GEMINI_CODE_SIGN_IN_NOT_ANSWERED.test(output)
+    ? sourceText("error.provider.geminiSignInGoogleUnreachable")
+    : null;
 }
 
 function logTail(file: string, size: number): string {

@@ -66,9 +66,16 @@ export const startCliCodeLogin = Effect.fnUntraced(function* (options: {
   child.stdin?.on("error", () => undefined);
   if (options.closeInput && options.flow !== "paste") child.stdin?.end();
   let submitted = false;
+  const { failureText } = options;
+  const failureTextAfterCode: SignInFailureText | undefined =
+    failureText && ((output, exitErrors) => (submitted ? failureText(output, exitErrors) : null));
   const prompt = Deferred.makeUnsafe<CliCodePrompt | null, CliCodeLoginFailed>();
   const done = yield* Effect.forkScoped(
-    orNewSavedSignIn(waitForSignInProcess(child, options), watch, undefined).pipe(
+    orNewSavedSignIn(
+      waitForSignInProcess(child, { timeoutMs: options.timeoutMs, failureText: failureTextAfterCode }),
+      watch,
+      undefined,
+    ).pipe(
       Effect.mapError(
         (failure) =>
           new CliCodeLoginFailed({
