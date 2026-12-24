@@ -63,6 +63,8 @@ export interface DialogTabResult {
 
 export function openDialogText(tabId: string, open: OpenBrowserDialog, turn: BrowserDialogOwner | undefined): string {
   const { dialog } = open;
+  if (dialog === "protected")
+    return `A person works in tab ${open.tabId}, and an open dialog there stops this tab too. Wait until the person is done, then try again.`;
   const inThisTab = open.tabId === tabId;
   const place = inThisTab ? "in this tab" : `in tab ${open.tabId}, which stops this tab too`;
   const message = JSON.stringify(dialog.message);

@@ -69,7 +69,6 @@ import { writeJsonFileAtomically } from "./atomic-json-file";
 import type { BrowserCardFillResult } from "./browser-card-fill";
 import {
   BrowserCdpEngine,
-  type BrowserDialog,
   type BrowserDialogOwner,
   type BrowserFileChooserReport,
   type BrowserScreencastFrame,
@@ -314,7 +313,11 @@ interface BrowserDownloadNote {
   text: string;
 }
 
-function openDialogOf(tab: BrowserHostTab, dialog: BrowserDialog, reloadable: boolean): OpenBrowserDialog {
+function openDialogOf(
+  tab: BrowserHostTab,
+  dialog: OpenBrowserDialog["dialog"],
+  reloadable: boolean,
+): OpenBrowserDialog {
   return { tabId: tab.id, dialog, answerableBy: (turn) => tab.engine.dialogOwnedBy(turn), reloadable };
 }
 
@@ -1587,14 +1590,14 @@ export class BrowserHost {
       const loadGeneration = tab.loadGeneration;
       yield* Effect.gen({ self: this }, function* () {
         tab.opening = true;
-        const load = navigateAndWait(
+        const navigation = navigateAndWait(
           tab.contents,
           () => tab.contents.loadURL(normalizedUrl, browserLoadOptions()),
           firstLoadTimeoutMs,
           "keep",
           firstLoadEnd,
         );
-        yield* (agentCall ? Effect.raceFirst(load, tab.engine.pageQuestionOpened()) : load).pipe(
+        yield* (agentCall ? this.#untilPageQuestion(tab, navigation) : navigation).pipe(
           Effect.catchIf(isCommittedNavigationTimeout, () => Effect.void),
           Effect.ensuring(Effect.sync(() => (tab.opening = false))),
         );
@@ -4932,6 +4935,17 @@ export class BrowserHost {
     );
   }
 
+  readonly #untilPageQuestion = Effect.fn("BrowserHost.untilPageQuestion")(function* (
+    this: BrowserHost,
+    tab: BrowserHostTab,
+    navigation: Effect.Effect<void, BrowserOperationError>,
+  ) {
+    const load = yield* Effect.forkIn(navigation, tab.scope, { startImmediately: true });
+    yield* Effect.raceFirst(Fiber.join(load), tab.engine.pageQuestionOpened()).pipe(
+      Effect.onInterrupt(() => Fiber.interrupt(load)),
+    );
+  });
+
   #turnOnTab(tab: BrowserHostTab): BrowserDialogOwner | undefined {
     const opener = tab.openerTabId === undefined ? undefined : this.#tabs.get(tab.openerTabId);
     const turns = tab.activeToolTurns?.size ? tab.activeToolTurns : opener?.activeToolTurns;
@@ -4948,7 +4962,8 @@ export class BrowserHost {
       if (other === tab || other.closing || other.contents.isDestroyed()) continue;
       if (other.ownerAgentId !== tab.ownerAgentId || other.ownerThreadId !== tab.ownerThreadId) continue;
       const dialog = other.engine.dialog;
-      if (dialog && other.contents.getOSProcessId() === processId) return openDialogOf(other, dialog, true);
+      if (!dialog || other.contents.getOSProcessId() !== processId) continue;
+      return this.#agentRunsTab(other) ? openDialogOf(other, dialog, true) : openDialogOf(other, "protected", false);
     }
     return undefined;
   }

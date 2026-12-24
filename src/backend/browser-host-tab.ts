@@ -18,7 +18,7 @@ import { type BrowserTabSession, isPersistableBrowserUrl } from "./browser-state
 
 export interface OpenBrowserDialog {
   tabId: string;
-  dialog: BrowserDialog;
+  dialog: BrowserDialog | "protected";
   answerableBy: (turn: BrowserDialogOwner) => boolean;
   reloadable: boolean;
 }

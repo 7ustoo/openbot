@@ -98,9 +98,12 @@ const server = createServer((request, response) => {
     response.end("<!doctype html><title>start</title><script>alert('Welcome'); document.title = 'greeted'</script>");
   else if (request.url?.startsWith("/asks-at-load"))
     response.end(
-      "<!doctype html><title>start</title><script>document.title = 'loaded:' + confirm('Use the saved layout?')</script><p>Ready</p>",
+      "<!doctype html><title>start</title><script>document.title = 'loaded:' + confirm('Use the saved layout?')</script><p id='late'>Ready</p><script src='/late.js'></script>",
     );
-  else if (request.url?.startsWith("/files")) response.end(FILES_PAGE);
+  else if (request.url === "/late.js") {
+    response.setHeader("Content-Type", "text/javascript");
+    response.end("window.lateScript = true;");
+  } else if (request.url?.startsWith("/files")) response.end(FILES_PAGE);
   else response.end(PAGE);
 });
 
@@ -483,6 +486,12 @@ async function main(): Promise<void> {
       const contents = webContents.getAllWebContents().find((item) => item.getURL() === tab.url);
       assert(contents, "Missing contents of the page that asks while it loads.");
       assert.equal(await title(contents), "loaded:true");
+      await waitUntil(
+        async () =>
+          (await contents.executeJavaScript(
+            "window.lateScript === true && document.getElementById('late') !== null",
+          )) === true,
+      );
       recordCases("open-returns-question-of-loading-page");
       await runCauseEffect(host.close(tab.id));
     }
@@ -587,6 +596,19 @@ async function main(): Promise<void> {
       const read = await call("snapshot", { tabId, image: "never" }, "turn-popup");
       assert.equal(read.success, true, text(read));
       recordCases("popup-question-named-in-opener");
+      const privateBox = nextBox();
+      await askLater(popup, "Private question?");
+      await privateBox;
+      await runCauseEffect(host.beginTakeover(popupTab.id));
+      for (const [tool, args] of [
+        ["snapshot", { tabId, image: "never" }],
+        ["navigate", { tabId, direction: "reload" }],
+      ] as const) {
+        const held = await call(tool, args, "turn-popup");
+        failure(held, /A person works in tab/);
+        assert.doesNotMatch(text(held), /Private question|dialogId|reload/);
+      }
+      recordCases("protected-popup-question-stays-private");
       await runCauseEffect(host.close(popupTab.id));
     }
 
