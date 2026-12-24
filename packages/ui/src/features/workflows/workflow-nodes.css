@@ -806,6 +806,7 @@
 
 .wfn-card[data-media][data-clear] .wfn-asset-trigger {
   container-type: size;
+  min-height: 0;
 }
 
 .wfn-node .wfn-card[data-media][data-clear] .wfn-asset-trigger > .wfn-media {
