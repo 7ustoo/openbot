@@ -83,6 +83,13 @@ const open = (sessionId: string, request: AcpRequest, peer: Parameters<AcpHandle
     peer.reply(request, request.method === "session/new" ? { sessionId, models: MODELS } : { models: MODELS });
   };
   if (mode === "never") return answer(null);
+  if (mode === "afterReply") {
+    answer(null);
+    void listOpenBotTools(sessionId).then((listed) =>
+      logEntry({ method: "listed after reply", sessionId, mode, listed }),
+    );
+    return;
+  }
   void listOpenBotTools(sessionId).then(answer);
 };
 

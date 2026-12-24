@@ -566,12 +566,16 @@ try {
   assert.deepEqual(blankDrops, [], "No server is left out when OpenBot cannot find the refused tool.");
 
   const listCauses = new Map<string, string | null>();
-  const listAgent = async (name: string, env: Record<string, string>) => {
+  const listAgent = async (
+    name: string,
+    env: Record<string, string>,
+    provider: "antigravity" | "copilot" = "antigravity",
+  ) => {
     const executable = join(root, `agy-list-${name}`, "bin", "antigravity");
     const workspace = join(root, `list-${name}`);
     await mkdir(workspace, { recursive: true });
     await installFakeAgent(executable, "antigravity-mcp-list", { FAKE_LOG: join(root, `list-${name}.jsonl`), ...env });
-    const listClient = requireProviderDriver("antigravity").createClient(
+    const listClient = requireProviderDriver(provider).createClient(
       { executable, version: env.FAKE_VERSION ?? "1.5.12", source: "managed" },
       20_000,
       { apiKey: () => null, customProviders: () => [], mcpServers: () => [] },
@@ -590,7 +594,7 @@ try {
     const response = await runCauseEffect(
       listClient.request(
         "thread/start",
-        { cwd: workspace, dynamicTools: visibleDynamicTools("antigravity") },
+        { cwd: workspace, dynamicTools: visibleDynamicTools(provider) },
         (value) => value,
       ),
     );
@@ -667,6 +671,52 @@ try {
   const olderTurn = await runTurn(older.listClient, older.threadId, plain);
   report.turns.toolsOlderCli = olderTurn;
   assert.equal(olderTurn.status, "completed", "An older CLI's turn completes as before.");
+
+  const copilotNever = await listAgent(
+    "copilot-never",
+    { FAKE_OPEN_LIST: "never", FAKE_VERSION: "1.0.118" },
+    "copilot",
+  );
+  const copilotMissed = await runTurn(copilotNever.listClient, copilotNever.threadId, plain);
+  report.turns.copilotToolsNotListed = copilotMissed;
+  assert.equal(copilotMissed.status, "failed", "A Copilot turn without OpenBot's tools fails.");
+  assert.equal(
+    copilotMissed.error,
+    sourceText("error.provider.acpToolsNotLoaded", { provider: "GitHub Copilot" }),
+    "The Copilot error says that the tools were missing.",
+  );
+  assert.equal(copilotMissed.reply, "OK", "The answer of the Copilot turn stays.");
+  const copilotListed = await runTurn(copilotNever.listClient, copilotNever.threadId, {
+    ...plain,
+    text: "list the tools",
+  });
+  report.turns.copilotToolsListedAtPrompt = copilotListed;
+  assert.equal(copilotListed.status, "completed", "A Copilot turn that lists the tools completes.");
+
+  const copilotAfter = await listAgent(
+    "copilot-after-reply",
+    { FAKE_OPEN_LIST: "afterReply", FAKE_VERSION: "1.0.118" },
+    "copilot",
+  );
+  const listedAfterReply = async () =>
+    (await readJsonl<LogEntry>(copilotAfter.log)).some((entry) => entry.method === "listed after reply");
+  const listDeadline = Date.now() + 20_000;
+  while (!(await listedAfterReply())) {
+    assert.ok(Date.now() < listDeadline, "The fake lists OpenBot's tools after the session opens.");
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  const copilotAfterTurn = await runTurn(copilotAfter.listClient, copilotAfter.threadId, plain);
+  report.turns.copilotToolsListedAfterReply = copilotAfterTurn;
+  assert.equal(copilotAfterTurn.status, "completed", "A list between the open and the prompt counts for Copilot.");
+
+  const copilotOlder = await listAgent(
+    "copilot-older",
+    { FAKE_OPEN_LIST: "never", FAKE_VERSION: "1.0.117" },
+    "copilot",
+  );
+  const copilotOlderTurn = await runTurn(copilotOlder.listClient, copilotOlder.threadId, plain);
+  report.turns.copilotOlderCli = copilotOlderTurn;
+  assert.equal(copilotOlderTurn.status, "completed", "An older Copilot CLI's turn completes as before.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
