@@ -13,6 +13,7 @@ import { createScopeGuard } from "../../scope-lifetime";
 import { useAuth } from "../account/account-context";
 import { useAgents } from "../agents/agents-context";
 import { serverHasEmail } from "../email/email-access";
+import { startFirstMorning } from "../first-morning/first-morning-store";
 import { serverCanAdminister, serverRoleCanAdminister } from "../servers/server-capabilities";
 import { useServerSelection } from "../servers/server-selection";
 import { useServers } from "../servers/servers-context";
@@ -135,6 +136,8 @@ export function WorkspaceFirstRun(props: WorkspaceFirstRunProps) {
           specialistIds: result.specialistIds,
           ...((resume ? resume.reviewOnly : result.guideReused) ? { after: new Date().toISOString() } : {}),
         });
+        if (result.newWorkspace && !resume)
+          startFirstMorning({ accountId: props.accountId, serverId, agentId: main.id, setupTask: answers.task });
       }
     };
     const analytics = desktopAnalytics.scope();

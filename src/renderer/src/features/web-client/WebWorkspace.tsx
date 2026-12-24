@@ -451,6 +451,9 @@ import { requestEmailThread, setEmailLinkOpener } from "../email/email-link-requ
 import { createEmailNotice } from "../email/email-notice";
 import type { FilesPort } from "../files/files-port";
 import { hostedPlanStorageGb, LIBRARY_FILES_INPUT, prefetchStorageUsage } from "../files/storage-usage";
+import { FirstMorningPrompt } from "../first-morning/FirstMorningPrompt";
+import { createFirstMorning } from "../first-morning/first-morning-controller";
+import { startFirstMorning } from "../first-morning/first-morning-store";
 import { hostSetupProviderProps } from "../onboarding/host-setup-provider-props";
 import { createRoutineTimezonePrompt } from "../schedule/routine-timezone-prompt";
 import type { ScheduleRoutine } from "../schedule/SchedulePanel";
@@ -3762,6 +3765,18 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       return current.open ? (current.conversation ?? null) : null;
     },
   });
+  const morning = createFirstMorning({
+    accountId: () => props.accountId,
+    server,
+    agentId: () => (channelOpen() ? undefined : conversationAgent()?.id),
+    messages: () => view.messages,
+    turnActive: () => Boolean(workspace.conversation()?.page?.activeTurnId),
+    seen: canMarkRead,
+    runtime,
+  });
+  const firstMorningCard = createMemo(() =>
+    morning.card() ? () => <FirstMorningPrompt morning={morning} /> : undefined,
+  );
   createTeammateThreadLoading({ tasks: () => agentThreads()?.tasks, messages: () => view.messages });
   createEffect(
     () => workspace.state.error,
@@ -5427,6 +5442,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   }
                   onClose={() => setCreating(false)}
                   onSaved={async (agentId) => {
+                    const serverId = untrack(firstAgent) ? untrack(server)?.id : undefined;
+                    if (serverId) startFirstMorning({ accountId: props.accountId, serverId, agentId });
                     await workspace.refresh();
                     setAgentAvatar(newAgentAvatar());
                     await select(agentId);
@@ -5601,6 +5618,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   }}
                   googleAppsUsageCalls={hostGoogleAppsUsageCalls}
                   onOpenDashboardPage={dashboardPageOpener()}
+                  firstChat={firstMorningCard()}
                   agent={conversationAgent()}
                   agents={workspace.profiles()}
                   mentionAgents={mentionAgents()}

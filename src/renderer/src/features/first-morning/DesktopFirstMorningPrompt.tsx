@@ -1,0 +1,46 @@
+import { createEffect, createSignal } from "solid-js";
+import { useAuth } from "../account/account-context";
+import { useSettings } from "../settings/settings-context";
+import { FirstMorningPrompt } from "./FirstMorningPrompt";
+import type { FirstMorningController } from "./first-morning-controller";
+
+export function DesktopFirstMorningPrompt(props: { morning: FirstMorningController }) {
+  const auth = useAuth();
+  const settings = useSettings();
+  const [phoneMissing, setPhoneMissing] = createSignal(false);
+
+  createEffect(
+    () => {
+      const server = props.morning.server();
+      const pairs = server?.kind === "local" || server?.mobileConnectAvailable === true;
+      return server && pairs && !settings.appSettingsOpen() ? server.id : undefined;
+    },
+    (serverId) => {
+      if (serverId === undefined) return;
+      let current = true;
+      auth.listMobileConnectedDevices(serverId).then(
+        (devices) => {
+          if (current) setPhoneMissing(devices.length === 0);
+        },
+        () => undefined,
+      );
+      return () => {
+        current = false;
+      };
+    },
+  );
+
+  const canKeepAwake = () => props.morning.server()?.kind === "local" && settings.generalSettings().keepAwake === false;
+
+  function keepAwake(): void {
+    settings.updateGeneralSettings({ ...settings.generalSettings(), keepAwake: true });
+  }
+
+  return (
+    <FirstMorningPrompt
+      morning={props.morning}
+      onKeepAwake={canKeepAwake() ? keepAwake : undefined}
+      onConnectPhone={phoneMissing() ? (source) => settings.openAppSettings(source, "mobile-connect") : undefined}
+    />
+  );
+}
