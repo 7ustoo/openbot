@@ -155,8 +155,8 @@ agents.
   conversation.
 - The OpenBot bot has privacy mode off, so Telegram sends it every message of a group, and Signal
   passes each one to this computer. OpenBot answers only a mention, a reply to the bot, or a message
-  of a reply chain that an agent answers. It saves the others for 90 days, and an agent can read
-  them with `messaging_history`. With privacy mode on, Telegram does not send a plain
+  of a reply chain that an agent answers. It keeps the others for 90 days, and an agent can read
+  them and get their files with `messaging_history`. With privacy mode on, Telegram does not send a plain
   mention to a bot that is not an admin of the group.
 - 👀 means the message arrived. "Working on it…" is replaced by the answer. 👌, 💔 or 🫡 shows the end.
 - An answer or a post that mentions a person as `@username` or `@<user ID>` pings that person. An
@@ -322,11 +322,12 @@ chat each morning. It reads only a place that the list shows. A turn that answer
 or a teammate's turn on a request from it, cannot read a different place: a person there is not the
 OpenBot user. Slack can limit it to one read a minute; it
 then fails at once, and the agent can try again. Discord gives the text only of messages that
-mention OpenBot, and of bot posts. Discord messages name their files. Telegram gives what this
-computer received while it was connected to the chat, for 90 days. OpenBot saves the times in which it
-could receive (`projection_messaging_receiving_periods`). A read of a time with a gap names the gap in
-its `note`, and a read with fewer messages than the limit says that messages can be missing.
-WhatsApp keeps the messages of the allowed chats for 90 days, also
+mention OpenBot, and of bot posts. Discord messages name their files. Telegram gives the messages
+that this computer received while it was connected to the chat, for 90 days. OpenBot saves the times in
+which it could receive (`projection_messaging_receiving_periods`). A read of a time with a gap names the
+gap in its `note`, and a read with fewer messages than the limit says that messages can be missing. A Telegram file has only its name until an agent asks for
+it: with `filesOf` and the ID of a message, the tool downloads the files of that message (up to 20 MB
+each) and gives their paths. The copies follow the same limits as the WhatsApp copies below. WhatsApp keeps the messages of the allowed chats for 90 days, also
 after a restart and also those that do not mention the number. It also keeps the messages that the
 user sends to an allowed chat from the phone or another linked device. Each WhatsApp message has a
 `direction`: `outgoing` when it is from the linked number (the user or OpenBot), `incoming` when it is

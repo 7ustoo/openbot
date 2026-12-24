@@ -2691,10 +2691,13 @@ short-lived signed addresses, in transit only.
   agent's attachments. The names of authors are also kept in memory for context, until OpenBot
   quits. The messages of the chat that OpenBot sees, also those that do not address it, are kept in
   the database for 90 days after they arrive, with the names of their files, so that an agent can
-  read them after a restart. The times in which OpenBot could receive the messages of the chat are
-  also kept for 90 days, so that an agent can say when messages can be missing. Workspace memories are
-  kept for each chat, as for Slack.
-  Disconnect makes the bot leave the chat, unlinks it, deletes the saved messages and times and keeps the
+  read them after a restart. When an agent asks for the files of one of these messages, they are
+  downloaded, up to 20 MB each, to `<userData>/telegram/files/`, readable only by the user, and are
+  deleted with their message. The copies of one chat use at most 2 GB: when they use more, the copies
+  of the oldest messages are deleted first. The times in which OpenBot could receive the messages of the
+  chat are also kept for 90 days, so that an agent can say when messages can be missing. Workspace
+  memories are kept for each chat, as for Slack.
+  Disconnect makes the bot leave the chat, unlinks it, deletes the saved messages, their files and these times, and keeps the
   conversations and the workspace memories; deleting an agent removes its conversations.
 - **Read from Telegram.** Every message of a linked chat, the files in them, the names of their
   authors and the name of the chat. The OpenBot bot has privacy mode off, because with it on,
