@@ -777,6 +777,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const agentsPending = () => !noHost() && !workspace.state.agentsLoaded;
   const conversationConnecting = () =>
     !workspace.state.hostedSleep &&
+    !workspace.state.hostOffline &&
     (workspace.state.status === "connecting" ||
       (workspace.state.status === "online" &&
         Boolean(workspace.conversation()) &&
