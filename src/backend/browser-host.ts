@@ -1384,6 +1384,10 @@ export class BrowserHost {
     return () => this.#siteVisitListeners.delete(listener);
   }
 
+  activeDownloadCount(): number {
+    return this.#activeDownloads;
+  }
+
   getControlState(): BrowserControlState {
     return this.#controls.state();
   }

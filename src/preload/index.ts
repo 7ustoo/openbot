@@ -2024,6 +2024,7 @@ const openbotApi: OpenBotDesktopApi = {
     restartWhenIdle: decodeUpdateStatus,
     cancelIdleRestart: decodeUpdateStatus,
     restartNow: decodeUpdateStatus,
+    setUnsavedWork: decodeVoid,
     event: decodeUpdateStatus,
     preference: decodeUpdatePreference,
   }),

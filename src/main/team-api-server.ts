@@ -1327,6 +1327,10 @@ export class TeamApiServer {
     };
   }
 
+  activeVoiceCallCount(): number {
+    return this.#liveVoiceSessions.all().length + this.#geminiLiveSessions.all().length;
+  }
+
   connectedClientCount(): number {
     return this.#eventClients.size;
   }

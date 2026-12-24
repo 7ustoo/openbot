@@ -189,6 +189,7 @@ import {
   keepWindowsHidden,
   openWindowsInBackground,
   showMainWindow,
+  startQuietly,
   windowsOpenInBackground,
 } from "./main-window";
 import { ensureMacApplicationPresence, secondLaunchResponse } from "./main-window-state";
@@ -246,6 +247,11 @@ import { systemHourCycle } from "./system-hour-cycle";
 import { TeardownRegistry } from "./teardown-registry";
 import type { TraceFile } from "./trace-file";
 import { setIpcCallObserver } from "./trusted-ipc";
+import {
+  AUTOMATIC_UPDATE_RECORD_FILE,
+  type AutomaticUpdateStart,
+  takeAutomaticUpdateStart,
+} from "./unattended-update-policy";
 import { macShipItDirectory, shipItInstallInProgress } from "./update-install-guard";
 import { UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
 import { setInitialNativeFrameTheme, setInitialWindowGlass, setWindowAppearance } from "./window-appearance";
@@ -922,6 +928,8 @@ function registerIpcHandlers({
   analyticsPreferences,
   telemetry,
   updatePreferenceFile,
+  autoInstallByDefault,
+  unsavedWork,
   requestedUpdate,
   idleRestart,
   describeRestartReadiness,
@@ -1238,6 +1246,8 @@ function registerIpcHandlers({
     ...updateIpcHandlers({
       updater,
       updatePreferenceFile,
+      autoInstallByDefault,
+      unsavedWork,
       requestedUpdate,
       idleRestart,
       describeReadiness: describeRestartReadiness,
@@ -1508,6 +1518,8 @@ async function recoverFromStartLoop(): Promise<
   logger.info(`Recovery window choice: ${choice}.`);
   return choice === "quit" ? "quit" : recovery;
 }
+
+let automaticUpdateStart: AutomaticUpdateStart | null = null;
 
 async function presentApplication(): Promise<void> {
   await ensureMacApplicationPresence(
@@ -1830,6 +1842,12 @@ if (!hasSingleInstanceLock) {
       }
       if (!localServerChild && !serverMode && !hostedServer) {
         clearWindowsNotifications(WINDOWS_APP_USER_MODEL_ID);
+        automaticUpdateStart = takeAutomaticUpdateStart({
+          path: join(app.getPath("userData"), AUTOMATIC_UPDATE_RECORD_FILE),
+          currentVersion: app.getVersion(),
+          now: Date.now(),
+        });
+        if (automaticUpdateStart.window) startQuietly(automaticUpdateStart.window);
         await presentApplication();
       }
       const recovery = await recoverFromStartLoop();
@@ -1879,6 +1897,7 @@ if (!hasSingleInstanceLock) {
         localServerControl,
         systemTimezone,
         previousUncleanExit,
+        installedAutomatically: automaticUpdateStart?.installed ?? false,
         closedPeriod,
         macHapticFeedback,
         teardown,
