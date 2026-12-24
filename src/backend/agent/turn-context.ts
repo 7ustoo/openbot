@@ -82,10 +82,13 @@ export class TurnContext {
     else this.#teammates.set(threadId, { current: section, delivered: resume ? undefined : null });
   }
 
-  noteTeammateRequests(threadId: string, params: unknown): void {
-    if (isDynamicRecord(params) && isString(params.teammateRequests))
-      this.#teammateRequests.set(threadId, params.teammateRequests);
+  noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
+    if (teammateRequests) this.#teammateRequests.set(threadId, teammateRequests);
     else this.#teammateRequests.delete(threadId);
+  }
+
+  moveTeammateRequests(threadId: string, copyId: string): void {
+    this.noteTeammateRequests(copyId, this.#teammateRequests.get(threadId) ?? null);
   }
 
   take(threadId: string, params: unknown, command = false): string[] {
@@ -98,7 +101,10 @@ export class TurnContext {
       params.userLanguageSample.length > 0
     )
       this.#userLanguageSamples.set(threadId, params.userLanguageSample);
-    this.noteTeammateRequests(threadId, params);
+    this.noteTeammateRequests(
+      threadId,
+      isDynamicRecord(params) && isString(params.teammateRequests) ? params.teammateRequests : null,
+    );
     const stopNote = command ? undefined : this.#stopNotes.get(threadId);
     if (stopNote !== undefined) this.#stopNotes.delete(threadId);
     this.#restored.delete(threadId);

@@ -488,6 +488,7 @@ export function agentContextUpdate(delivered: string | undefined, current: strin
 const TEAMMATE_REQUESTS_START = "<openbot_teammate_requests>";
 const TEAMMATE_REQUEST_TEXT_LIMIT = 300;
 const TEAMMATE_REPLY_TEXT_LIMIT = 1_200;
+export const TEAMMATE_REQUESTS_NOTE_LIMIT = 12_000;
 
 function teammateText(text: string, limit: number): string {
   const characters = Array.from(redactText(text).replace(/\s+/gu, " ").trim());

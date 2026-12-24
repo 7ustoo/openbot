@@ -1812,7 +1812,7 @@ export class MailboxStore {
       .flatMap((request) =>
         this.#deliveriesOfMessage(request.id).flatMap((delivery): TeammateRequestState[] => {
           const reply = replies.get(`${request.id}:${delivery.recipientAgentId}`);
-          if (!reply)
+          if (!reply || this.#continuesAfterAcknowledgement(delivery.recipientAgentId, request.id))
             return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
               ? [{ teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
               : [];

@@ -16,6 +16,8 @@ const userData = join(root, "user-data");
 const home = join(root, "home");
 const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
+const releaseReportFile = join(root, "release-report");
+const releaseHoldFile = join(root, "release-hold");
 const NOTE_MARKER = "OpenBot note, not a message from the user";
 const CODEX_ERROR = "Error running remote compact task: Connection failed: error sending request";
 const COMPACTION_TIMEOUT_MS = 200;
@@ -33,8 +35,11 @@ const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
-type FakeTurn = "ok" | "fail" | "stall" | "loop" | "refused";
+type FakeTurn = "ok" | "fail" | "stall" | "loop" | "refused" | "ask" | "askThenCompact" | "compact" | "hold" | "report";
 const turns = (...list: FakeTurn[]) => `<<TURNS${JSON.stringify(list)}TURNS>>`;
+const asks = (...list: { recipientAgentIds: string[]; text: string }[]) =>
+  `<<ASKS${Buffer.from(JSON.stringify(list)).toString("base64")}ASKS>>`;
+const TEAMMATE_RESULT = "RESULT-42: the build passes.";
 
 const FAKE_CODEX = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -52,6 +57,7 @@ let count = 0;
 const scripts = new Map();
 const stalled = new Set();
 const looping = new Set();
+const toolCalls = new Map();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -63,7 +69,33 @@ const compaction = (threadId, turnId) => {
   write({ method: "item/started", params: { threadId, turnId, item } });
 };
 const tokenUsage = { total: { totalTokens: 30000 }, last: { totalTokens: 30000 }, modelContextWindow: ${CONTEXT_WINDOW} };
-const run = (threadId, turnId, kind) => {
+const askTeammates = (threadId, turnId, calls, done) => {
+  const call = calls.shift();
+  if (!call) return done();
+  const id = "tool-" + turnId + "-" + calls.length;
+  toolCalls.set(id, () => askTeammates(threadId, turnId, calls, done));
+  const tool = { name: "openbot.send_message", arguments: { ...call, expectsReply: true } };
+  write({ id, method: "item/tool/call", params: { threadId, turnId, callId: "call-" + id, namespace: "openbot", tool: "tool_call", arguments: tool } });
+};
+const compactThenFinish = (threadId, turnId) => {
+  compaction(threadId, turnId);
+  write({ method: "item/completed", params: { threadId, turnId, item: { type: "contextCompaction", id: "compact-" + turnId } } });
+  log({ method: "compaction", threadId, turnId });
+  finish(threadId, turnId);
+};
+const finishAfter = (file, threadId, turnId, text) => {
+  if (!fs.existsSync(file)) return setTimeout(() => finishAfter(file, threadId, turnId, text), 20);
+  finish(threadId, turnId, text);
+};
+const run = (threadId, turnId, kind, text) => {
+  if (kind === "hold") return finishAfter(${JSON.stringify(releaseHoldFile)}, threadId, turnId);
+  if (kind === "report")
+    return finishAfter(${JSON.stringify(releaseReportFile)}, threadId, turnId, ${JSON.stringify(`${TEAMMATE_RESULT} ${turns("compact")}`)});
+  if (kind === "compact") return compactThenFinish(threadId, turnId);
+  if (kind === "ask" || kind === "askThenCompact") {
+    const calls = JSON.parse(Buffer.from(/<<ASKS(.*?)ASKS>>/.exec(text)[1], "base64").toString("utf8"));
+    return askTeammates(threadId, turnId, calls, () => (kind === "ask" ? finish : compactThenFinish)(threadId, turnId));
+  }
   if (kind === "refused") {
     const error = { message: "The model refused the turn." };
     return write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "failed", error } } });
@@ -107,9 +139,9 @@ const run = (threadId, turnId, kind) => {
   }
   finish(threadId, turnId);
 };
-function finish(threadId, turnId) {
+function finish(threadId, turnId, text = "Done.") {
   setTimeout(() => {
-    const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
+    const item = { type: "agentMessage", id: "message-" + turnId, text, phase: "final_answer" };
     write({ method: "item/completed", params: { threadId, turnId, item } });
     write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
   }, 20);
@@ -148,7 +180,7 @@ const answer = (message) => {
       log({ method: "turn", threadId: params.threadId, turnId, note, kind, text });
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-      return run(params.threadId, turnId, kind);
+      return run(params.threadId, turnId, kind, text);
     }
     case "turn/interrupt": {
       log({ method: "interrupt", threadId: params.threadId, turnId: params.turnId, stalled: stalled.has(params.turnId) });
@@ -171,6 +203,11 @@ process.stdin.on("data", (chunk) => {
     if (line) {
       const message = JSON.parse(line);
       if (message.method && message.id !== undefined) answer(message);
+      else if (!message.method && toolCalls.has(message.id)) {
+        const next = toolCalls.get(message.id);
+        toolCalls.delete(message.id);
+        next();
+      }
     }
     newline = buffer.indexOf("\\n");
   }
@@ -398,6 +435,66 @@ try {
     assert.equal(third.status, "completed", "The third message did not complete.");
     assert.equal(third.threadIds[0], second.threadIds[0], "OpenBot started another fresh session.");
     return { first, second, third };
+  });
+
+  await check("the prompt after a compaction tells which teammates answered and which still work", async () => {
+    const reporter = await newAgent("Reporter");
+    const holder = await newAgent("Holder");
+    const late = await newAgent("Late");
+    const lead = await newAgent("Lead");
+    const requestLines = (text = "") =>
+      /<openbot_teammate_requests>[\s\S]*?<\/openbot_teammate_requests>/.exec(text)?.[0].match(/^- To .*$/gmu) ?? [];
+    const idle = (agentId: string) => service.listQueue(agentId).deliveries.every((delivery) => ended(delivery.status));
+    const requestTo = (agentId: string) =>
+      service.listQueue(agentId).deliveries.find((delivery) => delivery.sender.kind === "agent")?.messageId ?? "";
+    const promptOf = async (text: string) => {
+      const mark = logged().length;
+      await runCauseEffect(service.sendMessage({ agentId: lead.id, text, attachmentDraftIds: [] }));
+      return waitFor(`the turn of "${text.slice(0, 20)}"`, () => {
+        const turn = logged()
+          .slice(mark)
+          .find((entry) => entry.method === "turn" && entry.text?.includes(text));
+        return turn && idle(lead.id) ? turn : null;
+      });
+    };
+
+    const ask = await promptOf(
+      `Ask both. ${turns("ask")} ${asks(
+        { recipientAgentIds: [reporter.id], text: `Check the build. ${turns("report")}` },
+        { recipientAgentIds: [holder.id], text: `Check the logs. ${turns("hold")}` },
+      )}`,
+    );
+    writeFileSync(releaseReportFile, "");
+    const compacted = await waitFor("the compaction in the turn of the reply", () =>
+      logged().find((entry) => entry.method === "compaction" && entry.threadId === ask.threadId),
+    );
+    const replyPrompt =
+      logged().find((entry) => entry.method === "turn" && entry.turnId === compacted.turnId)?.text ?? "";
+    assert.ok(replyPrompt.includes(TEAMMATE_RESULT), "The compacted turn did not start with the reply.");
+    assert.deepEqual(requestLines(replyPrompt), [], "A turn with no compaction before it got the block.");
+
+    const answered = requestLines((await promptOf("Any news?")).text);
+    assert.equal(answered.length, 2, "The block does not hold both requests.");
+    assert.ok(answered.some((line) => line.includes('"Reporter"') && line.includes(`answered: "${TEAMMATE_RESULT}`)));
+    assert.ok(answered.some((line) => line.includes('"Holder"') && line.includes("no reply yet, still working")));
+    assert.deepEqual(requestLines((await promptOf("Thanks.")).text), [], "The block was sent two times.");
+
+    await promptOf(
+      `Ask one more. ${turns("askThenCompact")} ${asks({ recipientAgentIds: [late.id], text: `Check the disk. ${turns("hold")}` })}`,
+    );
+    const sameTurn = requestLines((await promptOf("And now?")).text);
+    assert.ok(
+      sameTurn.some((line) => line.includes('"Late"') && line.includes("no reply yet, still working")),
+      "The request sent in the compacted turn is missing.",
+    );
+    writeFileSync(releaseHoldFile, "");
+    await waitFor(
+      "the teammates' last replies",
+      () =>
+        [holder, late].every(({ id }) => mailbox.hasReplyFrom(id, requestTo(id))) &&
+        [holder, late, lead].every(({ id }) => idle(id)),
+    );
+    return { answered, sameTurn };
   });
 
   await check("the meter shows the Codex limit in a new chat, and in a resumed chat whose turn fails", async () => {

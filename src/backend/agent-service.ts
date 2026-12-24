@@ -3053,7 +3053,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             turnId,
             this.#sentByOwner(this.#mailbox.senderMember(messageId)?.id),
           ),
-        teammateRequests: (agentId, threadId) => this.#teammateRequests(agentId, threadId),
+        teammateRequestsChanged: (agentId, threadId) => this.#refreshTeammateRequests(agentId, threadId),
       },
     });
     this.#turn = new TurnLifecycle({
@@ -3525,11 +3525,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         steerAgentMessage: (recipientAgentId, deliveryId) =>
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
         providerWait: (agentId, deliveryId) => this.#providerWait(agentId, deliveryId),
-        teammateRequestsChanged: (agentId, threadId) => {
-          const client = this.#conversation.openClientFor(threadId);
-          if (client?.turnContext === true)
-            client.noteTeammateRequests?.(threadId, this.#teammateRequests(agentId, threadId));
-        },
+        teammateRequestsChanged: (agentId, threadId) => this.#refreshTeammateRequests(agentId, threadId),
         searchWeb: (agentId, query) =>
           this.#searchWeb(agentId, query).pipe(Effect.mapError(({ cause }) => new ToolOperationFailed({ cause }))),
         providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,
@@ -11284,6 +11280,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         quietTeammateTurnDelivery(delivery, (request) => this.#mailbox.hasOwnReplyFrom(request.id), followsUpOwnAnswer),
       )
     );
+  }
+
+  #refreshTeammateRequests(agentId: string, providerThreadId: string): void {
+    const client = this.#conversation.openClientFor(providerThreadId);
+    if (client?.turnContext === true)
+      client.noteTeammateRequests?.(providerThreadId, this.#teammateRequests(agentId, providerThreadId));
   }
 
   #teammateRequests(agentId: string, providerThreadId: string): string | null {

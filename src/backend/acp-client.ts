@@ -1278,7 +1278,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   };
 
   noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
-    this.#turnContext.noteTeammateRequests(threadId, { teammateRequests });
+    this.#turnContext.noteTeammateRequests(threadId, teammateRequests);
   }
 
   get running(): boolean {

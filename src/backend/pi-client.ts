@@ -370,7 +370,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     this.provider = options.keyProvider?.id ?? "pi";
   }
   noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
-    this.#turnContext.noteTeammateRequests(threadId, { teammateRequests });
+    this.#turnContext.noteTeammateRequests(threadId, teammateRequests);
   }
 
   get running(): boolean {
@@ -680,7 +680,6 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
           if (listed?.some((entry) => entry.model === model)) yield* this.#releaseIdle(live);
         }
         const thread = yield* this.#thread(id, params);
-        if (method === "turn/steer") this.#turnContext.noteTeammateRequests(thread.id, params);
         response = yield* thread.gate.withPermit(
           method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
         );
