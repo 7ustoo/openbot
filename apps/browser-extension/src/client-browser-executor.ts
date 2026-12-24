@@ -2024,12 +2024,15 @@ function pageLocate(input: {
         if (parent && visible(parent) && (node.textContent ?? "").toLowerCase().includes(wanted)) {
           const candidate = parent.closest(input.interactive) ?? parent;
           fits = fitsPurpose(candidate);
-          if (!element || (seeksField && fits)) element = candidate;
+          if (!element || (fits && !namedDropdown)) element = candidate;
           if (fits) break;
         }
       }
     }
-    if (namedDropdown && !(element && takesText(element))) element = namedDropdown;
+    if (namedDropdown && !(element && takesText(element))) {
+      element = namedDropdown;
+      fits = true;
+    }
     if (!fits) rank = 2;
     else if (element !== exact) rank = 1;
   } else {
