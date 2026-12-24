@@ -915,6 +915,20 @@ async function refusedPlanKeepsMessages() {
       whileWaiting === 2 && left.length === 1 && left[0]?.id.startsWith(`${acted.turnId}:`) === true,
       { whileWaiting, left },
     );
+
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const deleted = await service.send(agent, "WAITS-DELETED");
+    await runCauseEffect(service.agents.cancelQueuedMessage(agent, deleted.id));
+    await service.close();
+    service = await openService("refused-plan-waits", null);
+    await runCauseEffect(service.agents.initialize());
+    const newer = await service.send(agent, "WAITS-NEWER");
+    const shown = (await noticesIn(agent)).filter(({ id }) => !left.some((notice) => notice.id === id));
+    pass(
+      "A new waiting message replaces the notice of a deleted one",
+      newer.status === "queued" && shown.length === 1,
+      shown,
+    );
   } finally {
     globalThis.setTimeout = setTimer;
     await rm(refusalFile, { force: true });

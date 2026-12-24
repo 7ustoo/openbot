@@ -5153,10 +5153,12 @@ export class TurnLifecycle {
       if (waitsForSignIn) {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...failover.context });
         this.#usageLimits.signInRefused(agentId, run, running.startedAt);
-        if (!taskTurn && this.#usageLimits.takeSignInNotice(agentId, run, publicThreadId))
+        if (!taskTurn && this.#usageLimits.takeSignInNotice(agentId, run, publicThreadId)) {
+          dropSignInWaitNotices(snapshot);
           snapshot.messages.push(
             signInFailureNotice(`${turnId}${SIGN_IN_WAIT_ID_SUFFIX}`, running.client.provider, failover.message),
           );
+        }
         yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, deliveries, undefined, running.failureReports);
         this.#hooks.scheduleDrain(agentId);
         return;
