@@ -71,6 +71,7 @@ interface LatestRead {
   attach: boolean;
   baseRevision: number;
   deltas: Delta[];
+  stopGap?: () => void;
 }
 
 interface LatestPage {
@@ -93,7 +94,7 @@ export class MobileConversationStore {
   #olderLoads = new Map<string, symbol>();
   #loads = new Map<string, LatestRead>();
   #latestPages = new Map<string, LatestPage>();
-  readonly #shownLatest = new Set<string>();
+  readonly #readsOlder = new Set<string>();
   #upToDate = new Set<string>();
   #missedLatest = new Set<string>();
   #latestReads = new Map<string, number>();
@@ -184,12 +185,10 @@ export class MobileConversationStore {
       this.#listeners.set(agentId, listeners);
     }
     listeners.add(listener);
-    if (this.isUpToDate(agentId)) this.#shownLatest.add(agentId);
     return () => {
       listeners.delete(listener);
       if (!listeners.size) {
         this.#listeners.delete(agentId);
-        this.#shownLatest.delete(agentId);
         const entry = this.#entries.get(agentId);
         if (entry?.detached) {
           const latest = this.#beforeDetach.get(agentId);
@@ -477,29 +476,44 @@ export class MobileConversationStore {
     this.#publish(page.agentId, { ...page, olderLoading: false, olderError: false, detached: true });
   }
 
-  #leavesGap(page: ConversationPage, load: LatestRead): boolean {
+  setReadsOlder(agentId: string, readsOlder: boolean) {
+    if (readsOlder) this.#readsOlder.add(agentId);
+    else if (this.#readsOlder.delete(agentId)) this.#loads.get(agentId)?.stopGap?.();
+  }
+
+  #keepsPlace({ agentId, threadId, revision }: ConversationPage, load: LatestRead): boolean {
+    const current = this.#entries.get(agentId);
+    if (!current || current.detached || current.threadId !== threadId || revision < load.baseRevision) return false;
+    return !load.attach && this.isObserved(agentId) && this.#readsOlder.has(agentId);
+  }
+
+  #gapBefore(page: ConversationPage): "none" | "readable" | "large" {
     const current = this.#entries.get(page.agentId);
     const first = page.messages[0];
-    if (!current || !first || !page.pageInfo.hasOlder || load.attach) return false;
-    if (!this.#shownLatest.has(page.agentId) || current.detached || current.threadId !== page.threadId) return false;
-    if (page.revision < load.baseRevision) return false;
+    if (!current || !first || !page.pageInfo.hasOlder) return "none";
     const lastId = this.#latestPages.get(page.agentId)?.lastId;
     const streamedFrom = current.messages.findIndex((message) => message.id === lastId) + 1;
     const known = streamedFrom > 0 ? current.messages.slice(0, streamedFrom) : current.messages;
     const oldestId = known[0]?.id;
-    if (!oldestId || page.messages.some((message) => message.id === oldestId)) return false;
-    if (known.some((message) => message.id === first.id)) return false;
+    if (!oldestId || page.messages.some((message) => message.id === oldestId)) return "none";
+    if (known.some((message) => message.id === first.id)) return "none";
     const { hasOlder, olderCount = hasOlder ? undefined : 0 } = current.pageInfo;
-    if (olderCount === undefined || page.pageInfo.olderCount === undefined) return true;
-    return page.pageInfo.olderCount - olderCount - known.length <= GAP_PAGE_SIZE * GAP_PAGE_LIMIT;
+    if (olderCount === undefined || page.pageInfo.olderCount === undefined) return "readable";
+    const missing = page.pageInfo.olderCount - olderCount - known.length;
+    return missing < GAP_PAGE_SIZE * GAP_PAGE_LIMIT ? "readable" : "large";
   }
 
   async #joinLoaded(newest: ConversationPage, load: LatestRead, isCurrent: () => boolean, readGap: ReadGapPage) {
     let joined = newest;
-    for (let reads = 0; this.#leavesGap(joined, load); reads += 1) {
+    for (let reads = 0; this.#keepsPlace(newest, load); reads += 1) {
+      const gap = this.#gapBefore(joined);
+      if (gap === "none") return joined;
       const cursor = joined.pageInfo.olderCursor;
-      if (!cursor || reads === GAP_PAGE_LIMIT) return newest;
-      const older = await readGap(cursor);
+      if (gap === "large" || !cursor || reads === GAP_PAGE_LIMIT) return newest;
+      const stopped = new Promise<null>((resolve) => {
+        load.stopGap = () => resolve(null);
+      });
+      const older = await Promise.race([readGap(cursor), stopped]);
       if (!isCurrent() || this.#loads.get(newest.agentId) !== load) return newest;
       if (!older?.messages.length || older.agentId !== newest.agentId || older.threadId !== newest.threadId)
         return newest;
@@ -515,7 +529,7 @@ export class MobileConversationStore {
         pageInfo: older.pageInfo,
       };
     }
-    return load.attach ? newest : joined;
+    return newest;
   }
 
   loadLatest(
@@ -530,7 +544,10 @@ export class MobileConversationStore {
     const pending = this.#loads.get(agentId);
     if (pending) {
       if (refresh) pending.dirty = true;
-      if (attach) pending.attach = true;
+      if (attach) {
+        pending.attach = true;
+        pending.stopGap?.();
+      }
       return pending.promise;
     }
     const serial = ++this.#latestLoads;
@@ -564,7 +581,6 @@ export class MobileConversationStore {
           } while (load.dirty || (load.stale && this.isObserved(agentId)));
           if (load.stale) return page;
           this.#upToDate.add(agentId);
-          if (this.isObserved(agentId)) this.#shownLatest.add(agentId);
           this.#missedLatest.delete(agentId);
           this.#latestReads.set(agentId, serial);
           perfMarks.fresh("agent", agentId);

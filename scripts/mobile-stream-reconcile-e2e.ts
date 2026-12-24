@@ -689,31 +689,35 @@ async function reconnectWithAGap() {
     end: number,
     options: {
       counted?: boolean;
-      opened?: boolean;
+      readsOlder?: boolean;
       attach?: boolean;
       timeLimit?: () => Promise<void>;
       older?: (from: number, to: number, store: MobileConversationStore) => Promise<ConversationPage>;
       before?: (store: MobileConversationStore) => void;
     } = {},
   ) => {
-    const { counted = true, opened = true, attach = false, timeLimit = () => new Promise<void>(() => {}) } = options;
+    const {
+      counted = true,
+      readsOlder = true,
+      attach = false,
+      timeLimit = () => new Promise<void>(() => {}),
+    } = options;
     const frames = createFrames();
     const store = new MobileConversationStore(frames.schedule);
     let publishes = 0;
     const leave = store.subscribe(AGENT, () => {});
     const latest = hostPage(100, 76, 100, counted);
-    if (opened) {
-      await store.loadLatest(
-        AGENT,
-        async () => latest,
-        () => true,
-      );
-    } else store.restore(latest);
+    await store.loadLatest(
+      AGENT,
+      async () => latest,
+      () => true,
+    );
     await store.loadOlder(
       AGENT,
       async () => hostPage(100, 26, 76, counted),
       () => true,
     );
+    store.setReadsOlder(AGENT, readsOlder);
     store.markStale();
     options.before?.(store);
     frames.run();
@@ -836,8 +840,58 @@ async function reconnectWithAGap() {
     older: async (from, to) => ({ ...hostPage(200, from, to), threadId: NEW_THREAD }),
   });
   check("gap: a page of another thread is not joined", !moved.kept && moved.ids[0] === "row-176", seen.at(-1));
-  const opening = await reconnect("opening a saved chat", 200, { opened: false });
-  check("gap: a chat that opens from a saved copy shows the newest page at once", opening.reads === 0, seen.at(-1));
+  const atEnd = await reconnect("at the end", 200, { readsOlder: false });
+  check(
+    "gap: a person at the end of the chat gets the newest page with no more reads",
+    atEnd.loaded && atEnd.reads === 0 && atEnd.ids[0] === "row-176",
+    seen.at(-1),
+  );
+  for (const [end, whole] of [
+    [323, true],
+    [324, false],
+  ] as const) {
+    const edge = await reconnect(`gap of ${end - 124}`, end);
+    check(
+      `gap: ${end - 124} missing messages ${whole ? "keep the place" : "need no reads that cannot help"}`,
+      edge.whole === whole && edge.reads === (whole ? 4 : 0),
+      seen.at(-1),
+    );
+  }
+  const never = new Promise<ConversationPage>(() => {});
+  const returned = await reconnect("return to the end", 200, {
+    older: (_from, _to, store) => {
+      queueMicrotask(() => store.setReadsOlder(AGENT, false));
+      return never;
+    },
+  });
+  check("gap: a return to the end stops the reads", returned.loaded && returned.ids[0] === "row-176", seen.at(-1));
+  const asked = await reconnect("newest asked", 200, {
+    older: (_from, _to, store) => {
+      queueMicrotask(
+        () =>
+          void store.loadLatest(
+            AGENT,
+            () => never,
+            () => true,
+            false,
+            true,
+          ),
+      );
+      return never;
+    },
+  });
+  check("gap: a request for the newest messages stops the reads", asked.loaded && !asked.kept, seen.at(-1));
+  const jumped = await reconnect("jump to an old message", 200, {
+    older: async (from, to, store) => {
+      store.applyAround(hostPage(150, 0, 5));
+      return hostPage(200, from, to);
+    },
+  });
+  check(
+    "gap: a jump to an old message saves only the newest page",
+    jumped.store.get(AGENT)?.detached === true && jumped.store.cachedPage(AGENT)?.messages.length === 24,
+    { saved: jumped.store.cachedPage(AGENT)?.messages.length },
+  );
   const arrow = await reconnect("down arrow", 200, { attach: true });
   check("gap: the down arrow shows the newest page at once", arrow.reads === 0 && !arrow.kept, seen.at(-1));
   return seen;

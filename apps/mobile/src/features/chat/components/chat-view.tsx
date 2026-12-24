@@ -200,6 +200,7 @@ export interface ChatViewProps {
   catchingUp?: boolean;
   onFocusPlaced?: () => void;
   detached?: boolean;
+  onReadsOlder?: (readsOlder: boolean) => void;
   showLatestMessages?: () => Promise<void>;
   loadPrompt?: (byUser: boolean) => Promise<void>;
   onLeave: () => void;
@@ -317,6 +318,7 @@ export function ChatView({
   catchingUp = false,
   onFocusPlaced,
   detached = false,
+  onReadsOlder,
   showLatestMessages,
   loadPrompt,
   onLeave: leaveConversation,
@@ -955,6 +957,12 @@ export function ChatView({
   useEffect(() => {
     if (!sendingMessage && isFocused && appActive && seesLatest && serverOnline && readBoundary) markRead();
   }, [sendingMessage, isFocused, appActive, seesLatest, serverOnline, readBoundary, markRead]);
+  const readsOlder = !detached && motion.userScrolled && !atLatest;
+  useEffect(() => {
+    if (!readsOlder || !onReadsOlder) return;
+    onReadsOlder(true);
+    return () => onReadsOlder(false);
+  }, [readsOlder, onReadsOlder]);
 
   const menuOpenValue = useSharedValue(false);
   const menuProgress = useSharedValue(0);
