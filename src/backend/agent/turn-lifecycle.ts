@@ -2794,8 +2794,7 @@ export class TurnLifecycle {
     failover: HeldProviderError,
   ): Effect.Effect<number | null> {
     const { spent, refused, notOffered } = this.#failureFlags(failover);
-    const keyCreditsDepleted = isGeminiKeyCreditsDepleted(failover.context.provider, failover.message);
-    return spent && !refused && !notOffered && !keyCreditsDepleted
+    return spent && !refused && !notOffered
       ? this.#usageLimits.spentWindowReset(agentId, model, run)
       : Effect.succeed(null);
   }
