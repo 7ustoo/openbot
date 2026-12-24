@@ -1795,7 +1795,12 @@ export class MailboxStore {
     );
   }
 
-  teammateRequestStates(agentId: string, taskId: string | null, answeredAfter: number | null): TeammateRequestState[] {
+  teammateRequestStates(
+    agentId: string,
+    taskId: string | null,
+    answeredAfter: number | null,
+    activeTurnId: string | null,
+  ): TeammateRequestState[] {
     const requests = this.#state.messages.filter(
       (request) =>
         request.sender.kind === "agent" &&
@@ -1803,7 +1808,6 @@ export class MailboxStore {
         request.expectsReply !== false &&
         !request.channelId &&
         !request.messagingReturn &&
-        !request.senderChannelId &&
         (request.senderTaskId ?? null) === taskId,
     );
     if (requests.length === 0) return [];
@@ -1821,7 +1825,7 @@ export class MailboxStore {
           return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
             ? [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
             : [];
-        if (this.#handledReply(agentId, reply, answeredAfter)) return [];
+        if (this.#handledReply(agentId, reply, answeredAfter, activeTurnId)) return [];
         const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
         return [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
       }),
@@ -1831,10 +1835,16 @@ export class MailboxStore {
     return [...open, ...answered.slice(Math.max(0, answered.length - TEAMMATE_REQUEST_STATE_LIMIT + open.length))];
   }
 
-  #handledReply(agentId: string, reply: StoredMessage, answeredAfter: number | null): boolean {
+  #handledReply(
+    agentId: string,
+    reply: StoredMessage,
+    answeredAfter: number | null,
+    activeTurnId: string | null,
+  ): boolean {
     const delivery = this.#deliveriesOfMessage(reply.id).find(({ recipientAgentId }) => recipientAgentId === agentId);
     if (delivery?.status === "queued" || delivery?.status === "starting") return false;
-    if (delivery?.status === "completed" || delivery?.status === "cancelled") return true;
+    if (delivery?.status === "cancelled") return true;
+    if (delivery?.status === "completed") return activeTurnId === null || delivery.turnId !== activeTurnId;
     if (answeredAfter === null) return false;
     const startedAt = delivery?.turnId ? turnStartedAt(delivery.turnStarts, delivery.turnId).turnStartedAt : undefined;
     return Date.parse(delivery?.steeredAt ?? startedAt ?? reply.createdAt) <= answeredAfter;

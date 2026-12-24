@@ -3227,6 +3227,7 @@ export class TurnLifecycle {
           if (moved) {
             this.#mailboxSync.syncDeliveryMessage(snapshot, turnId);
             this.#mailboxSync.syncMailboxMessages(snapshot);
+            this.#hooks.teammateRequestsChanged(agentId, threadId);
           }
         }
         const endedWhileStarting = () => !endedBeforeStart && this.hasEnded(turnId);

@@ -11294,10 +11294,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const threadId = this.#conversation.publicThreadId(agentId, providerThreadId);
     const taskId = this.#conversation.isTaskThread(threadId) ? this.#tasks.taskForThread(threadId) : null;
     if (taskId === null && threadId !== this.#store.get(agentId)?.threadId) return [];
-    const { messages } = this.#conversation.ensureSnapshot(agentId, threadId);
+    const { messages, activeTurnId } = this.#conversation.ensureSnapshot(agentId, threadId);
     const answeredAt = (messages.findLast(isAgentAnswer) ?? messages[0])?.createdAt;
     return this.#mailbox
-      .teammateRequestStates(agentId, taskId, answeredAt === undefined ? null : Date.parse(answeredAt))
+      .teammateRequestStates(agentId, taskId, answeredAt === undefined ? null : Date.parse(answeredAt), activeTurnId)
       .map((state) => teammateRequestEntry(state, this.#store.get(state.teammateId)?.name ?? state.teammateId));
   }
 
