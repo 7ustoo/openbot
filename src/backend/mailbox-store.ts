@@ -4519,10 +4519,11 @@ export class MailboxStore {
               this.#changes.messageIds.add(message.id);
               this.#changes.deliveryIds.add(delivery.id);
               for (const id of [...draftIds, ...releasedOwned.map((draft) => draft.id)]) this.#changes.draftIds.add(id);
+              const inUse = this.#pathsInUse();
               this.#persist(
                 "message.updated",
                 `mailbox:message-updated:${deliveryId}:${randomUUID()}`,
-                oldAttachmentPaths,
+                oldAttachmentPaths.filter((path) => !inUse.has(path)),
               );
             } catch (cause) {
               return yield* new StoredStateFailure({ cause });

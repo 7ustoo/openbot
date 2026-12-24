@@ -16,6 +16,7 @@ import { AgentThreadStore } from "../src/backend/agent-threads/agent-thread-stor
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
+import { StorageUsageScanner } from "../src/backend/storage-usage";
 
 const OUT = join(resolve(import.meta.dirname, ".."), ".openbot-build", "branch-shared-files-e2e");
 const BRANCHES = 7;
@@ -343,11 +344,66 @@ try {
     await runCauseEffect(app.mailbox.deleteTaskMessages(app.agent.id, task.taskId));
     assert.equal(await app.readable([inThread.file]), 0);
     assert.equal(await app.readable([inThread.shared]), 1, "The branch keeps the file of the deleted thread.");
+    const edited = await send("edited", [app.agent.id, other.id]);
+    const queued = app.mailbox.listQueue(other.id).deliveries.at(-1);
+    assert.ok(queued);
+    await runCauseEffect(app.mailbox.updateQueuedMessage(other.id, queued.id, "No file is needed.", [], []));
+    assert.equal(await app.readable([edited.file]), 0);
+    assert.equal(await app.readable([edited.shared]), 1, "An edit of a queued message keeps the file of the branch.");
     const toBoth = await send("both", [app.agent.id, other.id]);
     await runCauseEffect(app.mailbox.deleteAgentData(app.agent.id));
     assert.equal(await app.readable([toBoth.shared]), 0, "The branch goes with its agent.");
     assert.equal(await app.readable([toBoth.file]), 1, "The other recipient keeps the file.");
     app.database.close();
+  });
+
+  await step("Storage counts a file that a branch shares once", async () => {
+    const app = await profile("storage");
+    const [draft] = await runCauseEffect(app.mailbox.prepareAttachments([app.source("sent.png", image)]));
+    assert.ok(draft);
+    await runCauseEffect(
+      app.mailbox.enqueue({
+        sender: { kind: "user" },
+        recipientAgentIds: [app.agent.id],
+        text: "Look at this file.",
+        draftIds: [draft.id],
+        idempotencyKey: "e2e-storage",
+      }),
+    );
+    const sent = app.mailbox.deliveryForKey("e2e-storage")?.delivery.attachments[0];
+    assert.ok(sent);
+    const shared = await runCauseEffect(
+      app.mailbox.stageSharedFile({
+        attachmentId: sent.id,
+        ownerAgentId: app.agent.id,
+        ownerThreadId: "openbot-thread-storage",
+      }),
+    );
+    assert.ok(shared);
+    app.mailbox.persistGeneratedAttachmentsWith([shared.id], "e2e.branch", () => null);
+    const answer = randomBytes(5000);
+    await app.attach("answer", app.source("answer.png", answer));
+    const folder = join(root, "storage");
+    const { usage } = await runCauseEffect(
+      new StorageUsageScanner({
+        roots: {
+          database: join(folder, "state", "openbot.db"),
+          downloads: join(folder, "downloads"),
+          caches: [],
+          logs: [],
+          runtimes: null,
+          data: folder,
+        },
+        database: () => app.database.connection,
+        mailbox: app.mailbox,
+        agents: () => [],
+      }).scan({ scope: "host" }),
+    );
+    const bytes = (category: string) => usage.breakdown.find((row) => row.category === category)?.bytes;
+    assert.equal(bytes("attachments"), image.byteLength);
+    assert.equal(bytes("generated"), answer.byteLength, "The shared file counts only as the sent file.");
+    app.database.close();
+    return { attachments: bytes("attachments"), generated: bytes("generated") };
   });
 
   await step("Open gives a new copy, and only old copies with no change are removed", async () => {
