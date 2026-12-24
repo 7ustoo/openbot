@@ -1,9 +1,15 @@
 import { type AcpHandler, type AcpParams, type AcpRequest, logEntry, serveFakeAcpAgent } from "../acp-agent";
 
+if (process.argv.includes("--version")) {
+  process.stdout.write(`${process.env.FAKE_VERSION ?? "1.5.12"}\n`);
+  process.exit(0);
+}
+
 const MODELS = {
   availableModels: [{ modelId: "gemini-3-flash", name: "Gemini 3 Flash" }],
   currentModelId: "gemini-3-flash",
 };
+const ANSWER = process.env.FAKE_ANSWER ?? "OK";
 const servers = new Map<string, NonNullable<AcpParams["mcpServers"]>>();
 let sessions = 0;
 
@@ -112,11 +118,11 @@ serveFakeAcpAgent({
     const text = (request.params.prompt ?? []).map((block) => block.text ?? "").join("");
     const finish = (listed: number | null, outcome = NO_CALL) => {
       logEntry({ method: request.method, sessionId, listed, ...outcome });
-      peer.say(sessionId, "OK");
+      peer.say(sessionId, ANSWER);
       peer.reply(request, { stopReason: "end_turn" });
     };
-    if (/\bcall\b/u.test(text)) void callOpenBotTool(sessionId).then((outcome) => finish(null, outcome));
-    else if (/\blist\b/u.test(text)) void listOpenBotTools(sessionId).then((listed) => finish(listed));
+    if (text.includes("call the tool")) void callOpenBotTool(sessionId).then((outcome) => finish(null, outcome));
+    else if (text.includes("list the tools")) void listOpenBotTools(sessionId).then((listed) => finish(listed));
     else finish(null);
   },
 });

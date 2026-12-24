@@ -413,6 +413,7 @@ interface AcpTurn {
   compactionTokens?: number;
   interruptedAnswer: string | null;
   providerError: string | null;
+  toolsNotLoaded: string | null;
   signInLost: boolean;
   failureCause: CauseCode | null;
   stoppedByOpenBot: boolean;
@@ -3630,6 +3631,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       showedPlanOrCompaction: false,
       interruptedAnswer: null,
       providerError: null,
+      toolsNotLoaded: null,
       signInLost: false,
       failureCause: null,
       stoppedByOpenBot: false,
@@ -4013,8 +4015,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         response.stopReason === "end_turn" &&
         (!thread.mcpListed || this.#openBotToolsDropped(thread))
       ) {
-        turn.failureCause = "unknown";
-        turn.providerError = sourceText("error.provider.acpToolsNotLoaded", { provider: this.#label });
+        const toolsNotLoaded = sourceText("error.provider.acpToolsNotLoaded", { provider: this.#label });
+        if (this.#flavor.mcpListLimit?.keepsTurn) turn.toolsNotLoaded = toolsNotLoaded;
+        else {
+          turn.failureCause = "unknown";
+          turn.providerError = toolsNotLoaded;
+        }
         thread.needsResume = true;
         logger.warn("An ACP agent ran a message without OpenBot's tools.", {
           provider: this.provider,
@@ -6761,6 +6767,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       ...(unreadSteers.length > 0 ? { unreadSteers } : {}),
       ...(turn.refusedTool ? { refusedTool: true } : {}),
       ...(turn.quietStop ? { quietStop: true } : {}),
+      ...(status === "completed" && turn.toolsNotLoaded ? { toolsNotLoaded: turn.toolsNotLoaded } : {}),
     };
     const append = thread.keepsHistory ? this.options.history?.append : undefined;
     if (append)

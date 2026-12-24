@@ -2,18 +2,30 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { McpServerConfig } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, type McpServerConfig } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { isCauseCode } from "@openbot/telemetry";
 import { visibleDynamicTools } from "../src/backend/agent/tool-catalog";
 import { FAILOVER_CAUSES } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient } from "../src/backend/agent-client";
+import { AgentService } from "../src/backend/agent-service";
+import { AgentStore } from "../src/backend/agent-store";
 import type { AgentCliInfo } from "../src/backend/cli";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import { MailboxStore } from "../src/backend/mailbox-store";
 import type { McpServerDrop } from "../src/backend/mcp-provider-shapes";
+import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { type AppServerRequest, getRecord, getString } from "../src/backend/protocol";
-import { requireProviderDriver } from "../src/backend/provider-drivers";
-import { installFakeAgent, readJsonl, runTurn, startThread, stopClients, type TurnResult } from "./provider-fakes/host";
+import { NO_PROVIDER_CREDENTIALS, requireProviderDriver } from "../src/backend/provider-drivers";
+import {
+  idleAgentBrowser,
+  installFakeAgent,
+  readJsonl,
+  runTurn,
+  startThread,
+  stopClients,
+  type TurnResult,
+} from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/antigravity-mcp-load-failure-e2e");
 
@@ -45,7 +57,118 @@ interface Report {
   blingDrops?: McpServerDrop[];
   aaveDrops?: McpServerDrop[];
   openmotionDrops?: McpServerDrop[];
+  copilotService?: CopilotServiceRun;
   error?: string;
+}
+
+const COPILOT_ANSWER = "The bug is in parser.ts, line 7.";
+
+interface CopilotServiceRun {
+  chat: string[];
+  routineRun: { status: string; error: string | null };
+  teammateResults: string[];
+}
+
+async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
+  const executable = join(folder, "copilot-service", "copilot");
+  await installFakeAgent(executable, "antigravity-mcp-list", {
+    FAKE_LOG: join(folder, "copilot-service.jsonl"),
+    FAKE_OPEN_LIST: "never",
+    FAKE_VERSION: "1.0.118",
+    FAKE_ANSWER: COPILOT_ANSWER,
+  });
+  process.env.OPENBOT_COPILOT_PATH = executable;
+  const userData = join(folder, "copilot-service", "user-data");
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, join(folder, "copilot-service", "home"), database);
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+  const agents = new AgentService({
+    store,
+    mailbox,
+    browser: idleAgentBrowser,
+    preferredProvider: "copilot",
+    offProviders: AGENT_PROVIDERS.filter((id) => id !== "copilot"),
+    credentials: NO_PROVIDER_CREDENTIALS,
+  });
+  const waitFor = async <T>(label: string, read: () => T | undefined | false): Promise<T> => {
+    const deadline = Date.now() + 30_000;
+    for (;;) {
+      const value = read();
+      if (value) return value;
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.`);
+      await new Promise((done) => setTimeout(done, 50));
+    }
+  };
+  const idle = (agentId: string) =>
+    mailbox
+      .listQueue(agentId)
+      .deliveries.every((delivery) => !["queued", "starting", "running"].includes(delivery.status));
+  const createAgent = async (name: string) => {
+    const { id } = await runCauseEffect(
+      agents.createAgent({
+        name,
+        description: "Finds bugs.",
+        avatarSeed: name.toLowerCase(),
+        avatarHue: null,
+        initialMessage: "Hi.",
+      }),
+    );
+    await waitFor(`the first turn of ${name}`, () => idle(id));
+    return id;
+  };
+  try {
+    await runCauseEffect(agents.initialize());
+    const [chatAgent, routineAgent, lead, teammate] = await Promise.all(
+      ["Chat", "Routine", "Lead", "Teammate"].map(createAgent),
+    );
+    assert.ok(chatAgent && routineAgent && lead && teammate, "The agents exist.");
+    await runCauseEffect(agents.sendMessage({ agentId: chatAgent, text: "Please list the tools." }));
+    await waitFor("the chat turn with the tools", () => idle(chatAgent));
+    const { messages } = await runCauseEffect(agents.readConversation(chatAgent));
+
+    const routine = agents.createRoutine({
+      agentId: routineAgent,
+      name: "Report",
+      instruction: "Find the bug.",
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "09:00" },
+      missedPolicy: "run-once",
+    });
+    database.connection
+      .prepare("UPDATE projection_routine_triggers SET next_run_at = ? WHERE routine_id = ?")
+      .run(new Date(Date.now() - 1_000).toISOString(), routine.id);
+    agents.armRoutines();
+    const run = await waitFor("the routine run", () =>
+      agents
+        .listRoutineRuns({ agentId: routineAgent, routineId: routine.id })
+        .find((entry) => !["queued", "running"].includes(entry.status)),
+    );
+
+    await runCauseEffect(
+      mailbox.enqueue({
+        sender: { kind: "agent", agentId: lead },
+        recipientAgentIds: [teammate],
+        text: "Where is the bug?",
+        replyToMessageId: null,
+        expectsReply: true,
+      }),
+    );
+    await runCauseEffect(agents.sendMessage({ agentId: teammate, text: "Wake up." }));
+    const results = () =>
+      mailbox
+        .listQueue(lead)
+        .deliveries.filter((delivery) => delivery.sender.kind === "agent" && delivery.sender.agentId === teammate);
+    await waitFor("the teammate's result", () => results().length > 0 && idle(teammate));
+    return {
+      chat: messages.filter((message) => message.author !== "user").map((message) => message.text),
+      routineRun: { status: run.status, error: run.error ?? null },
+      teammateResults: results().map((delivery) => delivery.text),
+    };
+  } finally {
+    await runCauseEffect(agents.stop());
+    database.close();
+  }
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-antigravity-mcp-load-failure-e2e-"));
@@ -590,6 +713,11 @@ try {
       const threadId = getString(notification.params, "threadId");
       if (threadId) listCauses.set(threadId, getString(notification.params, "causeCode") ?? null);
     });
+    const missing: (string | null)[] = [];
+    listClient.on("notification", (notification: { method: string; params?: unknown }) => {
+      if (notification.method !== "turn/completed") return;
+      missing.push(getString(getRecord(notification.params, "turn"), "toolsNotLoaded"));
+    });
     listClient.start();
     const response = await runCauseEffect(
       listClient.request(
@@ -600,7 +728,7 @@ try {
     );
     const threadId = getString(getRecord(response, "thread"), "id");
     assert.ok(threadId, "The thread opens.");
-    return { listClient, threadId, log: join(root, `list-${name}.jsonl`) };
+    return { listClient, threadId, missing, log: join(root, `list-${name}.jsonl`) };
   };
   const plain = { text: "Reply with OK only.", timeoutMs: 30_000 };
 
@@ -679,12 +807,10 @@ try {
   );
   const copilotMissed = await runTurn(copilotNever.listClient, copilotNever.threadId, plain);
   report.turns.copilotToolsNotListed = copilotMissed;
-  assert.equal(copilotMissed.status, "failed", "A Copilot turn without OpenBot's tools fails.");
-  assert.equal(
-    copilotMissed.error,
-    sourceText("error.provider.acpToolsNotLoaded", { provider: "GitHub Copilot" }),
-    "The Copilot error says that the tools were missing.",
-  );
+  const copilotReason = sourceText("error.provider.acpToolsNotLoaded", { provider: "GitHub Copilot" });
+  assert.equal(copilotMissed.status, "completed", "A Copilot turn without OpenBot's tools keeps its answer.");
+  assert.equal(copilotMissed.error, null, "The Copilot turn has no error.");
+  assert.deepEqual(copilotNever.missing, [copilotReason], "The Copilot turn says that the tools were missing.");
   assert.equal(copilotMissed.reply, "OK", "The answer of the Copilot turn stays.");
   const copilotListed = await runTurn(copilotNever.listClient, copilotNever.threadId, {
     ...plain,
@@ -692,6 +818,7 @@ try {
   });
   report.turns.copilotToolsListedAtPrompt = copilotListed;
   assert.equal(copilotListed.status, "completed", "A Copilot turn that lists the tools completes.");
+  assert.deepEqual(copilotNever.missing, [copilotReason, null], "The turn with the tools reports nothing.");
 
   const copilotAfter = await listAgent(
     "copilot-after-reply",
@@ -709,7 +836,8 @@ try {
   }
   const copilotAfterTurn = await runTurn(copilotAfter.listClient, copilotAfter.threadId, plain);
   report.turns.copilotToolsListedAfterReply = copilotAfterTurn;
-  assert.equal(copilotAfterTurn.status, "completed", "A list between the open and the prompt counts for Copilot.");
+  assert.equal(copilotAfterTurn.status, "completed", "The Copilot turn completes.");
+  assert.deepEqual(copilotAfter.missing, [null], "A list between the open and the prompt counts for Copilot.");
 
   const copilotOlder = await listAgent(
     "copilot-older",
@@ -719,6 +847,17 @@ try {
   const copilotOlderTurn = await runTurn(copilotOlder.listClient, copilotOlder.threadId, plain);
   report.turns.copilotOlderCli = copilotOlderTurn;
   assert.equal(copilotOlderTurn.status, "completed", "An older Copilot CLI's turn completes as before.");
+  assert.deepEqual(copilotOlder.missing, [null], "An older Copilot CLI is not checked.");
+
+  report.copilotService = await copilotServiceRun(root);
+  const { chat, routineRun, teammateResults } = report.copilotService;
+  assert.deepEqual(
+    chat,
+    [COPILOT_ANSWER, copilotReason, COPILOT_ANSWER],
+    "The chat shows the answer and one notice, and no notice when the tools are back.",
+  );
+  assert.deepEqual(routineRun, { status: "failed", error: copilotReason }, "The routine run fails with the reason.");
+  assert.deepEqual(teammateResults, [COPILOT_ANSWER], "The lead gets the teammate's answer.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
