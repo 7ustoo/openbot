@@ -114,6 +114,8 @@ const ingress: MessagingIngress = {
   onLinkedRoutes: () => () => {},
   telegram: {
     available: () => true,
+    receivesUpdates: () => true,
+    holdsUpdates: () => false,
     call<M extends TelegramCallMethod>(
       botId: string,
       method: M,

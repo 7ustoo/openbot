@@ -26,6 +26,7 @@ const LATER_TABLES = {
   proactive_follow_ups: [],
   proactive_assistance: [],
   proactive_assistance_accounts: [],
+  projection_messaging_receiving_periods: [],
 };
 
 function databaseAt(version: number): DatabaseSync {

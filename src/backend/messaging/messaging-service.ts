@@ -215,6 +215,7 @@ const LIVE_STATES = new Set<MessagingConnectionState>(["connecting", "connected"
 const STARTING_STATES = new Set<MessagingConnectionState>(["connecting", "reconnecting", "rate_limited"]);
 const RECENT_MESSAGES = 2_000;
 const HISTORY_PRUNE_INTERVAL = "1 hour";
+const RECEIVING_MARK_INTERVAL = "1 minute";
 const QUEUED_TRANSPORT_WAIT_MS = 60_000;
 const TELEGRAM_READY_TIMEOUT_MS = 15_000;
 const IDENTIFY_RETRY_MS = 30_000;
@@ -306,6 +307,13 @@ export class MessagingService {
     this.#scope = Scope.makeUnsafe();
     yield* Effect.forkIn(
       Effect.sync(() => this.#pruneHistory()).pipe(Effect.repeat(Schedule.spaced(HISTORY_PRUNE_INTERVAL))),
+      this.#scope,
+      { startImmediately: true },
+    );
+    yield* Effect.forkIn(
+      Effect.sync(() => {
+        for (const live of this.#live.values()) this.#markReceiving(live);
+      }).pipe(Effect.repeat(Schedule.spaced(RECEIVING_MARK_INTERVAL))),
       this.#scope,
       { startImmediately: true },
     );
@@ -1427,6 +1435,7 @@ export class MessagingService {
       state: (state, detail) => {
         live.reported = state;
         if (state === "connected") live.retryAt = null;
+        this.#markReceiving(live);
         const migratedTo = detail?.migratedTo;
         this.#dispatch(
           migratedTo
@@ -2959,6 +2968,10 @@ export class MessagingService {
   #requireDiscordConnect(): DiscordConnect {
     if (!this.#discordConnect) throw new Error(sourceText("error.messaging.discordUnsupported"));
     return this.#discordConnect;
+  }
+
+  #markReceiving(live: LiveConnection): void {
+    if (live.reported === "connected") live.adapter.markReceiving?.(new Date());
   }
 
   #pruneHistory(): void {

@@ -26,6 +26,8 @@ export type QueuedSignalMessage = Extract<
 const KIND: HostGrantKind = { version: 1, info: "openbot-ingress-queue-v1" };
 
 export const INGRESS_QUEUE_CAPABILITY = "ingress-queue";
+export const TELEGRAM_HOLD_CAPABILITY = "telegram-hold";
+export const TELEGRAM_HOLD_MILLISECONDS = 10 * 60_000;
 
 export const createIngressQueueKeyPair = createStoredHostGrantKeyPair;
 export const importIngressQueuePrivateKey = importHostGrantPrivateKey;

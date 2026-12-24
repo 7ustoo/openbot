@@ -170,6 +170,7 @@ describe("CRM migration", () => {
         proactive_follow_ups: [],
         proactive_assistance: [],
         proactive_assistance_accounts: [],
+        projection_messaging_receiving_periods: [],
         sync_message_changes: [],
 
         projection_mailbox_idempotency: [],
@@ -201,6 +202,7 @@ describe("CRM migration", () => {
       proactive_follow_ups: [],
       proactive_assistance: [],
       proactive_assistance_accounts: [],
+      projection_messaging_receiving_periods: [],
       sync_message_changes: [],
 
       projection_mailbox_idempotency: [],

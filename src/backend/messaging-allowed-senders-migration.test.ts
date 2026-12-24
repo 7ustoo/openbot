@@ -114,6 +114,7 @@ describe("messaging allowed senders migration", () => {
         proactive_follow_ups: [],
         proactive_assistance: [],
         proactive_assistance_accounts: [],
+        projection_messaging_receiving_periods: [],
         projection_pinned_thread_messages: [],
         sync_message_changes: [],
 
@@ -153,6 +154,7 @@ describe("messaging allowed senders migration", () => {
       proactive_follow_ups: [],
       proactive_assistance: [],
       proactive_assistance_accounts: [],
+      projection_messaging_receiving_periods: [],
       projection_pinned_thread_messages: [],
       sync_message_changes: [],
 

@@ -16,6 +16,7 @@ import {
   INGRESS_QUEUE_CAPABILITY,
   openQueuedDelivery,
   type QueuedSignalMessage,
+  TELEGRAM_HOLD_CAPABILITY,
 } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   INGRESS_RESUME_CAPABILITY,
@@ -563,6 +564,8 @@ export class SignalIngress implements MessagingIngress {
 
   readonly telegram: TelegramGateway = {
     available: () => this.#state === "online" && this.#capabilities.has(TELEGRAM_CAPABILITY),
+    receivesUpdates: () => this.telegram.available() && !this.#telegramMissing,
+    holdsUpdates: () => this.queueReady() && this.#capabilities.has(TELEGRAM_HOLD_CAPABILITY),
     call: <M extends TelegramCallMethod>(botId: string, method: M, params: TelegramCallParams[M]) =>
       this.#telegramCall(botId, method, params),
     download: (fileToken, destination, maxBytes) =>

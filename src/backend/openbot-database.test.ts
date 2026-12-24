@@ -208,6 +208,7 @@ describe("OpenBotDatabase", () => {
       { version: 85 },
       { version: 86 },
       { version: 87 },
+      { version: 88 },
     ]);
     database.close();
   });
@@ -1592,6 +1593,7 @@ describe("OpenBotDatabase", () => {
       { version: 85 },
       { version: 86 },
       { version: 87 },
+      { version: 88 },
     ]);
     expect(migrated.connection.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     migrated.close();
@@ -1824,6 +1826,7 @@ describe("OpenBotDatabase", () => {
       const legacy = new DatabaseSync(database.path);
       removeProviderHistorySchema(legacy);
       legacy.exec(`
+        DROP TABLE projection_messaging_receiving_periods;
         DROP TABLE projection_messaging_history;
         DROP TABLE projection_messaging_pings;
         DROP TABLE projection_messaging_allowed_senders;
@@ -2052,6 +2055,7 @@ describe("OpenBotDatabase", () => {
       { version: 85 },
       { version: 86 },
       { version: 87 },
+      { version: 88 },
     ]);
     migrated.close();
   });
@@ -2197,6 +2201,7 @@ describe("OpenBotDatabase", () => {
       { version: 85 },
       { version: 86 },
       { version: 87 },
+      { version: 88 },
     ]);
     retried.close();
   });

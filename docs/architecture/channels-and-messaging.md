@@ -1046,8 +1046,14 @@ must not reach any host. Only Signal has it (`TELEGRAM_BOT_TOKENS`), and the con
   `message_thread_id`, the ID of its first message. A forum topic is one conversation, a direct chat
   is one, and a basic group finds the chain in an in-memory reply map, which a restart forgets. A
   mention starts or continues a conversation; a reply without a mention continues only a linked one.
-  Telegram has no history API, so `TelegramChatState` keeps the names and last messages it saw, in
-  memory. One Telegram Orchestrator (`telegram-orchestrator.ts`) answers every chat. A new
+  Telegram has no history API, so `TelegramChatState` saves the messages that it receives in
+  `projection_messaging_history`. Once a minute, and when it connects, `MessagingService` also extends
+  the current row of `projection_messaging_receiving_periods` (migration 88) while the chat can receive
+  (connected, linked and with a Telegram route). A pause of more than 2 minutes starts a new row, so
+  the time between two rows is a gap, whatever its cause: a quit, a crash, sleep, a pause or a lost
+  route. `messaging_history` names the gaps in the range of the read. With the `telegram-hold`
+  capability of Signal, a gap of 10 minutes or less is not named, because Signal kept its messages.
+  One Telegram Orchestrator (`telegram-orchestrator.ts`) answers every chat. A new
   conversation in a group, and a direct message, go first to the workflows' Telegram triggers (in a
   direct chat, only the triggers with a text filter); a message that starts a run does not go to the
   orchestrator ([events.md](events.md#workflow-telegram-triggers)).

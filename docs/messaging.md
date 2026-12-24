@@ -155,8 +155,8 @@ agents.
   conversation.
 - The OpenBot bot has privacy mode off, so Telegram sends it every message of a group, and Signal
   passes each one to this computer. OpenBot answers only a mention, a reply to the bot, or a message
-  of a reply chain that an agent answers. It keeps the others in memory only, and an agent can read
-  the last of them with `messaging_history`. With privacy mode on, Telegram does not send a plain
+  of a reply chain that an agent answers. It saves the others for 90 days, and an agent can read
+  them with `messaging_history`. With privacy mode on, Telegram does not send a plain
   mention to a bot that is not an admin of the group.
 - 👀 means the message arrived. "Working on it…" is replaced by the answer. 👌, 💔 or 🫡 shows the end.
 - An answer or a post that mentions a person as `@username` or `@<user ID>` pings that person. An
@@ -323,7 +323,10 @@ or a teammate's turn on a request from it, cannot read a different place: a pers
 OpenBot user. Slack can limit it to one read a minute; it
 then fails at once, and the agent can try again. Discord gives the text only of messages that
 mention OpenBot, and of bot posts. Discord messages name their files. Telegram gives what this
-computer saw since it started. WhatsApp keeps the messages of the allowed chats for 90 days, also
+computer received while it was connected to the chat, for 90 days. OpenBot saves the times in which it
+could receive (`projection_messaging_receiving_periods`). A read of a time with a gap names the gap in
+its `note`, and a read with fewer messages than the limit says that messages can be missing.
+WhatsApp keeps the messages of the allowed chats for 90 days, also
 after a restart and also those that do not mention the number. It also keeps the messages that the
 user sends to an allowed chat from the phone or another linked device. Each WhatsApp message has a
 `direction`: `outgoing` when it is from the linked number (the user or OpenBot), `incoming` when it is
@@ -425,9 +428,11 @@ while this computer has no Signal connection is lost, except for a hosted server
   back to that conversation. The agent then posts its answer in the same thread, and the original
   message keeps its reactions.
 - A question the agent asks is answered on the host. Slack shows nothing for it.
-- Telegram does not send an update again. An update that arrives while this computer is off, or
-  while it cannot reach Signal, is lost. A hosted server that sleeps starts for a message or a button
-  press, and gets it when it connects.
+- Telegram does not send an update again. When this computer is off or cannot reach Signal, Signal
+  keeps the updates of its linked chats, encrypted, for up to 10 minutes, and this computer gets them
+  when it connects. A message that addresses OpenBot then starts its turn. Older updates are lost, also
+  after a restart of Signal or when a busy chat fills the queue. A hosted server that sleeps starts
+  for a message that addresses OpenBot or a button press, not for another message of a group.
 - In a basic Telegram group (not a supergroup), OpenBot finds the reply chain in memory. After a
   restart, a reply to an older message starts a new conversation.
 - When a Telegram group becomes a supergroup, it gets a new ID. OpenBot shows the chat as removed.
@@ -436,8 +441,8 @@ while this computer has no Signal connection is lost, except for a hosted server
   Link the group again with "Link a chat". The old chat keeps its saved history until you disconnect
   it. Agents see a chat that does not run in `messaging_list_places` with a `stopped` text that says
   why and what the user must do.
-- Telegram has no history API. The agent sees as context only the messages that this computer saw
-  since it started, and the message that a request answers.
+- Telegram has no history API. The agent sees as context only the messages that this computer
+  received, and the message that a request answers.
 - WhatsApp is an unofficial client. WhatsApp can restrict or block a number that it sees as automated,
   and a protocol change of WhatsApp can stop the connection until OpenBot updates. Use a number only
   for OpenBot when you can.

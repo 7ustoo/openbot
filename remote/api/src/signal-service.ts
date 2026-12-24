@@ -16,6 +16,7 @@ import {
   type IngressRoute,
   isIngressQueueKey,
   type QueuedSignalMessage,
+  TELEGRAM_HOLD_CAPABILITY,
 } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   INGRESS_RESUME_CAPABILITY,
@@ -2172,6 +2173,7 @@ export class SignalService {
     const capabilities = [
       ...(this.#telegram ? [TELEGRAM_CAPABILITY] : []),
       ...(this.#queue.enabled ? [INGRESS_QUEUE_CAPABILITY] : []),
+      ...(this.#queue.enabled && this.#telegram ? [TELEGRAM_HOLD_CAPABILITY] : []),
       WATCH_RELAY_CAPABILITY,
       MCP_RELAY_CAPABILITY,
       INGRESS_ROUTES_CAPABILITY,
@@ -2774,6 +2776,7 @@ export class SignalService {
         });
         if (webhookRoute.routes.length > 0) this.#send(socket, { type: "webhook-ready", version: 1 });
         if (message.githubRoute) this.#send(socket, { type: "github-ready", version: 1 });
+        if (message.telegramRoute) this.#flushQueue(peer);
         yield* this.#sendIngressResume(peer);
       }),
   );

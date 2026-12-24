@@ -59,6 +59,7 @@ function withActiveMemories(before: Contents): Contents {
     ...before,
     proactive_assistance: [],
     proactive_assistance_accounts: [],
+    projection_messaging_receiving_periods: [],
     projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({
       ...row,
       archived_at: null,
