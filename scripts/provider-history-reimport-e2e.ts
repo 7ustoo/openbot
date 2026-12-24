@@ -517,7 +517,7 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
       provider: AgentProviderId,
       name: string,
       deliveryId: string,
-      replies: readonly { text: string; phase?: string }[],
+      replies: readonly { text: string; phase?: string; id?: string }[],
     ) => {
       const markerTurnId = `${provider}-${name}-marker-turn`;
       const result = await runImport(`${markerTurnId}-session`, provider, [
@@ -551,8 +551,11 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
     };
     const markerTurns: Record<string, { turns: number; answers: string[] }> = {};
     for (const provider of ["codex", "claude"] as const) {
-      const run = (name: string, deliveryId: string, replies: readonly { text: string; phase?: string }[]) =>
-        importMarkerTurn(provider, name, deliveryId, replies);
+      const run = (
+        name: string,
+        deliveryId: string,
+        replies: readonly { text: string; phase?: string; id?: string }[],
+      ) => importMarkerTurn(provider, name, deliveryId, replies);
       markerTurns[`${provider}Person`] = await run("person", MARKER_USER_DELIVERY_ID, [{ text: MARKER }]);
       markerTurns[`${provider}PersonNote`] = await run("person-note", MARKER_USER_DELIVERY_ID, [
         { text: "Let me look.", phase: "commentary" },
@@ -564,6 +567,14 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
       ]);
       markerTurns[`${provider}PersonQuote`] = await run("person-quote", MARKER_USER_DELIVERY_ID, [
         { text: `The marker is ${MARKER}.` },
+      ]);
+      const thinking = { text: "Nothing to add.", phase: "commentary" };
+      markerTurns[`${provider}SilentRun`] = await run("silent-run", MARKER_USER_DELIVERY_ID, [
+        { ...thinking, id: `${provider}-silent:reasoning` },
+      ]);
+      markerTurns[`${provider}ThinkingAnswer`] = await run("thinking-answer", MARKER_USER_DELIVERY_ID, [
+        { ...thinking, id: `${provider}-answered:reasoning` },
+        { text: "The deploy is done." },
       ]);
       markerTurns[`${provider}TestRun`] = await run("test-run", MARKER_TEST_RUN_DELIVERY_ID, [{ text: MARKER }]);
     }
@@ -872,6 +883,8 @@ async function runProviderHistoryReimportCheck(outputPath: string): Promise<Repo
               [`${provider}PersonNote`, 1, ["Let me look."]],
               [`${provider}PersonAnswer`, 1, ["The deploy is done."]],
               [`${provider}PersonQuote`, 1, [`The marker is ${MARKER}.`]],
+              [`${provider}SilentRun`, 1, []],
+              [`${provider}ThinkingAnswer`, 1, ["Nothing to add.", "The deploy is done."]],
               [`${provider}TestRun`, 1, [MARKER]],
             ]),
           ),

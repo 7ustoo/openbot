@@ -662,6 +662,7 @@ interface HeldQuietAnswer {
   agentId: string;
   snapshotThreadId: string;
   message: ConversationMessage;
+  readonly previousId: string | undefined;
 }
 
 export interface McpToolTurn {
@@ -2990,15 +2991,17 @@ export class TurnLifecycle {
       this.#mayBecomeQuietAnswer(agentId, threadId, turnId, message.text);
     if (hold && !held) {
       const index = snapshot.messages.indexOf(message);
+      const previousId = snapshot.messages[index - 1]?.id;
       if (index >= 0) snapshot.messages.splice(index, 1);
       this.#heldQuietAnswers.set(
         turnId,
-        (answers ?? new Map()).set(message.id, { agentId, snapshotThreadId, message }),
+        (answers ?? new Map()).set(message.id, { agentId, snapshotThreadId, message, previousId }),
       );
     } else if (!hold && held) {
+      const previousId = answers?.get(message.id)?.previousId;
       answers?.delete(message.id);
       if (answers?.size === 0) this.#heldQuietAnswers.delete(turnId);
-      snapshot.messages.push(message);
+      putBack(snapshot.messages, message, previousId);
     }
     return hold;
   }
@@ -3035,9 +3038,10 @@ export class TurnLifecycle {
     const answers = this.#heldQuietAnswers.get(turnId);
     if (!answers) return;
     this.#heldQuietAnswers.delete(turnId);
-    for (const { agentId, snapshotThreadId, message } of answers.values()) {
+    for (const { agentId, snapshotThreadId, message, previousId } of [...answers.values()].reverse()) {
       const snapshot = this.#conversation.ensureSnapshot(agentId, snapshotThreadId);
-      if (!snapshot.messages.some((candidate) => candidate.id === message.id)) snapshot.messages.push(message);
+      if (!snapshot.messages.some((candidate) => candidate.id === message.id))
+        putBack(snapshot.messages, message, previousId);
     }
   }
 
@@ -7048,6 +7052,15 @@ function dropPlaceholderAnswers(
     if (!message.text.trim() || !isPlaceholder(message.text)) continue;
     snapshot.messages.splice(index, 1);
   }
+}
+
+function putBack(messages: ConversationMessage[], message: ConversationMessage, previousId: string | undefined): void {
+  const previous = previousId === undefined ? -1 : messages.findIndex((candidate) => candidate.id === previousId);
+  const index = previous < 0 ? messages.length : previous + 1;
+  const next = messages[index];
+  if (next && next.turnId === message.turnId && next.createdAt <= message.createdAt)
+    message.createdAt = new Date(Date.parse(next.createdAt) - 1).toISOString();
+  messages.splice(index, 0, message);
 }
 
 function answersPersonInChat(deliveries: readonly DeliveryContext[]): boolean {

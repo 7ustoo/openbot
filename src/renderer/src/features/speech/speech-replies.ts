@@ -403,6 +403,7 @@ export function readDictatedReplies(
     if (isMainThread(event.agentId, event.threadId)) stopRepliesOf(agent);
     const message = dictated.get(key);
     if (!message || message.turnId) return;
+    clearTimeout(message.nextRunTimer);
     if (waitsForTurn(message, event.turnId)) {
       message.startedTurnId = event.turnId;
       message.turnId = event.turnId;

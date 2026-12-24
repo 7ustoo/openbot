@@ -368,9 +368,15 @@ function importCompletedTurn(
           input.findMessageDelivery,
         ),
       };
-      const pageMessages = (keep === null ? partial.messages : partial.messages.flatMap(keep)).map((message) =>
-        maskedReply(toLiveTurn(message), input.redactModelText),
-      );
+      const silentRun =
+        routine === "none" &&
+        (fragment.status === undefined || fragment.status === "completed") &&
+        afterIndex < 0 &&
+        complete &&
+        page.every(({ item }) => item.type === "userMessage" || isThinkingOnly(item));
+      const pageMessages = (keep === null ? partial.messages : partial.messages.flatMap(keep))
+        .filter((message) => !silentRun || message.author !== "assistant")
+        .map((message) => maskedReply(toLiveTurn(message), input.redactModelText));
       const first = page[0];
       const prompt = pageMessages[0];
       if (
@@ -569,6 +575,12 @@ function routineTurnAnswers(
       );
     return turnAnswers(signaled && !reported && !filler && !imageGenerated ? "quiet" : "answered");
   });
+}
+
+function isThinkingOnly(item: ThreadItem): boolean {
+  if (item.type === "reasoning") return true;
+  if (item.type !== "agentMessage") return false;
+  return !item.text || (typeof item.id === "string" && item.id.endsWith(":reasoning"));
 }
 
 function includesRoutineMessage(
