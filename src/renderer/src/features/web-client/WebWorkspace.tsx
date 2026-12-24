@@ -1157,6 +1157,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     applyRules: applyNotificationRules,
     mutedAgentIds,
   } = createWebNotificationRouting({
+    accountId: props.accountId,
+    hostOnline: (hostId) => untrack(servers).some((server) => server.id === hostId && server.state === "online"),
     workspace,
     notifications,
     t,

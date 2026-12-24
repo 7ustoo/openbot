@@ -77,6 +77,7 @@ import { extensionReturnUrl, forgetExtensionConnect, takeExtensionConnect } from
 import { deleteCachedWebHosts } from "./web-host-cache";
 import { takeHostingReturn } from "./web-hosted-servers";
 import { createWebLanguagePreference } from "./web-language-preference";
+import { deleteWebRequestReminders } from "./web-request-reminders";
 
 export { loadSavedLanguage } from "./web-language-preference";
 
@@ -330,6 +331,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       keepLoadedSchedules(null);
       keepUsageReports(null);
       deleteCachedWebHosts(null);
+      deleteWebRequestReminders();
       clearStorageUsageCache();
       forgetSavedWindow();
     }
