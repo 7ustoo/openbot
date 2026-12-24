@@ -625,6 +625,12 @@ export const messages = {
     one: "{provider} {count} dakikadır bir şey göndermedi.",
     other: "{provider} {count} dakikadır bir şey göndermedi.",
   },
+  "mobile.chat.noAnswerTitle": "Henüz yanıt yok",
+  "mobile.chat.noAnswerRetry":
+    "{provider} birkaç dakikadır bir şey göndermedi. Tekrar denemek bu turu durdurur ve mesajınızı yeniden gönderir.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} birkaç dakikadır bir şey göndermedi. Ajan işin bir kısmını yapmış olabileceği için tekrar denenemez. Bekleyin veya durdurun.",
+  "mobile.chat.noAnswerStop": "Durdur",
   "mobile.chat.thinking.titleLive": "Düşünüyor",
   "mobile.chat.thinking.titleDone": "{duration} düşündü",
   "mobile.chat.thinking.summary": "{duration} düşündü · {steps}",

@@ -614,6 +614,12 @@ export const messages = {
   "mobile.chat.providerSilent": {
     other: "{provider}에서 {count}분 동안 업데이트가 없어요.",
   },
+  "mobile.chat.noAnswerTitle": "아직 답변이 없어요",
+  "mobile.chat.noAnswerRetry":
+    "{provider}에서 몇 분 동안 아무것도 보내지 않았어요. 다시 시도하면 이 턴을 중지하고 메시지를 다시 보내요.",
+  "mobile.chat.noAnswerWorked":
+    "{provider}에서 몇 분 동안 아무것도 보내지 않았어요. 에이전트가 이미 일부 작업을 했을 수 있어 다시 시도할 수 없어요. 기다리거나 중지해 주세요.",
+  "mobile.chat.noAnswerStop": "중지",
   "mobile.chat.thinking.titleLive": "생각하는 중",
   "mobile.chat.thinking.titleDone": "{duration} 동안 생각함",
   "mobile.chat.thinking.summary": "{duration} 동안 생각함 · {steps}",

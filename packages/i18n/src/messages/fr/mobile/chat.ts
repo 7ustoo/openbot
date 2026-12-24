@@ -638,6 +638,12 @@ export const messages = {
     one: "{provider} n’a rien envoyé depuis {count} minute.",
     other: "{provider} n’a rien envoyé depuis {count} minutes.",
   },
+  "mobile.chat.noAnswerTitle": "Pas encore de réponse",
+  "mobile.chat.noAnswerRetry":
+    "{provider} n’a rien envoyé depuis quelques minutes. Réessayer arrête ce tour et renvoie votre message.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} n’a rien envoyé depuis quelques minutes. Impossible de réessayer, car l’agent a peut-être déjà fait une partie du travail. Attendez ou arrêtez-le.",
+  "mobile.chat.noAnswerStop": "Arrêter",
   "mobile.chat.thinking.titleLive": "Réflexion",
   "mobile.chat.thinking.titleDone": "Réflexion de {duration}",
   "mobile.chat.thinking.summary": "Réflexion de {duration} · {steps}",

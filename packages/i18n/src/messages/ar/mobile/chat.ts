@@ -761,6 +761,12 @@ export const messages = {
     many: "لم يرسل {provider} أي تحديث منذ {count} دقيقة.",
     other: "لم يرسل {provider} أي تحديث منذ {count} دقيقة.",
   },
+  "mobile.chat.noAnswerTitle": "لا توجد إجابة بعد",
+  "mobile.chat.noAnswerRetry":
+    "لم يرسل {provider} أي شيء منذ عدة دقائق. تؤدي إعادة المحاولة إلى إيقاف هذا الدور وإرسال رسالتك مرة أخرى.",
+  "mobile.chat.noAnswerWorked":
+    "لم يرسل {provider} أي شيء منذ عدة دقائق. لا يمكن إعادة المحاولة لأن الوكيل ربما أنجز بعض العمل بالفعل. انتظر، أو أوقفه.",
+  "mobile.chat.noAnswerStop": "إيقاف",
   "mobile.chat.thinking.titleLive": "جارٍ التفكير",
   "mobile.chat.thinking.titleDone": "فكّر لمدة {duration}",
   "mobile.chat.thinking.summary": "فكّر لمدة {duration} · {steps}",

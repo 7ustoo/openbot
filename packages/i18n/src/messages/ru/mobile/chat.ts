@@ -730,6 +730,12 @@ export const messages = {
     many: "Время без обновлений от {provider}: {count} минут.",
     other: "Время без обновлений от {provider}: {count} минуты.",
   },
+  "mobile.chat.noAnswerTitle": "Ответа пока нет",
+  "mobile.chat.noAnswerRetry":
+    "{provider} ничего не присылает уже несколько минут. Повтор остановит этот ход и отправит ваше сообщение ещё раз.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} ничего не присылает уже несколько минут. Повтор невозможен: агент мог уже выполнить часть работы. Подождите или остановите его.",
+  "mobile.chat.noAnswerStop": "Остановить",
   "mobile.chat.thinking.titleLive": "Думает",
   "mobile.chat.thinking.titleDone": "Размышления: {duration}",
   "mobile.chat.thinking.summary": "Размышления: {duration} · {steps}",
