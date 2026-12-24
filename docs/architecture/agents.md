@@ -2395,7 +2395,13 @@ puts those deliveries back in the queue with `restoreUnsteered`, so they run in 
 the sender gets no "blocked" note (#15062). A channel steer sends a channel message id, not a
 delivery id, so this does not cover it. OpenCode can still give its kept copy to a later prompt, as
 it does after a manual resend; over ACP, OpenBot cannot take that copy back. `scripts/opencode-late-steer-e2e.ts` checks both orders
-of the race and that a read steer does not run again. Antigravity and Devin steer with
+of the race and that a read steer does not run again. When OpenBot runs a turn again by itself (a refused
+session, a refused sign-in token, a usage limit or a backup model), `requeueRefused` saves the turn that each message shared
+(`retriedTurn`), and `retriedMessagesToStartWith` starts those messages in one turn again. So a steered
+message does not wait behind the work that it corrects (#38377). A message that only waited keeps the usual start
+rules, and a typed command, a channel task, an external chat message and a routine run with its
+own session start alone. When the provider refuses that turn too, the messages start one by one, so one bad
+message does not fail the others. `scripts/codex-lost-steer-e2e.ts` checks it. Antigravity and Devin steer with
 a second `session/prompt` (`AcpFlavor.steerByPromptSince` for Antigravity 1.5.0 and later,
 `steerByPromptCapability` for a Devin CLI that reports `cognition.ai/midTurnPrompts`, because Devin
 reports the version "0.0.0-dev"). While an approval or a question is open, the message waits in the
@@ -3056,9 +3062,9 @@ for teammates and the Team API; it keeps its meaning and its 2,000-character lim
   file, and a second Save replaces the agent's version.
 - The agent settings show the file as "Instructions" for a local agent only
   (`agentInstructions` IPC group). The row in the Knows group opens a page
-  (`AgentInstructionsView`): a bar with the file name, its folder, Show in Finder and Edit, then
+  (`AgentInstructionsView`): a bar with the file name, its folder, Show in folder and Edit, then
   the file as Markdown. Edit puts the whole file in a field on the page that saves only on Save.
-  Show in Finder sends only the agent id; main finds the file, or the workspace when it has none.
+  Show in folder sends only the agent id; main finds the file, or the workspace when it has none.
   The Team API does not carry the file.
 - `InstructionsChanges` (`src/backend/agent/instructions-changes.ts`) reads the file when the first
   turn of an agent starts and again when a turn ends. When the text changed, the turn ends with an
