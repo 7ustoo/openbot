@@ -2,10 +2,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { AGENT_PROVIDERS, type AgentContextState } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
+import type { ProviderIdleRelease } from "../src/backend/agent/provider-runtime";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-import { installFakeAgent, readJsonl } from "./provider-fakes/host";
+import { installFakeAgent, providerExited, readJsonl } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-compaction-e2e");
 const root = await mkdtemp(join(tmpdir(), "openbot-opencode-compaction-"));
@@ -28,6 +30,7 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 interface FakeLine {
   event: string;
   sessionId?: string;
+  pid?: number;
   text?: string;
   blocks?: number;
   failed?: boolean;
@@ -42,6 +45,14 @@ interface UnmarkedResult {
   showsSummary: boolean;
 }
 
+interface RestartResult {
+  before: AgentContextState["usage"];
+  after: AgentContextState["usage"] | undefined;
+  afterIdleStop: AgentContextState["usage"] | undefined;
+  afterNewChat: AgentContextState["usage"] | undefined;
+  afterNewChatAndRestart: AgentContextState["usage"] | undefined;
+}
+
 interface Report {
   passed: boolean;
   failures: string[];
@@ -49,6 +60,7 @@ interface Report {
   manual?: { compaction: AgentContextState["compaction"]; usedTokens: number | null };
   failed?: { compaction: AgentContextState["compaction"]; errors: string[] };
   unmarked?: UnmarkedResult[];
+  restart?: RestartResult;
   fake?: FakeLine[];
   error?: string;
 }
@@ -87,21 +99,32 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
 }
 
 await installFakeAgent(executable, "opencode-compaction", { FAKE_LOG: logPath });
-const database = new OpenBotDatabase(userData);
-const store = new AgentStore(userData, home, database);
-const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
 const errors: { agentId: string | undefined; code: string }[] = [];
-const agents = new AgentService({
-  store,
-  mailbox,
-  browser,
-  preferredProvider: "opencode",
-  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "opencode"),
-  cacheExpiryCompaction: () => false,
-});
-agents.on("event", (event) => {
-  if (event.type === "error") errors.push({ agentId: event.agentId, code: event.code });
-});
+function openService(providerIdleRelease?: ProviderIdleRelease) {
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, home, database);
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+  const agents = new AgentService({
+    store,
+    mailbox,
+    browser,
+    preferredProvider: "opencode",
+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "opencode"),
+    cacheExpiryCompaction: () => false,
+    ...(providerIdleRelease ? { providerIdleRelease } : {}),
+  });
+  agents.on("event", (event) => {
+    if (event.type === "error") errors.push({ agentId: event.agentId, code: event.code });
+  });
+  return { database, agents };
+}
+let { database, agents } = openService();
+async function restartService(providerIdleRelease?: ProviderIdleRelease): Promise<void> {
+  await runCauseEffect(agents.stop());
+  database.close();
+  ({ database, agents } = openService(providerIdleRelease));
+  await runCauseEffect(agents.initialize());
+}
 const idle = (agentId: string) =>
   !agents.listQueue(agentId).deliveries.some((delivery) => ["queued", "starting", "running"].includes(delivery.status));
 const contextState = (agentId: string): AgentContextState | undefined =>
@@ -145,6 +168,20 @@ async function unmarkedCompactions(message: string): Promise<UnmarkedResult> {
     usedAfterNextTurn: contextState(agent.id)?.usage?.usedTokens ?? null,
     showsSummary: JSON.stringify(conversation).includes("Unmarked summary text"),
   };
+}
+async function contextAcrossRestarts(agentId: string): Promise<RestartResult> {
+  const usage = () => contextState(agentId)?.usage;
+  const before = usage() ?? null;
+  await restartService({ afterMs: 500, checkMs: 100, unassignedAfterMs: 500 });
+  const after = usage();
+  const started = (await fake()).findLast((line) => line.event === "start")?.pid;
+  if (started === undefined) throw new Error("OpenCode did not start after the restart.");
+  await waitFor("OpenCode to stop when idle", () => providerExited(started));
+  const afterIdleStop = usage();
+  await runCauseEffect(agents.clearAgentContext(agentId));
+  const afterNewChat = usage();
+  await restartService();
+  return { before, after, afterIdleStop, afterNewChat, afterNewChatAndRestart: usage() };
 }
 const fake = () => readJsonl<FakeLine>(logPath);
 
@@ -221,6 +258,16 @@ try {
       report.failures.push(`${message} showed one more compaction after the next turn.`);
     if (result.showsSummary) report.failures.push(`${message} showed the summary as a message.`);
   }
+
+  const restart = await contextAcrossRestarts(full.id);
+  report.restart = restart;
+  if (restart.before?.usedTokens !== COMPACTED_TOKENS) report.failures.push("There was no context size to keep.");
+  if (!isDeepStrictEqual(restart.after, restart.before))
+    report.failures.push("The context size changed after a restart.");
+  if (!isDeepStrictEqual(restart.afterIdleStop, restart.before))
+    report.failures.push("The context size changed when the idle OpenCode stopped after a restart.");
+  if (restart.afterNewChat || restart.afterNewChatAndRestart)
+    report.failures.push("A new chat shows the context size of the chat before it.");
   report.passed = report.failures.length === 0;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

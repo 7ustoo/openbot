@@ -26,6 +26,7 @@ const unmarked = new Map<string, UnmarkedCompaction>();
 let sessions = 0;
 let compactions = 0;
 
+logEntry({ event: "start", pid: process.pid });
 serveFakeAcpAgent({
   initialize: (request, peer) =>
     peer.reply(request, { protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] }),

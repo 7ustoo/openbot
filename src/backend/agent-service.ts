@@ -2009,6 +2009,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const agentId = this.#conversation.agentForThread(threadId);
         if (agentId) this.emit("contextCompaction", { ...report, agentId });
       },
+      saveUsage: (threadId, stored) => {
+        const agentId = this.#conversation.agentForThread(threadId);
+        if (!agentId) return;
+        this.#store.database.saveThreadContextUsage(
+          this.#conversation.publicThreadId(agentId, threadId),
+          threadId,
+          stored,
+        );
+      },
       compacted: (threadId) => {
         this.#threads.forgetRoutineSource(threadId);
         this.channels.contextCompacted(threadId);
@@ -8357,6 +8366,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "initialize agent store", cause: failure.cause }),
         ),
       );
+    this.#compaction.restoreUsage();
     yield* this.#mailbox
       .initialize()
       .pipe(
@@ -8412,6 +8422,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#channelRoutines.skipMissed(startedAt, heldRoutines, options.closedPeriod);
       this.#initialized = true;
       this.#memoryHold.start();
+      this.#emitRuntimeSnapshot();
     });
     for (const { agentId, taskId, runs } of yield* lifecycleStep("recover routine threads", () =>
       this.#routines.cards.threadsToRecover(),

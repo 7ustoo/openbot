@@ -88,6 +88,7 @@ const PIN_TABLES = {
   proactive_follow_ups: [],
   proactive_assistance: [],
   agent_routine_models: [],
+  thread_context_usage: [],
   proactive_assistance_accounts: [],
 };
 

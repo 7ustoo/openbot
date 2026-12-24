@@ -791,6 +791,15 @@ Cumulative account usage is not context occupancy. A missing report is not zero 
 prepares its summary in the background (`features.async_compaction`), which only the OpenAI and Azure
 providers support.
 
+### Saved context size
+
+`thread_context_usage` (migration 90) keeps the last reported context size of each thread, because
+most providers report it only when a turn runs. `ContextCompaction` saves the size with each change
+and reads all sizes at start, so the context ring shows the last size after a restart or an update.
+A row counts only for the active provider session that reported it. After New chat, a session rotate
+or a provider switch, the old size does not show. The saved size is for display only: it does not
+start a compaction.
+
 ### Background compaction
 
 The server switch "Background compaction" (`background-compaction-v1`, off by default, admin only)

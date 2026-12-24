@@ -8,10 +8,11 @@ import type {
 } from "@openbot/contracts/ipc";
 import { AGENT_LIST_LIMIT_WITHOUT_LARGE_LISTS } from "@openbot/contracts/team-protocol/large-agent-lists-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger } from "@openbot/logging";
+import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Schema } from "effect";
 import type { AgentClient } from "../agent-client";
 import type { AgentStore } from "../agent-store";
+import type { StoredContextUsage } from "../database/thread-context-usage";
 import { causeHelpers } from "../effect-boundary";
 import { decodeRecordResponse, getRecord } from "../protocol";
 import { finiteNumberOrNull } from "./account-usage";
@@ -133,6 +134,7 @@ export interface ContextCompactionOptions {
   changed?(): void;
   compacted?(threadId: string): void;
   reported?(threadId: string, report: ContextCompactionReport): void;
+  saveUsage?(threadId: string, stored: StoredContextUsage | null): void;
   compactBeforeCacheExpiry?(agentId: string, threadId: string): void;
 }
 
@@ -189,6 +191,7 @@ export class ContextCompaction {
   readonly #retryTimeoutMs: number;
   readonly #graceMs: number;
   readonly #display = new Map<string, Omit<AgentContextState, "agentId" | "threadId">>();
+  readonly #unsavedUsage = new Set<string>();
   readonly #awaitingPostCompaction = new Set<string>();
   readonly #usageWhileCompacting = new Map<string, NonNullable<AgentContextState["usage"]>>();
   readonly #unknownAfterCompaction = new Set<string>();
@@ -198,6 +201,7 @@ export class ContextCompaction {
   readonly #changed: () => void;
   readonly #compacted: (threadId: string) => void;
   readonly #reported: (threadId: string, report: ContextCompactionReport) => void;
+  readonly #saveUsage: NonNullable<ContextCompactionOptions["saveUsage"]>;
   readonly #triggers = new Map<string, { trigger: ContextCompactionTrigger; startedAt: number | null }>();
   readonly #pendingReports = new Map<string, ContextCompactionReport>();
   readonly #timers = new Map<string, NodeJS.Timeout>();
@@ -212,6 +216,7 @@ export class ContextCompaction {
     this.#changed = options.changed ?? (() => {});
     this.#compacted = options.compacted ?? (() => {});
     this.#reported = options.reported ?? (() => {});
+    this.#saveUsage = options.saveUsage ?? (() => {});
     this.#timeoutMs = options.timeoutMs ?? CONTEXT_COMPACTION_TIMEOUT_MS;
     this.#runTimeoutMs = this.#timeoutMs * CONTEXT_COMPACTION_RUN_FACTOR;
     this.#retryTimeoutMs = this.#timeoutMs * CONTEXT_COMPACTION_RETRY_FACTOR;
@@ -239,6 +244,29 @@ export class ContextCompaction {
 
   get runTimeoutMs(): number {
     return this.#runTimeoutMs;
+  }
+
+  restoreUsage(): void {
+    try {
+      for (const [threadId, { usage, providerLimit }] of this.#store.database.activeThreadContextUsage()) {
+        this.#display.set(threadId, { usage, compaction: null });
+        if (providerLimit !== null) this.#providerLimits.set(threadId, providerLimit);
+      }
+    } catch (error) {
+      logger.warn("OpenBot could not read the saved context sizes.", toLogValue(error));
+    }
+  }
+
+  #saveChangedUsage(): void {
+    for (const threadId of this.#unsavedUsage) {
+      const usage = this.#display.get(threadId)?.usage;
+      try {
+        this.#saveUsage(threadId, usage ? { usage, providerLimit: this.#providerLimits.get(threadId) ?? null } : null);
+      } catch (error) {
+        logger.warn("OpenBot could not save a context size.", toLogValue(error));
+      }
+    }
+    this.#unsavedUsage.clear();
   }
 
   snapshot(): AgentContextState[] {
@@ -335,7 +363,7 @@ export class ContextCompaction {
     if (after && display.compaction) display.compaction.afterTokens = usedTokens;
     if (after) this.#sendPendingReport(threadId, usedTokens);
     this.#display.set(threadId, display);
-    if (after || JSON.stringify(previous) !== JSON.stringify(display.usage)) this.#scheduleUsageChange();
+    if (after || JSON.stringify(previous) !== JSON.stringify(display.usage)) this.#usageChanged(threadId);
   }
 
   forgetUsage(threadId: string): void {
@@ -353,20 +381,23 @@ export class ContextCompaction {
       return;
     }
     display.usage = null;
+    this.#usageChanged(threadId);
+  }
+
+  #usageChanged(threadId: string): void {
+    this.#unsavedUsage.add(threadId);
     this.#scheduleUsageChange();
   }
 
   #scheduleUsageChange(): void {
     if (this.#isStopping()) return;
-    this.#usageTimer ??= setTimeout(() => {
-      this.#usageTimer = null;
-      this.#changed();
-    }, USAGE_CHANGE_DELAY_MS);
+    this.#usageTimer ??= setTimeout(() => this.#emitChanged(), USAGE_CHANGE_DELAY_MS);
   }
 
   #emitChanged(): void {
     if (this.#usageTimer) clearTimeout(this.#usageTimer);
     this.#usageTimer = null;
+    this.#saveChangedUsage();
     this.#changed();
   }
 
@@ -412,7 +443,10 @@ export class ContextCompaction {
     if (status === "completed" && previous?.status === "running")
       this.#durations.set(threadId, Math.max(1, Date.now() - startedAt));
     if (status !== "running") this.#finishReport(threadId, compaction, display.usage?.windowTokens ?? null);
-    if (status !== "running" && this.#unknownAfterCompaction.delete(threadId)) display.usage = null;
+    if (status !== "running" && this.#unknownAfterCompaction.delete(threadId)) {
+      display.usage = null;
+      this.#unsavedUsage.add(threadId);
+    }
     this.#display.set(threadId, display);
     this.#emitChanged();
     if (status === "completed") {
@@ -504,7 +538,7 @@ export class ContextCompaction {
     if (tokens === undefined || tokens === (this.#providerLimits.get(threadId) ?? null)) return;
     if (tokens === null) this.#providerLimits.delete(threadId);
     else this.#providerLimits.set(threadId, tokens);
-    if (this.#display.has(threadId)) this.#scheduleUsageChange();
+    if (this.#display.has(threadId)) this.#usageChanged(threadId);
   }
 
   autoCompactAt(threadId: string, provider: AgentClient["provider"], contextWindow: number): number {
@@ -1001,6 +1035,7 @@ export class ContextCompaction {
   }
 
   dispose(): void {
+    this.#saveChangedUsage();
     this.#cacheExpiry.dispose();
     this.#background.dispose();
     this.#reasons.clear();
