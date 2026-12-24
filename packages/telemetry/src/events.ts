@@ -69,7 +69,7 @@ const FailureProperties = Schema.Struct({
   failure_code: Schema.optional(Schema.String),
   provider: Schema.optional(Schema.Literals(AGENT_PROVIDERS)),
   model: Schema.optional(Schema.String),
-  origin: Schema.optional(Schema.Literals(["user", "routine", "agent", "unknown"])),
+  origin: Schema.optional(Schema.Literals(["user", "greeting", "routine", "agent", "unknown"])),
 });
 export type FailureProperties = typeof FailureProperties.Type;
 export const Report = Schema.Struct({

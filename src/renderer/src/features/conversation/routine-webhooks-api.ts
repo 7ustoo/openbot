@@ -130,6 +130,7 @@ export function webEventRoutinesApi(
   agentSecret: () => boolean = () => false,
   domain: () => boolean = () => false,
   endTimes: () => boolean = () => false,
+  failureHolds: () => boolean = () => false,
 ): EventRoutinesApi {
   const run = <A>(effect: Effect.Effect<A, { readonly cause: unknown }>): Promise<A> =>
     runTeamEffect(effect.pipe(Effect.mapError((error) => error.cause)));
@@ -159,7 +160,9 @@ export function webEventRoutinesApi(
     },
     getStatus: () => run(getEventStatus(request)),
     listRoutines: (input) =>
-      run(listEventRoutines(request, input, recovery(), runPlaces(), once(), pauseReasons(), endTimes())),
+      run(
+        listEventRoutines(request, input, recovery(), runPlaces(), once(), pauseReasons(), endTimes(), failureHolds()),
+      ),
     saveRoutine: (input) => run(saveEventRoutine(request, input, recovery(), runPlaces(), once())),
     deleteRoutine: (input) => run(deleteEventRoutine(request, input)),
     testRoutine: (input) => run(testEventRoutine(request, input)),

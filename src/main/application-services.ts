@@ -5288,6 +5288,7 @@ export async function createApplicationServices({
       }),
     resolveTurnUsage: (agentId, turnId, since) => service.getTurnUsage(agentId, turnId, since),
     resolveTurnTiming: (turnId) => service.takeTurnTiming(turnId),
+    isGreetingTurn: (turnId) => service.isGreetingTurn(turnId),
     resolveMcpServer: (name) => {
       const configs = service.listMcpServers().filter((server) => isReportedMcpServerName(server.name, name));
       if (configs.length === 0) return null;
@@ -5303,6 +5304,7 @@ export async function createApplicationServices({
         runKind: run.kind,
         runSource: run.source ?? null,
         triggerType: routine.trigger.kind === "webhook" ? "webhook" : routine.trigger.schedule.kind,
+        failure: run.status === "failed" ? service.routineRunFailure(runId) : null,
       };
     },
     resolveInventory: () =>
@@ -5359,6 +5361,7 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.analytics, "the analytics region check", () => analyticsPreferences.dispose());
   analytics.flushPending();
   service.on("failure", (failure) => analytics.handleFailure(failure));
+  service.on("threadTurn", (event) => analytics.handleThreadTurn(event));
   reportWebhookDelivery = (report) => analytics.handleWebhookDelivery(report);
   resourceMonitor.start(
     () => analytics.checkResources(),

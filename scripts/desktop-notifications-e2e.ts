@@ -11,6 +11,7 @@ import {
   NOTIFICATION_KINDS,
   type NotificationKind,
   type NotificationRules,
+  type RoutineFailureKind,
   type ServerNotificationLevel,
   type ServerSummary,
 } from "@openbot/contracts/ipc";
@@ -27,6 +28,7 @@ import {
   REQUEST_REMINDER_WAKE_WAIT_MS,
   type RequestReminder,
 } from "@openbot/team-client/request-reminders";
+import { routinePausedAlert } from "@openbot/team-client/routine-failure-text";
 import { plugin } from "bun";
 import { Effect } from "effect";
 import { AttentionRegistry } from "../src/backend/agent/attention-registry";
@@ -718,12 +720,56 @@ try {
     ownRules = quiet;
     forwarders.forwardWorkflowNotice(notice);
     forwarders.forwardWorkflowNotice(approval);
+    forwarders.forwardWorkflowNotice({ ...notice, kind: "failed" });
     ownRules = null;
     assert.deepEqual(
       shownSince(from),
       [english("notification.workflowOutput"), english("notification.workflowApproval")],
       "A workflow approval did not show with Needs me, a mute and Routine results off.",
     );
+    ownRules = savedRules();
+    forwarders.forwardWorkflowNotice({ ...notice, kind: "failed" });
+    ownRules = savedRules(withoutKind("failed"));
+    forwarders.forwardWorkflowNotice({ ...notice, kind: "failed" });
+    ownRules = null;
+    assert.deepEqual(
+      shownSince(from).slice(2),
+      [english("notification.workflowFailed")],
+      "A failed workflow did not follow the kind Failures.",
+    );
+    return { shown: shownSince(from) };
+  });
+
+  await step("A routine that OpenBot paused shows on the desktop and the phone when only requests notify", async () => {
+    const paused = (reason: RoutineFailureKind): AgentEvent => ({
+      type: "routine-paused",
+      agentId,
+      routineId: "routine-1",
+      name: "Morning report",
+      reason,
+    });
+    const texts = [paused("sign-in"), paused("model")].map((event) =>
+      event.type === "routine-paused" ? routinePausedAlert(english, null, event.reason) : "",
+    );
+    const from = shown.length;
+    await setLevel("needs-me");
+    desktop(paused("sign-in"));
+    desktop(paused("model"));
+    assert.deepEqual(shownSince(from), texts);
+    await setLevel("all", true);
+    const sentFrom = sent.length;
+    ownServerLevel = "needs-me";
+    hostEvents.emit("event", paused("sign-in"));
+    await phoneSends(browserStep(98));
+    ownServerLevel = null;
+    assert.equal(sent.length - sentFrom - 1, 1, "The phone did not get one alert.");
+    await setLevel("all");
+    const needsMe = putNotificationException(savedRules(), notificationException("agent", agentId, "needs-me"));
+    ownRules = needsMe;
+    desktop(paused("sign-in"));
+    desktop(paused("model"));
+    ownRules = null;
+    assert.deepEqual(shownSince(from).slice(2), [texts[0]], "Needs me shows sign-ins and no other failures.");
     return { shown: shownSince(from) };
   });
 

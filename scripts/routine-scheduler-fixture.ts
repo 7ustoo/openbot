@@ -32,6 +32,8 @@ type TestHooks = Partial<
     | "checkScriptSkips"
     | "queueHold"
     | "waitsForBackup"
+    | "routineRunsOn"
+    | "pauseNoticeShown"
   >
 >;
 
@@ -87,7 +89,10 @@ const defaultProfile = {
 interface ProfileOptions {
   profile?: typeof defaultProfile;
   newAgent?: boolean;
-  hooks?: Pick<TestHooks, "emit" | "redactMcp" | "checkScriptSkips" | "queueHold" | "waitsForBackup">;
+  hooks?: Pick<
+    TestHooks,
+    "emit" | "redactMcp" | "checkScriptSkips" | "queueHold" | "waitsForBackup" | "routineRunsOn" | "pauseNoticeShown"
+  >;
 }
 
 export async function openFixture(root: string, options: ProfileOptions = {}) {

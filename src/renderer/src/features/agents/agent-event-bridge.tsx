@@ -23,6 +23,7 @@ import {
   reconcileQueuesWithRuntimeWork,
   workOutsideMainChat,
 } from "@openbot/team-client/dynamic-island-coordinator";
+import { routinePausedAlert } from "@openbot/team-client/routine-failure-text";
 import { approvalIsCut } from "@openbot/team-client/runtime-attention";
 import { classifyFailure, type NotificationMetadata } from "@openbot/telemetry";
 import { toast } from "@openbot/ui";
@@ -497,6 +498,13 @@ export function AgentEventBridge() {
             ? t("notification.subagentFailedFor", { task: event.title })
             : t("notification.subagentFailed"),
         });
+        return;
+      }
+      case "routine-paused": {
+        const agent = agentList().find((candidate) => candidate.id === event.agentId);
+        if (!agent?.notifications || soundLevel(event.agentId) === "nothing" || platform.secondaryWindow) return;
+        if (!platform.appFocused() || isAgentChatOpen(event.agentId)) return;
+        toast.error(agent.name, { description: routinePausedAlert(currentText().t, event.name, event.reason) });
         return;
       }
       case "model-switch-error": {

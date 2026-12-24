@@ -2093,6 +2093,7 @@ export class DrainScheduler {
           const startReason = this.#startReason(recipient, error);
           const plainReason = startReason ?? this.#plainStartFailure(delivery.recipientAgentId, detail);
           const shownReason = providerStartFailed && delivery.sender.kind === "routine" ? plainReason : reason;
+          this.#routines.noteFailureCause(delivery.id, classifyFailure(error));
           yield* this.#mailbox.markTerminal(delivery.id, "failed", shownReason).pipe(toDeliveryStartFailed);
           for (const { delivery: companion } of batch) {
             if (companion.id !== delivery.id)

@@ -218,7 +218,7 @@ export const messages = {
   "error.backend.routineEndTimePassed": "L'heure de fin doit être dans le futur.",
   "error.backend.routineRunGone": "Cette exécution de la routine n’existe plus.",
   "error.backend.routineProviderFailures":
-    "Les demandes au fournisseur ont échoué lors des trois dernières exécutions planifiées de « {name} ». La planification reste active. Vérifiez l’historique des exécutions et le modèle de l’agent.",
+    "Les demandes au fournisseur ont échoué lors des trois dernières exécutions planifiées de « {name} ». OpenBot l’exécute moins souvent jusqu’à ce qu’une exécution réussisse. Vérifiez l’historique des exécutions et le modèle de l’agent.",
   "error.backend.routineRunFailedNoReason":
     "L’exécution s’est arrêtée sur une erreur, sans raison indiquée. Ouvrez l’exécution pour voir ce que l’agent a fait.",
   "error.backend.routineRunNotStarted":

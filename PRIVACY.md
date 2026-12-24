@@ -610,8 +610,9 @@ The local host also records how the agents are used:
   command of a server the user added, the tool arguments and the tool results are not sent. The
   host sends this only when analytics is on.
 - **Routine runs.** The host sends the outcome of a routine run, whether it was scheduled or manual,
-  and its schedule type (for example daily or weekly). The routine name and instruction are not
-  sent.
+  and its schedule type (for example daily or weekly). For a failed run it also sends a fixed cause
+  code (for example a usage limit) and if the run failed at the start, in the turn, or by the
+  report of the agent. The routine name, the instruction and the error text are not sent.
 - **Workflow runs.** When a workflow run ends, the host sends its outcome, how it started (for
   example manual, schedule or webhook), its duration, and the count of steps that ran, by kind
   (agent, model, approval, output). The workflow name, the step text and the IDs are not sent.

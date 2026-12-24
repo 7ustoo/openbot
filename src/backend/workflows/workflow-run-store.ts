@@ -32,6 +32,7 @@ import {
 import type { OpenBotDatabase } from "../openbot-database";
 import { webhookReceiptCutoff } from "../webhook-route-store";
 import { isShortenedInput } from "./shortened-input";
+import { WorkflowFailureNotices } from "./workflow-failure-notices";
 import { WorkflowQueueStore } from "./workflow-queue-store";
 import { AGENT_RUN_KEY_PREFIX, agentRunStarter, type WorkflowRunStarter } from "./workflow-run-starter";
 import { workflowTransaction } from "./workflow-transaction";
@@ -136,11 +137,13 @@ export class WorkflowRunStore {
   readonly #database: OpenBotDatabase;
   readonly #createId: () => string;
   readonly queue: WorkflowQueueStore;
+  readonly failureNotices: WorkflowFailureNotices;
 
   constructor(options: { database: OpenBotDatabase; createId?: () => string }) {
     this.#database = options.database;
     this.#createId = options.createId ?? (() => crypto.randomUUID());
     this.queue = new WorkflowQueueStore(options);
+    this.failureNotices = new WorkflowFailureNotices(options.database);
   }
 
   startRun(

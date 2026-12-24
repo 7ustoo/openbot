@@ -434,6 +434,7 @@ import { ProviderUnavailableError } from "./agent/provider-unavailable";
 import { QueueControls } from "./agent/queue-controls";
 import type { RoutineCardRoute } from "./agent/routine-cards";
 import { runRoutineCheckScript } from "./agent/routine-check-script";
+import type { RoutineRunsOn } from "./agent/routine-failure-streak";
 import { RoutineModels } from "./agent/routine-models";
 import {
   type FollowsUpOwnAnswer,
@@ -668,6 +669,7 @@ export interface AgentContextCompactionReport extends ContextCompactionReport {
 interface AgentServiceEvents {
   failure: [failure: FailureSignal];
   event: [event: AgentEvent, memberId?: string];
+  threadTurn: [event: Extract<AgentEvent, { type: "turn-started" | "turn-completed" }>];
   toolUsage: [usage: ToolUsageSignal];
   workflowRun: [end: WorkflowRunEnd];
   creditMedia: [report: CreditMediaReport];
@@ -1564,6 +1566,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const agent = this.#store.get(agentId);
           return agent !== undefined && this.#routineModels.runsOwnModel(agent, routineId);
         },
+        routineRunsOn: (agentId, routineId) => this.#routineRunsOn(agentId, routineId),
         waitsForBackup: (agentId, routineId) =>
           this.#routineAtLimit(agentId, routineId) === null && this.#usageLimits.waitsForBackup(agentId),
         awaitsRecovery: (deliveryId) => this.#boot.awaitsRecovery(deliveryId),
@@ -1573,6 +1576,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         waitThread: (agentId, taskId) => this.#tasks.waitThread(agentId, taskId),
         queueHold: (agentId, taskId) => this.#drain.laneHold(agentId, taskId),
         endNoticeShown: (report) => this.#reportShown(report),
+        pauseNoticeShown: ({ agentId, text }) => this.#updateMessagePreview(agentId, text, "report"),
         checkScriptSkips: (run, checkScript) => {
           const agent = this.listAgents().find((entry) => entry.id === run.agentId);
           if (!agent) return Effect.succeed(false);
@@ -2769,6 +2773,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             Effect.forkIn(this.#scope, { startImmediately: true }),
             Effect.asVoid,
           ),
+        credentialChanged: (provider, accountId) => {
+          if (this.#hasSignIn(provider, accountId))
+            for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, provider);
+        },
         signInCoversAccount: (provider) => ProviderAccounts.signInCoversAccount(provider),
         readsUsage: (provider) => agentProviderDescriptor(provider).reportsUsage,
         offeredNoMore: (limit) => {
@@ -3128,6 +3136,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           if (nothingNew) this.#routines.rememberQuietRuns(agentId, turnId);
         },
         startedRoutineRun: (deliveryId) => this.#routines.runForDelivery(deliveryId) !== null,
+        routineRunFailed: (deliveryId, cause) => this.#routines.noteFailureCause(deliveryId, cause),
         closeRoutineSession: (externalThreadId, archive) => this.#threads.closeRoutineThread(externalThreadId, archive),
         followUpMessages: (agentId, messages) => this.followUps.completed(agentId, messages),
         followUpResults: (agentId, messages) => this.followUps.delivered(agentId, messages),
@@ -3639,6 +3648,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   getTurnUsage(agentId: string, turnId: string, since: string) {
     return this.#store.database.usage.readTurn(agentId, turnId, since);
+  }
+
+  routineRunFailure(runId: string) {
+    return this.#routines.runFailure(runId);
+  }
+
+  isGreetingTurn(turnId: string) {
+    return this.#turn.isGreetingTurn(turnId);
   }
 
   takeTurnTiming(turnId: string) {
@@ -4164,7 +4181,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   setRoutineModel(input: SetRoutineModelInput): RoutineModelChoice | null {
-    return this.#routineModels.set(input);
+    const model = this.#routineModels.set(input);
+    this.#routines.resumeFixed(input.agentId);
+    return model;
   }
 
   mainChatRoutineIds(agentId: string): ReadonlySet<string> {
@@ -6338,6 +6357,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const activeSession = this.#store.activeProviderSession(agent.id);
     if (providerChanged || previous?.model !== agent.model || previous?.reasoningEffort !== agent.reasoningEffort)
       this.#compaction.dropPreparedCompactions(agent.id);
+    if (previousChoice && !sameAgentModelChoice(previousChoice, agentModelChoice(agent)))
+      this.#routines.resumeFixed(agent.id);
     if (previous && providerChanged) {
       for (const threadId of this.#handedOverThreads(previous))
         this.#store.database.deactivateProviderSessions(threadId);
@@ -6658,6 +6679,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const agent = this.#store.get(agentId);
     const run = agent && this.#routineModels.runAgent(agent, routineId);
     return !run || run === agent ? null : this.#usageLimits.atLimit(usageLimitOf(agentModelChoice(run)));
+  }
+
+  #routineRunsOn(agentId: string, routineId: string): RoutineRunsOn | null {
+    const agent = this.#store.get(agentId);
+    if (!agent) return null;
+    const choice = agentModelChoice(this.#routineModels.runAgent(agent, routineId));
+    const { provider, model, providerAccountId } = choice;
+    return {
+      provider,
+      choice: JSON.stringify([provider, providerAccountId ?? null, model]),
+      limitEndsAt: this.#usageLimits.reachedLimit(usageLimitOf(choice), agentId)?.endsAt ?? null,
+    };
+  }
+
+  #hasSignIn(provider: AgentProvider, accountId: string | null): boolean {
+    if (accountId !== null) return this.#providers.hasProviderAccount(provider, accountId);
+    return (
+      this.#providers.status().providers?.some(({ id, state }) => id === provider && state === "available") === true
+    );
   }
 
   #turnFailsOver(agentId: string, turnId: string | null): boolean | null {
@@ -12162,8 +12202,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#steerAfterTurnStart(event.agentId, event.threadId);
     }
     if (event.type === "turn-completed") this.#sessionSettings?.turnCompleted(event.agentId);
-    const keptFromClients =
-      this.channels?.event(event) || this.messaging?.event(event, this.#scope) || this.#tasks?.event(event);
+    const keptFromAgentChat = this.channels?.event(event) || this.messaging?.event(event, this.#scope);
+    const keptByThread = !keptFromAgentChat && this.#tasks?.event(event);
+    const keptFromClients = keptFromAgentChat || keptByThread;
+    if (keptByThread && (event.type === "turn-started" || event.type === "turn-completed"))
+      this.emit("threadTurn", event);
     if (!keptFromClients) this.emit("event", event, memberId);
     if (event.type === "turn-started" || event.type === "turn-completed" || event.type === "queue-changed")
       this.#announceWorkingAgents(keptFromClients === true && event.type === "turn-started");

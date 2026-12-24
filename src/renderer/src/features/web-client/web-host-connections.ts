@@ -109,6 +109,7 @@ export type WebHostNotice = Extract<
       | "runtime-snapshot"
       | "follow-ups-changed"
       | "agent-access-changed"
+      | "routine-paused"
       | "usage-limit-reached";
   }
 >;

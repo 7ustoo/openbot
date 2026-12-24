@@ -2595,6 +2595,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           queryKey: queryKeys.agentRoutineEndTimes(queryScope, serverId, agentId),
         });
         void queryClient.invalidateQueries({
+          queryKey: queryKeys.agentRoutineFailureHolds(queryScope, serverId, agentId),
+        });
+        void queryClient.invalidateQueries({
           queryKey: queryKeys.agentRoutineModels(queryScope, serverId, agentId),
         });
       },

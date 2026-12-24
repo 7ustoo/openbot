@@ -302,6 +302,7 @@ import {
   ROUTINE_END_TIMES_ROUTES,
   type RoutineEndTimeEntry,
 } from "@openbot/contracts/team-protocol/routine-end-times-v1";
+import { ROUTINE_FAILURE_HOLDS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
 import { ROUTINE_MODELS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-models-v1";
 import { ROUTINE_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/routine-recovery-v1";
 import { ROUTINE_RESULTS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-results-v1";
@@ -581,6 +582,7 @@ import {
   listArchivedAgentTasks,
   listAttentionQueue,
   listMessagePins,
+  listRoutineFailureHolds,
   loadInstanceTransferSummary,
   markAgentThreadRead,
   prepareVoiceAgent,
@@ -685,6 +687,7 @@ type HostRequestActions = Pick<
   | "loadRoutineCheckScripts"
   | "removeRoutineCheckScript"
   | "loadRoutineEndTimes"
+  | "loadRoutineFailureHolds"
   | "loadRoutineModels"
   | "setRoutineEndTime"
   | "setRoutineModel"
@@ -1075,6 +1078,7 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
     canSearchFiles: (serverId) => has(serverId, CONVERSATION_FILE_SEARCH_CAPABILITY),
     canUseRoutineCards: (serverId) => has(serverId, ROUTINE_CARDS_CAPABILITY),
     canUseRoutineEndTimes: (serverId) => has(serverId, ROUTINE_END_TIMES_CAPABILITY),
+    canUseRoutineFailureHolds: (serverId) => has(serverId, ROUTINE_FAILURE_HOLDS_CAPABILITY),
     canUseRoutineModels: (serverId) => has(serverId, ROUTINE_MODELS_CAPABILITY),
     canUseTasks: (serverId) => has(serverId, AGENT_TASKS_CAPABILITY),
     canUseAssistance: (serverId) => has(serverId, ASSISTANCE_CAPABILITY),
@@ -1280,6 +1284,8 @@ export function createHostRequestActions({
     capabilityApi(serverId, ROUTINE_CHECK_SCRIPTS_CAPABILITY, "error.team.routineCheckScriptsUnsupported");
   const endTimesApi = (serverId: string) =>
     capabilityApi(serverId, ROUTINE_END_TIMES_CAPABILITY, "error.team.routineEndTimesUnsupported");
+  const failureHoldsApi = (serverId: string) =>
+    capabilityApi(serverId, ROUTINE_FAILURE_HOLDS_CAPABILITY, "error.team.routineFailureHoldsUnsupported");
   const routineModelsApi = (serverId: string) =>
     capabilityApi(serverId, ROUTINE_MODELS_CAPABILITY, "error.team.routineModelsUnsupported");
   const sessionSettingsAdmin = (serverId: string) =>
@@ -1836,6 +1842,7 @@ export function createHostRequestActions({
     setRoutineModel: (input, serverId) => runTeamRequest(setRoutineModel(routineModelsApi(serverId), input)),
     loadRoutineEndTimes: async (agentId, serverId) =>
       endTimesApi(serverId)("POST", ROUTINE_END_TIMES_ROUTES.list, decodeRoutineEndTimes, { agentId }),
+    loadRoutineFailureHolds: async (agentId, serverId) => listRoutineFailureHolds(failureHoldsApi(serverId), agentId),
     setRoutineEndTime: async (input, serverId) => {
       const saved = await endTimesApi(serverId)("POST", ROUTINE_END_TIMES_ROUTES.set, decodeRoutineEndTime, input);
       queryClient.setQueryData<RoutineEndTimeEntry[]>(

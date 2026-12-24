@@ -210,7 +210,7 @@ export const messages = {
   "error.backend.routineEndTimePassed": "Czas zakończenia musi być w przyszłości.",
   "error.backend.routineRunGone": "To uruchomienie rutyny już nie istnieje.",
   "error.backend.routineProviderFailures":
-    "Żądania do dostawcy nie powiodły się podczas trzech ostatnich zaplanowanych uruchomień procedury „{name}”. Harmonogram nadal jest aktywny. Sprawdź historię uruchomień i model agenta.",
+    "Żądania do dostawcy nie powiodły się podczas trzech ostatnich zaplanowanych uruchomień procedury „{name}”. OpenBot uruchamia ją rzadziej, aż któreś uruchomienie się powiedzie. Sprawdź historię uruchomień i model agenta.",
   "error.backend.routineRunFailedNoReason":
     "Uruchomienie zatrzymało się z błędem, ale bez podanego powodu. Otwórz uruchomienie, aby zobaczyć, co zrobił agent.",
   "error.backend.routineRunNotStarted":

@@ -60,6 +60,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable, useUniwind } from "uniwind";
 import { BloubAvatarThumbnail } from "@/features/agents/components/bloub-avatar";
+import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { ChatActivityGroup } from "@/features/chat/components/chat-activity-group";
 import { ChatActivityRow, type ChatActivitySpec } from "@/features/chat/components/chat-activity-row";
 import { ChatAppSuggestion, ChatMcpSignIn } from "@/features/chat/components/chat-app-suggestion";
@@ -2153,7 +2154,8 @@ export const ChatMessageList = memo(function ChatMessageList({
   pullGesture,
   setTouchedPress,
 }: ChatMessageListProps) {
-  const { t, format, sourceText } = useText();
+  const { t, format, sourceText, errorMessage } = useText();
+  const updateAgentRoutine = useMobileWorkspaceSelector((workspace) => workspace.updateAgentRoutine);
   const isFocused = useIsFocused();
   const timeOffset = useSharedValue(0);
   const timeWidth = useMessageTimeWidth();
@@ -2680,16 +2682,46 @@ export const ChatMessageList = memo(function ChatMessageList({
       ? (provider: AgentProviderId) =>
           router.push({ pathname: "/server-settings/provider", params: { serverId: target.serverId, provider } })
       : null;
-    if (target.kind !== "agent") return { openSkills: null, openInstructions: null, openProvider };
+    if (target.kind !== "agent")
+      return { openSkills: null, openInstructions: null, openProvider, openRoutine: null, resumeRoutine: null };
     const params = { agentId: target.id, serverId: target.serverId };
+    const openRoutine = routineChat?.openRoutine ?? null;
     return {
       openSkills: () => router.push({ pathname: "/agent-info/[agentId]/skills", params }),
       openInstructions: canManageInstructions
         ? () => router.push({ pathname: "/agent-info/[agentId]/instructions", params })
         : null,
       openProvider,
+      openRoutine,
+      resumeRoutine:
+        openRoutine &&
+        ((routineId) => {
+          updateAgentRoutine({ agentId: target.id, routineId, active: true }, target.serverId)
+            .then(() => {
+              void haptics.notification("success");
+              openRoutine(routineId);
+            })
+            .catch((cause: unknown) =>
+              showFailureAlert(
+                cause,
+                "routine",
+                t("mobile.agent.record.changeFailedTitle"),
+                errorMessage(cause, t("mobile.agent.record.saveFailed")),
+              ),
+            );
+        }),
     };
-  }, [target.kind, target.id, target.serverId, canManageInstructions, canManageProviders]);
+  }, [
+    target.kind,
+    target.id,
+    target.serverId,
+    canManageInstructions,
+    canManageProviders,
+    routineChat,
+    updateAgentRoutine,
+    t,
+    errorMessage,
+  ]);
   const routineRowType = useCallback(
     (message: VisibleMessage) => rowType(message, routineGroupsState),
     [routineGroupsState],

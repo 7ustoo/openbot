@@ -161,6 +161,7 @@ const MARKER_ROW_KINDS: ReadonlySet<ChatActionMarkerModel["kind"]> = new Set([
   "vault-change",
   "context-reset",
   "sign-in-failure",
+  "routine-paused",
   "routine-run",
   "routine-run-cards",
 ]);

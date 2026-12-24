@@ -218,7 +218,7 @@ export const messages = {
   "error.backend.routineEndTimePassed": "終了時刻は未来の日時にしてください。",
   "error.backend.routineRunGone": "このルーティンの実行はもう存在しません。",
   "error.backend.routineProviderFailures":
-    "「{name}」の直近 3 回の定期実行でプロバイダーへのリクエストが失敗しました。スケジュールは有効なままです。実行履歴とエージェントのモデルを確認してください。",
+    "「{name}」の直近 3 回の定期実行でプロバイダーへのリクエストが失敗しました。実行が成功するまで、OpenBot は実行頻度を下げます。実行履歴とエージェントのモデルを確認してください。",
   "error.backend.routineRunFailedNoReason":
     "実行はエラーで停止しましたが、理由は届いていません。実行を開いて、エージェントが何をしたかを確認してください。",
   "error.backend.routineRunNotStarted":

@@ -21,6 +21,7 @@ export const messages = {
   "notification.finished": "העבודה הסתיימה.",
   "notification.workflowApproval": "שלב ממתין לאישור שלך.",
   "notification.workflowOutput": "יש תוצאה חדשה בתהליך עבודה.",
+  "notification.workflowFailed": "תהליך העבודה נכשל. אפשר לפתוח אותו כדי לראות מדוע.",
   "notification.failed": "נעצר עקב שגיאה.",
   "notification.subagentFailed": "תת-סוכן נעצר עקב שגיאה.",
   "notification.subagentFailedFor": "תת-סוכן נעצר עקב שגיאה: {task}",

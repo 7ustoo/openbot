@@ -206,7 +206,7 @@ export const messages = {
   "error.backend.routineEndTimePassed": "Bitiş zamanı gelecekte olmalıdır.",
   "error.backend.routineRunGone": "Bu rutin çalıştırması artık mevcut değil.",
   "error.backend.routineProviderFailures":
-    "“{name}” için planlanan son üç çalıştırmada sağlayıcı istekleri başarısız oldu. Zamanlama hâlâ etkin. Çalıştırma geçmişini ve ajanın modelini kontrol edin.",
+    "“{name}” için planlanan son üç çalıştırmada sağlayıcı istekleri başarısız oldu. Bir çalıştırma başarılı olana kadar OpenBot onu daha seyrek çalıştırır. Çalıştırma geçmişini ve ajanın modelini kontrol edin.",
   "error.backend.routineRunFailedNoReason":
     "Çalıştırma bir hatayla durdu, ancak bir neden gelmedi. Ajanın ne yaptığını görmek için çalıştırmayı açın.",
   "error.backend.routineRunNotStarted": "OpenBot ajanın klasörünü açamadı, bu yüzden bu çalıştırma başlamadı.",

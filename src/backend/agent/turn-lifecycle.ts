@@ -520,6 +520,7 @@ export interface TurnHooks {
   waitServesRequests(agentId: string, deliveryIds: readonly string[]): boolean;
   routineRunEndedQuiet?(agentId: string, turnId: string, nothingNew: boolean): void;
   startedRoutineRun(deliveryId: string): boolean;
+  routineRunFailed?(deliveryId: string, cause: CauseCode): void;
   emitToolUsage(usage: ToolUsageSignal): void;
   turnModel(agentId: string, turnId: string): string | null;
   followProviderModel(agentId: string, from: string, to: string): void;
@@ -777,6 +778,7 @@ export class TurnLifecycle {
   readonly #failoverRetries = new Map<string, Set<string>>();
   readonly #emptyAnswerRetries = new Set<string>();
   readonly #refusedRetries = new Set<string>();
+  readonly #greetingTurns = new Map<string, true>();
   readonly #stoppedTaskDeliveries = new Map<string, { agentId: string; threadId: string }>();
   readonly #safetyBlockedTurns = new Map<string, SafetyBlock>();
   readonly #sessionFailures = new Map<string, number>();
@@ -1014,6 +1016,16 @@ export class TurnLifecycle {
       keepBounded(this.#deliveryStarts, id, start);
       this.#stoppedTaskDeliveries.delete(id);
     }
+  }
+
+  isGreetingTurn(turnId: string): boolean {
+    return this.#greetingTurns.get(turnId) === true;
+  }
+
+  #noteGreetingTurn(turnId: string, deliveryIds: readonly string[]): void {
+    if (deliveryIds.length === 0) return;
+    if (deliveryIds.every((id) => this.#mailbox.isWelcomeDelivery(id))) keepBounded(this.#greetingTurns, turnId, true);
+    else this.#greetingTurns.delete(turnId);
   }
 
   takeTurnTiming(turnId: string): TurnTiming | null {
@@ -3174,6 +3186,7 @@ export class TurnLifecycle {
           this.#instructions.dropTurn(agentId, turnId);
           return;
         }
+        if (starting) this.#noteGreetingTurn(turnId, [starting.id]);
         this.#hooks.emit({ type: "turn-started", agentId, threadId: publicThreadId, turnId, origin });
         this.#conversation.emitConversation(snapshot, "turn.started", { turnId });
         return;
@@ -5467,6 +5480,8 @@ export class TurnLifecycle {
                 : terminal === "interrupted" && this.#openRoutineRun(delivery.delivery.id)
                   ? routineStopReason
                   : null;
+          if (terminal === "failed" && delivery.delivery.sender.kind === "routine")
+            this.#hooks.routineRunFailed?.(delivery.delivery.id, failureCause ?? classifyFailure(failure));
           yield* this.#mailbox.markTerminal(delivery.delivery.id, terminal, reason).pipe(toTurnOperationFailed);
           this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.delivery.id);
         }
@@ -5724,6 +5739,10 @@ export class TurnLifecycle {
         !turnShowsResult &&
         selfStartedTurn(running, deliveries) &&
         !(laneTaskId !== null && this.#hooks.startedThread(agentId, laneTaskId));
+      this.#noteGreetingTurn(
+        turnId,
+        deliveries.map(({ delivery }) => delivery.id),
+      );
       this.#hooks.emit({
         type: "turn-completed",
         agentId,
@@ -5918,6 +5937,10 @@ export class TurnLifecycle {
       });
       this.#conversation.setSnapshot(agentId, closed);
       this.#conversation.publishConversation(closed);
+      this.#noteGreetingTurn(
+        turnId,
+        deliveries.map(({ delivery }) => delivery.id),
+      );
       this.#hooks.emit({
         type: "turn-completed",
         agentId,
@@ -6230,6 +6253,10 @@ export class TurnLifecycle {
       this.#hooks.emitError("delivery_reconciliation_pending", error, agentId);
       this.#mailboxSync.retryDeliveryReconciliation(agentId);
     }
+    this.#noteGreetingTurn(
+      turnId,
+      deliveries.map(({ delivery }) => delivery.id),
+    );
     this.#hooks.emit({
       type: "turn-completed",
       agentId,

@@ -23,6 +23,7 @@ export const messages = {
   "notification.finished": "Работа закончена.",
   "notification.workflowApproval": "Шаг ждет вашего одобрения.",
   "notification.workflowOutput": "У рабочего процесса есть новый результат.",
+  "notification.workflowFailed": "Рабочий процесс завершился с ошибкой. Откройте его, чтобы узнать причину.",
   "notification.failed": "Остановлено с ошибкой.",
   "notification.subagentFailed": "Субагент остановлен из-за ошибки.",
   "notification.subagentFailedFor": "Субагент остановлен из-за ошибки: {task}",

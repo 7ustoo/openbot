@@ -327,10 +327,12 @@ import { ROUTINE_CALENDAR_WORKFLOWS_CAPABILITY } from "./routine-calendar-workfl
 import { ROUTINE_CARDS_CAPABILITY } from "./routine-cards-v1";
 import { ROUTINE_CHECK_SCRIPTS_CAPABILITY } from "./routine-check-scripts-v1";
 import { ROUTINE_END_TIMES_CAPABILITY } from "./routine-end-times-v1";
+import { ROUTINE_FAILURE_HOLDS_CAPABILITY } from "./routine-failure-holds-v1";
 import { ROUTINE_FLOW_STOP_CAPABILITY } from "./routine-flow-stop-v1";
 import { ROUTINE_FLOWS_CAPABILITY } from "./routine-flows-v1";
 import { ROUTINE_MODELS_CAPABILITY } from "./routine-models-v1";
 import { ROUTINE_PAUSE_REASONS_CAPABILITY } from "./routine-pause-reasons-v1";
+import { ROUTINE_PAUSED_EVENT_CAPABILITY } from "./routine-paused-event-v1";
 import { ROUTINE_QUIET_ANSWERS_CAPABILITY } from "./routine-quiet-answers-v1";
 import { ROUTINE_QUIET_RUNS_CAPABILITY } from "./routine-quiet-runs-v1";
 import { ROUTINE_RECOVERY_CAPABILITY } from "./routine-recovery-v1";
@@ -1322,6 +1324,8 @@ const TEAM_CAPABILITY_REGISTRY = [
   [PROVIDER_DOWNLOAD_CAPABILITY, V10],
   [HOST_REMOTE_CONTROL_POLICY_CAPABILITY, V10],
   [NEW_AGENT_SKILLS_CAPABILITY, V10],
+  [ROUTINE_PAUSED_EVENT_CAPABILITY, V10],
+  [ROUTINE_FAILURE_HOLDS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

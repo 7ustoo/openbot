@@ -19,6 +19,7 @@ export const messages = {
   "notification.finished": "Klaar met werken.",
   "notification.workflowApproval": "Een stap wacht op je goedkeuring.",
   "notification.workflowOutput": "Een workflow heeft een nieuw resultaat.",
+  "notification.workflowFailed": "De workflow is mislukt. Open de workflow om te zien waarom.",
   "notification.failed": "Gestopt met een fout.",
   "notification.subagentFailed": "Een subagent is gestopt met een fout.",
   "notification.subagentFailedFor": "Een subagent is gestopt met een fout: {task}",

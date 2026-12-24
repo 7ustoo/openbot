@@ -88,6 +88,7 @@ import {
 } from "./remote-agent-decoding";
 import type { RemoteServerManager } from "./remote-server-manager";
 import { sendToRenderer } from "./renderer-ipc";
+import { workflowNoticeText } from "./workflow-notice-text";
 
 type NotifyLevel = (
   agentLevels: ReadonlyMap<string, ServerNotificationLevel> | null,
@@ -764,17 +765,14 @@ export function createRendererForwarders({
     if (!desktopNotificationsEnabled()) return;
     const rules = ownNotificationRules();
     const target = {
-      kind: notice.kind === "approval" ? ("approval" as const) : ("workflow" as const),
+      kind: notice.kind === "output" ? ("workflow" as const) : notice.kind,
       agentId: null,
       channelId: null,
     };
     if (rules && !notificationRulesAllow(rules, target, "computer", Date.now())) return;
     const translate = getTranslate();
     const preview = notificationPreviewEnabled() ? redactText(notice.text).trim() : "";
-    const fallback =
-      notice.kind === "approval"
-        ? translate("notification.workflowApproval")
-        : translate("notification.workflowOutput");
+    const fallback = workflowNoticeText(translate, notice.kind);
     const body =
       preview.length > WORKFLOW_NOTICE_LENGTH
         ? `${preview.slice(0, WORKFLOW_NOTICE_LENGTH - 1)}…`

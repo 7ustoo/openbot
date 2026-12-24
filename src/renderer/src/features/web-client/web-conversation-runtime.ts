@@ -42,6 +42,10 @@ import {
 import { NEAR_WALLET_CAPABILITY } from "@openbot/contracts/team-protocol/near-wallet-v1";
 import { ROUTINE_CHECK_SCRIPTS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-check-scripts-v1";
 import { ROUTINE_END_TIMES_CAPABILITY } from "@openbot/contracts/team-protocol/routine-end-times-v1";
+import {
+  ROUTINE_FAILURE_HOLDS_CAPABILITY,
+  ROUTINE_FAILURE_HOLDS_ROUTES,
+} from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
 import { ROUTINE_MODELS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-models-v1";
 import {
   ROUTINE_PAUSE_REASONS_CAPABILITY,
@@ -132,6 +136,7 @@ type HostEvents = (listener: (event: AgentEvent | TeamRealtimeEvent) => void) =>
 const SHARED_ROUTINE_READS: ReadonlySet<string> = new Set([
   ROUTINE_RUN_PLACE_ROUTES.list,
   ROUTINE_PAUSE_REASONS_ROUTES.list,
+  ROUTINE_FAILURE_HOLDS_ROUTES.list,
   ROUTINES_ONCE_ROUTES.list,
 ]);
 
@@ -177,6 +182,7 @@ function webHostAdmin(
   memorySourceSelfHostedEnabled?: () => boolean,
   routineEndTimesEnabled?: () => boolean,
   skillLimitSupported?: () => boolean,
+  routineFailureHoldsEnabled?: () => boolean,
 ): NonNullable<ConversationRuntime["admin"]> {
   const eventRoutines = webEventRoutinesApi(
     (...args) => request()(...args),
@@ -189,6 +195,7 @@ function webHostAdmin(
     () => webhookAgentSecretEnabled?.() === true,
     () => webhookDomainEnabled?.() === true,
     () => routineEndTimesEnabled?.() === true,
+    () => routineFailureHoldsEnabled?.() === true,
   );
   const memorySource = webMemorySourceApi(
     request,
@@ -303,6 +310,7 @@ export function createWebConversationRuntime(
   const routinesOnceEnabled = () => hasCapability?.(ROUTINES_ONCE_CAPABILITY) === true;
   const routinePauseReasonsEnabled = () => hasCapability?.(ROUTINE_PAUSE_REASONS_CAPABILITY) === true;
   const routineCheckScriptsEnabled = () => canAdminister?.(ROUTINE_CHECK_SCRIPTS_CAPABILITY) === true;
+  const routineFailureHoldsEnabled = () => hasCapability?.(ROUTINE_FAILURE_HOLDS_CAPABILITY) === true;
   const routineEndTimesEnabled = () => hasCapability?.(ROUTINE_END_TIMES_CAPABILITY) === true;
   const webLiveVoice = useWebLiveVoice();
   const webGeminiLive = useWebGeminiLive();
@@ -705,6 +713,7 @@ export function createWebConversationRuntime(
             routinePauseReasonsEnabled,
             routineCheckScriptsEnabled,
             routineEndTimesEnabled,
+            routineFailureHoldsEnabled,
           ),
           onEvent: (listener) =>
             onHostEvent?.((event) => {
@@ -734,6 +743,7 @@ export function createWebConversationRuntime(
           () => canAdminister?.(AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY) === true,
           routineEndTimesEnabled,
           () => hasCapability?.(AGENT_SKILL_LIMIT_CAPABILITY) === true,
+          routineFailureHoldsEnabled,
         )
       : undefined,
   };

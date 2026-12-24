@@ -18,6 +18,7 @@ export const messages = defineMessages("notification", {
   "notification.finished": "Finished working.",
   "notification.workflowApproval": "A step waits for your approval.",
   "notification.workflowOutput": "A workflow has a new result.",
+  "notification.workflowFailed": "The workflow failed. Open it to see why.",
   "notification.failed": "Stopped with an error.",
   "notification.subagentFailed": "A subagent stopped with an error.",
   "notification.subagentFailedFor": "A subagent stopped with an error: {task}",

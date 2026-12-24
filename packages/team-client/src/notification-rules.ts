@@ -280,6 +280,8 @@ export function notificationKindForAgentEvent(
       return options.sideThread ? "thread" : "reply";
     case "subagent-failed":
       return "failed";
+    case "routine-paused":
+      return event.reason === "sign-in" ? "sign-in" : "failed";
     case "error":
       return event.agentId === undefined ? null : "failed";
     default:
