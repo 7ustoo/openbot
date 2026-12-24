@@ -681,7 +681,7 @@ export const messages = {
   "mobile.agent.add.connecting": "正在連線到 {server}。連線後，OpenBot 會建立智慧體。",
   "mobile.agent.add.otherProvider": "{unavailable} 在此伺服器上尚未就緒。此智慧體將使用 {provider}。",
   "mobile.agent.add.noProviderReady": "此伺服器上沒有就緒的供應商。請登入一個供應商，或使用免費模型。",
-  "mobile.agent.add.noProviderReadyAsk": "此伺服器上沒有就緒的供應商。請要求伺服器擁有者進行設定。",
+  "mobile.agent.add.noProviderReadyAsk": "此伺服器上沒有就緒的供應商。請讓伺服器所有者進行設定。",
   "mobile.agent.add.useFreeModel": "使用免費模型",
   "mobile.agent.add.useOther": "使用 {provider}",
   "mobile.agent.edit.loading": "正在載入智慧體…",
