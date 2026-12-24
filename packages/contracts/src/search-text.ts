@@ -18,9 +18,11 @@ const PLAIN_LETTERS: Readonly<Record<string, string>> = {
   ŧ: "t",
 };
 const SPECIAL_LETTER = new RegExp(`[${Object.keys(PLAIN_LETTERS).join("")}]`, "gu");
+const LETTER_THAT_GROWS = /[æœßþ]/iu;
 const NON_ASCII = /[^\p{ASCII}]/u;
 const MARKED_LATIN_LETTER = /[a-z]\p{M}+|(?![a-z])\p{Script=Latin}\p{M}*/gu;
-const HANGUL_OR_MARKED_CHARACTER = /[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|\P{M}\p{M}*|\p{M}+/gu;
+const HANGUL_OR_MARKED_CHARACTER =
+  /(?:[\u1100-\u1112][\u1161-\u1175]|[\uac00-\ud7a3])[\u11a8-\u11c2]?|\P{M}\p{M}*|\p{M}+/gu;
 
 export function plainLatinLetters(lowercase: string): string {
   return lowercase.replace(SPECIAL_LETTER, (letter) => PLAIN_LETTERS[letter] ?? letter);
@@ -39,6 +41,10 @@ export function foldSearchText(text: string): string {
   return foldLetters(text.trim().replace(/\s+/gu, " "));
 }
 
+function keepsPositions(text: string, folded: string): boolean {
+  return folded.length === text.length && !LETTER_THAT_GROWS.test(text) && text.normalize("NFC") === text;
+}
+
 interface SearchRange {
   start: number;
   end: number;
@@ -51,11 +57,14 @@ function findSearchRanges(text: string, query: string): SearchRange[] {
   const found: number[] = [];
   for (let at = folded.indexOf(needle); at >= 0; at = folded.indexOf(needle, at + needle.length)) found.push(at);
   if (found.length === 0) return [];
-  if (!NON_ASCII.test(text)) return found.map((start) => ({ start, end: start + needle.length }));
+  if (keepsPositions(text, folded)) return found.map((start) => ({ start, end: start + needle.length }));
   const starts: number[] = [];
   const ends: number[] = [];
+  const sizes = new Map<string, number>();
   for (const { 0: character, index } of text.matchAll(HANGUL_OR_MARKED_CHARACTER)) {
-    for (let unit = foldLetters(character).length; unit > 0; unit -= 1) {
+    const size = sizes.get(character) ?? foldLetters(character).length;
+    sizes.set(character, size);
+    for (let unit = 0; unit < size; unit += 1) {
       starts.push(index);
       ends.push(index + character.length);
     }

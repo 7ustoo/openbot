@@ -56,7 +56,9 @@ export function MatchedName(props: { name: string; query: string; class?: string
     const match = text ? findMatch(name.folded, text) : undefined;
     if (!match) return { before: props.name, match: "", after: "" };
     const start = name.source[match.at] ?? 0;
-    const end = name.source[match.at + text.length] ?? props.name.length;
+    const matched = match.at + text.length;
+    const last = name.source[matched - 1] ?? start;
+    const end = name.source.slice(matched).find((index) => index > last) ?? props.name.length;
     return {
       before: props.name.slice(0, start),
       match: props.name.slice(start, end),

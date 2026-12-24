@@ -412,7 +412,7 @@ try {
   });
   for (const pass of ["pending", "indexed"]) {
     for (const [index, word] of capitalWords.entries()) {
-      for (const query of [word, word.toLocaleLowerCase(), word.slice(0, 2), `${word} tomorrow at ${word}`]) {
+      for (const query of [word, word.toLowerCase(), word.slice(0, 2), `${word} tomorrow at ${word}`]) {
         const page = await run(worker, { query, agentId: agentIds[5], limit: 100 });
         assert.ok(
           page.results.some(({ message }) => message.id === `capital-${index}`),

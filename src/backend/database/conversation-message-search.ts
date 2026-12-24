@@ -66,7 +66,7 @@ const ARCHIVED_SIDE_THREAD_EXCLUSION = `${CHANNEL_THREAD_EXCLUSION}
              AND message.thread_id NOT IN (SELECT thread_id FROM projection_agent_threads WHERE archived_at IS NOT NULL)`;
 
 export function normalizeSearchQuery(query: string): string {
-  return query.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return query.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 function longestSearchTerm(normalized: string): string {
@@ -80,6 +80,12 @@ export function searchTermCanUseIndex(normalized: string): boolean {
   return [...term].length >= 3 && !term.includes(LOWERCASE_DOTTED_CAPITAL_I);
 }
 
+function hasCasedLetterOutsideAscii(normalized: string): boolean {
+  if (normalized.includes(LOWERCASE_DOTTED_CAPITAL_I)) return true;
+  const letters = normalized.replace(/\p{ASCII}+/gu, "");
+  return letters.toUpperCase() !== letters;
+}
+
 export function runMessageSearch(
   db: DatabaseSync,
   plan: MessageSearchPlan,
@@ -88,7 +94,7 @@ export function runMessageSearch(
   const { normalized, limit, offset } = plan;
   const pattern = `%${escapeLike(normalized)}%`;
   const storedText = "json_extract(message.message_json, '$.text')";
-  const lowercase = /^\p{ASCII}*$/u.test(normalized) ? "LOWER" : LOWERCASE_FUNCTION;
+  const lowercase = hasCasedLetterOutsideAscii(normalized) ? LOWERCASE_FUNCTION : "LOWER";
   const textMatch = `${lowercase}(${storedText}) LIKE ? ESCAPE '\\'`;
   const terms = normalized.split(" ");
   const longestTerm = longestSearchTerm(normalized);

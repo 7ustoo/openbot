@@ -104,7 +104,7 @@ const ALL_SECTION_LIMIT = 3;
 const READ_ON_PAGE_LIMIT = 3;
 
 export function normalizeMobileSearchQuery(query: string): string {
-  return query.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return query.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 export function mobileSearchSources(filter: MobileSearchFilter, query: string) {

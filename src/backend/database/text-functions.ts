@@ -12,7 +12,7 @@ export function registerTextFunctions(db: DatabaseSync): void {
     typeof value === "string" ? value.replace(/\s+/gu, " ") : value,
   );
   db.function(LOWERCASE_FUNCTION, { deterministic: true }, (value) =>
-    typeof value === "string" ? value.toLocaleLowerCase() : value,
+    typeof value === "string" ? value.toLowerCase() : value,
   );
   db.function(FOLD_SEARCH_TEXT_FUNCTION, { deterministic: true }, (value) =>
     typeof value === "string" ? foldSearchText(value) : value,
