@@ -1,10 +1,11 @@
 import { isWorkflowStepKind, type WorkflowNode, workflowScheduleHeldBy } from "@openbot/contracts/ipc";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
+import { useMinuteClock } from "@/features/dashboard/model/card-age";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { WorkflowFlowView } from "@/features/workflows/components/workflow-flow-view";
 import { WorkflowGitHubEventRow } from "@/features/workflows/components/workflow-github-event-row";
@@ -57,6 +58,7 @@ export function WorkflowScreen() {
   const canPause = useMobileWorkspaceSelector((current) => current.canPauseWorkflows(serverId));
   const commands = useWorkflowCommands(serverId);
   const [starting, setStarting] = useState(false);
+  const now = useMinuteClock(useIsFocused());
   const { theme } = useUniwind();
   const foreground = String(useCSSVariable("--openbot-text-primary"));
   const view = useWorkflowEditorView((state) => state.view);
@@ -69,7 +71,7 @@ export function WorkflowScreen() {
   const moreRuns = runList.length > LATEST_RUNS || Boolean(runs.data?.nextBefore);
   const trigger = workflow?.graph.nodes.find((node) => node.kind === "trigger");
   const triggerState = workflow?.triggers.find((state) => state.nodeId === trigger?.id);
-  const heldBy = workflowScheduleHeldBy(runList, workflow?.summary.concurrency);
+  const heldBy = workflowScheduleHeldBy(runList, workflow?.summary.concurrency, triggerState?.nextDueAt, now);
   const githubTrigger = trigger && triggerType(trigger) === "github" ? trigger : undefined;
   const github = useWorkflowGitHubHistory(serverId, workflowId, Boolean(githubTrigger));
   const githubHistory = githubTrigger ? github.data : undefined;

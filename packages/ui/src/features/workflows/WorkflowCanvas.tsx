@@ -86,6 +86,7 @@ import {
 } from "solid-js";
 import { avatarHeadColor } from "../../bloub-avatar";
 import { useText } from "../../text";
+import { createClock } from "../conversation/RunGroup";
 import {
   type AddItem,
   addGroups,
@@ -1005,7 +1006,9 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     return byNode;
   });
   const triggerOf = (id: string) => triggers().get(id);
-  const heldBy = createMemo(() => workflowScheduleHeldBy(props.runs.runs, props.workflow.summary.concurrency));
+  const clock = createClock(running);
+  const heldBy = (id: string) =>
+    workflowScheduleHeldBy(props.runs.runs, props.workflow.summary.concurrency, triggerOf(id)?.nextDueAt, clock());
   const passive = (id: string) => {
     const kind = kindOf(id);
     return kind === "prompt" || kind === "asset";
@@ -3868,7 +3871,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
                         "--wfn-peer": ringOn(node().id),
                       }}
                     >
-                      <CanvasNodeView node={node()} trigger={triggerOf(node().id)} heldBy={heldBy()} />
+                      <CanvasNodeView node={node()} trigger={triggerOf(node().id)} heldBy={heldBy(node().id)} />
                       <Show when={peerTag(node().id)}>
                         {(peer) => (
                           <span class="wfn-peer-tag" aria-hidden="true">

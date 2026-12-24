@@ -770,7 +770,10 @@ export interface WorkflowDetail {
 export function workflowScheduleHeldBy(
   runs: readonly WorkflowRunDetail[],
   concurrency: WorkflowConcurrency | undefined,
+  nextDueAt: string | null | undefined,
+  now: number,
 ): number | undefined {
+  if (!nextDueAt || Date.parse(nextDueAt) > now) return undefined;
   const open = runs.filter(({ run }) => run.endedAt === null).map(({ run }) => run.number);
   const limit = concurrency?.mode === "parallel" ? (concurrency.limit ?? WORKFLOW_CONCURRENCY_DEFAULT_LIMIT) : 1;
   return open.length >= limit ? Math.min(...open) : undefined;
