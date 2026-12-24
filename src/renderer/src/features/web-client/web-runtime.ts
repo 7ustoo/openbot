@@ -334,6 +334,7 @@ import {
   WORKSPACE_PATH_FIND_CAPABILITY,
   WORKSPACE_PATH_FIND_ROUTE,
 } from "@openbot/contracts/team-protocol/workspace-path-find-v1";
+import { matchingSourceKeys } from "@openbot/i18n";
 import { runTeamEffect } from "@openbot/team-client";
 import type { AccountLiveHostList } from "@openbot/team-client/account-live";
 import { base64ToBytes, bytesToBase64 } from "@openbot/team-client/base64";
@@ -1097,7 +1098,9 @@ export function createWebWorkspaceRuntime(
     }
     if (!result.ok || (result.status ?? 500) >= 400)
       throw new WebHostRequestError(
-        hostRefusal(result) ?? currentText().t("webClient.error.requestIncomplete"),
+        hostRefusal(result) ??
+          (upload ? uploadFailure(result) : null) ??
+          currentText().t("webClient.error.requestIncomplete"),
         result.status === undefined ? (result.reference ?? null) : referenceFrom("http", result.status),
       );
     return result.body;
@@ -2589,6 +2592,23 @@ export function decodeWebFile(value: unknown): WebFile {
     mimeType: requiredString(value, "mimeType"),
     base64,
   };
+}
+
+const UPLOAD_FAILURE_KEYS = [
+  "error.remote.uploadTimeout",
+  "error.remote.attachmentConnectionClosed",
+  "error.remote.attachmentConnectionChanged",
+  "error.remote.attachmentRejected",
+  "error.remote.attachmentChanged",
+  "error.remote.fileTooLarge",
+  "error.remote.uploadCancelled",
+] as const;
+
+function uploadFailure(result: RemoteTeamCommandResult): string | null {
+  if (result.ok || result.status !== undefined || result.reference?.startsWith("host/") || !result.error) return null;
+  const keys = matchingSourceKeys(result.error.trim());
+  const key = UPLOAD_FAILURE_KEYS.find((candidate) => keys.includes(candidate));
+  return key ? currentText().t(key) : null;
 }
 
 function hostRefusal(result: RemoteTeamCommandResult): string | null {
