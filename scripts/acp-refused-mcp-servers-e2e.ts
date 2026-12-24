@@ -415,6 +415,30 @@ try {
     assert.equal(result.reply, "OK", "The agent answers without the tools.");
     assert.equal(result.prompts[0]?.toolsNote, true);
   }
+  const toolless = await agentClient("first-stdio-failure", {
+    http: "false",
+    error: "stdio",
+    accepts: "stdio",
+    startFailureAt: 2,
+    forwarder: FORWARDER,
+  });
+  const [firstStdioFailure] = await phase(toolless.log, 0, async () => {
+    for (let chat = 0; chat < 2; chat += 1)
+      await openThread(toolless.client, "thread/start", { model: "first-stdio-failure/default" });
+    return {};
+  });
+  report.phases["first-stdio-failure"] = firstStdioFailure;
+  assert.deepEqual(
+    fromFirstRefusal(firstStdioFailure.opens).map((line) => [line.servers !== 0, line.refused]),
+    [
+      [true, true],
+      [true, true],
+      [false, false],
+      [true, false],
+    ],
+    "A temporary failure of the first stdio try removes the servers of that chat only.",
+  );
+
   for (const [name, accepts, startFailureAt, expected] of [
     ["http-start-failure", "all", 1, [true, false, false]],
     ["stdio-start-failure", "stdio", 3, [true, false, true, false]],

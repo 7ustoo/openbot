@@ -173,7 +173,7 @@ import {
   type UsableMcpServer,
   usableMcpServers,
 } from "./mcp-provider-shapes";
-import { mcpSecretValues, redactMcpValues } from "./mcp-redaction";
+import { mcpSecretValues, redactMcpValues, withJsonForms } from "./mcp-redaction";
 import { type RelayedMcpToolOutcome, type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
 import { McpToolCheck } from "./mcp-tool-check";
 import { PendingServerRequests } from "./pending-server-requests";
@@ -2997,10 +2997,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             let opened = yield* Effect.result(openSession(mcpServers));
             let openedWithoutMcp = refusedBefore !== null && !forwarder;
             if (Result.isFailure(opened) && this.#refusesSessionMcp(mcpServers, opened.failure)) {
-              const secrets = mcpSecretValues(this.options.mcpServers?.(agentId) ?? []).flatMap((value) => [
-                value,
-                JSON.stringify(value).slice(1, -1),
-              ]);
+              const secrets = withJsonForms(mcpSecretValues(this.options.mcpServers?.(agentId) ?? []));
               const shown = (failure: ProviderClientOperationError) =>
                 redactMcpValues(this.#redact(failureText(failure.cause)), secrets);
               const reason = shown(opened.failure);
@@ -3012,7 +3009,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                 opened = yield* Effect.result(openSession(mcpServers));
               }
               const refusesStdio =
-                forwarder !== null && Result.isFailure(opened) && this.#refusesSessionMcp(mcpServers, opened.failure);
+                forwarder !== null && Result.isFailure(opened) && refusesMcpTransport(opened.failure);
               if (Result.isFailure(opened)) {
                 const { failure } = opened;
                 opened = yield* Effect.result(openSession([]));
