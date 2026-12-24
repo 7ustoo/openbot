@@ -3,6 +3,7 @@ import type { AgentMessage } from "@openbot/ui/data";
 import type {
   ActivityGroupMarkerModel,
   RoutineRunToggleMarkerModel,
+  SearchedMessage,
 } from "@openbot/ui/features/conversation/ChatActionMarker";
 import { groupedMessageIds, groupRoutineCards } from "@openbot/ui/features/conversation/chat-grouping";
 import {
@@ -343,6 +344,17 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       return next;
     });
   }
+  const [searchedMessage, setSearchedMessage] = createSignal<SearchedMessage>();
+  const searchedMessageLoaded = createMemo(() => {
+    const searched = searchedMessage();
+    return searched && listedMessages().some((message) => message.id === searched.id) ? searched : undefined;
+  });
+  function openMessageRow(messageId: string): void {
+    setSearchedMessage({ id: messageId });
+  }
+  function forgetSearchedMessage(): void {
+    setSearchedMessage(undefined);
+  }
   const visitUnread = createMemo<{ identity: string; messageId: string | null }>((previous) => {
     const identity = `${deps.props.server?.id ?? "local"}:${conversationOwnerId(deps.props) ?? ""}`;
     const messageId = deps.props.firstUnreadMessageId;
@@ -393,6 +405,23 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     const rows =
       boundary < 0 ? group(messages) : [...group(messages.slice(0, boundary)), ...group(messages.slice(boundary))];
     return expandRoutineRunGroups(rows, messages, routineRunTurns(), openRoutineRuns());
+  });
+  const searchedRow = createMemo(() => {
+    const searched = searchedMessageLoaded();
+    if (!searched) return undefined;
+    return untrack(() => {
+      const marker = listedMessages().find((message) => message.id === searched.id)?.actionMarker;
+      if (marker?.kind !== "agent-message") return undefined;
+      const row = timelineMessages().find((message) => groupedMessageIds(message)?.split(" ").includes(searched.id));
+      const group = row?.actionMarker;
+      return { exchangeId: marker.messageId, groupId: group?.kind === "activity-group" ? group.groupId : undefined };
+    });
+  });
+  createEffect(searchedRow, (row) => {
+    if (!row) return;
+    const { exchangeId, groupId } = row;
+    setOpenAgentMessages((open) => new Set(open).add(exchangeId));
+    if (groupId) setOpenActivityGroups((open) => new Set(open).add(groupId));
   });
   const rowKey = (message: AgentMessage): string =>
     message.meetTranscript ? message.id : (deps.handedOverRowKeys().get(message.id) ?? message.id);
@@ -712,6 +741,9 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     toggleRoutineRun,
     toggleActivityGroup,
     toggleAgentMessage,
+    searchedMessage,
+    openMessageRow,
+    forgetSearchedMessage,
     updateAnswers,
     timelineIndexById,
     keepPageDrawn,
