@@ -45,11 +45,36 @@ export function blockDirectionOverride(text: string): "rtl" | undefined {
   return needsOverride ? "rtl" : undefined;
 }
 
+const LOWERCASE_START = /^\P{L}*\p{Ll}/u;
+const SENTENCE_LOWERCASE_WORDS = 2;
+const OPENING_MARK = /^["'([«“‘„]/u;
+
+function splitAtRightToLeft(line: string): { lowercaseWordsBefore: number; rest: string[] } {
+  const words = line.split(/\s+/u).filter((word) => textDirection(word) !== undefined);
+  const firstRightToLeft = words.findIndex((word) => textDirection(word) === "rtl");
+  if (firstRightToLeft === -1) return { lowercaseWordsBefore: 0, rest: [] };
+  return {
+    lowercaseWordsBefore: words.slice(1, firstRightToLeft).filter((word) => LOWERCASE_START.test(word)).length,
+    rest: words.slice(firstRightToLeft),
+  };
+}
+
+function readsAsLatinSentence(line: string): boolean {
+  const { lowercaseWordsBefore, rest } = splitAtRightToLeft(line);
+  const rightToLeftWords = rest.filter((word) => textDirection(word) === "rtl").length;
+  return lowercaseWordsBefore >= SENTENCE_LOWERCASE_WORDS || rest.length - rightToLeftWords >= rightToLeftWords;
+}
+
+function canBecomeLatinSentence(line: string): boolean {
+  const { lowercaseWordsBefore, rest } = splitAtRightToLeft(line);
+  return lowercaseWordsBefore > 0 || OPENING_MARK.test(rest[0] ?? "");
+}
+
 function hasUnclearDirection(text: string): boolean {
   return (
     textDirection(text) === "ltr" &&
     blockDirectionOverride(text) === undefined &&
-    text.split("\n").every((line) => textDirection(line) !== "ltr" || hasRightToLeftLetter(line))
+    text.split("\n").every((line) => textDirection(line) !== "ltr" || !readsAsLatinSentence(line))
   );
 }
 
@@ -58,8 +83,13 @@ export function clearTextDirection(text: string): TextDirection | undefined {
   return blockDirectionOverride(text) ?? textDirection(text);
 }
 
-export function surroundingDirectionOverride(text: string, surroundings: TextDirection | undefined): "rtl" | undefined {
-  return surroundings === "rtl" && hasUnclearDirection(text) ? "rtl" : undefined;
+export function surroundingDirectionOverride(
+  text: string,
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): "rtl" | undefined {
+  if (surroundings !== "rtl" || !hasUnclearDirection(text)) return undefined;
+  return beingWritten && canBecomeLatinSentence(text.split("\n").at(-1) ?? "") ? undefined : "rtl";
 }
 
 export function majorityDirection(directions: Iterable<TextDirection | undefined>): TextDirection | undefined {

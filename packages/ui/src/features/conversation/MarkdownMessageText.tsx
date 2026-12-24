@@ -492,7 +492,7 @@ function MarkdownBlocks(props: {
             <Match when={tokenOf("blockquote")}>
               {(token) => (
                 <blockquote
-                  dir={tokensDirection(token().tokens, props.surroundings)}
+                  dir={tokensDirection(token().tokens, props.surroundings, item().streaming)}
                   data-holds-table={holdsTableAttribute(token().tokens)}
                 >
                   <MarkdownBlocks
@@ -587,7 +587,7 @@ function MarkdownTextBlock(props: {
           component={`h${level}`}
           class="message-markdown-heading"
           data-level={level}
-          dir={proseDirection(token.tokens, props.surroundings)}
+          dir={proseDirection(token.tokens, props.surroundings, props.streaming === true)}
         >
           <MarkdownInline
             tokens={token.tokens}
@@ -601,7 +601,7 @@ function MarkdownTextBlock(props: {
     case "paragraph": {
       if (!tokenIs(token, "paragraph")) return token.raw;
       return (
-        <p dir={proseDirection(token.tokens, props.surroundings)}>
+        <p dir={proseDirection(token.tokens, props.surroundings, props.streaming === true)}>
           <MarkdownInline
             tokens={token.tokens}
             content={props.content}
@@ -676,7 +676,7 @@ function MarkdownList(props: {
     () => surroundingDirection(items(), props.surroundings),
     () => props.messageStreaming,
   );
-  const direction = createMemo(() => tokensDirection(items(), surroundings()));
+  const direction = createMemo(() => tokensDirection(items(), surroundings(), props.streaming === true));
   const listHoldsTable = createMemo(() => holdsTableAttribute(items().flatMap((item) => item.tokens)));
   return (
     <Dynamic
@@ -705,7 +705,7 @@ function MarkdownList(props: {
           return (
             <li
               class={item().task ? "message-markdown-task" : undefined}
-              dir={itemDirection(children(), surroundings())}
+              dir={itemDirection(children(), surroundings(), streaming())}
               data-holds-table={hasTable()}
             >
               <Show when={item().task} fallback={blocks()}>
@@ -753,10 +753,12 @@ function MarkdownTable(props: {
       headers().length >= 3 &&
       rows().every((row) => row.slice(1).every((cell) => cell.text === "✓" || cell.text === "—")),
   );
+  const isStreamingCell = (cell: Tokens.TableCell) => cell === rows().at(-1)?.[streamingCellIndex()];
   const cellDirection = (cell: Tokens.TableCell) =>
     replyTable()
-      ? (plainTextDirectionOverride(cell.text) ?? surroundingDirectionOverride(proseText(cell.tokens), surroundings()))
-      : proseOverride(cell.tokens, surroundings());
+      ? (plainTextDirectionOverride(cell.text) ??
+        surroundingDirectionOverride(proseText(cell.tokens), surroundings(), isStreamingCell(cell)))
+      : proseOverride(cell.tokens, surroundings(), isStreamingCell(cell));
   const direction = createMemo(() => {
     if (!replyTable()) return cellsDirection(cells(), surroundings());
     for (const cell of cells()) {
@@ -766,11 +768,7 @@ function MarkdownTable(props: {
     return undefined;
   });
   const renderCell = (cell: Tokens.TableCell) => (
-    <MarkdownInline
-      tokens={cell.tokens}
-      content={props.content}
-      streaming={cell === rows().at(-1)?.[streamingCellIndex()]}
-    />
+    <MarkdownInline tokens={cell.tokens} content={props.content} streaming={isStreamingCell(cell)} />
   );
   return (
     <Switch
@@ -1126,26 +1124,35 @@ function firstClearDirection(cells: readonly Tokens.TableCell[]): TextDirection 
   return undefined;
 }
 
-function tokensDirection(tokens: readonly Token[], surroundings: TextDirection | undefined): TextDirection | undefined {
+function tokensDirection(
+  tokens: readonly Token[],
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): TextDirection | undefined {
   for (const token of tokens) {
-    const direction = tokenDirection(token, surroundings);
+    const direction = tokenDirection(token, surroundings, beingWritten && token === tokens.at(-1));
     if (direction) return direction;
   }
   return undefined;
 }
 
-function tokenDirection(token: Token, surroundings: TextDirection | undefined): TextDirection | undefined {
+function tokenDirection(
+  token: Token,
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): TextDirection | undefined {
   if (!isProseToken(token)) return undefined;
   if ((tokenIs(token, "paragraph") || tokenIs(token, "heading") || tokenIs(token, "text")) && token.tokens) {
-    const override = proseOverride(token.tokens, surroundings);
+    const override = proseOverride(token.tokens, surroundings, beingWritten);
     if (override) return override;
   }
-  if (tokenIs(token, "list")) return tokensDirection(token.items, surroundingDirection(token.items, surroundings));
+  if (tokenIs(token, "list"))
+    return tokensDirection(token.items, surroundingDirection(token.items, surroundings), beingWritten);
   if (tokenIs(token, "table")) {
     const cells = [...token.header, ...token.rows.flat()];
     return cellsDirection(cells, firstClearDirection(cells) ?? surroundings);
   }
-  if ("tokens" in token && token.tokens) return tokensDirection(token.tokens, surroundings);
+  if ("tokens" in token && token.tokens) return tokensDirection(token.tokens, surroundings, beingWritten);
   return "text" in token && typeof token.text === "string" ? textDirection(token.text) : undefined;
 }
 
@@ -1181,20 +1188,34 @@ function blocksProseText(tokens: readonly Token[]): string {
     .join("\n");
 }
 
-function itemDirection(tokens: readonly Token[], surroundings: TextDirection | undefined): "rtl" | "auto" {
+function itemDirection(
+  tokens: readonly Token[],
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): "rtl" | "auto" {
   const override = blockDirectionOverride(blocksProseText(tokens));
   if (override) return override;
   const lead = tokens.find((token) => tokenIs(token, "paragraph") || tokenIs(token, "text"));
-  return (lead && surroundingDirectionOverride(blocksProseText([lead]), surroundings)) ?? "auto";
+  if (!lead) return "auto";
+  const leadBeingWritten = beingWritten && lead === tokens.at(-1);
+  return surroundingDirectionOverride(blocksProseText([lead]), surroundings, leadBeingWritten) ?? "auto";
 }
 
-function proseOverride(tokens: readonly Token[], surroundings: TextDirection | undefined): "rtl" | undefined {
+function proseOverride(
+  tokens: readonly Token[],
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): "rtl" | undefined {
   const text = proseText(tokens);
-  return blockDirectionOverride(text) ?? surroundingDirectionOverride(text, surroundings);
+  return blockDirectionOverride(text) ?? surroundingDirectionOverride(text, surroundings, beingWritten);
 }
 
-function proseDirection(tokens: readonly Token[], surroundings: TextDirection | undefined): "rtl" | "auto" {
-  return proseOverride(tokens, surroundings) ?? "auto";
+function proseDirection(
+  tokens: readonly Token[],
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): "rtl" | "auto" {
+  return proseOverride(tokens, surroundings, beingWritten) ?? "auto";
 }
 
 function cellsDirection(
@@ -1202,7 +1223,8 @@ function cellsDirection(
   surroundings: TextDirection | undefined,
 ): TextDirection | undefined {
   for (const cell of cells) {
-    const direction = proseOverride(cell.tokens, surroundings) ?? tokensDirection(cell.tokens, surroundings);
+    const direction =
+      proseOverride(cell.tokens, surroundings, false) ?? tokensDirection(cell.tokens, surroundings, false);
     if (direction) return direction;
   }
   return undefined;

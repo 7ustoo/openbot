@@ -328,6 +328,8 @@ export const ArabicUnclearLines: Story = {
         "| الأداة | الحالة |",
         "| --- | --- |",
         "| Flutter: إطار العمل | GitHub نظيف |",
+        "",
+        "The company (شركة النور) is pleased to announce a new branch in Cairo.",
       ].join("\n"),
       status: undefined,
       attachments: [],
