@@ -38,8 +38,8 @@ const MAX_HIDDEN_SECRET_FIELDS = 10;
 const HIDDEN_SECRET_FIELD_STATE = "hidden:submit_secret only";
 export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
-export const SNAPSHOT_OVERLAY_FIRST_NOTE =
-  "The page has more elements than this list can hold. The list starts with the open menu, list or dialog, so some other elements of the page are not listed. To use one of them, use a css target, or close the menu or dialog when you do not need it.";
+export const SNAPSHOT_OVERLAY_KEPT_NOTE =
+  "The page has more elements than this list can hold. The list keeps the open menu, list or dialog, so some other elements are not listed. To use one of them, use a css target, or close the menu or dialog when you do not need it.";
 export const SNAPSHOT_EMPTY_PAGE_NOTE =
   "The page shows no text and no controls. It can still be drawing its content, show only pictures, or be empty on purpose. Before you decide that it failed or that a sign-in is missing, take a screenshot to see it, or wait for its text or a control with wait_for.";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable";
@@ -272,7 +272,9 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
   let hasRoot = true;
   let truncated = false;
   let controlsIncomplete = false;
-  let overlayFirst = false;
+  let overlayMoves = false;
+  let hasOverlayControl = false;
+  const keptRefs = new Set<string>();
   const documents: Array<{ capture: SnapshotTarget; contextId?: number }> = [];
   let frameBudget = MAX_FRAME_DOCUMENTS;
   for (const capture of captures) {
@@ -322,7 +324,7 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
               undefined,
               contextId,
               listSecretFields,
-            ).pipe(Effect.catch(() => Effect.succeed({ nodes: [], overlayFirst: false })))
+            ).pipe(Effect.catch(() => Effect.succeed({ nodes: [], overlayMoves: false })))
           : collectActionableNodesEffect(send, capture, remainingElements, pass, deadline, contextId, listSecretFields),
         controlDeadline,
       );
@@ -331,7 +333,7 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
         break;
       }
       if (!overlayPass && collected.value.nodes.some((candidate) => !candidate.hiddenInput)) hasPageContent = true;
-      overlayFirst ||= collected.value.overlayFirst;
+      overlayMoves ||= collected.value.overlayMoves;
       for (const candidate of collected.value.nodes) {
         const ref = `${revision}:${capture.targetId ?? "main"}:${candidate.backendNodeId}`;
         if (targets.has(ref)) continue;
@@ -359,6 +361,8 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
           frame: frameId ? { id: frameId, url: redactedMetadataUrl(capture.url) } : null,
         };
         elements.push(element);
+        if (candidate.kept) keptRefs.add(ref);
+        hasOverlayControl ||= candidate.kept === "overlay";
         if (!candidate.hiddenInput) pageElementCount += 1;
         targets.set(ref, {
           backendNodeId: candidate.backendNodeId,
@@ -381,7 +385,8 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
     truncated:
       truncated || controlsIncomplete || text.length > MAX_SNAPSHOT_TEXT || pageElementCount >= MAX_SNAPSHOT_ELEMENTS,
     controlsIncomplete,
-    overlayCut: overlayFirst && pageElementCount >= MAX_SNAPSHOT_ELEMENTS,
+    overlayCut: overlayMoves && hasOverlayControl && pageElementCount >= MAX_SNAPSHOT_ELEMENTS,
+    keep: { refs: keptRefs, note: hasOverlayControl ? SNAPSHOT_OVERLAY_KEPT_NOTE : undefined },
     hasVisualSurface,
     hasFrame,
     hasRoot,
@@ -984,6 +989,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
     visibleText: string;
     rangeValue: string | null;
     hiddenInput: HiddenInputUse | null;
+    kept: "overlay" | "focus" | null;
   }> = [];
   let pageElementCount = 0;
   const batchSize = MAX_SNAPSHOT_ELEMENTS;
@@ -1005,9 +1011,9 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   const exception = recordValue(collection.exceptionDetails);
   if (exception) return yield* browserFailure(new Error(exceptionDescription(exception)));
   const collectionId = stringValue(recordValue(collection.result)?.objectId);
-  if (!collectionId) return { nodes: results, overlayFirst: false };
+  if (!collectionId) return { nodes: results, overlayMoves: false };
   const objectIds: string[] = [];
-  let overlayFirst = false;
+  let overlayMoves = false;
   yield* Effect.gen(function* () {
     const properties = yield* send(
       "Runtime.getProperties",
@@ -1015,11 +1021,12 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
       capture.sessionId,
     );
     const descriptors = Array.isArray(properties.result) ? properties.result.filter(isRecord) : [];
-    const listedNumber = (name: string) =>
-      numberValue(recordValue(descriptors.find((descriptor) => stringValue(descriptor.name) === name)?.value)?.value) ??
-      0;
-    const overlayStart = listedNumber("overlayStart");
-    const overlayEnd = overlayStart + listedNumber("overlayCount");
+    const listed = (name: string) =>
+      recordValue(descriptors.find((descriptor) => stringValue(descriptor.name) === name)?.value)?.value;
+    const listedIndexes = (name: string) => new Set(stringValue(listed(name)).split(",").filter(Boolean).map(Number));
+    const overlayIndexes = listedIndexes("overlayIndexes");
+    const focusedIndexes = listedIndexes("focusedIndexes");
+    overlayMoves = listed("overlayMoves") === true;
     objectIds.push(
       ...descriptors
         .filter((descriptor) => /^\d+$/.test(stringValue(descriptor.name)))
@@ -1074,9 +1081,10 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
       );
       for (const [index, candidate] of resolved.entries()) {
         if (candidate === null || (!candidate.hiddenInput && pageElementCount >= limit)) continue;
-        results.push(candidate);
+        const position = offset + index;
+        const kept = overlayIndexes.has(position) ? "overlay" : focusedIndexes.has(position) ? "focus" : null;
+        results.push({ ...candidate, kept });
         if (!candidate.hiddenInput) pageElementCount += 1;
-        overlayFirst ||= offset + index >= overlayStart && offset + index < overlayEnd;
       }
       yield* browserSync(() => assertBeforeDeadline(deadline));
     }
@@ -1093,7 +1101,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
       }).pipe(Effect.orDie),
     ),
   );
-  return { nodes: results, overlayFirst };
+  return { nodes: results, overlayMoves };
 });
 
 function actionableNodesExpression(
@@ -1190,13 +1198,15 @@ function actionableNodesExpression(
       return nodes.some(node => !kept.has(node));
     };
     let order = inOrder(inView, hiddenFileInputs, outside);
-    const overlayMoves = cuts(order, [...overlay]);
+    const overlayControls = new Set([...overlay, ...overlayOutside]);
+    const overlayMoves = cuts(order, [...overlayControls]);
     if (overlayMoves) order = inOrder([...overlay], inView, hiddenFileInputs, [...overlayOutside], outside);
-    const focusMoves = cuts(order, focusedControl);
-    if (focusMoves) order = inOrder(focusedControl, order);
+    if (cuts(order, focusedControl)) order = inOrder(focusedControl, order);
     const listedNodes = order.slice(0, limit);
-    listedNodes.overlayStart = hiddenSecretFields.length + (focusMoves ? 1 : 0);
-    listedNodes.overlayCount = overlayMoves ? overlay.size : 0;
+    const indexesOf = nodes => listedNodes.flatMap((node, index) => nodes.has(node) ? [index] : []).join();
+    const overlayIndexes = indexesOf(overlayControls);
+    const focusedIndexes = indexesOf(new Set(focusedControl));
+    Object.assign(listedNodes, { overlayMoves, overlayIndexes, focusedIndexes });
     return listedNodes;
   })()`;
 }
@@ -1247,7 +1257,14 @@ function redactedMetadataUrl(value: string | undefined): string {
   }
 }
 
-export function boundSerializedSnapshot(snapshot: BrowserSnapshot): void {
+interface SnapshotKeep {
+  refs: ReadonlySet<string>;
+  note: string | undefined;
+}
+
+const KEEP_NOTHING: SnapshotKeep = { refs: new Set(), note: undefined };
+
+export function boundSerializedSnapshot(snapshot: BrowserSnapshot, keep = KEEP_NOTHING): void {
   let bytes = Buffer.byteLength(JSON.stringify(snapshot));
   while (bytes > MAX_SERIALIZED_SNAPSHOT_BYTES) {
     if (snapshot.text.length > 0) {
@@ -1255,8 +1272,12 @@ export function boundSerializedSnapshot(snapshot: BrowserSnapshot): void {
       const excess = bytes - MAX_SERIALIZED_SNAPSHOT_BYTES;
       snapshot.text = snapshot.text.slice(0, Math.max(0, snapshot.text.length - Math.max(1, excess)));
     } else if (snapshot.elements.length > 0) {
-      snapshot.elements.pop();
+      snapshot.elements.splice(
+        snapshot.elements.findLastIndex((element) => !keep.refs.has(element.ref)),
+        1,
+      );
       snapshot.truncated = true;
+      if (keep.note) snapshot.elementsNote ??= keep.note;
     } else if (snapshot.diagnostics.length > 0) snapshot.diagnostics.shift();
     else if (snapshot.actions.length > 0) snapshot.actions.shift();
     else throw new Error("Browser snapshot exceeds its serialized size limit.");
@@ -1366,12 +1387,12 @@ export class CardValueScrub {
     return this.active && this.text(value) !== value;
   }
 
-  snapshot(snapshot: BrowserSnapshot): BrowserSnapshot {
+  snapshot(snapshot: BrowserSnapshot, keep = KEEP_NOTHING): BrowserSnapshot {
     if (!this.active) return snapshot;
     const scrubbed: BrowserSnapshot = JSON.parse(JSON.stringify(snapshot), (_key, value: unknown) =>
       typeof value === "string" ? this.text(value) : value,
     );
-    boundSerializedSnapshot(scrubbed);
+    boundSerializedSnapshot(scrubbed, keep);
     return scrubbed;
   }
 }

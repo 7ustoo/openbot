@@ -76,7 +76,7 @@ import {
   type SemanticMatch,
   SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE,
   SNAPSHOT_EMPTY_PAGE_NOTE,
-  SNAPSHOT_OVERLAY_FIRST_NOTE,
+  SNAPSHOT_OVERLAY_KEPT_NOTE,
   type SnapshotTarget,
   semanticAxMatches,
   type TargetCandidateText,
@@ -1505,14 +1505,14 @@ export class BrowserCdpEngine {
           ...(parsed.controlsIncomplete
             ? { elementsNote: SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE }
             : parsed.overlayCut
-              ? { elementsNote: SNAPSHOT_OVERLAY_FIRST_NOTE }
+              ? { elementsNote: SNAPSHOT_OVERLAY_KEPT_NOTE }
               : {}),
           ...(emptyPage && challenge === null ? { emptyPageNote: SNAPSHOT_EMPTY_PAGE_NOTE } : {}),
           focus,
           diagnostics: context.diagnostics,
           actions: context.actions,
         };
-        boundSerializedSnapshot(snapshot);
+        boundSerializedSnapshot(snapshot, parsed.keep);
         const retainedRefs = new Set(snapshot.elements.map((element) => element.ref));
         const previousTargets = this.#targets;
         const previousRevision = this.#lastSnapshot?.revision;
@@ -1537,7 +1537,7 @@ export class BrowserCdpEngine {
           : parsed.hasFrame
             ? "iframe"
             : "low-semantic-coverage";
-        return { snapshot: this.#cardScrub.snapshot(snapshot), recommendImage, imageReason, challenge };
+        return { snapshot: this.#cardScrub.snapshot(snapshot, parsed.keep), recommendImage, imageReason, challenge };
       }),
     );
   });

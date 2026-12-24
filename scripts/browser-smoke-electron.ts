@@ -2312,6 +2312,19 @@ async function main(): Promise<void> {
     if (pageOrder.join() !== "First,Second,Third,Dialog action") {
       throw new Error(`V2 snapshot changed the page order of a list that holds every control: ${pageOrder.join()}`);
     }
+    await boundedContents.executeJavaScript(
+      `document.body.replaceChildren(...Array.from({ length: 90 }, (_, index) => Object.assign(document.createElement('textarea'), { ariaLabel: 'Long ' + index, value: 'x'.repeat(2_000) })), Object.assign(document.createElement('div'), { role: 'dialog', ariaModal: 'true', innerHTML: '<button>Dialog action</button>' })); true`,
+      true,
+    );
+    const largeSnapshot = await runCauseEffect(browser.snapshot(boundedTab.id));
+    if (
+      largeSnapshot.elements.length >= 91 ||
+      largeSnapshot.elements[0]?.name !== "Long 0" ||
+      largeSnapshot.elements.at(-1)?.name !== "Dialog action" ||
+      !largeSnapshot.elementsNote
+    ) {
+      throw new Error("V2 snapshot size limit cut the open dialog.");
+    }
     for (const shadowHost of [false, true]) {
       await boundedContents.executeJavaScript(
         `{
