@@ -1,4 +1,5 @@
 import { agentTemplateIdFromWebAppSearch, WEB_APP_AGENT_TEMPLATE_PARAM } from "@openbot/contracts/agent-template-links";
+import { WEB_APP_BILLING_PARAM, WEB_APP_BILLING_PAYMENT } from "@openbot/contracts/billing";
 import { companySignInErrorKey, WEB_APP_COMPANY_SIGN_IN_ERROR_PARAM } from "@openbot/contracts/company-sign-in";
 import { type EmailLink, emailLinkFromWebAppSearch, withoutEmailLinkParams } from "@openbot/contracts/email-links";
 import { type FirstTouch, readFirstTouch } from "@openbot/contracts/first-touch";
@@ -69,7 +70,7 @@ import { createWebAccountCalls } from "./web-account";
 import { startWebAccountLive } from "./web-account-live";
 import { deleteSavedAgentPictures } from "./web-agent-pictures";
 import { createWebAppearancePreference } from "./web-appearance-preference";
-import { takeWebAppStart, WEB_APP_BILLING_PARAM, type WebAppStart } from "./web-billing";
+import { takeWebAppStart, type WebAppStart } from "./web-billing";
 import { syncWebChatBackground } from "./web-chat-background";
 import { saveChatLinkForSignIn, takeChatLink } from "./web-chat-link";
 import type { WebRuntimeFactory } from "./web-client-context";
@@ -208,14 +209,19 @@ function takeEmailLink(): EmailLink | null {
 
 type BillingReturn = DesktopAnalyticsProperties<"billing_return_viewed">;
 
-function takeBillingReturn(): BillingReturn | null {
+interface BillingLink {
+  event: BillingReturn | null;
+}
+
+function takeBillingLink(): BillingLink | null {
   const url = new URL(window.location.href);
   const kind = url.searchParams.get(WEB_APP_BILLING_PARAM);
   if (kind === null) return null;
   const outcome = url.searchParams.get("cancelled") === "1" ? "cancelled" : "completed";
   for (const name of [WEB_APP_BILLING_PARAM, "cancelled"]) url.searchParams.delete(name);
   window.history.replaceState(window.history.state, "", url);
-  return kind === "license" || kind === "portal" ? { outcome, kind } : { outcome };
+  if (kind === WEB_APP_BILLING_PAYMENT) return { event: null };
+  return { event: kind === "license" || kind === "portal" ? { outcome, kind } : { outcome } };
 }
 
 function takeStartLink(): WebAppStart | null {
@@ -289,12 +295,12 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       window.location.assign(extensionReturnUrl(extensionConnect, { error: "login_required" }));
     },
   );
-  const initialBillingReturn = takeBillingReturn();
+  const initialBillingLink = takeBillingLink();
   const initialHostingReturn = takeHostingReturn();
-  const [billingReturn, setBillingReturn] = createSignal(initialBillingReturn !== null);
+  const [billingReturn, setBillingReturn] = createSignal(initialBillingLink !== null);
   const [hostingReturn, setHostingReturn] = createSignal(initialHostingReturn);
   let billingReturnEvent: BillingReturn | null =
-    initialBillingReturn ??
+    initialBillingLink?.event ??
     (initialHostingReturn ? { outcome: initialHostingReturn.paid ? "completed" : "cancelled", kind: "plan" } : null);
   let companySignInReturnError = takeCompanySignInError();
   const addressHadLink =
@@ -307,7 +313,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
     chatLink() !== null ||
     startLink() !== null ||
     extensionConnect !== null ||
-    initialBillingReturn !== null ||
+    initialBillingLink !== null ||
     initialHostingReturn !== null ||
     companySignInReturnError !== null;
   const [workspace, setWorkspace] = createSignal<typeof WebWorkspace>();

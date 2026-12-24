@@ -23,6 +23,7 @@ import {
   decodeAppLanguagePreference,
   decodeApprovalAutomationPreference,
   decodeAppSetupState,
+  decodeBillingPaymentDue,
   decodeBillingPlanChangePreview,
   decodeBillingState,
   decodeCentralAuthState,
@@ -1121,5 +1122,20 @@ describe("plan change preview decoding", () => {
     ["a period end that is text", { ...upgrade, periodEnd: "soon" }],
   ])("refuses an upgrade with %s", (_name, value) => {
     expect(() => decodeBillingPlanChangePreview(value)).toThrow("Invalid plan change response.");
+  });
+});
+
+describe("payment status decoding", () => {
+  it("keeps the products with a payment that is past due", () => {
+    expect(decodeBillingPaymentDue({ products: [] })).toEqual({ products: [] });
+    expect(decodeBillingPaymentDue({ products: ["server", "card"], extra: 1 })).toEqual({ products: ["server"] });
+  });
+
+  it.each([
+    ["no products", {}],
+    ["text for the products", { products: "server" }],
+    ["no object", null],
+  ])("refuses a response with %s", (_name, value) => {
+    expect(() => decodeBillingPaymentDue(value)).toThrow("Invalid payment status response.");
   });
 });

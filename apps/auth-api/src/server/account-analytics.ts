@@ -130,6 +130,7 @@ const EMAIL_KINDS = [
   "license",
   "owner_transfer",
   "server_ready",
+  "payment_failed",
 ] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 const EMAIL_RESULTS = ["accepted", "rate_limited", "unknown", "failed"] as const;

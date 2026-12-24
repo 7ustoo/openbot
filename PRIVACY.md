@@ -154,7 +154,7 @@ copied into the events.
 
 For each email that the account service sends from its mailbox (a sign-in code, an invitation, an
 ownership transfer, a contact message, a welcome email for a server plan, a custom server notice,
-or a license email), it sends OpenPanel one event with the kind of email and the result of the send. This
+a failed payment notice, or a license email), it sends OpenPanel one event with the kind of email and the result of the send. This
 event has no account ID, email address, name or message content.
 
 Every 5 minutes, each Signal host sends OpenPanel one event with the number of TURN relay allocations

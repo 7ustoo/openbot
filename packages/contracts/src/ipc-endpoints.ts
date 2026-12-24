@@ -5,6 +5,7 @@ import type { AppInterfaceSizePreference, SetAppInterfaceSizePreferenceInput } f
 import type { AppLanguagePreference, SetAppLanguagePreferenceInput } from "./app-language";
 import type { AppLogoColorPreference, SetAppLogoColorPreferenceInput } from "./app-logo-color";
 import type {
+  BillingPaymentDue,
   BillingPlanChangePreview,
   BillingPlanChangeRequest,
   BillingPlanMoveRequest,
@@ -1805,6 +1806,7 @@ export const IPC_ENDPOINTS = {
   },
   billing: {
     getState: request<undefined, BillingState>()("billing:get-state"),
+    getPaymentDue: request<undefined, BillingPaymentDue>()("billing:get-payment-due"),
     openPortal: request<BillingPortalRequest, void>()("billing:open-portal"),
     buyStorage: request<BillingStorageRequest, BillingState>()("billing:buy-storage"),
     previewPlanChange: request<BillingPlanChangeRequest, BillingPlanChangePreview>()("billing:preview-plan-change"),

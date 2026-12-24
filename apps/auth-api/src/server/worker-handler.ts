@@ -53,6 +53,7 @@ import { enforceMarketplaceIngress, MarketplaceRateLimitError } from "./marketpl
 import { mediaGatewayFromBinding } from "./media-gateway";
 import { d1OverloadedRecently, observedD1 } from "./observed-d1";
 import { observedObjectBindings, takeObjectCallFailures } from "./observed-objects";
+import { deliverPaymentReminders, type PaymentReminderBindings } from "./payment-reminders";
 import {
   deliverDueRemoteAuthEvents,
   deliverRolledBackHostEvents,
@@ -317,6 +318,7 @@ export function createWorkerHandler(
       controller: Pick<ScheduledController, "scheduledTime"> & Partial<Pick<ScheduledController, "cron">>,
       workerBindings: RemoteAuthEventBindings &
         CustomServerReadyEmailBindings &
+        PaymentReminderBindings &
         Partial<
           Pick<
             WorkerBindings,
@@ -388,6 +390,15 @@ export function createWorkerHandler(
               ),
             );
           }).catch(() => console.warn("Custom server email check failed.")),
+          withHostD1Truth(bindings, () => {
+            const { analytics, flush } = tickAnalytics(bindings);
+            return runApiEffect(
+              deliverPaymentReminders(bindings, analytics, controller.scheduledTime).pipe(
+                Effect.catch(() => Effect.sync(() => console.warn("Payment reminder check failed."))),
+                Effect.ensuring(flush),
+              ),
+            );
+          }).catch(() => console.warn("Payment reminder check failed.")),
         ]);
         return;
       }

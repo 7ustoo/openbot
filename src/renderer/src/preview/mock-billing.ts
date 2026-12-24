@@ -122,6 +122,7 @@ export function createMockBilling(
   let details: BillingDetails = { ...savedDetails };
   return {
     getState: async () => structuredClone(state),
+    getPaymentDue: async () => ({ products: [] }),
     openPortal: async (request) => {
       if (request.flow === "update") return;
       servers.splice(
