@@ -638,6 +638,7 @@ import type {
   TeamApiSidebarLayout,
 } from "./team-api/dependencies";
 import { seesEveryMailbox, singleMailboxSync } from "./team-api/email-single-mailbox";
+import { faultLogValue } from "./team-api/fault-log-value";
 import { HttpError } from "./team-api/http-error";
 import {
   clientHiddenAgentIds,
@@ -910,6 +911,7 @@ const requireModule = createRequire(import.meta.url);
 const webSockets: typeof Ws = requireModule(join(dirname(requireModule.resolve("ws/package.json")), "index.js"));
 
 const logger = createOpenBotLogger("team-api-server");
+const faultLogger = createOpenBotLogger("team-api-fault");
 
 type AccessMember = Pick<TeamMemberSummary, "id" | "role">;
 
@@ -2340,10 +2342,10 @@ export class TeamApiServer {
       const code = error instanceof RemoteScreenError ? error.code : undefined;
       if (!expected) {
         const path = this.#responseRoutes.get(response)?.path ?? "/";
-        (this.#options.logger ?? logger).error(
+        (this.#options.logger ?? faultLogger).error(
           "Team API request failed:",
           `${method} ${path} ${status}`,
-          toLogValue(error),
+          faultLogValue(error),
         );
       }
       if (response.headersSent) {

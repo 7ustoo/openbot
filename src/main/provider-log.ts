@@ -42,7 +42,7 @@ const MAIN_LOG_PREFIXES = [
   "signal-ingress",
   "drain-scheduler",
   "linux-gpu",
-  "team-api-server",
+  "team-api-fault",
 ] as const;
 
 const pendingLogAppends = new Set<Fiber.Fiber<void>>();
