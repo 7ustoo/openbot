@@ -304,31 +304,40 @@ async function main(): Promise<void> {
         assert.ok(text.includes(`Steps of ${name}.`));
         return [exit.value.skillName, slug];
       };
+      const refused = async (agentId: string, name: string, source: "automatic" | "manual" = "automatic") => {
+        const before = await Effect.runPromise(library.list());
+        assert.ok(Exit.isFailure(await learn(agentId, name, source)));
+        assert.equal((await Effect.runPromise(library.list())).length, before.length);
+      };
+      const idOf = async (name: string) => {
+        const skill = (await Effect.runPromise(library.list())).find((each) => each.name === name);
+        assert.ok(skill);
+        return skill.id;
+      };
+
       assert.deepEqual(await saved("caller", "Windows 并存升级验收"), ["Windows 并存升级验收", "windows"]);
       assert.deepEqual(await saved("caller", "Windows 并存升级"), ["Windows 并存升级 2", "windows-2"]);
       assert.deepEqual(await saved("caller", "Windows 安装检查"), ["Windows 安装检查 3", "windows-3"]);
-      assert.deepEqual(await saved("caller", "Invoice export"), ["Invoice export", "invoice-export"]);
-      assert.deepEqual(await saved("other", "Invoice export"), ["Invoice export 2", "invoice-export-2"]);
-      assert.deepEqual(await saved("caller", "月次レポート"), ["月次レポート 2", "2"]);
+      assert.deepEqual(await saved("other", "Windows 卸载步骤"), ["Windows 卸载步骤 4", "windows-4"]);
+      await refused("caller", "Windows 打印机", "manual");
 
-      const long = `${"Quarterly invoice export ".repeat(4).slice(0, 59)}🚀 and the rest`;
-      assert.deepEqual((await saved("caller", long))[0], long);
-      const [longName = "", longSlug = ""] = await saved("other", long);
+      const long = `${"Quarterly invoice export ".repeat(4).slice(0, 59)}🚀 and the`;
+      assert.deepEqual((await saved("caller", `${long} rest`))[0], `${long} rest`);
+      const [longName = "", longSlug = ""] = await saved("caller", `${long} total`);
       assert.ok(longName.endsWith(" 2") && !/\p{Cs}/u.test(longName) && longSlug.endsWith("-2"));
 
-      assert.ok(Exit.isFailure(await learn("caller", "Windows 并存升级", "automatic")));
-      assert.ok(Exit.isFailure(await learn("other", "Invoice export", "automatic")));
-      const own = (await Effect.runPromise(library.list())).find((skill) => skill.name === "Invoice export");
-      assert.ok(own);
-      await Effect.runPromise(service.setEnabled({ agentId: "caller", skillId: own.id, enabled: false }));
-      assert.ok(Exit.isFailure(await learn("caller", "Invoice export", "automatic")));
-      assert.ok(Exit.isFailure(await learn("caller", "invoice export", "automatic")));
-      const manual = await learn("caller", "Windows 打印机", "manual");
-      assert.ok(Exit.isFailure(manual));
-      const names = (await Effect.runPromise(library.list())).map((skill) => skill.name);
-      assert.ok(!names.some((name) => name.startsWith("Windows 打印机")));
-      assert.equal(names.filter((name) => name.startsWith("Windows 并存升级")).length, 2);
-      assert.equal(names.filter((name) => name.startsWith("Invoice export")).length, 2);
+      await saved("caller", "Invoice export");
+      await refused("other", "invoice export");
+      await refused("caller", "Windows 并存升级");
+      const second = await idOf("Windows 并存升级 2");
+      await Effect.runPromise(service.uninstall({ agentId: "caller", skillId: second }));
+      await refused("caller", "Windows 并存升级");
+      await Effect.runPromise(library.delete(second));
+      const third = await idOf("Windows 安装检查 3");
+      await Effect.runPromise(service.setEnabled({ agentId: "caller", skillId: third, enabled: false }));
+      await refused("caller", "Windows 安装检查");
+      await Effect.runPromise(library.delete(await idOf("Windows 并存升级验收")));
+      await refused("caller", "Windows 安装检查");
     });
 
     await scenario(

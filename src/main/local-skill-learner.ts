@@ -10,11 +10,6 @@ import { readSkillArchive, SKILL_FRONTMATTER, skillZippable } from "./skill-pack
 
 export function localSkillLearner(skills: SkillMarketplaceService): SkillLearner {
   const library = skills.requireLocalLibrary();
-  const agentHas = (agentId: string) => (skillId: string) =>
-    skills.installedRevision(agentId, skillId).pipe(
-      Effect.map((revision) => revision !== null),
-      Effect.orElseSucceed(() => false),
-    );
   return {
     read: (skillId) =>
       library.get(skillId).pipe(
@@ -29,7 +24,7 @@ export function localSkillLearner(skills: SkillMarketplaceService): SkillLearner
         const saved =
           draft.action === "create"
             ? yield* source === "automatic"
-                ? library.createWithFreeName(draft.name, agentHas(agentId), (name) => newBundle({ ...draft, name }))
+                ? library.createWithFreeName(draft.name, (name) => newBundle({ ...draft, name }))
                 : library.createFromBundle(yield* newBundle(draft))
             : yield* library.reviseFromBundle(
                 draft.skillId,

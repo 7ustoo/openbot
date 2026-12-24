@@ -28,6 +28,14 @@ const NUMBERED_NAME_LIMIT = 99;
 const LIST_CONCURRENCY = 4;
 const ICON_FILE = "assets/icon.png";
 
+function numberedNames(name: string): string[] {
+  const base = name
+    .slice(0, NUMBERED_NAME_CHARACTERS)
+    .replace(/\p{Cs}$/u, "")
+    .trimEnd();
+  return Array.from({ length: NUMBERED_NAME_LIMIT - 1 }, (_, index) => `${base} ${index + 2}`);
+}
+
 export class LocalSkillLibrary {
   readonly #writes = Semaphore.makeUnsafe(1);
   constructor(
@@ -182,34 +190,24 @@ export class LocalSkillLibrary {
 
   createWithFreeName(
     name: string,
-    agentHas: (skillId: string) => Effect.Effect<boolean>,
     bundle: (name: string) => Effect.Effect<Uint8Array, LocalSkillFailure>,
   ): Effect.Effect<MarketplaceSkillDetail, LocalSkillFailure> {
     return this.serialize(
       Effect.gen({ self: this }, function* () {
-        return yield* this.publishNew(yield* bundle(yield* this.freeName(name, agentHas)));
+        return yield* this.publishNew(yield* bundle(yield* this.freeName(name)));
       }),
     );
   }
 
-  private freeName(
-    name: string,
-    agentHas: (skillId: string) => Effect.Effect<boolean>,
-  ): Effect.Effect<string, LocalSkillFailure> {
+  private freeName(name: string): Effect.Effect<string, LocalSkillFailure> {
     return Effect.gen({ self: this }, function* () {
-      const skills = new Map((yield* this.list()).map((skill) => [skill.slug, skill]));
-      const base = name
-        .slice(0, NUMBERED_NAME_CHARACTERS)
-        .replace(/\p{Cs}$/u, "")
-        .trimEnd();
-      for (let number = 1; number <= NUMBERED_NAME_LIMIT; number += 1) {
-        const candidate = number === 1 ? name : `${base} ${number}`;
-        const holder = skills.get(yield* localSync(() => slugify(candidate)));
-        if (!holder) return candidate;
-        const sameName = holder.name.toLocaleLowerCase() === candidate.toLocaleLowerCase();
-        if (sameName && (yield* agentHas(holder.id))) return name;
-      }
-      return name;
+      const skills = yield* this.list();
+      const candidates = [name, ...numberedNames(name)];
+      const names = new Set(skills.map((skill) => skill.name.toLocaleLowerCase()));
+      if (candidates.some((candidate) => names.has(candidate.toLocaleLowerCase())))
+        return yield* new LocalSkillFailure({ cause: new Error(sourceText("error.skill.localNameTaken")) });
+      const slugs = new Set(skills.map((skill) => skill.slug));
+      return yield* localSync(() => candidates.find((candidate) => !slugs.has(slugify(candidate))) ?? name);
     });
   }
 
