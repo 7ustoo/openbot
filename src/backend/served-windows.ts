@@ -129,9 +129,9 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
       const key = windowKey(provider, model.id);
       if (window === null) return false;
       refused.delete(modelId);
-      const before = withServedWindow(model, known.get(key)).contextWindow;
+      const before = known.get(key);
       known.set(key, window);
-      return withServedWindow(model, window).contextWindow !== before;
+      return window !== before;
     }),
     waitForLoadNextTime: (modelId) => {
       refused.add(modelId);

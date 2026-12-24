@@ -413,6 +413,15 @@ try {
   const readsWindow = () => runCauseEffect(windows.refresh(smallModel, () => true));
   assert.equal(await readsWindow(), true, "The first answer must change the window.");
   assert.equal(await readsWindow(), false, "The same answer must not change the window.");
+  const savedSame = createServedWindows(() => [
+    { ...endpoint, models: [{ id: SMALL_MODEL, name: "Small window model", contextWindow: SMALL_WINDOW }] },
+  ]);
+  assert.equal(
+    await runCauseEffect(savedSame.refresh(smallModel, () => true)),
+    true,
+    "A saved window that is the same as the served one must still start the request check.",
+  );
+  assert.equal(savedSame.configs()[0]?.servedWindows?.get(SMALL_MODEL), SMALL_WINDOW);
   smallModelLoaded = false;
   const generated = () => report.ollamaRequests.filter((path) => path === "/api/generate").length;
   const loads = generated();
