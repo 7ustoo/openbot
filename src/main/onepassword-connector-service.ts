@@ -286,7 +286,7 @@ export class OnePasswordConnectorService implements PasswordVault {
     this.#unreadable = error !== null;
     if (error) {
       logger.warn("The 1Password connection file could not be read.", { cause: toLogValue(error) });
-      this.#readError = readErrorText(error);
+      this.#readError = sourceText("error.connector.onePasswordConnectionUnreadable");
     }
     const record = this.#store.read();
     if (!record) return;
@@ -422,13 +422,13 @@ export class OnePasswordConnectorService implements PasswordVault {
     this.#connecting = null;
     this.#accounts = [];
     this.#error = null;
-    this.#readError = null;
-    this.#unreadable = false;
     this.#generation += 1;
     this.#client = null;
     this.#index = null;
     this.#indexing = null;
     yield* this.#store.clear();
+    this.#readError = null;
+    this.#unreadable = false;
     this.#emitStatus();
     return this.status();
   }).bind(this);
@@ -755,6 +755,7 @@ export class OnePasswordConnectorService implements PasswordVault {
       return read.pipe(
         Effect.tapError(({ cause }) =>
           Effect.sync(() => {
+            if (this.#unreadable) return;
             const text = readErrorText(cause);
             if (generation !== this.#generation || this.#readError === text) return;
             this.#readError = text;
