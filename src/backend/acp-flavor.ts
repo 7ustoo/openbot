@@ -874,6 +874,11 @@ function customSessionNotFound(error: RequestError, sessionId: string): boolean 
   return geminiCliSessionNotFound(error, sessionId) ?? ompSessionNotFound(error, sessionId);
 }
 
+function droidSessionNotFound(error: RequestError, sessionId: string): boolean | null {
+  if (error.code === -32602 && /\bUnknown session identifier\b/u.test(errorText(error))) return true;
+  return customSessionNotFound(error, sessionId);
+}
+
 const SESSION_REFUSED_CODE = -32901;
 
 function sessionRefused(error: unknown, reason: "session_already_open" | "session_busy"): boolean {
@@ -1057,6 +1062,7 @@ const CUSTOM_AGENT_FLAVORS: Readonly<Partial<Record<string, AcpFlavor>>> = {
     compactsItself: true,
     turnStallMs: DEVIN_TURN_STALL_MS,
   },
+  droid: { ...CUSTOM_ACP_FLAVOR, sessionNotFound: droidSessionNotFound },
   "kiro-cli": {
     ...CUSTOM_ACP_FLAVOR,
     mcpToolCallLimitMs: 120_000,

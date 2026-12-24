@@ -46,6 +46,8 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/acp-flavor-e2e");
 
 const COMMANDS = ["omp", "other-agent"] as const;
 type Command = (typeof COMMANDS)[number];
+const LOAD_COMMANDS = [...COMMANDS, "droid"] as const;
+type LoadCommand = (typeof LOAD_COMMANDS)[number];
 type Outcome = "replaced" | "kept" | "restored";
 type Expected = readonly [Outcome, number];
 const BOTH_REPLACED: Readonly<Record<Command, Expected>> = { omp: ["replaced", 1], "other-agent": ["replaced", 1] };
@@ -86,8 +88,20 @@ const LOAD_ERRORS = [
   ["invalid-id-other", BOTH_KEPT],
   ["unknown-id", CUSTOM_AGENT_ONLY],
   ["unknown-id-other", BOTH_KEPT],
+  ["droid-unknown", BOTH_KEPT],
+  ["droid-unknown-internal", BOTH_KEPT],
+  ["droid-other-params", BOTH_KEPT],
 ] as const satisfies readonly (readonly [string, Readonly<Record<Command, Expected>>])[];
 type LoadError = (typeof LOAD_ERRORS)[number][0];
+
+function expectedFor(
+  command: LoadCommand,
+  loadError: LoadError,
+  expected: Readonly<Record<Command, Expected>>,
+): Expected {
+  if (command !== "droid") return expected[command];
+  return loadError === "droid-unknown" ? ["replaced", 1] : expected["other-agent"];
+}
 
 const BUDGET_NOTICE =
   "No response was returned because static system messages and tool definitions exceed this model's context budget.";
@@ -122,7 +136,7 @@ const {
 } = CURSOR_ACP_FLAVOR;
 
 interface CaseResult {
-  command: (typeof COMMANDS)[number];
+  command: LoadCommand;
   loadError: LoadError;
   loads: number;
   outcome: Outcome;
@@ -684,17 +698,17 @@ try {
   const stores: CustomAgentStore[] = [];
   const agents: {
     id: string;
-    command: (typeof COMMANDS)[number];
+    command: LoadCommand;
     loadError: LoadError;
     outcome: Outcome;
     loads: number;
     log: string;
   }[] = [];
-  for (const command of COMMANDS) {
+  for (const command of LOAD_COMMANDS) {
     const executable = join(root, "bin", command);
     await installFakeAgent(executable, "session-errors");
     for (const [loadError, expected] of LOAD_ERRORS) {
-      const [outcome, loads] = expected[command];
+      const [outcome, loads] = expectedFor(command, loadError, expected);
       const store = new CustomAgentStore({
         path: join(root, `${command}-${loadError}-agents.json`),
         cipher: xorCipher,
