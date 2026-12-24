@@ -53,6 +53,7 @@ import { HostedSiteInputError, requireIdempotencyKey } from "./hosted-site-contr
 import type { HostedSiteService } from "./hosted-site-service";
 import { readJsonObject } from "./json-body";
 import { startOwnerTransfer } from "./owner-transfer";
+import { NO_PAYMENT_DUE } from "./payment-reminders";
 import { type Referrals, referralPageQuery, referralState } from "./referrals";
 import { type RemoteControlPlane, RemoteControlPlaneError } from "./remote-control-plane";
 import { startSessionWithTicket } from "./session-start-ticket";
@@ -127,6 +128,7 @@ export interface BrowserApiServices {
   billing: () => Pick<
     BillingService,
     | "getState"
+    | "getPaymentDue"
     | "createPortal"
     | "buyStorage"
     | "previewPlanChange"
@@ -581,6 +583,8 @@ const handleBilling = Effect.fn("BrowserApi.handleBilling")(function* (
   const billing = services.billing();
   if (path === "v1/me/billing" && request.method === "GET")
     return json(billing ? yield* billing.getState(user.id) : BILLING_UNAVAILABLE_STATE);
+  if (path === "v1/me/billing/payment-due" && request.method === "GET")
+    return json(billing ? yield* billing.getPaymentDue(user.id) : NO_PAYMENT_DUE);
   if (path === "v1/me/billing/details" && (request.method === "GET" || request.method === "PUT")) {
     if (!billing) return failure(503, "billing_unavailable", "Billing is not available.");
     if (request.method === "GET") return json(withSuggestedCountry(yield* billing.getBillingDetails(user.id), request));

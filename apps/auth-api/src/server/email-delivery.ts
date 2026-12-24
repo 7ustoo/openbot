@@ -1,5 +1,6 @@
 import { Cause, Effect, Exit, Option, Result, Schema } from "effect";
 import type { AccountAnalytics, EmailKind, EmailMailbox, EmailResult } from "./account-analytics";
+import type { PaymentFailedEmailInput } from "./email-templates";
 import {
   AMBIGUOUS_DELIVERY_ERRORS,
   AUTOMATED_EMAIL_HEADERS,
@@ -9,6 +10,7 @@ import {
   prepareEmailCode,
   prepareLicenseEmail,
   prepareOwnerTransferEmail,
+  preparePaymentFailedEmail,
   prepareServerReadyEmail,
   prepareTeamInvite,
   prepareWelcomeEmail,
@@ -151,13 +153,30 @@ export function createLicenseEmailDelivery(
 ): LicenseEmailDelivery | null {
   const senders = readEmailSenders(bindings);
   if (!senders) return null;
+  return {
+    send: (message) => deliver(analytics, "license", licenseSenders(bindings, senders), prepareLicenseEmail(message)),
+  };
+}
+
+export function createPaymentFailedEmailDelivery(bindings: EmailDeliveryBindings, analytics: AccountAnalytics) {
+  const senders = readEmailSenders(bindings);
+  if (!senders) return null;
+  return (email: string, message: PaymentFailedEmailInput) =>
+    deliver(
+      analytics,
+      "payment_failed",
+      message.product.kind === "license" ? licenseSenders(bindings, senders) : senders,
+      preparePaymentFailedEmail(email, message),
+    );
+}
+
+function licenseSenders(bindings: EmailDeliveryBindings, senders: EmailSenders): EmailSenders {
   const from = bindings.EMAIL_LICENSE_FROM?.trim() || senders.smtp.from;
-  const licenseSenders = {
+  return {
     ...senders,
     smtp: { ...senders.smtp, from },
     inbox: bindings.EMAIL_LICENSE_REPLY_TO?.trim() || from,
   };
-  return { send: (message) => deliver(analytics, "license", licenseSenders, prepareLicenseEmail(message)) };
 }
 
 const deliver = Effect.fn("EmailDelivery.deliver")(function* (

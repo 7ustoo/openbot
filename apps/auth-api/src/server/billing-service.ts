@@ -8,6 +8,7 @@ import {
   BILLING_SUBSCRIPTION_STATUSES,
   type BillingCurrency,
   type BillingInterval,
+  type BillingPaymentDue,
   type BillingPlanChangePreview,
   type BillingPlanChangeRequest,
   type BillingPlanId,
@@ -24,7 +25,6 @@ import {
   billingLookupKey,
   isBillingAmount,
   isOpenBillingStatus,
-  parseBillingLookupKey,
   storageTierGb,
   storageTierLookupKey,
   storageTierOf,
@@ -112,6 +112,7 @@ import {
   ordersLicense,
 } from "./license-service";
 import { d1Wrote } from "./observed-d1";
+import { readPaymentDue, trackPaymentReminder } from "./payment-reminders";
 import { Referrals } from "./referrals";
 import type { RemoteFailure } from "./remote-control-plane";
 import { purgeLockedCurrency, type ServerWalletCache } from "./server-wallet-cache";
@@ -120,6 +121,7 @@ import {
   EARLY_START_METADATA,
   isBillingCurrency,
   parseStripeEvent,
+  planLookupKey,
   priceHasCurrency,
   StripeClient,
   type StripeEvent,
@@ -132,6 +134,7 @@ import {
   subscriptionAmount,
   subscriptionCancelFeedback,
   subscriptionCustomerId,
+  subscriptionFailedRenewal,
   subscriptionLatestInvoiceId,
   subscriptionLicenseItem,
   subscriptionPaymentMethodId,
@@ -389,6 +392,7 @@ interface SyncedSubscription {
   interval: BillingInterval;
   currency: BillingCurrency;
   latestInvoiceId: string | null;
+  failedRenewalInvoiceId: string | null;
   serverId: string | null;
   ended: boolean;
   startedAt: number | null;
@@ -396,6 +400,8 @@ interface SyncedSubscription {
 
 interface CustomServerSync {
   kind: "custom_server";
+  userId: string | null;
+  failedRenewalInvoiceId: string | null;
 }
 
 export interface CustomServerCheckoutRequest {
@@ -1110,6 +1116,17 @@ export class BillingService {
     (operation) => operation.pipe(Effect.provide(this.#layer)),
   ).bind(this);
 
+  readonly getPaymentDue = Effect.fn("BillingService.getPaymentDue")(
+    function* (
+      this: BillingService,
+      userId: string,
+    ): Effect.fn.Return<BillingPaymentDue, BillingError | BillingOperationError, BillingDependencies> {
+      const { database } = yield* BillingDependencies;
+      return yield* billingCall(() => readPaymentDue(database, userId));
+    },
+    (operation) => operation.pipe(Effect.provide(this.#layer)),
+  ).bind(this);
+
   readonly createPortal = Effect.fn("BillingService.createPortal")(
     function* (
       this: BillingService,
@@ -1525,6 +1542,15 @@ export class BillingService {
       }
       const failedInvoice = synced?.kind === "license" ? failedRenewalInvoice(event, synced.currency) : null;
       if (synced?.kind === "license" && failedInvoice) yield* this.license.paymentFailed(synced, failedInvoice);
+      if (subscriptionId && synced)
+        yield* billingCall(() =>
+          trackPaymentReminder(dependencies.database, now, {
+            subscriptionId,
+            userId: synced.userId,
+            product: synced.kind === "plan" ? "server" : synced.kind,
+            invoiceId: synced.failedRenewalInvoiceId,
+          }),
+        );
       const sold: BillingSalesSynced | null =
         synced?.kind === "license"
           ? {
@@ -1618,7 +1644,11 @@ export class BillingService {
     const subscription = yield* this.#stripeCall(() => dependencies.stripe.getSubscription(subscriptionId));
     if (subscription.metadata[LICENSE_METADATA.kind] === CUSTOM_SERVER_METADATA_KIND) {
       yield* this.#syncCustomServer(subscription, readAt);
-      return { kind: "custom_server" };
+      const failedRenewalInvoiceId = subscriptionFailedRenewal(subscription)?.invoiceId ?? null;
+      const userId = failedRenewalInvoiceId
+        ? yield* this.#subscriptionOwner(subscription, subscriptionCustomerId(subscription))
+        : null;
+      return { kind: "custom_server", userId, failedRenewalInvoiceId };
     }
     const customerId = subscriptionCustomerId(subscription);
     const price = subscriptionServerItem(subscription)?.price;
@@ -1729,6 +1759,7 @@ export class BillingService {
       interval: key.interval,
       currency,
       latestInvoiceId: subscriptionLatestInvoiceId(subscription),
+      failedRenewalInvoiceId: subscriptionFailedRenewal(subscription)?.invoiceId ?? null,
       serverId,
       ended: subscription.status === "canceled",
       startedAt: subscriptionStartedAt(subscription),
@@ -2078,16 +2109,6 @@ function planChangeDirection(
 
 function planEndReason(previous: StoredSubscription | null): PlanEndReason {
   return previous?.status === "past_due" || previous?.status === "unpaid" ? "unpaid" : "canceled";
-}
-
-function planLookupKey(price: {
-  lookup_key: string | null;
-  metadata: Readonly<Record<string, string>>;
-}): { plan: BillingPlanId; interval: BillingInterval } | null {
-  return (
-    parseBillingLookupKey(price.lookup_key) ??
-    parseBillingLookupKey(`openbot_${price.metadata.openbot_plan}_${price.metadata.openbot_interval}`)
-  );
 }
 
 function canChangePlan(row: ServerPlanRow): boolean {

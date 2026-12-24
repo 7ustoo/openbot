@@ -227,6 +227,7 @@ import { Route as V1MarketplaceAgentsAgentIdRouteImport } from './routes/v1/mark
 import { Route as V1MarketplaceAgentsMineRouteImport } from './routes/v1/marketplace/agents/mine'
 import { Route as V1MeBillingIndexRouteImport } from './routes/v1/me/billing/index'
 import { Route as V1MeBillingDetailsRouteImport } from './routes/v1/me/billing/details'
+import { Route as V1MeBillingPaymentDueRouteImport } from './routes/v1/me/billing/payment-due'
 import { Route as V1MeBillingPortalRouteImport } from './routes/v1/me/billing/portal'
 import { Route as V1MeBillingStorageRouteImport } from './routes/v1/me/billing/storage'
 import { Route as V1MeCreditsIndexRouteImport } from './routes/v1/me/credits/index'
@@ -1446,6 +1447,11 @@ const V1MeBillingDetailsRoute = V1MeBillingDetailsRouteImport.update({
   path: '/billing/details',
   getParentRoute: () => V1MeRoute,
 } as any)
+const V1MeBillingPaymentDueRoute = V1MeBillingPaymentDueRouteImport.update({
+  id: '/billing/payment-due',
+  path: '/billing/payment-due',
+  getParentRoute: () => V1MeRoute,
+} as any)
 const V1MeBillingPortalRoute = V1MeBillingPortalRouteImport.update({
   id: '/billing/portal',
   path: '/billing/portal',
@@ -2334,6 +2340,7 @@ export interface FileRoutesByFullPath {
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
+  '/v1/me/billing/payment-due': typeof V1MeBillingPaymentDueRoute
   '/v1/me/billing/portal': typeof V1MeBillingPortalRoute
   '/v1/me/billing/storage': typeof V1MeBillingStorageRoute
   '/v1/me/credits/activity': typeof V1MeCreditsActivityRoute
@@ -2669,6 +2676,7 @@ export interface FileRoutesByTo {
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
+  '/v1/me/billing/payment-due': typeof V1MeBillingPaymentDueRoute
   '/v1/me/billing/portal': typeof V1MeBillingPortalRoute
   '/v1/me/billing/storage': typeof V1MeBillingStorageRoute
   '/v1/me/credits/activity': typeof V1MeCreditsActivityRoute
@@ -3009,6 +3017,7 @@ export interface FileRoutesById {
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
+  '/v1/me/billing/payment-due': typeof V1MeBillingPaymentDueRoute
   '/v1/me/billing/portal': typeof V1MeBillingPortalRoute
   '/v1/me/billing/storage': typeof V1MeBillingStorageRoute
   '/v1/me/credits/activity': typeof V1MeCreditsActivityRoute
@@ -3346,6 +3355,7 @@ export interface FileRouteTypes {
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
+    | '/v1/me/billing/payment-due'
     | '/v1/me/billing/portal'
     | '/v1/me/billing/storage'
     | '/v1/me/credits/activity'
@@ -3681,6 +3691,7 @@ export interface FileRouteTypes {
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
+    | '/v1/me/billing/payment-due'
     | '/v1/me/billing/portal'
     | '/v1/me/billing/storage'
     | '/v1/me/credits/activity'
@@ -4020,6 +4031,7 @@ export interface FileRouteTypes {
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
+    | '/v1/me/billing/payment-due'
     | '/v1/me/billing/portal'
     | '/v1/me/billing/storage'
     | '/v1/me/credits/activity'
@@ -5900,6 +5912,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof V1MeBillingDetailsRouteImport
       parentRoute: typeof V1MeRoute
     }
+    '/v1/me/billing/payment-due': {
+      id: '/v1/me/billing/payment-due'
+      path: '/billing/payment-due'
+      fullPath: '/v1/me/billing/payment-due'
+      preLoaderRoute: typeof V1MeBillingPaymentDueRouteImport
+      parentRoute: typeof V1MeRoute
+    }
     '/v1/me/billing/portal': {
       id: '/v1/me/billing/portal'
       path: '/billing/portal'
@@ -6933,6 +6952,7 @@ interface V1MeRouteChildren {
   V1MeReferralsRoute: typeof V1MeReferralsRoute
   V1MeServerUsageRoute: typeof V1MeServerUsageRoute
   V1MeBillingDetailsRoute: typeof V1MeBillingDetailsRoute
+  V1MeBillingPaymentDueRoute: typeof V1MeBillingPaymentDueRoute
   V1MeBillingPortalRoute: typeof V1MeBillingPortalRoute
   V1MeBillingStorageRoute: typeof V1MeBillingStorageRoute
   V1MeCreditsActivityRoute: typeof V1MeCreditsActivityRoute
@@ -6963,6 +6983,7 @@ const V1MeRouteChildren: V1MeRouteChildren = {
   V1MeReferralsRoute: V1MeReferralsRoute,
   V1MeServerUsageRoute: V1MeServerUsageRoute,
   V1MeBillingDetailsRoute: V1MeBillingDetailsRoute,
+  V1MeBillingPaymentDueRoute: V1MeBillingPaymentDueRoute,
   V1MeBillingPortalRoute: V1MeBillingPortalRoute,
   V1MeBillingStorageRoute: V1MeBillingStorageRoute,
   V1MeCreditsActivityRoute: V1MeCreditsActivityRoute,

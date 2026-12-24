@@ -75,6 +75,7 @@ import {
   type StripeTransportError,
   subscriptionCancelFeedback,
   subscriptionCustomerId,
+  subscriptionFailedRenewal,
   subscriptionLatestCycleInvoiceStatus,
   subscriptionLatestInvoiceId,
   subscriptionLicenseItem,
@@ -112,6 +113,7 @@ export interface LicenseSync {
   kind: "license";
   userId: string;
   latestInvoiceId: string | null;
+  failedRenewalInvoiceId: string | null;
   plan: LicensePlan;
   users: number;
   interval: BillingInterval;
@@ -937,6 +939,7 @@ export class LicenseService {
         kind: "license",
         userId: ownerId,
         latestInvoiceId: subscriptionLatestInvoiceId(subscription),
+        failedRenewalInvoiceId: subscriptionFailedRenewal(subscription)?.invoiceId ?? null,
         plan,
         users,
         interval: plan.interval,
