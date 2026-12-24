@@ -249,6 +249,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     decoder: ResponseDecoder<T>,
     timeoutMs?: number,
   ): Effect.fn.Return<T, ProviderClientOperationError> {
+    if (method === "turn/start") this.#sentStarts.delete(getString(params, "threadId") ?? "");
     if (!this.#running) return yield* providerFailure(new Error(sourceText("error.provider.museStopped")));
     const waitMs = timeoutMs ?? this.#options.requestTimeoutMs ?? 30_000;
     const dispatched = this.#dispatch(method, params, waitMs);
@@ -752,7 +753,6 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
   ) {
     const thread = yield* this.#thread(params);
     if (thread.turn) return yield* providerFailure(new Error(sourceText("error.provider.museBusy")));
-    this.#sentStarts.delete(thread.id);
     const host = yield* this.#ensureHost();
     const model = getString(params, "model");
     if (model && model !== "default")
@@ -771,8 +771,9 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
       thread.instructionsSent = thread.instructions;
     }
     const workspaceRoots = compact ? [] : yield* museWorkspaceRoots([thread.cwd, ...thread.roots]);
+    if (this.#stopping) return yield* providerFailure(new Error(sourceText("error.provider.museStopped")));
     const id = host.connection.mintCommandId();
-    if (!this.#stopping) this.#sentStarts.add(thread.id);
+    this.#sentStarts.add(thread.id);
     thread.turn = { id, compact, items: new Map(), deltaPending: new Map(), summaryParts: new Map() };
     this.#emit("turn/started", { threadId: thread.id, turn: { id, status: "inProgress" } });
     const effort = getString(params, "effort");
