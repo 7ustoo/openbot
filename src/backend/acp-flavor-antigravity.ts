@@ -231,7 +231,6 @@ function geminiRequestFailure(error: unknown, detail: string, log: (text: string
   if (!(error instanceof RequestError)) return detail;
   const reason = detail.replace(GEMINI_INTERNAL_ERROR_PREFIX, "");
   if (GEMINI_VERIFICATION_REQUIRED.test(reason)) return sourceText("error.provider.geminiVerificationRequired");
-  if (GEMINI_UNREADABLE_HISTORY.test(reason)) return detail;
   const key = geminiRequestFailureKey(reason);
   if (!key) return detail;
   if (key === "error.provider.antigravityToolFormatRefused") log(`Gemini turn failed: ${reason}`);
