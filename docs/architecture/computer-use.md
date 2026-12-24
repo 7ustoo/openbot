@@ -717,12 +717,28 @@ process writes its own instructions, which name `run_script` without it. A hover
 `/dev/uinput`. The tool is hidden, but `run_steps` also takes it as a step, with the names `hover` and
 `mouse_move`. So the tap refuses such a call before anything runs, and tells the agent to read the
 control with `get_window_state` instead. The agent instructions on these displays say that the app comes
-to the front for each action. In the foreground, the driver refuses an `element_token` click on an item
-of an open menu (#32874). `invoke_menu` and a click at the item's point in the main window work.
+to the front for each action.
+
+In the foreground, the driver refuses an `element_token` click on an item of an open menu or dropdown,
+because the point of the item is in the popup window (#32874). `invoke_menu` works. The accessibility
+route of the background also works, but it refuses text fields and combo boxes. So on a separate agent
+display, the tap keeps the accessibility route where it works:
+
+- `run_steps`: a click step with no `x` and `y` gets no mode, and the call gets `foreground_fallback`.
+  The driver then uses accessibility first, and sends a refused click in the foreground by itself. Each
+  other step gets `delivery_mode: "foreground"`.
+- `click` with an `element_token`: the tap keeps the rows of open menus of each window read (`menu item`
+  rows, and `menu` rows that the driver does not mark `closed menu`). A click on such a row gets
+  `delivery_mode: "background"`. All other clicks get the foreground.
+
+A Linux desktop without a separate display does not get these routes: a background click there can add
+the second pointer when the accessibility route does not apply.
+
 `scripts/cua-driver-foreground-input-e2e.ts` runs the real driver behind the tap on a separate Xvfb
 agent display, as on a server. It checks that typed text reaches an Electron window, that the text of
 two agents that type at the same time in two apps reaches each agent's own window, that a window hover
-is refused, that no extra master device appears, and that the runtime does not offer `run_script`. The
+is refused, that no extra master device appears, and that the runtime does not offer `run_script`. With
+a recorded driver socket, it also checks the mode that the tap gives to each form of a click. The
 driver refuses a second input to the same app while one runs (`input_busy`), so two agents in one app
 do not mix their keys. When a driver release fixes trycua/cua#7930, the refusal and the setting can go.
 The rewrite can go when the driver also has a background route on Xvfb.

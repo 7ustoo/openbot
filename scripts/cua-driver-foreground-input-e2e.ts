@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { connect, type Socket } from "node:net";
+import { connect, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -46,6 +46,12 @@ interface ScriptReport {
   typedBySteps: string;
 }
 
+interface ElementRouteReport {
+  name: string;
+  args: DynamicRecord;
+  sent: DynamicRecord | undefined;
+}
+
 interface Report {
   display: string;
   separateAgentDisplay: boolean;
@@ -66,6 +72,7 @@ interface Report {
   masterDevices: string[];
   hovers: { sent: DynamicRecord; refused: boolean; typed: string }[];
   scripts: ScriptReport | null;
+  elementRoutes: ElementRouteReport[];
   passed: boolean;
 }
 
@@ -159,6 +166,110 @@ function deliveryOf(answer: DynamicRecord): { mode: unknown; path: unknown } {
   return { mode: delivery.mode ?? content.delivery_mode ?? null, path: delivery.path ?? content.path ?? null };
 }
 
+function serverTap(foregroundInput: boolean): CuaDriverActionTap {
+  return new CuaDriverActionTap(
+    Date.now,
+    undefined,
+    null,
+    foregroundInput,
+    process.platform,
+    () => false,
+    hasSeparateAgentDisplay(process.platform),
+  );
+}
+
+const MENU_TREE = [
+  '- frame = "files"',
+  '  - [0] menu "File" [actions=[click]] (closed menu, 11 items; click it to open)',
+  '  - [1] menu "View" [actions=[click]]',
+  '    - [2] check menu item "Show Hidden" [actions=[click]]',
+  '    - [3] menu "Side Pane" [actions=[click]]',
+  '  - [4] push button "Menu item" [actions=[click]]',
+].join("\n");
+const MENU_DIFF = [
+  "since s00000001: 1 added, 1 changed, 1 removed.",
+  '+ [5] menu item "Preferences" [actions=[click]]',
+  '- [6] menu item "Paste" [actions=[click]]',
+].join("\n");
+
+async function elementRoutesCase(directory: string): Promise<ElementRouteReport[]> {
+  const upstream = join(directory, "recorded.sock");
+  const forwarded: DynamicRecord[] = [];
+  const deliveryMode = { input_schema: { properties: { delivery_mode: {} } } };
+  const tools = ["click", "type_text", "run_steps"].map((name) => ({ name, ...deliveryMode }));
+  const driver = createServer((socket) => {
+    onLines(socket, (line) => {
+      const request = parseAnswerLine(line);
+      if (!request) return;
+      const args = isDynamicRecord(request.args) ? request.args : {};
+      const tree = args.since ? { snapshot_id: "s00000002", tree_diff: MENU_DIFF } : { tree_markdown: MENU_TREE };
+      const structuredContent = { snapshot_id: "s00000001", pid: 1, window_id: 2, ...tree };
+      if (request.name !== "get_window_state") forwarded.push(args);
+      const result = request.method === "list" ? { tools } : { content: [], structuredContent };
+      socket.write(`${JSON.stringify({ ok: true, result })}\n`);
+    });
+  });
+  await new Promise<void>((done) => driver.listen(upstream, done));
+  const tap = serverTap(true);
+  const window = { pid: 1, window_id: 2 };
+  const click = (token: string) => ({ name: "click", args: { ...window, element_token: token } });
+  const text = { text: "a" };
+  const requests: { name: string; args: DynamicRecord; expect: DynamicRecord }[] = [
+    { ...click("s00000001:0"), expect: { delivery_mode: "foreground" } },
+    { ...click("s00000001:2"), expect: { delivery_mode: "background" } },
+    { ...click("s00000001:3"), expect: { delivery_mode: "background" } },
+    { ...click("s00000001:4"), expect: { delivery_mode: "foreground" } },
+    { ...click("s00000002:5"), expect: { delivery_mode: "background" } },
+    { ...click("s00000002:6"), expect: { delivery_mode: "foreground" } },
+    { name: "click", args: { ...window, x: 1, y: 2 }, expect: { delivery_mode: "foreground" } },
+    {
+      name: "run_steps",
+      args: {
+        ...window,
+        delivery_mode: "foreground",
+        steps: [
+          { click: { role: "menu", name: "View" } },
+          { tool: "click", name: "Show Hidden", delivery_mode: "foreground", timeout_ms: 5 },
+          { tool: "click", args: { x: 1, y: 2 } },
+          { tool: "type_text", args: { ...text, delivery_mode: "background" } },
+          { tool: "click", args: { element_token: "s00000001:2" } },
+        ],
+      },
+      expect: {
+        foreground_fallback: true,
+        steps: [
+          { tool: "click", args: { role: "menu", name: "View" } },
+          { timeout_ms: 5, tool: "click", args: { name: "Show Hidden" } },
+          { tool: "click", args: { x: 1, y: 2, delivery_mode: "foreground" } },
+          { tool: "type_text", args: { ...text, delivery_mode: "foreground" } },
+          { tool: "click", args: { element_token: "s00000001:2" } },
+        ],
+      },
+    },
+  ];
+  const tapSocket = join(directory, "recorded-tap.sock");
+  await Effect.runPromise(tap.listen({ upstream, tap: tapSocket }));
+  const client = new LineClient(tapSocket);
+  try {
+    await client.request({ method: "list" });
+    await client.request({ method: "call", name: "get_window_state", args: window });
+    await client.request({ method: "call", name: "get_window_state", args: { ...window, since: "latest" } });
+    const report: ElementRouteReport[] = [];
+    for (const { name, args, expect } of requests) {
+      await client.request({ method: "call", name, args });
+      const sent = forwarded.at(-1);
+      report.push({ name, args, sent });
+      const { delivery_mode: _, steps: __, ...given } = args;
+      assert.deepEqual(sent, { ...given, ...expect }, `The route of ${JSON.stringify(args)}`);
+    }
+    return report;
+  } finally {
+    client.close();
+    await Effect.runPromise(tap.close());
+    driver.close();
+  }
+}
+
 async function scriptsCase(
   directory: string,
   display: string,
@@ -174,7 +285,7 @@ async function scriptsCase(
     hostBundleId: "run.openbot.foreground-input-e2e",
     platform: process.platform,
     drawsCursor: false,
-    actionTap: new CuaDriverActionTap(Date.now, undefined, null, foregroundInput),
+    actionTap: serverTap(foregroundInput),
     foregroundInput,
   });
   const client = new Client({ name: "foreground-input-e2e", version: "1.0.0" });
@@ -225,6 +336,7 @@ async function main(): Promise<void> {
     masterDevices: [],
     hovers: [],
     scripts: null,
+    elementRoutes: [],
     passed: false,
   };
   let client: LineClient | null = null;
@@ -238,7 +350,8 @@ async function main(): Promise<void> {
     report.foregroundInput = cuaDriverSendsForegroundInput(process.platform);
     assert.ok(report.separateAgentDisplay, "The Xvfb display is the separate agent display, as on a server.");
     assert.ok(report.foregroundInput, "A separate Xvfb agent display gets foreground input.");
-    tap = new CuaDriverActionTap(Date.now, undefined, null, report.foregroundInput);
+    tap = serverTap(report.foregroundInput);
+    report.elementRoutes = await elementRoutesCase(work);
     const { ELECTRON_RUN_AS_NODE: _electronAsNode, ...inherited } = process.env;
     const env = {
       ...inherited,

@@ -2681,6 +2681,7 @@ export async function createApplicationServices({
       computerUseForegroundInput,
       process.platform,
       process.platform === "win32" ? screenLocked : undefined,
+      !agentsShareDisplay,
     ),
     executable: await Effect.runPromise(resolveCuaDriverExecutable()),
     resolveExecutable: resolveCuaDriverExecutable,
