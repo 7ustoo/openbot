@@ -685,6 +685,12 @@ window size. At 125% the app filled 80% of the picture, the rest was black, and 
 picture landed too near the top left corner (#12506, upstream trycua/cua#9832). Since trycua/cua#9998 the
 driver scales the drawing to the window size, so a point in the picture is the same point in the window.
 
+On Linux, drivers from 0.84.0 refuse each agent input while a password or permission window (polkit, a
+keyring, `pinentry` or `ssh-askpass`) is on the screen, in every app, and also when they cannot list the
+windows (upstream trycua/cua#9976). Reads still work. The refusal names the window and tells the agent to
+leave it to the user. Input works again when the window closes. The driver cannot see the password dialog
+of GNOME Shell.
+
 Since 0.79, `cua-driver mcp` first sends a `session_begin` with a protocol version and then sends
 JSON-RPC on that connection. The tap reads only the earlier lines, one JSON `call` for each tool call.
 Without them it has no tray "Stop" item, no highlight, no hidden tools and no foreground rule. So the
