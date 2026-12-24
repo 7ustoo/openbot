@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseEmailLink } from "@openbot/contracts/email-links";
-import { joinEmailQuote, splitEmailQuote } from "@openbot/contracts/email-quote";
+import { emailQuote, joinEmailQuote, splitEmailQuote } from "@openbot/contracts/email-quote";
 import {
   type ConversationSnapshot,
   EMAIL_TEMPLATE_DESIGNS,
@@ -1122,6 +1122,7 @@ try {
     );
     assert.equal(desktopText.restoredDraftText(text, "Hello,\n\nIt ships today."), `Hello,\n\nIt ships today.${quote}`);
     assert.equal(desktopText.restoredDraftText("Old", `New${quote}`), `Old\n\nNew${quote}`);
+    const original = { from: BOB, to: [], cc: [], subject: "Order", at: "2026-12-01T09:08:00Z", truncated: false };
     const answered = `${quote.replace("\n>\n", "\n>\nIt left at noon.\n\n>\n")}\nSee you then.`;
     assert.notEqual(answered, `${quote}\nSee you then.`);
     for (const model of [desktopText, mobileText]) {
@@ -1131,6 +1132,9 @@ try {
       const signedBelow = `Hello,${answered}\n\n-- \nMe`;
       assert.equal(model.replacedSignature(signedBelow, "New"), `Hello,${answered}\n\n-- \nNew`);
     }
+    const separated = emailQuote({ ...original, text: "Hi\u2028--\u2028Name\u2029-- \u2029End" });
+    for (const model of [desktopText, mobileText])
+      assert.equal(model.replacedSignature(`Hello,\n\n-- \nMe${separated}`, "New"), `Hello,\n\n-- \nNew${separated}`);
     const inlineHtml = (await build({ text: `Hello,\n\n-- \n${signature}${answered}`, card })).html ?? "";
     assert.ok(inlineHtml.indexOf("Dana Lee") < inlineHtml.indexOf("It left at noon."), "the typed answer is lost");
     const pasted = `See below\n\n${MARKER}\nFrom: a@b.test\n\nNot quoted\n\n-- \nMe`;

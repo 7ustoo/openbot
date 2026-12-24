@@ -3,7 +3,7 @@ import type { EmailMessage, EmailPerson } from "./ipc-email";
 const MARKER = "-----Original Message-----";
 const BLOCK_START = `${MARKER}\nFrom: `;
 const CUT_MARK = "\n> […]";
-const SIGNATURE_LINE = /^--[ \t]*$/mu;
+const SIGNATURE_LINE = /^--[ \t]*$/u;
 const PEOPLE_LENGTH = 300;
 
 export type QuotedEmail = Pick<EmailMessage, "from" | "to" | "cc" | "subject" | "at" | "text" | "truncated">;
@@ -59,7 +59,11 @@ export function emailQuoteWithin(quote: string, room: number): string | null {
 export function splitEmailQuote(text: string): { own: string; quote: string } {
   const start = text.lastIndexOf(BLOCK_START);
   const startsLine = start === 0 || text[start - 1] === "\n";
-  if (start === -1 || !startsLine || SIGNATURE_LINE.test(text.slice(start))) return { own: text, quote: "" };
+  const signedBelow = text
+    .slice(start)
+    .split("\n")
+    .some((line) => SIGNATURE_LINE.test(line));
+  if (start === -1 || !startsLine || signedBelow) return { own: text, quote: "" };
   const own = text.slice(0, start).replace(/\n+$/u, "");
   return { own, quote: text.slice(own.length) };
 }
