@@ -111,7 +111,8 @@ export class TurnContext {
       params.userLanguageSample.length > 0
     )
       this.#userLanguageSamples.set(threadId, params.userLanguageSample);
-    if (isDynamicRecord(params)) this.noteTeammateRequests(threadId, readTeammateRequests(params.teammateRequests));
+    if (isDynamicRecord(params) && "teammateRequests" in params)
+      this.noteTeammateRequests(threadId, readTeammateRequests(params.teammateRequests));
     const stopNote = command ? undefined : this.#stopNotes.get(threadId);
     if (stopNote !== undefined) this.#stopNotes.delete(threadId);
     this.#restored.delete(threadId);
