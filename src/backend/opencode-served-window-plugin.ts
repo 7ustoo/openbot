@@ -22,12 +22,14 @@ export default {
   async setup(context) {
     const compacted = new Set();
     const windowOf = (model) => windows.get(model.providerID + "/" + model.id);
-    const instructionsIn = (messages) =>
-      messages.flatMap(({ content }) =>
-        Array.isArray(content) ? content.flatMap(({ text }) => text?.match(INSTRUCTIONS)?.[0] ?? []) : [],
-      );
+    const newestInstructions = (messages) =>
+      messages
+        .flatMap(({ content }) =>
+          Array.isArray(content) ? content.flatMap(({ text }) => text?.match(INSTRUCTIONS)?.[0] ?? []) : [],
+        )
+        .at(-1) ?? "";
     const oversizedSetup = ({ model, system, messages, tools }) =>
-      oversizedRequest([system.map(({ text }) => text), instructionsIn(messages), tools], windowOf(model));
+      oversizedRequest([system.map(({ text }) => text), newestInstructions(messages), tools], windowOf(model));
     await context.session.hook("compaction", (event) => {
       if (windowOf(event.model) === undefined) return;
       const oversized = oversizedSetup(event);

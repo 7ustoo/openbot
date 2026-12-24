@@ -576,7 +576,7 @@ export interface ProviderClientContext {
   readonly accountKeys?: ProviderAccountKeys;
   readonly history?: (provider: AgentProviderId) => AcpHistoryPersistence | undefined;
   readonly customProviders: CustomProviderSource;
-  readonly refreshServedWindow?: ServedWindows["refresh"];
+  readonly servedWindows?: Omit<ServedWindows, "configs">;
   readonly mcpServers: McpServerSource;
   readonly reportMcpDrops?: McpDropReporter;
   readonly mcpToolRuntimes?: McpToolRuntimeSource;

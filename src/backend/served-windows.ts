@@ -18,6 +18,7 @@ const WAIT_POLL_MS = 250;
 export interface ServedWindows {
   configs(): readonly CustomProviderConfig[];
   refresh(modelId: string, stillWaits: () => boolean): Effect.Effect<boolean>;
+  waitForLoadNextTime(modelId: string): void;
 }
 
 function withServedWindow(model: CustomProviderModel, served: number | undefined): CustomProviderModel {
@@ -44,6 +45,7 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
   const known = new Map<string, number>();
   const ollama = new Map<string, boolean>();
   const local = new Map<string, boolean>();
+  const refused = new Set<string>();
   const windowKey = (provider: CustomProviderConfig, model: string) => `${provider.id}\n${provider.baseUrl}\n${model}`;
 
   const runsHere = Effect.fn("ServedWindows.runsHere")(function* (
@@ -74,7 +76,11 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
     );
   });
 
-  const readWindow = Effect.fn("ServedWindows.readWindow")(function* (provider: CustomProviderConfig, model: string) {
+  const readWindow = Effect.fn("ServedWindows.readWindow")(function* (
+    provider: CustomProviderConfig,
+    model: string,
+    waitsForLoad: boolean,
+  ) {
     const root = ollamaRoot(provider.baseUrl);
     if (root === null) return null;
     const headers = yield* Effect.try({
@@ -87,9 +93,12 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
       Effect.timeoutOrElse({ duration: READ_TIMEOUT_MS, orElse: () => Effect.succeed(null) }),
     );
     const before = yield* loaded;
-    if (before !== null && before === known.get(windowKey(provider, model))) return before;
+    const last = known.get(windowKey(provider, model));
+    if (last !== undefined && (before === last || (before === null && !waitsForLoad))) return last;
     yield* readEndpointJson(`${root}/api/generate`, headers, JSON.stringify({ model, stream: false }));
-    return yield* loaded;
+    const window = yield* loaded;
+    if (window === null) local.set(windowKey(provider, model), false);
+    return window;
   });
 
   return {
@@ -109,16 +118,20 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
       const provider = customProviderOfModel(modelId, source());
       const model = provider?.models.find(({ id }) => composedCustomModelId(provider.id, id) === modelId);
       if (!provider || !model) return false;
-      const window = yield* readWindow(provider, model.id).pipe(
+      const window = yield* readWindow(provider, model.id, refused.has(modelId)).pipe(
         Effect.timeoutOrElse({ duration: LOAD_TIMEOUT_MS, orElse: () => Effect.succeed(null) }),
         Effect.catch(() => Effect.succeed(null)),
         Effect.raceFirst(stopsWaiting(stillWaits)),
       );
       const key = windowKey(provider, model.id);
       if (window === null) return false;
+      refused.delete(modelId);
       const before = withServedWindow(model, known.get(key)).contextWindow;
       known.set(key, window);
       return withServedWindow(model, window).contextWindow !== before;
     }),
+    waitForLoadNextTime: (modelId) => {
+      refused.add(modelId);
+    },
   };
 }

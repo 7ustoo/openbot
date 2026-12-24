@@ -1521,9 +1521,11 @@ loaded the model with. This is 4,096 tokens by default on a computer with less t
 memory, and `/v1` has no field to change it (#18463). The `prompt_tokens` in the answer count the prompt
 after the cut. So before each turn on a custom provider, `applyServedWindow` (`provider-runtime.ts`)
 reads the real window with `createServedWindows` (`served-windows.ts`): an empty `/api/generate` loads
-the model with the window that `/v1` uses, and `/api/ps` gives its `context_length`. An Ollama before
-0.11, a cloud model, another server, or a load longer than 60 s gives no window, and the turn runs as
-before.
+the model with the window that `/v1` uses, and `/api/ps` gives its `context_length`. When Ollama
+unloaded the model and the window is known, the turn starts at once with that window, so the user has the
+Stop button during the load. After a request that was too large, the next turn waits for the load again,
+because the user can have changed the setting in Ollama. An Ollama before 0.11, a cloud model, another
+server, or a load longer than 60 s gives no window, and the turn runs as before.
 OpenCode and Pi get the smaller of this window and the saved Context window. The saved value does not
 change. When the window changes, OpenBot restarts the provider before the turn. When other work uses the
 provider, the agent waits (`endpoint-reload`) until the provider is free.
@@ -1533,8 +1535,8 @@ extension (`before_provider_request`) and the OpenCode plugin `openbot-served-wi
 `error.provider.opencodeContextTooSmall`. They count JSON characters / 4 (`oversized-request.ts`), only
 for a window that OpenBot read, and without media. OpenCode gets one compaction first, except when the
 instructions and tools alone are too large. Its `context` event holds a copy of the text in `metadata`,
-which it does not send. OpenCode 1 has no plugins, so there only the limit applies. Pi keeps 20,000 recent tokens when it compacts, so a
-long Pi chat needs a window of about 48,000 tokens.
+which it does not send. OpenCode 1 has no plugins, so there only the limit applies. Pi keeps 20,000
+recent tokens when it compacts, so a long Pi chat needs a window of about 48,000 tokens.
 
 In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row
 (OpenCode issue anomalyco/opencode#58394). OpenCode finds that row by the provider's `integrationID`.

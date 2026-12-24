@@ -3499,6 +3499,10 @@ export class ProviderRuntime implements ProviderPort {
     this.#hooks.onProviderResumed(provider);
   });
 
+  windowRefused(model: string | null): void {
+    if (model !== null) this.#credentials.servedWindows?.waitForLoadNextTime(model);
+  }
+
   readonly applyServedWindow = Effect.fn("ProviderRuntime.applyServedWindow")(function* (
     this: ProviderRuntime,
     agent: AgentSummary,
@@ -3506,9 +3510,9 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     const provider = providerForAgent(agent);
     const { model } = agent;
-    const refresh = this.#credentials.refreshServedWindow;
-    if (!refresh || !model || !isCustomProviderHarness(provider)) return true;
-    if (yield* refresh(model, stillWaits)) {
+    const { servedWindows } = this.#credentials;
+    if (!servedWindows || !model || !isCustomProviderHarness(provider)) return true;
+    if (yield* servedWindows.refresh(model, stillWaits)) {
       this.#windowRevision += 1;
       this.#windowChanges.set(model, this.#windowRevision);
     }

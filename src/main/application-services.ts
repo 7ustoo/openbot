@@ -3091,7 +3091,7 @@ export async function createApplicationServices({
       claudeCompactWindow: () => claudeCompactWindow.get().tokens,
       providerEnvironment: (provider) => providerEnvironmentSetting.resolve(provider),
       customProviders: () => servedWindows.configs(),
-      refreshServedWindow: servedWindows.refresh,
+      servedWindows,
       customAgents: () => customAgents.configs(),
       resolveCustomAgentCommand: resolveCustomAgent,
       mcpServers: () => service.enabledMcpServers(),

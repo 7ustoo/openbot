@@ -219,6 +219,7 @@ function chunk(model: string, content: string | null): string {
   return `data: ${JSON.stringify(value)}\n\n`;
 }
 
+let smallModelLoaded = false;
 const server = createServer((request: IncomingMessage, response: ServerResponse) => {
   void (async () => {
     const read = await readRequest(request);
@@ -226,13 +227,16 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
     const path = request.url ?? "";
     if (path.startsWith("/api/")) {
       report.ollamaRequests.push(path);
+      if (path === "/api/generate") smallModelLoaded = true;
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify(
           path === "/api/version"
             ? { version: "0.0.0-e2e" }
             : path === "/api/ps"
-              ? { models: [{ model: `${SMALL_MODEL}:latest`, context_length: SMALL_WINDOW }] }
+              ? {
+                  models: smallModelLoaded ? [{ model: `${SMALL_MODEL}:latest`, context_length: SMALL_WINDOW }] : [],
+                }
               : { capabilities: model === PLAIN_MODEL ? ["completion", "tools"] : ["completion", "tools", "thinking"] },
         ),
       );
@@ -409,6 +413,14 @@ try {
   const readsWindow = () => runCauseEffect(windows.refresh(smallModel, () => true));
   assert.equal(await readsWindow(), true, "The first answer must change the window.");
   assert.equal(await readsWindow(), false, "The same answer must not change the window.");
+  smallModelLoaded = false;
+  const generated = () => report.ollamaRequests.filter((path) => path === "/api/generate").length;
+  const loads = generated();
+  assert.equal(await readsWindow(), false);
+  assert.equal(generated(), loads, "A known window must not wait for the server to load the model again.");
+  windows.waitForLoadNextTime(smallModel);
+  assert.equal(await readsWindow(), false);
+  assert.equal(generated(), loads + 1, "After a refused request, the next one must read the window again.");
   const served = windows.configs()[0]?.models.find(({ id }) => id === SMALL_MODEL);
   assert.equal(served?.contextWindow, SMALL_WINDOW, "The window of the server must win over a larger saved one.");
   assert.equal(served?.maxOutput, undefined, "A saved output limit above the window must go.");
