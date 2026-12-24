@@ -367,6 +367,8 @@ class OtherExtensionBlocks extends BrowserCommandError {}
 
 export class TabHeld extends BrowserCommandError {}
 
+class LostDebugger extends BrowserCommandError {}
+
 class DialogBlocks extends BrowserCommandError {
   constructor(readonly dialog: OpenDialog) {
     super("failed", "A page dialog blocks the tab.");
@@ -382,12 +384,12 @@ function refusalOrFailure(error: unknown, prefix: string): BrowserCommandError {
 const endsCommand = (error: unknown) =>
   error instanceof TabNotAnswering || error instanceof OtherExtensionBlocks || error instanceof DialogBlocks;
 
-async function lostDebugger(tabId: number): Promise<BrowserCommandError> {
+async function lostDebugger(tabId: number): Promise<LostDebugger> {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
-  if (!tab) return new BrowserCommandError("not-found", "The tab closed.");
+  if (!tab) return new LostDebugger("not-found", "The tab closed.");
   const reason = detachReasons.get(tabId);
-  if (reason === undefined) return new BrowserCommandError("failed", DETACHED);
-  return new BrowserCommandError("failed", reason === "canceled_by_user" ? DETACHED_BY_PERSON : DETACHED_BY_CHROME);
+  if (reason === undefined) return new LostDebugger("failed", DETACHED);
+  return new LostDebugger("failed", reason === "canceled_by_user" ? DETACHED_BY_PERSON : DETACHED_BY_CHROME);
 }
 
 const waitFor = (session: string | undefined) => (session ? FRAME_WAIT_MS : SEND_WAIT_MS);
@@ -395,6 +397,11 @@ const waitFor = (session: string | undefined) => (session ? FRAME_WAIT_MS : SEND
 function quiet(error: unknown): null {
   if (endsCommand(error)) throw error;
   return null;
+}
+
+function quietUnlessLost(error: unknown): null {
+  if (error instanceof LostDebugger) throw error;
+  return quiet(error);
 }
 
 function emulateFocus(tabId: number, sessionId: string): void {
@@ -927,11 +934,11 @@ async function navigate(
   return result(`The tab is at ${tab.url ?? ""}. Title: ${tab.title ?? ""}`, tab);
 }
 
-async function listFrames(tabId: number): Promise<Map<string, Frame>> {
+async function listFrames(tabId: number, onError = quiet): Promise<Map<string, Frame>> {
   const frames = new Map<string, Frame>();
   const sessions = [undefined, ...(frameSessions.get(tabId) ?? [])];
   const trees = await Promise.all(
-    sessions.map((session) => send(tabId, "Page.getFrameTree", undefined, waitFor(session), session).catch(quiet)),
+    sessions.map((session) => send(tabId, "Page.getFrameTree", undefined, waitFor(session), session).catch(onError)),
   );
   for (const [index, tree] of trees.entries()) {
     const session = sessions[index];
@@ -1176,12 +1183,13 @@ async function locate(
   const gone = `No element matches ${targetWords(target)}. Take a new snapshot.`;
   const value: DynamicRecord = await inPage(id, pageLocate, { target, focus, interactive, purpose }, frame).catch(
     (error: unknown) => {
-      if (!frame || endsCommand(error)) throw error;
+      if (!frame) throw error;
+      quietUnlessLost(error);
       return { found: false, reason: gone };
     },
   );
   if (value.found !== true) throw new BrowserCommandError("failed", isString(value.reason) ? value.reason : gone);
-  const box = frame ? await frameBox(id, frame, await listFrames(id)).catch(quiet) : null;
+  const box = frame ? await frameBox(id, frame, await listFrames(id, quietUnlessLost)).catch(quietUnlessLost) : null;
   if (frame && !box) throw new BrowserCommandError("failed", gone);
   const { x, y, label, href, download, password, payment, dropdown } = value;
   if (
