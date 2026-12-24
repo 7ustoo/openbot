@@ -380,7 +380,31 @@
       "win32-x64": ["sunshine.exe", "web-server.exe", "streamer.exe"],
       "linux-x64": ["sunshine", "web-server", "streamer"]
     },
-    "releaseArtifacts": {}
+    "releaseArtifacts": {
+      "darwin-arm64": {
+        "asset": "remote-desktop-runtime-darwin-arm64.tar.gz",
+        "sha256": "fc1026926c38d138f114b05df6619a08790428136735182c86278bc141b88f3a"
+      },
+      "darwin-x64": {
+        "asset": "remote-desktop-runtime-darwin-x64.tar.gz",
+        "sha256": "b563df360533779152f9ff16b6c358cfe27d71bf1c209b9cbce89829362d1810"
+      },
+      "win32-x64": {
+        "asset": "remote-desktop-runtime-win32-x64.tar.gz",
+        "sha256": "5e45dd00b6bb306c222203a9b5478b85f0de274e4b2e8ec33ed4abf5d59c7987"
+      },
+      "linux-x64": {
+        "asset": "remote-desktop-runtime-linux-x64.tar.gz",
+        "sha256": "d403b72dac45be2ff51a263a8df47a8011302e16a22be713732f4ef41464db1a"
+      }
+    },
+    "artifactRelease": {
+      "repository": "openbot-hub/openbot",
+      "tag": "remote-desktop-runtime-e8633d043384660e1791986b81e0e9ba5aeb5f1f71d86efb10974ea71654766b",
+      "inputDigest": "e8633d043384660e1791986b81e0e9ba5aeb5f1f71d86efb10974ea71654766b",
+      "manifestAsset": "remote-desktop-runtime-manifest.json",
+      "manifestSha256": "8c36709d4bb600c8aaaed742e74a98601282fb7a3bed48d6db38678b92e62fb7"
+    }
   },
   "bun": {
     "registry": "https://registry.npmjs.org",
@@ -437,7 +461,6 @@
       }
     }
   },
-
   "antigravity": {
     "version": "1.5.4",
     "license": "Proprietary",
