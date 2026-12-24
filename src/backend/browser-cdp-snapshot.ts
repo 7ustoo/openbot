@@ -1125,43 +1125,43 @@ function actionableNodesExpression(
     };
     ${elementRules(rule === "strict")}
     const isShown = node => node.getClientRects().length > 0 && !hides(node) && ancestorsShown(node);
-    const listsPage = ${pass !== "hidden-overlays"};
     const limit = ${Math.max(0, limit)};
-    const overlay = [];
-    const overlayOutside = [];
-    const hiddenFilter = ${skipHiddenSubtrees(rule)};
-    const filter = { acceptNode: node => seenRoots.has(node) ? NodeFilter.FILTER_REJECT : hiddenFilter.acceptNode(node) };
-    const focusedFirst = [];
-    const listed = () => focusedFirst.length + overlay.length + inView.length;
-    const walk = (queue, add) => {
-      while (queue.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && listed() < limit) {
+    const visit = (node, queue, add) => {
+      if (node.shadowRoot) queue.push(node.shadowRoot);
+      if (node.localName === 'iframe' || node.localName === 'frame') {
+        try { if (node.contentDocument) queue.push(node.contentDocument); } catch {}
+      }
+      if (isCandidate(node)) add(node);
+    };
+    const walk = (queue, seen, isFull, add) => {
+      while (queue.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && !isFull()) {
         const root = queue.shift();
-        if (!root || seenRoots.has(root)) continue;
-        seenRoots.add(root);
-        if (listsPage && root.nodeType === 1 && isCandidate(root)) add(root);
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, filter);
+        if (!root || seen.has(root)) continue;
+        seen.add(root);
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, ${skipHiddenSubtrees(rule)});
         let node;
-        while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && listed() < limit) {
+        while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && !isFull()) {
           scanned++;
-          if (node.shadowRoot) queue.push(node.shadowRoot);
-          if (node.localName === 'iframe' || node.localName === 'frame') {
-            try { if (node.contentDocument) queue.push(node.contentDocument); } catch {}
-          }
-          if (isCandidate(node)) add(node);
+          visit(node, queue, add);
         }
       }
     };
+    const listsPage = ${pass !== "hidden-overlays"};
     let focused = listsPage ? document.activeElement : null;
     while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
-    walk(listsPage ? (${openOverlayRootsFunction()})(focused, isShown, parentOf) : [], node => {
-      if (isInView(node)) overlay.push(node);
-      else if (overlayOutside.length < limit) overlayOutside.push(node);
-    });
-    const inOverlay = node => overlay.includes(node) || overlayOutside.includes(node);
-    if (focused && focused !== document.body && !inOverlay(focused) && isCandidate(focused) && isInView(focused) && isShown(focused))
-      focusedFirst.push(focused);
-    walk(roots, node => {
-      if (node === focusedFirst[0]) return;
+    const overlay = new Set();
+    const overlayOutside = new Set();
+    const addOverlayControl = node => (isInView(node) ? overlay : overlayOutside).add(node);
+    const seenInOverlays = new Set();
+    for (const root of listsPage ? (${openOverlayRootsFunction()})(focused, isShown, parentOf) : []) {
+      const queue = [root];
+      visit(root, queue, addOverlayControl);
+      walk(queue, seenInOverlays, () => overlay.size >= limit, addOverlayControl);
+    }
+    const focusedFirst = focused && focused !== document.body && !overlay.has(focused) && !overlayOutside.has(focused) &&
+      isCandidate(focused) && isInView(focused) && isShown(focused) ? [focused] : [];
+    scanned = 0;
+    walk(roots, seenRoots, () => inView.length >= limit, node => {
       if (isInView(node)) inView.push(node);
       else if (outside.length < limit) outside.push(node);
     });
@@ -1169,7 +1169,6 @@ function actionableNodesExpression(
     for (const root of seenRoots) {
       for (const input of root.querySelectorAll('input[type=file]')) {
         if (hiddenFileInputs.length >= ${MAX_HIDDEN_FILE_INPUTS}) break;
-        if (hiddenFileInputs.includes(input)) continue;
         if (input.disabled || !hides(input) || !ancestorsShown(input) || outsideModal(input)) continue;
         hiddenFileInputs.push(input);
       }
@@ -1178,14 +1177,14 @@ function actionableNodesExpression(
     for (const root of ${listSecretFields} ? seenRoots : []) {
       for (const input of root.querySelectorAll('input')) {
         if (hiddenSecretFields.length >= ${MAX_HIDDEN_SECRET_FIELDS}) break;
-        if (!hiddenSecretFields.includes(input) && concealedSecretField(input)) hiddenSecretFields.push(input);
+        if (concealedSecretField(input)) hiddenSecretFields.push(input);
       }
     }
-    const listedNodes = [
+    const listedNodes = [...new Set([
       ...hiddenSecretFields, ...focusedFirst, ...overlay, ...inView, ...hiddenFileInputs, ...overlayOutside, ...outside,
-    ].slice(0, limit);
+    ])].slice(0, limit);
     listedNodes.overlayStart = hiddenSecretFields.length + focusedFirst.length;
-    listedNodes.overlayCount = overlay.length;
+    listedNodes.overlayCount = overlay.size;
     return listedNodes;
   })()`;
 }
