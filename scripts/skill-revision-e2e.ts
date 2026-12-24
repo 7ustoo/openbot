@@ -283,6 +283,49 @@ async function main(): Promise<void> {
       assert.equal(saved.name, name);
     });
 
+    await scenario("an automatic save gives a learned skill a free name when its folder name is taken", async () => {
+      const learn = (agentId: string, name: string, source: "automatic" | "manual") =>
+        Effect.runPromiseExit(
+          localSkillLearner(service).save(
+            agentId,
+            { action: "create", name, description: `Do ${name}.`, instructions: `Steps of ${name}.` },
+            source,
+          ),
+        );
+      const slugOf = async (skillId: string) => (await Effect.runPromise(library.get(skillId))).slug;
+      const saved = async (agentId: string, name: string) => {
+        const exit = await learn(agentId, name, "automatic");
+        assert.ok(Exit.isSuccess(exit));
+        const slug = await slugOf(exit.value.skillId);
+        const text = await readFile(
+          join(agentId === "caller" ? callerWorkspace : otherWorkspace, ".agents/skills", slug, "SKILL.md"),
+          "utf8",
+        );
+        assert.ok(text.includes(`Steps of ${name}.`));
+        return [exit.value.skillName, slug];
+      };
+      assert.deepEqual(await saved("caller", "Windows 并存升级验收"), ["Windows 并存升级验收", "windows"]);
+      assert.deepEqual(await saved("caller", "Windows 并存升级"), ["Windows 并存升级 2", "windows-2"]);
+      assert.deepEqual(await saved("caller", "Windows 安装检查"), ["Windows 安装检查 3", "windows-3"]);
+      assert.deepEqual(await saved("caller", "Invoice export"), ["Invoice export", "invoice-export"]);
+      assert.deepEqual(await saved("other", "Invoice export"), ["Invoice export 2", "invoice-export-2"]);
+      assert.deepEqual(await saved("other", "月次レポート"), ["月次レポート 2", "2"]);
+
+      const long = `${"Quarterly invoice export ".repeat(4).slice(0, 59)}🚀 and the rest`;
+      assert.deepEqual((await saved("caller", long))[0], long);
+      const [longName = "", longSlug = ""] = await saved("other", long);
+      assert.ok(longName.endsWith(" 2") && !/\p{Cs}/u.test(longName) && longSlug.endsWith("-2"));
+
+      assert.ok(Exit.isFailure(await learn("caller", "Windows 并存升级", "automatic")));
+      assert.ok(Exit.isFailure(await learn("other", "Invoice export", "automatic")));
+      const manual = await learn("caller", "Windows 打印机", "manual");
+      assert.ok(Exit.isFailure(manual));
+      const names = (await Effect.runPromise(library.list())).map((skill) => skill.name);
+      assert.ok(!names.some((name) => name.startsWith("Windows 打印机")));
+      assert.equal(names.filter((name) => name.startsWith("Windows 并存升级")).length, 2);
+      assert.equal(names.filter((name) => name.startsWith("Invoice export")).length, 2);
+    });
+
     await scenario(
       "a learned skill stays in the library when its install is written but the refresh fails",
       async () => {

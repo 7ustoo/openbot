@@ -23,6 +23,8 @@ import {
 } from "./skill-package";
 
 const logger = createOpenBotLogger("local-skill-library");
+const NUMBERED_NAME_CHARACTERS = 60;
+const NUMBERED_NAME_LIMIT = 99;
 const LIST_CONCURRENCY = 4;
 const ICON_FILE = "assets/icon.png";
 
@@ -178,6 +180,39 @@ export class LocalSkillLibrary {
     return this.serialize(Effect.suspend(() => this.publishNew(bytes)));
   }
 
+  createWithFreeName(
+    name: string,
+    agentHas: (skillId: string) => Effect.Effect<boolean>,
+    bundle: (name: string) => Effect.Effect<Uint8Array, LocalSkillFailure>,
+  ): Effect.Effect<MarketplaceSkillDetail, LocalSkillFailure> {
+    return this.serialize(
+      Effect.gen({ self: this }, function* () {
+        return yield* this.publishNew(yield* bundle(yield* this.freeName(name, agentHas)));
+      }),
+    );
+  }
+
+  private freeName(
+    name: string,
+    agentHas: (skillId: string) => Effect.Effect<boolean>,
+  ): Effect.Effect<string, LocalSkillFailure> {
+    return Effect.gen({ self: this }, function* () {
+      const skills = new Map((yield* this.list()).map((skill) => [skill.slug, skill]));
+      if (!skills.has(yield* localSync(() => slugify(name)))) return name;
+      const base = name
+        .slice(0, NUMBERED_NAME_CHARACTERS)
+        .replace(/\p{Cs}$/u, "")
+        .trimEnd();
+      for (let number = 2; number <= NUMBERED_NAME_LIMIT; number += 1) {
+        const numbered = `${base} ${number}`;
+        const holder = skills.get(yield* localSync(() => slugify(numbered)));
+        if (!holder) return numbered;
+        if (holder.name === numbered && (yield* agentHas(holder.id))) return name;
+      }
+      return name;
+    });
+  }
+
   revise(
     agentId: string,
     id: string,
@@ -202,14 +237,6 @@ export class LocalSkillLibrary {
         return yield* this.publishNext(yield* this.currentAt(id, expectedRevision), bytes);
       }),
     );
-  }
-
-  canCreate(name: string): Effect.Effect<boolean, LocalSkillFailure> {
-    return Effect.gen({ self: this }, function* () {
-      const slug = yield* localSync(() => slugify(name));
-      if (MANAGED_SKILL_SLUGS.has(slug)) return false;
-      return !(yield* this.list()).some((skill) => skill.slug === slug);
-    });
   }
 
   private publishNew(bytes: Uint8Array): Effect.Effect<MarketplaceSkillDetail, LocalSkillFailure> {
