@@ -7,7 +7,7 @@ import { sourceTextValues } from "@openbot/i18n/source";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { McpServerDrop } from "../src/backend/mcp-provider-shapes";
-import { getRecord, getString } from "../src/backend/protocol";
+import { type AppServerNotification, getRecord, getString } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
 import { CustomAgentStore } from "../src/main/custom-agent-store";
 import { installFakeAgent, readJsonl, runTurn, stopClients, xorCipher } from "./provider-fakes/host";
@@ -58,6 +58,7 @@ interface Report {
   passed: boolean;
   phases: Record<string, Phase>;
   drops?: McpServerDrop[];
+  unreachedWarnings?: Record<string, string[]>;
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-acp-refused-mcp-e2e-"));
@@ -69,7 +70,7 @@ const workspace = join(root, "workspace");
 async function agentClient(
   name: string,
   http: "false" | "omit",
-  error: "refusal" | "other" = "refusal",
+  error: "refusal" | "other" | "none" = "refusal",
   sessions: "kept" | "lost" = "kept",
 ): Promise<{ client: AgentClient; log: string }> {
   const executable = join(root, name, "fake-acp-agent");
@@ -96,6 +97,17 @@ async function agentClient(
   clients.push(client);
   client.start();
   return { client, log };
+}
+
+function chatWarnings(client: AgentClient): string[] {
+  const threads: string[] = [];
+  client.on("notification", (notification: AppServerNotification) => {
+    if (notification.method !== "warning") return;
+    const message = getString(notification.params, "message") ?? "";
+    assert.ok(sourceTextValues(message, "error.provider.acpToolsUnreached"), "The warning uses the catalog text.");
+    threads.push(getString(notification.params, "threadId") ?? "");
+  });
+  return threads;
 }
 
 async function openThread(
@@ -243,6 +255,42 @@ try {
     [["session/new", true]],
     "OpenBot does not open the session again for an error that is not a refusal of MCP servers.",
   );
+
+  const quiet = await agentClient("unreached", "omit", "none");
+  const quietModel = "unreached/default";
+  const quietWarnings = chatWarnings(quiet.client);
+  const chats = [
+    await openThread(quiet.client, "thread/start", { model: quietModel }),
+    await openThread(quiet.client, "thread/start", { model: quietModel }),
+  ];
+  const [unreached, afterUnreached] = await phase(quiet.log, 0, async () => {
+    for (const chat of [...chats, ...chats, ...chats]) {
+      const turn = await runTurn(quiet.client, chat, { model: quietModel, text: "Reply with OK only." });
+      assert.deepEqual([turn.reply, turn.error], ["OK", null], "The warning does not fail the turn.");
+    }
+    return {};
+  });
+  report.phases.unreached = unreached;
+  assert.ok(
+    unreached.opens.some((line) => line.method === "session/resume"),
+    "OpenBot closes an idle chat and opens its session again.",
+  );
+  await runCauseEffect(quiet.client.stop());
+  const woken = await agentClient("unreached", "omit", "none");
+  const wokenWarnings = chatWarnings(woken.client);
+  const [reopened] = await phase(woken.log, afterUnreached, async () => {
+    for (const chat of chats) {
+      await openThread(woken.client, "thread/resume", { threadId: chat, model: quietModel });
+      await runTurn(woken.client, chat, { model: quietModel, text: "Reply with OK only." });
+    }
+    chats.push(await openThread(woken.client, "thread/start", { model: quietModel }));
+    await runTurn(woken.client, chats[2] ?? "", { model: quietModel, text: "Reply with OK only." });
+    return {};
+  });
+  report.phases.unreachedReopened = reopened;
+  report.unreachedWarnings = { firstProcess: quietWarnings, secondProcess: wokenWarnings };
+  assert.deepEqual(quietWarnings, chats.slice(0, 2), "Each chat shows the warning once, also when chats take turns.");
+  assert.deepEqual(wokenWarnings, chats.slice(2), "After the agent process stops, only a new chat shows it.");
 
   report.drops = drops;
   const refusedDrops = drops.filter((drop) => drop.name === "OpenBot");
