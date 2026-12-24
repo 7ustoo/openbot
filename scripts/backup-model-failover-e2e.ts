@@ -5115,6 +5115,76 @@ try {
           }),
       );
 
+  const pinnedOnLeftOutLogin = async (name: string, accountId: string, order: AgentBackupModels["order"]) => {
+    const agent = await create(name);
+    await waitFor(`the first turn of ${name} to end`, () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    await usePoolAccountUp(accountId);
+    await runCauseEffect(
+      service.updateAgent({ agentId: agent.id, providerAccountId: DEFAULT_PROVIDER_ACCOUNT_ID }, agent.id),
+    );
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, backupModels: { automatic: true, order } }));
+    return agent;
+  };
+
+  await check("a backup at its limit on a pinned left-out account runs on a ready pool account", () =>
+    withSecondAccount(false, async (accountId) => {
+      const other = await create("LimitedBackup");
+      await waitFor("the first turn of LimitedBackup to end", () =>
+        service.listQueue(other.id).deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      await runCauseEffect(service.updateAgent({ agentId: other.id, provider: "claude", model: BACKUP }));
+      const waiting = await submit(other.id, "usage-exhausted case:backup-model");
+      await waitFor("the backup model to reach its limit", () =>
+        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === other.id),
+      );
+      await waitFor(
+        "the message of LimitedBackup to wait",
+        () => mailbox.getDelivery(waiting)?.delivery.status === "queued",
+      );
+      await runCauseEffect(service.cancelQueuedMessage(other.id, waiting));
+      const agent = await pinnedOnLeftOutLogin("PinnedBackupLimited", accountId, [
+        { provider: "claude", model: BACKUP },
+      ]);
+      failing([PRIMARY]);
+      const before = turns().length;
+      const outcome = await send(agent.id, "fail on the pinned account");
+      assert.equal(outcome.status, "completed", `The backup answers: ${outcome.error}`);
+      const ran = ranOn(before);
+      assert.deepEqual(ran.at(-1), [BACKUP, "pool"], "The backup runs on the pool account.");
+      return { ran };
+    }),
+  );
+
+  await check("a backup on a left-out account does not use a pin that the user's choice ended", () =>
+    withSecondAccount(true, async (accountId) => {
+      const agent = await pinnedOnLeftOutLogin("EndedPin", accountId, [
+        { provider: "claude", model: BACKUP, providerAccountId: accountId },
+      ]);
+      failing([PRIMARY]);
+      await modelsOf(agent.id, ["fail on the pinned account"]);
+      assert.equal(agentOf(agent.id).providerAccountId, accountId, "The agent is on its backup on the pool account.");
+      await runCauseEffect(
+        service.updateAgent({
+          agentId: agent.id,
+          provider: "claude",
+          model: BACKUP,
+          providerAccountId: accountId,
+          backupModels: { automatic: true, order: [{ provider: "claude", model: PRIMARY }] },
+        }),
+      );
+      assert.equal(agentOf(agent.id).usageLimitReturn, undefined, "The user's choice ends the way back.");
+      failing([BACKUP]);
+      await passTime(11);
+      const before = turns().length;
+      await send(agent.id, "fail on the chosen model");
+      const ran = ranOn(before);
+      assert.ok(ran.length > 0 && !ran.some(([, account]) => account === "left out"), JSON.stringify(ran));
+      return { ran };
+    }),
+  );
+
   await check("a pooled agent goes back up one time and does not switch again", () =>
     withSecondAccount(true, async () => {
       const agent = await onFirstBackup("Step up pool");

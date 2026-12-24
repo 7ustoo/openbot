@@ -6279,13 +6279,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : modelChosen && previous?.usageLimitReturn
             ? null
             : this.#returnWithChosenSettings(previous, input);
-    const pinnedReturn =
+    const keptPin =
       pinnedAccountId === undefined &&
       (move !== null || input.leaveUsageLimit) &&
-      previous?.pinnedAccountId !== undefined &&
       usageLimitReturn &&
-      (usageLimitReturn.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === previous.pinnedAccountId &&
-      this.#outsidePool(usageLimitReturn);
+      previous?.pinnedAccountId === (usageLimitReturn.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) &&
+      this.#outsidePool(usageLimitReturn)
+        ? { pinnedAccountId: previous.pinnedAccountId }
+        : pin;
     const agent = yield* this.#store.updateAgent(
       {
         ...input,
@@ -6295,7 +6296,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : {}),
         ...(usageLimitReturn !== undefined ? { usageLimitReturn } : {}),
         ...(runtimeFields && (queueWhileBusy || providerChanged) ? { pendingRuntime: null } : {}),
-        ...(pinnedReturn ? { pinnedAccountId: previous.pinnedAccountId } : pin),
+        ...keptPin,
       },
       initiatingAgentId,
     );
@@ -6845,11 +6846,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #mustLeaveAccount(choice: AgentModelChoice, agentId: string): boolean {
     if (!this.#outsidePool(choice)) return false;
-    const agent = this.#store.get(agentId);
     const accountId = choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
-    if (!agent || agent.pinnedAccountId !== accountId || this.#providers.accountRemoving(choice.provider, accountId))
+    const agent = this.#store.get(agentId);
+    if (agent?.pinnedAccountId !== accountId || this.#providers.accountRemoving(choice.provider, accountId))
       return true;
-    return (agent.usageLimitReturn?.provider ?? providerForAgent(agent)) !== choice.provider;
+    const chosen = agent.usageLimitReturn ?? agentModelChoice(agent);
+    return (
+      chosen.provider !== choice.provider || (chosen.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) !== accountId
+    );
   }
 
   #accountInPlaceOfLeftOut(choice: AgentModelChoice, agentId: string): string | null {
@@ -6881,13 +6885,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #backupAccounts(choice: AgentBackupModelChoice, agentId: string): AgentBackupModelChoice[] {
-    if (!this.#mustLeaveAccount(choice, agentId)) return [choice];
+    if (!this.#outsidePool(choice)) return [choice];
     const { providerAccountId: _leftOut, ...backup } = choice;
+    const onAccount = (accountId: string): AgentBackupModelChoice =>
+      accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? backup : { ...backup, providerAccountId: accountId };
     const best = this.#poolPick(choice.provider, choice.model, null, false, agentId);
-    const accountIds = this.#poolAccountIds(choice);
-    return [...new Set(best === null ? accountIds : [best, ...accountIds])].map((accountId) =>
-      accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? backup : { ...backup, providerAccountId: accountId },
-    );
+    const ready = best === null ? [] : [best];
+    if (!this.#mustLeaveAccount(choice, agentId)) return [choice, ...ready.map(onAccount)];
+    return [...new Set([...ready, ...this.#poolAccountIds(choice)])].map(onAccount);
   }
 
   #pooled(choice: AgentModelChoice): boolean {
@@ -12040,7 +12045,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const current = agentModelChoice(agent);
     const accountId = current.providerAccountId;
     const backups = (agent.backupModels?.order ?? [])
-      .flatMap((choice) => this.#backupAccounts(choice, agent.id).slice(0, 1))
+      .flatMap((choice) =>
+        this.#backupAccounts(choice, agent.id)
+          .filter((account) => this.#usageLimitReady(account, agent.id))
+          .slice(0, 1),
+      )
       .map(
         ({ provider, model, providerAccountId }): AgentModelChoice => ({
           provider,
