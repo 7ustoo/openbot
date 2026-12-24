@@ -981,6 +981,11 @@ const frameOf = (tabId: number, target: ClientBrowserTarget) =>
 const frameSite = (frame: Frame | undefined, url: string) =>
   frame && isWebUrl(frame.origin) ? frame.origin : frame && isWebUrl(frame.url) ? frame.url : url;
 
+const sameSite = (approved: Frame, now: Frame | undefined) =>
+  now !== undefined &&
+  frameSite(now, "") === frameSite(approved, "") &&
+  (now.url === approved.url || !looksLikeGrant(now.url));
+
 async function allowFrame(url: string, frame: Frame | undefined, detail: string, context: CommandContext) {
   if (!frame) return;
   const site = frameSite(frame, url);
@@ -993,6 +998,7 @@ const embeddedFrames = (frames: Map<string, Frame>) =>
     (frame) => frame.parent !== undefined && (frame.url.startsWith("about:") || isWebUrl(frame.url)),
   );
 
+const EXACT_MATCH = 0;
 const TEXT_NODE_MATCH = 2;
 
 type Purpose = "click" | "type" | "select";
@@ -1028,7 +1034,7 @@ async function targetFrame(id: number, target: ClientBrowserTarget, purpose: Pur
   if (isString(top.reason) || (top.found === true && top.rank !== TEXT_NODE_MATCH)) return undefined;
   const matches = await framesWith(id, target, purpose);
   const best = Math.min(...matches.map((match) => match.rank));
-  if (top.found === true && best >= TEXT_NODE_MATCH) return undefined;
+  if (top.found === true && best > EXACT_MATCH) return undefined;
   const chosen = matches.filter((match) => match.rank === best);
   if (chosen.length > 1)
     throw new BrowserCommandError(
@@ -1198,13 +1204,15 @@ async function locate(
   purpose: Purpose,
 ): Promise<Located> {
   const gone = `No element matches ${targetWords(target)}. Take a new snapshot.`;
+  const frames = frame ? await listFrames(id) : new Map<string, Frame>();
+  if (frame && !sameSite(frame, frames.get(frame.id))) throw new BrowserCommandError("failed", gone);
   const input = { target, focus, probe: false, interactive: searched(purpose), purpose };
   const value: DynamicRecord = await inPage(id, pageLocate, input, frame).catch((error: unknown) => {
     if (!frame || endsCommand(error)) throw error;
     return { found: false, reason: gone };
   });
   if (value.found !== true) throw new BrowserCommandError("failed", isString(value.reason) ? value.reason : gone);
-  const box = frame ? await frameBox(id, frame, await listFrames(id)).catch(quiet) : null;
+  const box = frame ? await frameBox(id, frame, frames).catch(quiet) : null;
   if (frame && !box) throw new BrowserCommandError("failed", gone);
   const { x, y, label, href, download, password, payment, dropdown } = value;
   if (
@@ -2006,6 +2014,11 @@ function pageLocate(input: {
         }
       }
     }
+    const isControl = (found: Element) =>
+      found.matches(input.interactive) ||
+      fieldOf(found).matches(fields) ||
+      getComputedStyle(found).cursor === "pointer";
+    if (rank === 2 && element && isControl(element)) rank = 1;
     if (namedDropdown && !(element && takesText(element))) {
       element = namedDropdown;
       rank = 0;

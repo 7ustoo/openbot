@@ -37,6 +37,10 @@ Object.assign(globalThis, {
         asks.push({ kind, url, detail, action: command.kind });
         if (kind === "site" && globalThis.deny && url.startsWith(globalThis.deny)) throw new Error("Denied in the test.");
         await whileAsked();
+        while (globalThis.holdAt && url.startsWith(globalThis.holdAt)) {
+          globalThis.holding = true;
+          await new Promise((done) => setTimeout(done, 25));
+        }
       },
       addToGroup: async () => undefined,
       watchDownloads: async (_url, _allowed, action) => ({ value: await action(), downloads: [] }),
@@ -65,7 +69,7 @@ const framed = Bun.serve({
   hostname: "127.0.0.1",
   fetch: () =>
     html(`<title>Report</title><table><tr><td>Quarterly report ${run}</td><td>42</td></tr></table>
-<button type="button" onclick="document.body.dataset.clicked='yes'">Export</button>
+<button type="button" onclick="document.body.dataset.clicked='yes'">Export</button><a href="#updates">Email updates</a>
 <input aria-label="Card number" autocomplete="cc-number">
 <div contenteditable="true" aria-label="Comment" style="min-height:30px;border:1px solid #999"></div>
 <iframe title="Inner editor" srcdoc="<body contenteditable=true aria-label=Inner></body>" style="width:300px;height:60px"></iframe>`),
@@ -77,6 +81,7 @@ const top = Bun.serve({
   hostname: "127.0.0.1",
   fetch: () =>
     html(`<title>Outer ${run}</title><h1>Outer page</h1><p>Export notes are below.</p>
+<label>Email <input id="email"></label>
 <iframe src="${framedOrigin}/report" style="width:600px;height:240px;border:4px solid #888"></iframe>
 <iframe title="Text editor area" srcdoc="${editor}" style="width:600px;height:120px"></iframe>`),
 });
@@ -103,6 +108,11 @@ document.querySelector("button").onclick = () => { ${OPENS[how] ?? ""} };</scrip
   },
 });
 const openerOrigin = `http://127.0.0.1:${opener.port}`;
+const other = Bun.serve({
+  port: 0,
+  hostname: "127.0.0.1",
+  fetch: () => html(`<button type="button" onclick="document.body.dataset.clicked='yes'">Export</button>`),
+});
 const topUrl = `http://127.0.0.1:${top.port}/`;
 
 const profile = resolve(tmpdir(), `${NAME}-${run}`);
@@ -133,6 +143,8 @@ interface Report {
   cssType?: string;
   ambiguous?: string;
   denied?: string;
+  label?: string;
+  frameMoved?: string;
   made?: Record<string, string>;
   asks?: Ask[];
   passed: boolean;
@@ -269,6 +281,24 @@ try {
   await worker.evaluate("globalThis.deny = undefined");
   assert.match(report.denied, /Denied in the test/);
   assert.equal(await commentText(), cssText, "A denied frame approval stops the typing.");
+
+  report.label = await command({ kind: "type", tabId, target: { text: "Email" }, text: "a@b.c", submit: false });
+  assert.equal(
+    await page.locator("#email").inputValue(),
+    "a@b.c",
+    "A labelled field of the top page wins over a frame link that only contains its label.",
+  );
+
+  await worker.evaluate(`globalThis.holdAt = ${JSON.stringify(framedOrigin)}`);
+  const held = refused({ kind: "click", tabId, target: { text: "Export" } });
+  await worker.evaluate(
+    "(async () => { while (!globalThis.holding) await new Promise((done) => setTimeout(done, 25)); })()",
+  );
+  await reportFrame.goto(`http://localhost:${other.port}/`);
+  await worker.evaluate("globalThis.holdAt = undefined");
+  report.frameMoved = await held;
+  assert.match(report.frameMoved, /No element matches/, "An approval for a frame holds for one site.");
+  assert.equal(await reportFrame.evaluate(() => document.body.dataset.clicked), undefined);
   report.asks = await asks();
 
   const made: Record<string, string> = {};
@@ -318,6 +348,7 @@ try {
   writeFileSync(resolve(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
   await context.close();
   framed.stop(true);
+  other.stop(true);
   opener.stop(true);
   top.stop(true);
   rmSync(profile, { recursive: true, force: true });
