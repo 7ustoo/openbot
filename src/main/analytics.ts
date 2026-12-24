@@ -107,6 +107,11 @@ const REMOTE_CONNECT_ENUMS = {
 const STARTUP_PROPERTY_NAMES = [
   "start_kind",
   "host_kind",
+  "before_main_ms",
+  "main_entry_ms",
+  "main_loaded_ms",
+  "system_certificates_ms",
+  "main_setup_ms",
   "when_ready_ms",
   "window_ready_ms",
   "services_ready_ms",

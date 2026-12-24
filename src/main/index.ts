@@ -255,6 +255,7 @@ import { clearWindowsNotifications } from "./windows-notification-history";
 import { restartOutsideWindowsPackage } from "./windows-package-restart";
 import { applyWindowsTaskbarIcon, setWindowTaskbarIdentity, type WindowsTaskbarIdentity } from "./windows-taskbar-icon";
 
+performance.mark("openbot:main-loaded");
 guardConsoleOutput([process.stdout, process.stderr], () => {
   if (!app.isPackaged) app.quit();
 });
@@ -324,6 +325,7 @@ try {
 } catch (error) {
   logger.warn("Could not read the system certificate store; Node uses its bundled roots only:", toLogValue(error));
 }
+performance.mark("openbot:system-certificates");
 
 const commandLineUserDataDirectory = app.commandLine.getSwitchValue("user-data-dir").trim();
 const developmentProfile = !app.isPackaged ? readDevelopmentProfile(process.env.OPENBOT_DEV_PROFILE) : null;
@@ -2530,6 +2532,8 @@ if (!hasSingleInstanceLock) {
       app.quit();
     });
 }
+
+performance.mark("openbot:main-setup");
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

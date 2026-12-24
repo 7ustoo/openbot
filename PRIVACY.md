@@ -639,6 +639,7 @@ The local host also records how the agents are used:
   is a server. It holds no URL, directory, argument, value or text of the user. At most one profile
   starts in 30 minutes, and at most one is sent in 6 hours.
 - **Startup time.** Once per start, the host sends how long the start took, rounded: until the
+  app code was loaded and set up, with the time to read the system certificates; until the
   window could show, until the services were ready, and until the workspace loaded; the name of the
   slowest startup step from a fixed list, and how long each step of that list took; and whether it was the first start since the computer
   booted, a later one, or the first start of a new version. To know this, the app keeps the time and
