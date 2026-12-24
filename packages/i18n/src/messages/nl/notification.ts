@@ -6,6 +6,15 @@ export const messages = {
   "notification.needsApproval": "Heeft je goedkeuring nodig.",
   "notification.needsBrowserStep": "Je moet een stap in de browser afronden.",
   "notification.waitsForSignIn": "Wacht op aanmelding bij {provider}.",
+  "notification.requestReminder.one": "Wacht nog op je: {request}",
+  "notification.requestReminder.many": {
+    one: "{count} verzoek wacht nog op je.",
+    other: "{count} verzoeken wachten nog op je.",
+  },
+  "notification.requestReminder.agents": {
+    one: "{count} agent wacht op je",
+    other: "{count} agents wachten op je",
+  },
   "notification.needsApprovalFor": "Heeft je goedkeuring nodig: {action}",
   "notification.finished": "Klaar met werken.",
   "notification.workflowApproval": "Een stap wacht op je goedkeuring.",

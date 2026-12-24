@@ -107,6 +107,7 @@ import type {
   McpTestResult,
   MeetModelRequest,
   MessagePinner,
+  OpenRequestTime,
   OpenWorkflowBuilderInput,
   PasswordManagerId,
   PinnedMessagesSnapshot,
@@ -673,6 +674,7 @@ interface AgentServiceEvents {
   contextCompaction: [report: AgentContextCompactionReport];
   liveVoice: [event: VoiceLiveEvent, memberId: string | null];
   taskReportShown: [report: ShownTaskReport];
+  requestAnswered: [requestId: string | number];
   geminiLive: [event: GeminiLiveEvent, memberId: string | null];
 }
 
@@ -3809,11 +3811,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       agents: this.listAgents().filter((agent) => agentIds.has(agent.id)),
       tasks: (agentId) => this.#tasks.snapshot(agentId).tasks,
       pending: this.#attention.pendingAttention(),
+      askedAt: (requestId) => this.#attention.requestAskedAt(requestId),
       unread: (task) => this.#reader.readThread(memberId, task.threadId, options).unreadCount > 0,
       latestReply: (agentId, threadId) => database.readConversationRuntime(agentId, threadId).latestMessage,
       turnAttachments: (agentId, threadId, turnId, limit) =>
         database.readTurnMessagesOfItemType(agentId, threadId, turnId, AGENT_ATTACHMENT_ITEM_TYPE, limit),
     });
+  }
+
+  openRequestTimes(): OpenRequestTime[] {
+    return this.#attention.openRequestTimes();
   }
 
   getLocalAttention(agentId: string) {
@@ -11715,74 +11722,81 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* Effect.all(requests, { concurrency: "unbounded", discard: true });
   }, Effect.uninterruptible).bind(this);
 
-  respondToPrompt(input: RespondToPromptInput, responder?: PromptResponder): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToPrompt(input, responder)
-      .pipe(
-        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "respondToPrompt", cause: failure.cause })),
+  readonly #reportAnswer =
+    (requestId: string | number) =>
+    <A, E, R>(answer: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+      answer.pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            if (!this.requestWaits(requestId)) this.emit("requestAnswered", requestId);
+          }),
+        ),
       );
+
+  requestWaits(requestId: string | number): boolean {
+    return this.#attention.requestWaits(requestId);
+  }
+
+  respondToPrompt(input: RespondToPromptInput, responder?: PromptResponder): Effect.Effect<void, AgentLifecycleFailed> {
+    return this.#attention.respondToPrompt(input, responder).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "respondToPrompt", cause: failure.cause })),
+    );
   }
 
   respondToApproval(
     input: RespondToApprovalInput,
     responder?: ApprovalResponder,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToApproval(input, responder)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "respondToApproval", cause: failure.cause }),
-        ),
-      );
+    return this.#attention.respondToApproval(input, responder).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "respondToApproval", cause: failure.cause })),
+    );
   }
 
   respondToMediaApproval(
     input: RespondToMediaApprovalInput,
     responder?: ApprovalResponder,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToMediaApproval(input, responder)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "respondToMediaApproval", cause: failure.cause }),
-        ),
-      );
+    return this.#attention.respondToMediaApproval(input, responder).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "respondToMediaApproval", cause: failure.cause }),
+      ),
+    );
   }
 
   respondToCreditsHold(
     input: RespondToCreditsHoldInput,
     responder?: ApprovalResponder,
   ): Effect.Effect<CreditsHold | null, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToCreditsHold(input, responder)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "respondToCreditsHold", cause: failure.cause }),
-        ),
-      );
+    return this.#attention.respondToCreditsHold(input, responder).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "respondToCreditsHold", cause: failure.cause }),
+      ),
+    );
   }
 
   respondToBrowserSecret(input: LocalBrowserSecretResponse): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToBrowserSecret(input)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "respondToBrowserSecret", cause: failure.cause }),
-        ),
-      );
+    return this.#attention.respondToBrowserSecret(input).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "respondToBrowserSecret", cause: failure.cause }),
+      ),
+    );
   }
 
   respondToBrowserTakeover(
     input: RespondToBrowserTakeoverInput,
     fromMember = false,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#attention
-      .respondToBrowserTakeover(input, fromMember)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "respondToBrowserTakeover", cause: failure.cause }),
-        ),
-      );
+    return this.#attention.respondToBrowserTakeover(input, fromMember).pipe(
+      this.#reportAnswer(input.requestId),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "respondToBrowserTakeover", cause: failure.cause }),
+      ),
+    );
   }
 
   taskReportShownInMainChat(taskId: string, turnId: string): boolean {

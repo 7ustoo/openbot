@@ -5,6 +5,15 @@ export const messages = defineMessages("notification", {
   "notification.needsApproval": "Needs your approval.",
   "notification.needsBrowserStep": "Needs you to finish a step in the browser.",
   "notification.waitsForSignIn": "Waits for {provider} sign-in.",
+  "notification.requestReminder.one": "Still waiting for you: {request}",
+  "notification.requestReminder.many": {
+    one: "{count} request still waits for you.",
+    other: "{count} requests still wait for you.",
+  },
+  "notification.requestReminder.agents": {
+    one: "{count} agent waits for you",
+    other: "{count} agents wait for you",
+  },
   "notification.needsApprovalFor": "Needs your approval: {action}",
   "notification.finished": "Finished working.",
   "notification.workflowApproval": "A step waits for your approval.",

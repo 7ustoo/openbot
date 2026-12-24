@@ -6,6 +6,17 @@ export const messages = {
   "notification.needsApproval": "נדרש אישור שלך.",
   "notification.needsBrowserStep": "נדרש שתסיים שלב בדפדפן.",
   "notification.waitsForSignIn": "ממתין להתחברות ל-{provider}.",
+  "notification.requestReminder.one": "עדיין ממתין לך: {request}",
+  "notification.requestReminder.many": {
+    one: "בקשה אחת עדיין ממתינה לך.",
+    two: "שתי בקשות עדיין ממתינות לך.",
+    other: "{count} בקשות עדיין ממתינות לך.",
+  },
+  "notification.requestReminder.agents": {
+    one: "סוכן אחד ממתין לך",
+    two: "שני סוכנים ממתינים לך",
+    other: "{count} סוכנים ממתינים לך",
+  },
   "notification.needsApprovalFor": "נדרש אישור שלך: {action}",
   "notification.finished": "העבודה הסתיימה.",
   "notification.workflowApproval": "שלב ממתין לאישור שלך.",

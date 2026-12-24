@@ -15,6 +15,7 @@ export interface McpSignInWait {
 
 export class ProviderSignInWaits extends EventEmitter<{
   signInWait: [wait: ProviderSignInWait];
+  signInSettled: [wait: ProviderSignInWait];
   mcpSignInWait: [wait: McpSignInWait];
 }> {
   readonly #waits = new Map<string, AgentProvider>();
@@ -26,8 +27,10 @@ export class ProviderSignInWaits extends EventEmitter<{
   }
 
   note(agentId: string, provider: AgentProvider): void {
-    if (this.#waits.get(agentId) === provider) return;
+    const previous = this.#waits.get(agentId);
+    if (previous === provider) return;
     this.#waits.set(agentId, provider);
+    if (previous) this.emit("signInSettled", { agentId, provider: previous });
     this.emit("signInWait", { agentId, provider });
   }
 
@@ -39,7 +42,9 @@ export class ProviderSignInWaits extends EventEmitter<{
     const providers = status.providers ?? [];
     for (const [agentId, provider] of this.#waits) {
       const available = providers.some((entry) => entry.id === provider && entry.state === "available");
-      if (available || !this.#agentExists(agentId)) this.#waits.delete(agentId);
+      if (!available && this.#agentExists(agentId)) continue;
+      this.#waits.delete(agentId);
+      this.emit("signInSettled", { agentId, provider });
     }
   }
 }

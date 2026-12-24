@@ -88,6 +88,26 @@ export function notificationForSignInWait(
   };
 }
 
+export function notificationForRequestReminder(
+  contents: readonly AgentNotificationContent[],
+  agents: readonly ClientAgentSummary[],
+  translate: AppTranslate,
+): AgentNotificationContent | null {
+  const [oldest] = contents;
+  if (!oldest) return null;
+  if (contents.length === 1)
+    return { ...oldest, body: translate("notification.requestReminder.one", { request: oldest.body }) };
+  const count = contents.length;
+  const body = translate("notification.requestReminder.many", { count });
+  if (contents.every((content) => content.threadId === oldest.threadId)) return { ...oldest, body };
+  const waiting = new Set(contents.map((content) => content.agentId));
+  const title =
+    waiting.size === 1
+      ? agents.find((agent) => agent.id === oldest.agentId)?.name
+      : translate("notification.requestReminder.agents", { count: waiting.size });
+  return { ...oldest, title: title ?? oldest.title, body };
+}
+
 export interface AgentNotificationPreview {
   reply: string | null;
   redact: (text: string) => string;

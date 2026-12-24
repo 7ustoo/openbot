@@ -6,6 +6,13 @@ export const messages = {
   "notification.needsApproval": "ต้องการการอนุมัติจากคุณ",
   "notification.needsBrowserStep": "ต้องการให้คุณทำขั้นตอนในเบราว์เซอร์ให้เสร็จ",
   "notification.waitsForSignIn": "รอการลงชื่อเข้าใช้ {provider}",
+  "notification.requestReminder.one": "ยังรอคุณอยู่: {request}",
+  "notification.requestReminder.many": {
+    other: "คำขอ {count} รายการยังรอคุณอยู่",
+  },
+  "notification.requestReminder.agents": {
+    other: "เอเจนต์ {count} ตัวรอคุณอยู่",
+  },
   "notification.needsApprovalFor": "ต้องการการอนุมัติจากคุณ: {action}",
   "notification.finished": "ทำงานเสร็จแล้ว",
   "notification.workflowApproval": "มีขั้นตอนที่รอการอนุมัติจากคุณ",

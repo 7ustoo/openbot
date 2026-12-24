@@ -204,6 +204,7 @@ import { predatesRemoteChatContent } from "./remote-server-summaries";
 import { holdRendererEntry } from "./renderer-entry-hold";
 import { createRendererForwarders } from "./renderer-forwarders";
 import { sendToRenderer } from "./renderer-ipc";
+import { startRequestReminders } from "./request-reminder-service";
 import { holdRoutinesOverRestart, ROUTINE_HOLD_FILE } from "./routine-hold-file";
 import { RoutineWake, type RoutineWakeOptions } from "./routine-wake";
 import { RunMarker, type UncleanExitProperties } from "./run-marker";
@@ -638,6 +639,7 @@ const windowHolder = createMainWindowHolder();
 
 const {
   closeChatNotifications,
+  notifyRequestReminder,
   clearShownNotifications,
   forwardAgentEvent,
   notifyAgentMessage,
@@ -2031,6 +2033,15 @@ if (!hasSingleInstanceLock) {
             status: "completed",
           });
       });
+      const stopRequestReminders = startRequestReminders({
+        agents: service,
+        remoteServers,
+        store: built.requestReminderStore,
+        remindPhones: (reminder) => host.remindPhones(reminder),
+        remindComputer: (reminder) => void notifyRequestReminder(reminder).catch(() => undefined),
+        requestAnswered: (requestId) => built.analytics.handleRequestAnswered(requestId),
+        logger,
+      });
       const stopProactivity = service.followUps.observe((memberId, activity) => {
         if (memberId === host.channelActor().id) built.analytics.handleProactivity(activity);
       });
@@ -2058,6 +2069,7 @@ if (!hasSingleInstanceLock) {
       };
       teardown.push(0, "event service listeners", () => {
         stopFollowUps();
+        stopRequestReminders();
         stopProactivity();
         service.off("event", onAgentEvent);
         remoteServers.off("agent", forwardAgentEvent);

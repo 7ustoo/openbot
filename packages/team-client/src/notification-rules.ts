@@ -100,6 +100,14 @@ export function notificationMuteActive(exception: Pick<NotificationException, "m
   return exception.mute !== null && (exception.mute.until === null || exception.mute.until > now);
 }
 
+export function notificationTargetMuted(
+  rules: NotificationRules,
+  target: Omit<NotificationTarget, "kind">,
+  now: number,
+): boolean {
+  return exceptionChain(rules, target).some((exception) => notificationMuteActive(exception, now));
+}
+
 export function effectiveNotificationKinds(
   rules: NotificationRules,
   target: Omit<NotificationTarget, "kind">,

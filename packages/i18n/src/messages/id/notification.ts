@@ -6,6 +6,13 @@ export const messages = {
   "notification.needsApproval": "Memerlukan persetujuan Anda.",
   "notification.needsBrowserStep": "Anda perlu menyelesaikan satu langkah di browser.",
   "notification.waitsForSignIn": "Menunggu Anda masuk ke {provider}.",
+  "notification.requestReminder.one": "Masih menunggu Anda: {request}",
+  "notification.requestReminder.many": {
+    other: "{count} permintaan masih menunggu Anda.",
+  },
+  "notification.requestReminder.agents": {
+    other: "{count} agen menunggu Anda",
+  },
   "notification.needsApprovalFor": "Memerlukan persetujuan Anda: {action}",
   "notification.finished": "Selesai bekerja.",
   "notification.workflowApproval": "Satu langkah menunggu persetujuan Anda.",

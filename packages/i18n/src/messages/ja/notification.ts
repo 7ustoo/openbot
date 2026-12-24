@@ -6,6 +6,13 @@ export const messages = {
   "notification.needsApproval": "承認が必要です。",
   "notification.needsBrowserStep": "ブラウザーでの操作が必要です。",
   "notification.waitsForSignIn": "{provider} へのサインインを待っています。",
+  "notification.requestReminder.one": "まだあなたを待っています: {request}",
+  "notification.requestReminder.many": {
+    other: "{count}件のリクエストがまだあなたを待っています。",
+  },
+  "notification.requestReminder.agents": {
+    other: "{count}件のエージェントが待っています",
+  },
   "notification.needsApprovalFor": "承認が必要です: {action}",
   "notification.finished": "作業が完了しました。",
   "notification.workflowApproval": "ステップがあなたの承認を待っています。",
