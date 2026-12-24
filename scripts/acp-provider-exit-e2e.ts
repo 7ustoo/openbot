@@ -248,6 +248,52 @@ async function smallContext() {
   });
 }
 
+async function pausedGateway() {
+  const home = join(root, "paused");
+  const userData = join(home, "user-data");
+  const log = join(home, "requests.jsonl");
+  const hermes = join(home, "hermes");
+  await mkdir(home);
+  await writeFile(`${log}.paused`, "");
+  process.env.OPENBOT_HERMES_PATH = hermes;
+  await installFakeAgent(hermes, "acp-provider-exit", {
+    FAKE_LOG: log,
+    FAKE_AGENTS_ROOT: join(home, "OpenBot", "Agents"),
+    FAKE_SCENARIO: "paused",
+  });
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, home, database);
+  const agents = new AgentService({
+    store,
+    mailbox: new MailboxStore(userData, store.sharedRoot, store.database),
+    browser,
+    preferredProvider: "hermes",
+    offProviders: AGENT_PROVIDERS.filter((id) => id !== "hermes"),
+  });
+  const errors: string[] = [];
+  const listed = () => agents.listModels().filter((model) => model.provider === "hermes").length;
+  const row = () => {
+    const status = agents.getStatus().providers?.find((candidate) => candidate.id === "hermes");
+    return { state: status?.state, message: status?.message, models: listed() };
+  };
+  const back = new Promise<void>((settle) => {
+    agents.on("event", (event) => {
+      if (event.type === "error") errors.push(event.code);
+      if (event.type === "status" && row().state === "available" && listed() > 0) settle();
+    });
+  });
+  try {
+    await runCauseEffect(agents.initialize());
+    const paused = row();
+    await rm(`${log}.paused`);
+    await Promise.race([back, new Promise((resolve) => setTimeout(resolve, 20_000))]);
+    return { paused, ready: row(), errors };
+  } finally {
+    await runCauseEffect(agents.stop());
+    database.close();
+  }
+}
+
 async function openFailure(scenario: "always" | "denied", workspaceOnly: boolean): Promise<Error[]> {
   const home = join(root, `${scenario}-client`);
   await mkdir(home);
@@ -298,6 +344,7 @@ const report: {
   brokenSecond?: Result;
   repaired?: Result;
   smallContext?: Awaited<ReturnType<typeof smallContext>>;
+  pausedGateway?: Awaited<ReturnType<typeof pausedGateway>>;
   afterExit?: string[];
   workspaceOnly?: string;
 } = { passed: false };
@@ -364,6 +411,16 @@ try {
     afterChecks: { refusals: 1, errors: [] },
     whileSmall: { refused: tooSmall, refusals: 2, errors: [] },
     afterFix: { delivery: "completed", state: "available", message: null, errors: [] },
+  });
+  report.pausedGateway = await pausedGateway();
+  assert.deepEqual(report.pausedGateway, {
+    paused: {
+      state: "error",
+      message: sourceText("error.provider.notReadyRetry", { provider: "Hermes" }),
+      models: 0,
+    },
+    ready: { state: "available", message: null, models: 1 },
+    errors: [],
   });
   const afterExit = await openFailure("always", false);
   report.afterExit = afterExit.map((failure) => failure.message);
