@@ -940,6 +940,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #modelListSettled = false;
   #lastTurnStartedAt = 0;
   #signedIn = false;
+  #withoutModelsReason: string | null = null;
   #mainSignInCheck: Deferred.Deferred<boolean> | null = null;
   readonly #subagents = newSubagentState();
   readonly #subagentThreads = new Map<string, string>();
@@ -1185,6 +1186,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   get running(): boolean {
     return this.#transport.running;
+  }
+
+  get withoutModelsReason(): string | null {
+    return this.#withoutModelsReason;
   }
 
   #notRunning(): ProviderStoppedError {
@@ -2163,9 +2168,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         return;
       }
       if (this.#models.length === 0 && !this.options.allowNoModels) {
-        throw new Error(
-          noModelsAfterRetry?.(this.options.argv, this.#transport) ?? sourceText("error.provider.acpNoModels"),
-        );
+        const reason =
+          noModelsAfterRetry?.(this.options.argv, this.#transport) ?? sourceText("error.provider.acpNoModels");
+        if (!this.#flavor.accountWithoutModels?.(reason)) throw new Error(reason);
+        this.#withoutModelsReason = reason;
+        this.#signedIn = false;
+        return;
       }
       if (yield* this.options.savedSignInCheck?.refusedAtStart() ?? Effect.succeed(false)) {
         this.#models = [];
@@ -2499,7 +2507,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     resume: boolean,
   ): Effect.fn.Return<{ thread: { id: string } }, ProviderClientOperationError> {
     yield* this.#ensureInitializedEffect();
-    if (!this.#signedIn) return yield* providerFailure(new Error(this.options.signInMessage));
+    if (!this.#signedIn)
+      return yield* providerFailure(new Error(this.#withoutModelsReason ?? this.options.signInMessage));
     const requestedThreadId = getString(params, "threadId");
     if (!resume || !requestedThreadId) return yield* this.#openThreadWithModels(params, false);
     const held = this.#threads.get(requestedThreadId);
