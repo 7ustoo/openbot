@@ -85,7 +85,7 @@ const report: Report = { passed: false, requests: [] };
 const root = await mkdtemp(join(tmpdir(), "openbot-custom-pi-e2e-"));
 const clients: AgentClient[] = [];
 const largeFile = join(root, "large.txt");
-const LARGE_TEXT = "The roses grow in the garden bed near the wall.\n".repeat(900);
+const LARGE_TEXT = "The roses grow in the garden bed near the wall.\n".repeat(1_200);
 
 function header(request: IncomingMessage, name: string): string | null {
   const value = request.headers[name];
