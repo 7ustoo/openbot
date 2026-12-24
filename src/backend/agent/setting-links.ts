@@ -508,6 +508,10 @@ const MEMBERS_SECTION: NameKeys = {
   computer: "server.settings.membersTitle",
   phone: "mobile.server.settings.members",
 };
+const PERMISSIONS_SECTION: NameKeys = {
+  computer: "server.settings.rolesTitle",
+  phone: "mobile.server.route.roles",
+};
 const REMOTE_DESKTOP_SECTION: NameKeys = {
   computer: "server.settings.desktopTitle",
   phone: "mobile.app.route.remoteDesktop",
@@ -554,6 +558,24 @@ const SERVER_TERMS = ["server", "computer", "machine", "device", "laptop", "macb
 const OWN_COMPUTER_TERMS = ["computer", "machine", "laptop", "macbook", "imac", "mac", "pc"];
 const COMPUTER_SHARING_TERMS = ["share", "sharing", "let", "allow", "connect", "user"];
 const PEOPLE_TERMS = ["team", "people", "person", "member", "friend", "colleague", "coworker", "family"];
+const withPlurals = (words: readonly string[]) => words.flatMap((word) => [word, `${word}s`]);
+const AGENT_PERMISSION_WORDS = [...withPlurals(["role", "permission", "member"]), "visibility"];
+const PERMITTED_PEOPLE_WORDS = [
+  ...withPlurals([...PEOPLE_TERMS, "user", "client", "customer", "guest", "employee", "partner", "student"]),
+  ...withPlurals(["husband", "spouse", "parent", "kid", "child"]),
+  "wife",
+  "children",
+  "staff",
+  "someone",
+  "somebody",
+  "who",
+  "invite",
+  "invited",
+  "invitation",
+  "everyone",
+  "restrict",
+  "restricted",
+];
 const REMOTE_DESKTOP_TOOLS = ["sunshine", "moonlight", "vnc", "rdp"];
 const REMOTE_DESKTOP_ACTIONS = ["control", "screen"];
 
@@ -646,6 +668,19 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
         query.some((term) => ["link", "links", "linked", "linking"].includes(term))) ||
       (query.some((term) => hits(term, ["incoming", "inbound", "external"])) &&
         query.some((term) => hits(term, ["connection", "endpoint", "app", "apps"]))),
+  },
+  {
+    title: "Permissions",
+    section: PERMISSIONS_SECTION,
+    place: `On a computer: ${SERVER_SETTINGS} > Permissions. To give a role to a member: Server settings > Members > the role menu beside the person's name > Roles. On the phone app: the server's Server settings > Permissions, and Members > the member > Roles.`,
+    about:
+      "Only the owner or an admin; a member asks the owner. Chooses which agents the members see and use: No access, Can view, Can chat or Can manage for each agent. An agent with no level under Everyone is Can manage for all members. A member gets the highest access of Everyone and of their roles; owners and admins can use all agents. To let a person use only one agent: under Everyone, set each agent that shows there to No access, then select Add agents and add all the others, also that one, with No access. This changes all members, so give the others a role for the agents that they need. Then select Create role, name it, select Add agents, choose the one agent with Can chat, and give the role to the person in Members. The person must have the server role Member, not Admin, and no role that gives other agents.",
+    words: [...AGENT_PERMISSION_WORDS, ...PERMITTED_PEOPLE_WORDS].join(" "),
+    matchesQuery: (query) =>
+      query.some((term) => AGENT_PERMISSION_WORDS.includes(term)) ||
+      (query.some((term) => PERMITTED_PEOPLE_WORDS.includes(term)) &&
+        query.some((term) => ["agent", "agents", "server", "servers"].includes(term))),
+    shownBesideOthers: true,
   },
   {
     title: "Use my Claude Code setup",
