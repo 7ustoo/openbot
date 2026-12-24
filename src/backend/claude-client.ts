@@ -48,7 +48,12 @@ import { classifyFailure } from "@openbot/telemetry";
 import { Deferred, Effect, Exit, Fiber, Option, Schema, Scope, Semaphore } from "effect";
 import { z } from "zod";
 import { advertisedZodShape } from "./agent/advertised-json-schema";
-import { BASH_STEER_NOTE, isTurnContextBlock, TEAMMATE_REQUESTS_NOTE_LIMIT } from "./agent/developer-instructions";
+import {
+  BASH_STEER_NOTE,
+  isTurnContextBlock,
+  TEAMMATE_REQUESTS_NOTE_LIMIT,
+  type TeammateRequestEntry,
+} from "./agent/developer-instructions";
 import { fileChangeTarget } from "./agent/file-change-targets";
 import { backgroundTaskLanguageReminder, USER_LANGUAGE_LINE } from "./agent/openbot-personality";
 import {
@@ -1275,8 +1280,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#historyOptions = historyOptions;
   }
 
-  noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
-    this.#turnContext.noteTeammateRequests(threadId, teammateRequests);
+  noteTeammateRequests(threadId: string, requests: readonly TeammateRequestEntry[]): void {
+    this.#turnContext.noteTeammateRequests(threadId, requests);
   }
 
   get running(): boolean {

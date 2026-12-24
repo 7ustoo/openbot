@@ -89,6 +89,7 @@ export const INTERRUPT_NOTICE_END =
   "Do not resume that work unless I send you a new request. I do not need a result for it, and I do not need a reply to this notice.";
 
 export interface TeammateRequestState {
+  readonly requestId: string;
   readonly teammateId: string;
   readonly request: string;
   readonly reply: { readonly text: string; readonly failed: boolean } | null;
@@ -1795,35 +1796,35 @@ export class MailboxStore {
   }
 
   teammateRequestStates(agentId: string, taskId: string | null, answeredAfter: number | null): TeammateRequestState[] {
+    const requests = this.#state.messages.filter(
+      (request) =>
+        request.sender.kind === "agent" &&
+        request.sender.agentId === agentId &&
+        request.expectsReply !== false &&
+        !request.channelId &&
+        (request.senderTaskId ?? null) === taskId,
+    );
+    if (requests.length === 0) return [];
     const messages = this.#messagesById();
     const failedNotes = this.#failedRequestNoteIds();
     const replies = new Map<string, StoredMessage>();
     for (const message of this.#state.messages)
       if (isAnswer(message)) replies.set(`${message.replyToMessageId}:${message.sender.agentId}`, message);
-    const states = this.#state.messages
-      .filter(
-        (request) =>
-          request.sender.kind === "agent" &&
-          request.sender.agentId === agentId &&
-          request.expectsReply !== false &&
-          !request.channelId &&
-          (request.senderTaskId ?? null) === taskId,
-      )
-      .flatMap((request) =>
-        this.#deliveriesOfMessage(request.id).flatMap((delivery): TeammateRequestState[] => {
-          const reply = replies.get(`${request.id}:${delivery.recipientAgentId}`);
-          const continues =
-            delivery.planContinuation !== undefined && this.onlyAcknowledged(delivery.recipientAgentId, request.id);
-          if (!reply || continues)
-            return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
-              ? [{ teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
-              : [];
-          const receivedAt = this.#replyReceivedAt(agentId, reply);
-          if (answeredAfter !== null && receivedAt !== null && receivedAt <= answeredAfter) return [];
-          const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
-          return [{ teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
-        }),
-      );
+    const states = requests.flatMap((request) =>
+      this.#deliveriesOfMessage(request.id).flatMap((delivery): TeammateRequestState[] => {
+        const reply = replies.get(`${request.id}:${delivery.recipientAgentId}`);
+        const continues =
+          delivery.planContinuation !== undefined && this.onlyAcknowledged(delivery.recipientAgentId, request.id);
+        if (!reply || continues)
+          return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
+            ? [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
+            : [];
+        const receivedAt = this.#replyReceivedAt(agentId, reply);
+        if (answeredAfter !== null && receivedAt !== null && receivedAt <= answeredAfter) return [];
+        const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
+        return [{ requestId: request.id, teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
+      }),
+    );
     const open = states.filter((state) => state.reply === null).slice(-TEAMMATE_REQUEST_STATE_LIMIT);
     const answered = states.filter((state) => state.reply !== null);
     return [...open, ...answered.slice(Math.max(0, answered.length - TEAMMATE_REQUEST_STATE_LIMIT + open.length))];

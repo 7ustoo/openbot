@@ -92,6 +92,7 @@ import {
   REPEATED_REQUEST_NOTE,
   SELF_WAKE_NOTE,
   SESSION_RELOAD_NOTE,
+  type TeammateRequestEntry,
   withoutTurnContext,
 } from "./agent/developer-instructions";
 import type { GeneratedMediaKind } from "./agent/image-generation";
@@ -1277,8 +1278,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return message ? providerFailure(new RetryableSessionSetupError(error, message)) : failure;
   };
 
-  noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
-    this.#turnContext.noteTeammateRequests(threadId, teammateRequests);
+  noteTeammateRequests(threadId: string, requests: readonly TeammateRequestEntry[]): void {
+    this.#turnContext.noteTeammateRequests(threadId, requests);
   }
 
   get running(): boolean {

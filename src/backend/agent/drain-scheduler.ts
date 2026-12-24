@@ -73,7 +73,7 @@ import {
   type TagReferenceSource,
   type TaskReportState,
 } from "./delivery-content";
-import type { StopNote } from "./developer-instructions";
+import type { StopNote, TeammateRequestEntry } from "./developer-instructions";
 import type { DuplicationGate } from "./duplication-gate";
 import { handoffHasHistory, unsentHandoff } from "./handoff-history";
 import type { LiveVoiceRelayed } from "./live-voice";
@@ -191,7 +191,7 @@ export interface DrainHooks {
   continuationsSettled(agentId: string, deliveryIds: readonly string[]): Effect.Effect<void>;
   turnRestarting(turnId: string): void;
   stopNote(threadId: string): StopNote | undefined;
-  teammateRequests(agentId: string, threadId: string): string | null;
+  teammateRequests(agentId: string, threadId: string): readonly TeammateRequestEntry[];
   runsAgainAfterEmptyAnswer(deliveryId: string): boolean;
   clearStopNote(threadId: string, sent: StopNote | undefined): void;
   deliveriesStarting(deliveryIds: readonly string[], start: DeliveryStart): void;

@@ -488,6 +488,7 @@ export interface AgentBrowserHost extends AttentionBrowserHost, BrowserUploadTar
 }
 
 export interface TurnHooks {
+  teammateRequestsChanged(agentId: string, threadId: string): void;
   emitFailure?(failure: FailureSignal): void;
   emit(event: AgentEvent): void;
   emitError(code: string, error: unknown, agentId?: string, context?: FailureContext, link?: string): void;
@@ -4875,6 +4876,7 @@ export class TurnLifecycle {
       const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
       if (snapshot.activeTurnId === turnId || !this.#runningTurns.has(snapshot.activeTurnId ?? ""))
         snapshot.activeTurnId = null;
+      this.#hooks.teammateRequestsChanged(agentId, threadId);
       const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
       const taskTurn = this.#conversation.isTaskThread(snapshot.threadId);
       const laneTaskId = taskTurn ? this.#taskForThread(agentId, threadId) : null;

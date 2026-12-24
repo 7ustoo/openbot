@@ -327,7 +327,7 @@ import type { AgentDashboardPages } from "./agent/dashboard-page-tools";
 import type { AgentDashboard } from "./agent/dashboard-tools";
 import { agentNamesById, requestPreview, type TagReferenceSource } from "./agent/delivery-content";
 import { DeltaBuffer } from "./agent/delta-buffer";
-import { type SectionTeammates, teammateRequestsNote } from "./agent/developer-instructions";
+import { type SectionTeammates, type TeammateRequestEntry, teammateRequestEntry } from "./agent/developer-instructions";
 import { DrainScheduler } from "./agent/drain-scheduler";
 import { DuplicationGate, toAgentDuplicationFailed } from "./agent/duplication-gate";
 import type { AgentEmail, AgentEmailLinks } from "./agent/email-tool";
@@ -3072,6 +3072,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       usageLimits: this.#usageLimits,
       planContinuation: this.#planContinuation,
       hooks: {
+        teammateRequestsChanged: (agentId, threadId) => this.#refreshTeammateRequests(agentId, threadId),
         emitFailure: (failure) => this.emit("failure", failure),
         emit: (event) => this.#emit(event),
         emitError: (code, error, agentId, context, link) =>
@@ -11288,21 +11289,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       client.noteTeammateRequests?.(providerThreadId, this.#teammateRequests(agentId, providerThreadId));
   }
 
-  #teammateRequests(agentId: string, providerThreadId: string): string | null {
-    if (this.#conversation.isRoutineSession(providerThreadId)) return null;
+  #teammateRequests(agentId: string, providerThreadId: string): readonly TeammateRequestEntry[] {
+    if (this.#conversation.isRoutineSession(providerThreadId)) return [];
     const threadId = this.#conversation.publicThreadId(agentId, providerThreadId);
     const taskId = this.#conversation.isTaskThread(threadId) ? this.#tasks.taskForThread(threadId) : null;
-    if (taskId === null && threadId !== this.#store.get(agentId)?.threadId) return null;
-    const snapshot =
-      taskId === null ? this.#conversation.snapshotToUpdate(agentId) : this.#runningTask(agentId, taskId)?.snapshot;
-    if (!snapshot) return null;
-    const lastAnswer = snapshot.messages.findLast(isAgentAnswer);
-    const states = this.#mailbox.teammateRequestStates(
-      agentId,
-      taskId,
-      lastAnswer ? Date.parse(lastAnswer.createdAt) : null,
-    );
-    return teammateRequestsNote(states, (id) => this.#store.get(id)?.name ?? id);
+    if (taskId === null && threadId !== this.#store.get(agentId)?.threadId) return [];
+    const { messages } = this.#conversation.ensureSnapshot(agentId, threadId);
+    const answeredAt = (messages.findLast(isAgentAnswer) ?? messages[0])?.createdAt;
+    return this.#mailbox
+      .teammateRequestStates(agentId, taskId, answeredAt === undefined ? null : Date.parse(answeredAt))
+      .map((state) => teammateRequestEntry(state, this.#store.get(state.teammateId)?.name ?? state.teammateId));
   }
 
   #runningTask(
