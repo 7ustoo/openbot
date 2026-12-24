@@ -39,6 +39,8 @@ const SMALL_WINDOW = 1_024;
 const LONG_CHAT_MODEL = "fake-long-chat";
 const LONG_CHAT_WINDOW = 16_384;
 const LONG_CHAT_TURNS = 24;
+const OLD_CHAT_MODEL = "fake-old-chat";
+const OLD_CHAT_TRIES = 3;
 const LONG_TEXT = "lorem ipsum ".repeat(8_000);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -69,6 +71,7 @@ interface Report {
   failure?: { error: string | null; status: string | null; messages: string[] };
   unreachable?: { error: string | null; status: string | null };
   longChatTokens?: number[];
+  oldChatTokens?: number[];
   smallWindow?: { error: string | null; status: string | null };
   extensionFiles?: string[];
   openCodeEndpoints?: string[];
@@ -124,6 +127,7 @@ const OLLAMA_ANSWERS: ReadonlyMap<string, string> = new Map([
       models: [
         { model: SMALL_MODEL, context_length: SMALL_WINDOW },
         { model: LONG_CHAT_MODEL, context_length: LONG_CHAT_WINDOW },
+        { model: OLD_CHAT_MODEL, context_length: LONG_CHAT_WINDOW },
       ],
     }),
   ],
@@ -251,6 +255,7 @@ try {
       { id: VISION_MODEL, name: "Fake vision", inputs: ["image", "pdf"] },
       { id: SMALL_MODEL, name: "Fake small window" },
       { id: LONG_CHAT_MODEL, name: "Fake long chat" },
+      { id: OLD_CHAT_MODEL, name: "Fake old chat" },
       ...VENDOR_MODELS.map((id) => ({ id, name: id })),
     ],
     harness: "pi",
@@ -487,6 +492,26 @@ try {
   assert.ok(longSizes.length >= LONG_CHAT_TURNS, "Each turn of a long chat must reach the server.");
   assert.ok(Math.max(...longSizes) <= LONG_CHAT_WINDOW, "Pi must compact before the server cuts the chat.");
 
+  const oldThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${OLD_CHAT_MODEL}` });
+  for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1)
+    await runTurn(client, oldThread, {
+      text: `Note ${turn}. ${"The garden has roses. ".repeat(200)}`,
+      timeoutMs: 60_000,
+    });
+  const sizesOf = (requests: readonly Request[]) =>
+    requests.filter((request) => request.model === OLD_CHAT_MODEL).map((request) => Math.ceil(request.characters / 4));
+  assert.ok(Math.max(...sizesOf(report.requests)) > LONG_CHAT_WINDOW, "The old chat must be larger than the window.");
+  assert.equal(await runCauseEffect(windows.refresh(`spark-e2e/${OLD_CHAT_MODEL}`, () => true)), true);
+  assert.ok(client.releaseIdleThreads, "Pi must release idle threads.");
+  await runCauseEffect(client.releaseIdleThreads());
+  const oldRequests = report.requests.length;
+  let oldStatus: string | null = null;
+  for (let attempt = 1; attempt <= OLD_CHAT_TRIES && oldStatus !== "completed"; attempt += 1)
+    oldStatus = (await runTurn(client, oldThread, { text: "Say pong.", timeoutMs: 60_000 })).status;
+  report.oldChatTokens = sizesOf(report.requests.slice(oldRequests));
+  assert.equal(oldStatus, "completed", "A chat that is larger than a new window must continue.");
+  assert.ok(Math.max(...report.oldChatTokens) <= LONG_CHAT_WINDOW, "Pi must summarize an old chat in parts that fit.");
+
   const smallErrors: string[] = [];
   client.on("notification", (notification) => {
     if (notification.method !== "error" || getString(notification.params, "threadId") !== smallThread) return;
@@ -497,7 +522,9 @@ try {
   assert.equal(smallTurn.status, "failed");
   assert.equal(smallErrors.at(-1), sourceText("error.provider.opencodeContextTooSmall"));
   assert.ok(
-    !report.requests.some((request) => request.model === SMALL_MODEL && request.tools > 0),
+    !report.requests.some(
+      (request) => request.model === SMALL_MODEL && Math.ceil(request.characters / 4) > SMALL_WINDOW,
+    ),
     "A request that the server would cut must not go out.",
   );
 

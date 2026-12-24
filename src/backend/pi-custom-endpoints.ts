@@ -24,6 +24,8 @@ const SERVED_RESERVE_SHARE = 0.2;
 
 const SERVED_KEEP_SHARE = 0.125;
 
+const SERVED_SUMMARY_SHARE = 0.8;
+
 const PI_HOST_IMPORT = 'import * as PiHost from "@earendil-works/pi-coding-agent";';
 
 const NO_PI_HOST = "const PiHost = {};";
@@ -218,10 +220,31 @@ function compactWithinServedWindow(served) {
   };
 }
 
+function summarizeInParts(pi, served) {
+  pi.on("session_before_compact", ({ preparation, branchEntries }, ctx) => {
+    const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
+    if (window === undefined) return;
+    const messages = [...preparation.messagesToSummarize, ...preparation.turnPrefixMessages];
+    const partTokens = window * ${SERVED_SUMMARY_SHARE};
+    let tokens = 0;
+    let partEnd = 0;
+    for (const [index, message] of messages.entries()) {
+      if (index > 0 && (message.role === "user" || message.role === "assistant")) partEnd = index;
+      tokens += requestTokens(message);
+      if (tokens > partTokens) break;
+    }
+    if (tokens <= partTokens || partEnd === 0) return;
+    const firstKept = branchEntries.find((entry) => entry.message === messages[partEnd]);
+    if (!firstKept) return;
+    preparation.firstKeptEntryId = firstKept.id;
+    preparation.messagesToSummarize = messages.slice(0, partEnd);
+    preparation.turnPrefixMessages = [];
+    preparation.isSplitTurn = false;
+  });
+}
+
 function refuseOversizedRequests(pi, served) {
   pi.on("before_provider_request", (event, ctx) => {
-    const writesSummary = !event.payload.tools?.length;
-    if (writesSummary) return undefined;
     const oversized = oversizedRequest(event.payload, served.get(ctx.model?.provider + "/" + ctx.model?.id));
     if (!oversized) return undefined;
     return {
@@ -246,6 +269,7 @@ export default function (pi) {
   const served = servedWindows(endpoints);
   if (served.size > 0) {
     compactWithinServedWindow(served);
+    summarizeInParts(pi, served);
     refuseOversizedRequests(pi, served);
   }
   for (const endpoint of endpoints) {

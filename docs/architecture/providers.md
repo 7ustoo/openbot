@@ -1541,8 +1541,10 @@ which it does not send. OpenCode 1 has no plugins, so there only the limit appli
 Pi keeps 20,000 recent tokens when it compacts and reserves 16,384, so it had nothing to compact below
 about 48,000 tokens. For a window that OpenBot read, the extension lowers both values in its own Pi process
 (`compactWithinServedWindow` in `pi-custom-endpoints.ts`): it keeps at most 1/8 of the window and reserves
-at most 1/5. The user's Pi settings file does not change, and a lower saved value stays. The check lets a
-Pi request with no tools pass, because it is a summary. When Pi has nothing to compact and the request
+at most 1/5. The user's Pi settings file does not change, and a lower saved value stays. An old chat can
+be larger than a new window. Then `summarizeInParts` gives Pi only the oldest part that fits (80% of the
+window) and keeps the rest for the next compaction, so no summary request is cut. A very long old chat can
+show the text once or twice until enough parts are done. When Pi has nothing to compact and the request
 still fits the window, the chat shows no text.
 
 In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row
