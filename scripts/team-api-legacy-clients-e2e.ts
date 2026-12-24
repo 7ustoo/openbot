@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import {
   type AccountUsage,
   type AgentContextState,
+  type AgentEvent,
   type AgentModelOption,
   BROWSER_SECRET_RESPONSE_PATH,
   LEGACY_AGENT_REASONING_EFFORTS,
@@ -47,6 +48,11 @@ import {
 import { AGENT_BACKGROUND_WORK_CAPABILITY } from "@openbot/contracts/team-protocol/agent-background-work-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { AGENT_PLAN_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-plan-steps-v1";
+import { AGENT_SILENT_TURNS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-silent-turns-v1";
+import {
+  AGENT_SIGN_IN_RETRY_CAPABILITY,
+  AGENT_TURN_RETRY_CAPABILITY,
+} from "@openbot/contracts/team-protocol/agent-turn-retry-v1";
 import { AGENT_WORKING_LIST_CAPABILITY } from "@openbot/contracts/team-protocol/agent-working-list-v1";
 import { teamProtocolCapabilityLimit } from "@openbot/contracts/team-protocol/capability-limits";
 import {
@@ -756,6 +762,7 @@ try {
   const runtimeSnapshot = hostAgents.getRuntimeSnapshot.bind(hostAgents);
   const sourceBackgroundWork = { agentId: source.id, taskId: null, since: 1_700_000_000_000 };
   const sourcePlanStep = { agentId: source.id, turnId: "turn-source", current: 2, total: 4 };
+  const sourceSilentTurn = { agentId: source.id, turnId: "turn-source", since: 1_700_000_000_000, retry: true };
   hostAgents.getRuntimeSnapshot = () => ({
     ...runtimeSnapshot(),
     contextStates: [sourceContext, contextState(duplicate.copyId, "thread-copy")],
@@ -766,6 +773,7 @@ try {
     ],
     planSteps: [sourcePlanStep, { agentId: duplicate.copyId, turnId: "turn-copy", current: 1, total: 3 }],
     workingAgents: [{ agentId: source.id }, { agentId: duplicate.copyId }],
+    silentTurns: [sourceSilentTurn, { ...sourceSilentTurn, agentId: duplicate.copyId, turnId: "turn-copy" }],
   });
 
   async function currentRuntimeSnapshot(capabilities: readonly string[]): Promise<JsonObject> {
@@ -979,6 +987,45 @@ try {
     assert.ok(without.type === "event" && !JSON.stringify(without.payload).includes("workingAgents"));
     const snapshot = record(wire.snapshot, "snapshot");
     const malformed = { ...wire, snapshot: { ...snapshot, workingAgents: [{ botId: 5 }] } };
+    assert.equal(decodeTeamProtocolV8BaseCurrentEvent(malformed).kind, "invalid");
+    return { relayed: relayed.status, malformed: "invalid" };
+  });
+
+  await step("agent-silent-turns-v1: a v10 client gets the silent turn of each agent that it can see", async () => {
+    const capabilities = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10);
+    assert.ok(capabilities.includes(AGENT_SILENT_TURNS_CAPABILITY), "A v10 client does not ask for it.");
+    assert.ok(
+      !teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(AGENT_SILENT_TURNS_CAPABILITY),
+      "A protocol 9 client asks for agent-silent-turns-v1.",
+    );
+    await setCopyAccess("none");
+    try {
+      const wire = await currentRuntimeSnapshot(capabilities);
+      const decoded = decodeTeamProtocolV8BaseCurrentEvent(wire);
+      assert.ok(
+        decoded.kind === "known" && decoded.event.type === "runtime-snapshot",
+        `The v10 snapshot did not decode: ${JSON.stringify(wire)}.`,
+      );
+      assert.deepEqual(decoded.event.snapshot.silentTurns, [sourceSilentTurn], "Not the visible agent only.");
+      const without = await currentRuntimeSnapshot(
+        capabilities.filter((capability) => capability !== AGENT_SILENT_TURNS_CAPABILITY),
+      );
+      assert.ok(!Object.hasOwn(record(without.snapshot, "snapshot"), "silentTurns"), "A client without it got it.");
+      return { silentTurns: decoded.event.snapshot.silentTurns, without: "released" };
+    } finally {
+      await setCopyAccess("manage");
+    }
+  });
+
+  await step("agent-silent-turns-v1: a WebRTC event follows the capability; a bad value fails closed", async () => {
+    const wire = await currentRuntimeSnapshot(teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10));
+    const relayed = decodeTeamProtocolV8CurrentEvent(createTeamProtocolV8Event(1, wire, { silentTurns: true }));
+    assert.ok(relayed.status === "known" && relayed.event.type === "runtime-snapshot");
+    assert.ok(relayed.event.snapshot.silentTurns?.some((turn) => turn.agentId === source.id && turn.retry));
+    const without = createTeamProtocolV8Event(2, wire, {});
+    assert.ok(without.type === "event" && !JSON.stringify(without.payload).includes("silentTurns"));
+    const snapshot = record(wire.snapshot, "snapshot");
+    const malformed = { ...wire, snapshot: { ...snapshot, silentTurns: [{ botId: source.id, since: "now" }] } };
     assert.equal(decodeTeamProtocolV8BaseCurrentEvent(malformed).kind, "invalid");
     return { relayed: relayed.status, malformed: "invalid" };
   });
@@ -1511,7 +1558,10 @@ try {
     (capability) => capability !== AGENT_ERROR_LINK_CAPABILITY,
   );
 
-  async function currentErrorEvent(capabilities: readonly string[]): Promise<JsonObject> {
+  async function currentErrorEvent(
+    capabilities: readonly string[],
+    error: AgentEvent = accountError,
+  ): Promise<JsonObject> {
     const opened = new WebSocket(`ws://127.0.0.1:${port}/v1/events`, [
       TEAM_PROTOCOL_V1_WEBSOCKET,
       `openbot-token.${member.token}`,
@@ -1533,7 +1583,7 @@ try {
     try {
       await scoped;
       const failed = nextMessage(opened, (value) => (isRecord(value) && value.type === "error" ? value : null));
-      hostAgents.emit("event", accountError);
+      hostAgents.emit("event", error);
       return await failed;
     } finally {
       opened.close();
@@ -1583,6 +1633,23 @@ try {
       return { relayed: relayed.status, malformed: "invalid" };
     },
   );
+
+  await step("agent-sign-in-retry-v1: only a client that asks for it gets the retry of a sign-in failure", async () => {
+    const busyRetry = { turnId: "turn-source", attempts: 3, models: [] };
+    const signInRetry = { ...busyRetry, attempts: 1, cause: "sign-in" } as const;
+    const all = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10);
+    const released = all.filter((capability) => capability !== AGENT_SIGN_IN_RETRY_CAPABILITY);
+    assert.ok(released.length === all.length - 1 && released.includes(AGENT_TURN_RETRY_CAPABILITY));
+    const current = await currentErrorEvent(all, { ...accountError, retry: signInRetry });
+    assert.deepEqual(current.retry, signInRetry);
+    const old = await currentErrorEvent(released, { ...accountError, retry: signInRetry });
+    assert.ok(!Object.hasOwn(old, "retry") && old.message === accountError.message, JSON.stringify(old));
+    const oldBusy = await currentErrorEvent(released, { ...accountError, retry: busyRetry });
+    assert.deepEqual(oldBusy.retry, busyRetry, "A released client keeps the retry of a busy provider.");
+    const relayed = createTeamProtocolV8Event(1, current, { turnRetry: true });
+    assert.ok(relayed.type === "event" && !JSON.stringify(relayed.payload).includes("sign-in"));
+    return { old: Object.keys(old).sort(), current: current.retry };
+  });
 
   const clientKeys = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },

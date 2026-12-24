@@ -457,7 +457,7 @@ import {
 import { createPromptSuggestionTracker } from "../conversation/prompt-suggestions";
 import { webEventRoutinesApi } from "../conversation/routine-webhooks-api";
 import { absentSentMessageIds } from "../conversation/stores/pending-send-store";
-import { trackUsageLimitShown, usageLimitAskFrom } from "../conversation/usage-limit-ask";
+import { trackUsageLimitShown, usageLimitAskFrom, usageLimitWaitFrom } from "../conversation/usage-limit-ask";
 import { CreditModelsProvider, createCreditModels, useCreditModels } from "../credits/credits-context";
 import { requestDashboardPage } from "../dashboard/dashboard-pages-store";
 import type { DashboardPort } from "../dashboard/dashboard-port";
@@ -3653,7 +3653,14 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const usageLimited = (choice: AgentModelChoice) => hostUsageLimits()?.usageLimited(choice) === true;
   const providerFailed = (choice: AgentModelChoice) =>
     hostUsageLimits()?.providerFailed(choice, workspace.state.selectedId) === true;
+  const heldAgent = () => {
+    const agent = conversationAgent();
+    return agent && workspace.state.queues[agent.id]?.deliveries.some((delivery) => delivery.status === "queued")
+      ? agent
+      : undefined;
+  };
   const usageLimitAskFor = usageLimitAskFrom({
+    connect: () => (providerSettings() ? { open: openProviderSettings, heldAgent } : undefined),
     available: (agentId) => usageLimitsShown() && deletesAnyAgentMessage(agentId),
     rememberable: () => serverCanAdminister(server(), "agent-backup-models-v1"),
     usageLimits: () => hostUsageLimits()?.usageLimits() ?? {},
@@ -3667,12 +3674,16 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       await workspace.refresh();
     },
   });
-  const usageLimitAsk = createMemo(() => {
-    const agent = conversationAgent();
-    if (!agent || !workspace.state.queues[agent.id]?.deliveries.some((delivery) => delivery.status === "queued"))
-      return undefined;
-    return usageLimitAskFor(agent);
+  const usageLimitAsk = createMemo(() => usageLimitAskFor(heldAgent()));
+  const usageLimitWaitFor = usageLimitWaitFrom({
+    usageLimits: () => (usageLimitsShown() ? (hostUsageLimits()?.usageLimits() ?? {}) : {}),
+    waited: () => hostUsageLimits()?.waited() ?? {},
+    askAgain: (agentId) => hostUsageLimits()?.askAgain(agentId),
+    modelOptions: models,
+    providers: () => providerAdmin.status().providers,
+    limited: usageLimited,
   });
+  const usageLimitWait = createMemo(() => usageLimitWaitFor(heldAgent(), usageLimitAsk() !== undefined));
   trackUsageLimitShown(() => {
     const ask = usageLimitAsk();
     const agent = conversationAgent();
@@ -5890,6 +5901,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     workspace.state.selectedId ? workspace.state.contextStates[workspace.state.selectedId] : undefined
                   }
                   usageLimitAsk={usageLimitAsk()}
+                  usageLimitWait={usageLimitWait()}
+                  silentTurns={workspace.state.silentTurns}
                   usageLimited={usageLimitsShown() ? usageLimited : undefined}
                   providerFailed={usageLimitsShown() ? providerFailed : undefined}
                   poolHasRoom={(agentId) => hostUsageLimits()?.poolHasRoom(agentId) === true}

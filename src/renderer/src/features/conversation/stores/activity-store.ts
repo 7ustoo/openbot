@@ -2,6 +2,7 @@ import {
   type AgentModelId,
   type AgentProviderRef,
   type AgentReasoningEffort,
+  type AgentRuntimeSilentTurn,
   type AgentStepActivity,
   agentStepActivity,
 } from "@openbot/contracts/ipc";
@@ -344,9 +345,20 @@ export function createActivityStore(deps: ActivityStoreDeps) {
   window.addEventListener("online", updateOnline);
   window.addEventListener("offline", updateOnline);
   const providerSilentMinutes = createMemo(() => {
-    if (!waitsForProvider() || deps.props.activityRunning || compactionRunning()) return null;
+    if (deps.props.silentTurns || !waitsForProvider() || deps.props.activityRunning || compactionRunning()) return null;
     const minutes = Math.floor((clock() - lastTurnUpdateAt()) / PROVIDER_SILENT_AFTER_MS);
     return minutes >= 1 ? minutes : null;
+  });
+  const silentTurnStart = createMemo<{ turn: AgentRuntimeSilentTurn; update: string | null } | null>((previous) => {
+    const turnId = deps.props.activeTurnId;
+    const turn = turnId ? deps.props.silentTurns?.[turnId] : undefined;
+    if (!turn) return null;
+    const same = previous?.turn.turnId === turn.turnId && previous.turn.since === turn.since;
+    return { turn, update: same ? previous.update : untrack(turnUpdate) };
+  });
+  const silentTurn = createMemo(() => {
+    const start = silentTurnStart();
+    return start && waitsForProvider() && start.update === turnUpdate() ? start.turn : null;
   });
   const providerOffline = createMemo(() => {
     const since = offlineSince();
@@ -375,6 +387,7 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     activityLabel,
     runningTurnRuntime,
     providerSilentMinutes,
+    silentTurn,
     providerOffline,
   };
 }

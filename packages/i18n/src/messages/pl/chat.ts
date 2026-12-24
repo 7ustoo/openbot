@@ -272,6 +272,12 @@ export const messages = {
     "Praca nad twoją wiadomością jeszcze się nie zaczęła. Wyślij ją teraz do innego modelu albo poczekaj do {reset}.",
   "chat.usageLimit.body":
     "Praca nad twoją wiadomością jeszcze się nie zaczęła. Wyślij ją teraz do innego modelu albo poczekaj, aż limit się skończy.",
+  "chat.usageLimit.connectBodyReset":
+    "Praca nad twoją wiadomością jeszcze się nie zaczęła. Zacznie się sama: {reset}. Aby wysłać ją teraz, zaloguj się u innego dostawcy.",
+  "chat.usageLimit.connectBody":
+    "Praca nad twoją wiadomością jeszcze się nie zaczęła. Zacznie się sama, gdy limit się skończy. Aby wysłać ją teraz, zaloguj się u innego dostawcy.",
+  "chat.usageLimit.connect": "Zaloguj się u innego dostawcy",
+  "chat.usageLimit.continued": "Wysłano wiadomość do {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} jeszcze nie zaczął tej pracy. Przełącz {name} teraz na inny model albo poczekaj do {reset}.",
   "chat.usageLimit.channelBody":

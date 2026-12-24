@@ -230,6 +230,12 @@ export const messages = {
   "chat.usageLimit.onHold": "Pesan ditahan",
   "chat.usageLimit.bodyReset": "Pesan Anda belum diproses. Kirim ke model lain sekarang atau tunggu hingga {reset}.",
   "chat.usageLimit.body": "Pesan Anda belum diproses. Kirim ke model lain sekarang atau tunggu hingga batas direset.",
+  "chat.usageLimit.connectBodyReset":
+    "Pesan Anda belum diproses. Pesan akan dimulai sendiri pada {reset}. Untuk mengirimnya sekarang, masuk ke penyedia lain.",
+  "chat.usageLimit.connectBody":
+    "Pesan Anda belum diproses. Pesan akan dimulai sendiri saat batas direset. Untuk mengirimnya sekarang, masuk ke penyedia lain.",
+  "chat.usageLimit.connect": "Masuk ke penyedia lain",
+  "chat.usageLimit.continued": "Pesan dikirim ke {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} belum memulai pekerjaan ini. Alihkan {name} ke model lain sekarang atau tunggu hingga {reset}.",
   "chat.usageLimit.channelBody":

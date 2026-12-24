@@ -134,6 +134,7 @@ export function ConversationComposer() {
     currentRetryModels,
     currentRetriedTurn,
     retryingTurn,
+    retryTurnCall,
     retryCurrentTurn,
     dismissRetriedTurn,
     currentDraft,
@@ -200,6 +201,8 @@ export function ConversationComposer() {
     toggleVoiceConversation,
     channel,
     providerSilentMinutes,
+    silentTurn,
+    retrySilentTurn,
     providerOffline,
     agentProviderName,
     sideThreadOpen,
@@ -362,7 +365,7 @@ export function ConversationComposer() {
     choice.model;
   const chatErrorTitle = () => {
     const retry = currentChatErrorRetry();
-    if (!retry) return currentChatErrorRun() ?? undefined;
+    if (!retry || retry.offer.cause === "sign-in") return currentChatErrorRun() ?? undefined;
     return t("chat.retry.title", {
       provider: retry.provider ?? t("chat.activity.retryProviderFallback"),
       count: retry.offer.attempts,
@@ -426,7 +429,8 @@ export function ConversationComposer() {
       if (message?.author === "you") return false;
       const marker = message?.actionMarker;
       if (
-        (marker?.kind === "sign-in-failure" || (marker?.kind === "no-answer" && !errorBannerHasAction())) &&
+        ((marker?.kind === "sign-in-failure" && !currentChatErrorRetry()) ||
+          (marker?.kind === "no-answer" && !errorBannerHasAction())) &&
         readableAgentError(marker.text) === error
       )
         return true;
@@ -558,6 +562,15 @@ export function ConversationComposer() {
     if (!provider) return null;
     if (providerOffline())
       return { title: t("composer.providerWait.offlineTitle"), body: t("composer.providerWait.offline", { provider }) };
+    const silent = silentTurn();
+    if (silent) {
+      const retry = silent.retry && retryTurnCall() ? silent.turnId : undefined;
+      return {
+        title: t("composer.providerWait.noAnswerTitle"),
+        body: t(retry ? "composer.providerWait.noAnswerRetry" : "composer.providerWait.noAnswerWorked", { provider }),
+        silent: { retry },
+      };
+    }
     const minutes = providerSilentMinutes();
     if (minutes === null) return null;
     const duration = format.number(minutes, { style: "unit", unit: "minute", unitDisplay: "long" });
@@ -785,6 +798,7 @@ export function ConversationComposer() {
                     <QueuePanel
                       deliveries={queueRows()}
                       hold={queueHoldWorker(props.queue?.hold) === props.agent?.id ? null : props.queue?.hold}
+                      usageLimitWait={props.usageLimitWait}
                       agents={props.agents}
                       skills={installedSkills()}
                       editingDeliveryId={editingDeliveryId()}
@@ -814,7 +828,38 @@ export function ConversationComposer() {
             </div>
           </div>
           <ComposerStackCard when={providerWaitNotice()}>
-            {(notice) => <ComposerNotice title={notice().title} body={notice().body} />}
+            {(notice) => (
+              <ComposerNotice
+                tone={notice().silent ? "info" : "warning"}
+                title={notice().title}
+                body={notice().body}
+                action={
+                  <Show when={notice().silent}>
+                    {(silent) => (
+                      <>
+                        <Button variant="ghost" size="sm" type="button" onClick={() => props.onStop()}>
+                          {t("composer.providerWait.stop")}
+                        </Button>
+                        <Show when={silent().retry}>
+                          {(turnId) => (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              type="button"
+                              loading={retryingTurn()}
+                              loadingLabel={t("common.retry")}
+                              onClick={() => void retrySilentTurn(turnId())}
+                            >
+                              {t("common.retry")}
+                            </Button>
+                          )}
+                        </Show>
+                      </>
+                    )}
+                  </Show>
+                }
+              />
+            )}
           </ComposerStackCard>
           <ComposerStackCard when={textOnlyCustomModel()}>
             {(shown) => (

@@ -6,6 +6,7 @@ import type {
   AgentEvent,
   AgentModelChoice,
   AgentProviderId,
+  AgentRuntimeSilentTurn,
   AgentStatus,
   AgentTask,
   AgentWait,
@@ -48,6 +49,7 @@ import type { UsageLimitAskCardProps } from "@openbot/ui/features/conversation/B
 import type { ChatMessageAuthor } from "@openbot/ui/features/conversation/ChatMessageRow";
 import type { UnloadedHistory } from "@openbot/ui/features/conversation/ChatScrollRail";
 import type { MediaApprovalControls } from "@openbot/ui/features/conversation/MediaApprovalCard";
+import type { QueueUsageLimitWait } from "@openbot/ui/features/conversation/QueuePanel";
 import type { RoutineScheduleDraft } from "@openbot/ui/features/conversation/routine-schedule-draft";
 import type { SidePanelPane } from "@openbot/ui/features/conversation/SidePanel";
 import type { AgentThreadOlderMessages } from "@openbot/ui/features/conversation/threads/AgentThreadView";
@@ -235,6 +237,8 @@ export interface ConversationProps {
   threadApprovals?: readonly AgentApproval[] | undefined;
   threadApprovalsComplete?: boolean | undefined;
   usageLimitAsk?: UsageLimitAskCardProps | undefined;
+  usageLimitWait?: QueueUsageLimitWait | undefined;
+  silentTurns?: Readonly<Record<string, AgentRuntimeSilentTurn>> | undefined;
   usageLimited?: ((choice: AgentModelChoice) => boolean) | undefined;
   providerFailed?: ((choice: AgentModelChoice) => boolean) | undefined;
   poolHasRoom?: ((agentId: string) => boolean) | undefined;

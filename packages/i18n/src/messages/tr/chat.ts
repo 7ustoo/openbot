@@ -207,6 +207,12 @@ export const messages = {
   "chat.usageLimit.bodyReset":
     "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya {reset} zamanına kadar bekleyin.",
   "chat.usageLimit.body": "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya sınır bitene kadar bekleyin.",
+  "chat.usageLimit.connectBodyReset":
+    "Mesajınız başlamadı. Kendiliğinden başlayacak: {reset}. Şimdi göndermek için başka bir sağlayıcıda oturum açın.",
+  "chat.usageLimit.connectBody":
+    "Mesajınız başlamadı. Sınır bitince kendiliğinden başlayacak. Şimdi göndermek için başka bir sağlayıcıda oturum açın.",
+  "chat.usageLimit.connect": "Başka sağlayıcıda oturum aç",
+  "chat.usageLimit.continued": "Mesaj {model} modeline gönderildi",
   "chat.usageLimit.channelBodyReset":
     "{name} bu işe henüz başlamadı. {name} adlı üyeyi şimdi başka bir modele geçirin veya {reset} saatine kadar bekleyin.",
   "chat.usageLimit.channelBody":

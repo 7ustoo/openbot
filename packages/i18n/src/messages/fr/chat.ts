@@ -205,6 +205,12 @@ export const messages = {
     "Votre message n’a pas démarré. Envoyez-le maintenant à un autre modèle, ou attendez jusqu’à {reset}.",
   "chat.usageLimit.body":
     "Votre message n’a pas démarré. Envoyez-le maintenant à un autre modèle, ou attendez la fin de la limite.",
+  "chat.usageLimit.connectBodyReset":
+    "Votre message n’a pas démarré. Il démarrera tout seul : {reset}. Pour l’envoyer maintenant, connectez-vous à un autre fournisseur.",
+  "chat.usageLimit.connectBody":
+    "Votre message n’a pas démarré. Il démarrera tout seul à la fin de la limite. Pour l’envoyer maintenant, connectez-vous à un autre fournisseur.",
+  "chat.usageLimit.connect": "Se connecter à un autre fournisseur",
+  "chat.usageLimit.continued": "Message envoyé à {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} n’a pas commencé ce travail. Passez {name} à un autre modèle maintenant, ou attendez {reset}.",
   "chat.usageLimit.channelBody":

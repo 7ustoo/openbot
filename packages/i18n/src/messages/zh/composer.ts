@@ -9,6 +9,11 @@ export const messages = {
   "composer.providerWait.offlineTitle": "无网络连接",
   "composer.providerWait.offline": "在这台电脑重新联网之前，{provider} 无法回复。",
   "composer.providerWait.silent": "{provider} 已有 {duration}没有发送任何更新。",
+  "composer.providerWait.noAnswerTitle": "尚无回复",
+  "composer.providerWait.noAnswerRetry": "{provider} 已有几分钟没有发送任何内容。重试会停止本轮并重新发送你的消息。",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} 已有几分钟没有发送任何内容。智能体可能已经完成了部分工作，因此无法重试。请等待或将其停止。",
+  "composer.providerWait.stop": "停止",
   "composer.notice.dismiss": "忽略此错误",
   "composer.signIn.title": "需要先登录",
   "composer.signIn.body": "请登录 {provider} 以发送消息。",

@@ -585,6 +585,20 @@ export function createConversationViewScope(props: ConversationProps) {
       setRetryingTurn(false);
     }
   }
+  async function retrySilentTurn(turnId: string): Promise<void> {
+    const agentId = props.agent?.id;
+    const call = retryTurnCall();
+    if (!agentId || !call || retryingTurn()) return;
+    setRetryingTurn(true);
+    try {
+      await call({ agentId, turnId });
+    } catch (error) {
+      const { t, errorMessage } = currentText();
+      toast.error(errorMessage(error, t("chat.retry.failed")));
+    } finally {
+      setRetryingTurn(false);
+    }
+  }
   const dismissRetriedTurn = () => setRetriedTurn(null);
   let retriedTurnRunning = false;
   createEffect(
@@ -715,6 +729,7 @@ export function createConversationViewScope(props: ConversationProps) {
     agentActivity,
     runningTurnRuntime,
     providerSilentMinutes,
+    silentTurn,
     providerOffline,
   } = activity;
   createEffect(
@@ -3737,7 +3752,9 @@ export function createConversationViewScope(props: ConversationProps) {
     currentRetryModels,
     currentRetriedTurn,
     retryingTurn,
+    retryTurnCall,
     retryCurrentTurn,
+    retrySilentTurn,
     dismissRetriedTurn,
     currentChatConversationKey,
     currentVoiceRetry,
@@ -3879,6 +3896,7 @@ export function createConversationViewScope(props: ConversationProps) {
     activeStepActivity,
     thinkingAfterStep,
     providerSilentMinutes,
+    silentTurn,
     providerOffline,
     agentProviderName,
     reorderPresentedQueue,

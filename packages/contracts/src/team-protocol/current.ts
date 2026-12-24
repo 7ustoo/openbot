@@ -56,6 +56,7 @@ import { AGENT_QUEUE_TASK_CAPABILITY } from "./agent-queue-task-v1";
 import { AGENT_QUIET_START_CAPABILITY } from "./agent-quiet-start-v1";
 import { AGENT_SESSION_SETTINGS_CAPABILITY } from "./agent-session-settings-v1";
 import { AGENT_SETUP_GUIDE_CAPABILITY } from "./agent-setup-guide-v1";
+import { AGENT_SILENT_TURNS_CAPABILITY } from "./agent-silent-turns-v1";
 import { AGENT_SKILL_LIMIT_CAPABILITY } from "./agent-skill-limit-v1";
 import { AGENT_SPEED_CAPABILITY } from "./agent-speed-v1";
 import { AGENT_TASK_LIMIT_CAPABILITY } from "./agent-task-limit-v1";
@@ -75,7 +76,7 @@ import { AGENT_THREAD_REQUESTS_CAPABILITY } from "./agent-thread-requests-v1";
 import { AGENT_THREAD_UNREAD_CAPABILITY } from "./agent-thread-unread-v1";
 import { AGENT_THREADS_ARCHIVE_CAPABILITY } from "./agent-threads-archive-v1";
 import { AGENT_THREADS_CAPABILITY } from "./agent-threads-v1";
-import { AGENT_TURN_RETRY_CAPABILITY } from "./agent-turn-retry-v1";
+import { AGENT_SIGN_IN_RETRY_CAPABILITY, AGENT_TURN_RETRY_CAPABILITY } from "./agent-turn-retry-v1";
 import { AGENT_UPDATE_CAPABILITY } from "./agent-update-v1";
 import { AGENT_USAGE_LIMIT_CAPABILITY } from "./agent-usage-limit-v1";
 import { AGENT_VOICES_CAPABILITY } from "./agent-voices-v1";
@@ -531,6 +532,8 @@ export {
   AGENT_QUIET_START_CAPABILITY,
   AGENT_SESSION_SETTINGS_CAPABILITY,
   AGENT_SETUP_GUIDE_CAPABILITY,
+  AGENT_SIGN_IN_RETRY_CAPABILITY,
+  AGENT_SILENT_TURNS_CAPABILITY,
   AGENT_SKILL_LIMIT_CAPABILITY,
   AGENT_SPEED_CAPABILITY,
   AGENT_TASK_LIMIT_CAPABILITY,
@@ -1326,6 +1329,8 @@ const TEAM_CAPABILITY_REGISTRY = [
   [NEW_AGENT_SKILLS_CAPABILITY, V10],
   [ROUTINE_PAUSED_EVENT_CAPABILITY, V10],
   [ROUTINE_FAILURE_HOLDS_CAPABILITY, V10],
+  [AGENT_SILENT_TURNS_CAPABILITY, V10],
+  [AGENT_SIGN_IN_RETRY_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

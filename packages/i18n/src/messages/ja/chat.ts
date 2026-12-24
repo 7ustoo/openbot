@@ -201,6 +201,12 @@ export const messages = {
     "メッセージはまだ開始されていません。今すぐ別のモデルに送信するか、{reset} までお待ちください。",
   "chat.usageLimit.body":
     "メッセージはまだ開始されていません。今すぐ別のモデルに送信するか、上限が解除されるまでお待ちください。",
+  "chat.usageLimit.connectBodyReset":
+    "メッセージはまだ開始されていません。{reset} に自動的に開始されます。今すぐ送信するには、別のプロバイダーにサインインしてください。",
+  "chat.usageLimit.connectBody":
+    "メッセージはまだ開始されていません。上限が解除されると自動的に開始されます。今すぐ送信するには、別のプロバイダーにサインインしてください。",
+  "chat.usageLimit.connect": "別のプロバイダーにサインイン",
+  "chat.usageLimit.continued": "{model} にメッセージを送信しました",
   "chat.usageLimit.channelBodyReset":
     "{name} はまだこの作業を開始していません。今すぐ {name} を別のモデルに切り替えるか、{reset} までお待ちください。",
   "chat.usageLimit.channelBody":

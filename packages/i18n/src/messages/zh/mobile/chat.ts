@@ -608,6 +608,11 @@ export const messages = {
   "mobile.chat.providerSilent": {
     other: "{provider} 已有 {count} 分钟没有发送任何更新。",
   },
+  "mobile.chat.noAnswerTitle": "尚无回复",
+  "mobile.chat.noAnswerRetry": "{provider} 已有几分钟没有发送任何内容。重试会停止本轮并重新发送你的消息。",
+  "mobile.chat.noAnswerWorked":
+    "{provider} 已有几分钟没有发送任何内容。智能体可能已经完成了部分工作，因此无法重试。请等待或将其停止。",
+  "mobile.chat.noAnswerStop": "停止",
   "mobile.chat.thinking.titleLive": "正在思考",
   "mobile.chat.thinking.titleDone": "思考了 {duration}",
   "mobile.chat.thinking.summary": "思考了 {duration} · {steps}",

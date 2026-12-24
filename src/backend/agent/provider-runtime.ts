@@ -151,7 +151,7 @@ import type { ConversationRuntime } from "./conversation-runtime";
 import type { FailureContext } from "./failure-signal";
 import { ModelCatalog, type ModelRefreshScope } from "./model-catalog";
 import { startMuseDeviceLogin } from "./muse-login";
-import { PROVIDER_MISSING_KEYS } from "./new-agent-refusal";
+import { PROVIDER_FOLDER_KEYS, PROVIDER_MISSING_KEYS } from "./new-agent-refusal";
 import type { PoolCandidate } from "./provider-account-pool";
 import type { ProviderAccountStore, StoredProviderAccount } from "./provider-account-store";
 import { defaultUsageModel, ownApiKeyNotice, ProviderAccountFailed, ProviderAccounts } from "./provider-accounts";
@@ -1073,6 +1073,11 @@ export class ProviderRuntime implements ProviderPort {
     return (
       this.#status.providers?.some((status) => status.id === provider && status.state === "sign-in-required") ?? false
     );
+  }
+
+  ownCredentialRefused(provider: AgentProvider): boolean {
+    const reason = this.#credentialRefusal(provider);
+    return reason !== null && !matchingSourceKeys(reason).some((key) => PROVIDER_FOLDER_KEYS.has(key));
   }
 
   needsConnection(provider: AgentProvider): boolean {
@@ -5187,6 +5192,9 @@ export class ProviderRuntime implements ProviderPort {
   #bindClient(client: AgentClient): void {
     this.#configRevisions.set(client, this.#hooks.captureConfigRevision());
     this.#clientCredentialSettings.set(client, this.#credentialSettings(client.provider));
+    client.on("notification", ({ method, params }) => {
+      if (method === "error") this.#reportRefusedCredential(client, params);
+    });
     this.#hooks.bindClient(client);
     const readAcpRequestEcho = createAcpRequestEchoReader();
     client.on("diagnostic", (raw, origin) => {
@@ -5321,7 +5329,6 @@ export class ProviderRuntime implements ProviderPort {
       }
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
-        this.#reportRefusedCredential(client, notification.params);
       }
       if (notification.method === CUSTOM_AGENT_MODELS_LISTED) this.#relistLateModels(client);
     });

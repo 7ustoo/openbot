@@ -423,6 +423,7 @@ import {
   reportedRetryAfter,
   usageLimitCause,
 } from "./agent/provider-diagnostics";
+import { modelsOnSharedLimit } from "./agent/provider-models";
 import {
   type AgentClientFactory,
   type ProviderIdleRelease,
@@ -463,6 +464,7 @@ import { SessionSettings } from "./agent/session-settings";
 import { generateSetupAgents, SETUP_AGENT_MIN_PROMPTS, setupAgentHistory, setupAgentModel } from "./agent/setup-agents";
 import { SIDE_QUESTION_CHAT_MESSAGES, sideQuestionPrompt } from "./agent/side-question";
 import type { AgentSidebar, AgentSidebarUnpin } from "./agent/sidebar-tools";
+import { SilentTurns } from "./agent/silent-turns";
 import type { SkillInstallSource, SkillLearner } from "./agent/skill-learning";
 import type { LocalSkillTools } from "./agent/skill-tools";
 import type { NewChatStart } from "./agent/start-new-chat-tool";
@@ -706,6 +708,7 @@ export interface AgentServiceOptions {
     mute: (person: CreditAsksPerson | null) => Effect.Effect<void, unknown>;
   };
   memoryReviewIdleMs?: number;
+  turnSilenceNoticeMs?: number;
   finishCheck?: boolean;
   preferredProvider?: AgentProvider;
   preferredModel?: AgentModelId | null;
@@ -983,6 +986,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #codexIdleSessions: CodexIdleSessions;
   readonly #memoryHold: MemoryHold;
   readonly #usageLimits: UsageLimitGate;
+  readonly #silentTurns: SilentTurns;
   readonly #lowUsage: LowUsageSwitch;
   readonly #drain: DrainScheduler;
   readonly #sessionSettings: SessionSettings;
@@ -2731,6 +2735,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
       },
     });
+    this.#silentTurns = new SilentTurns({
+      candidates: () => this.#turn.silentTurns(),
+      running: () => this.#turn.hasRunningTurns(),
+      changed: () => this.#emitRuntimeSnapshot(),
+      noticeAfterMs: options.turnSilenceNoticeMs,
+    });
     this.#usageLimits = new UsageLimitGate({
       store,
       hooks: {
@@ -2786,6 +2796,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               .pipe(Effect.forkIn(this.#scope, { startImmediately: true })),
           );
         },
+        sharedModels: ({ provider, accountId, model }) =>
+          modelsOnSharedLimit(
+            provider,
+            model,
+            this.#agentModels({ provider, ...(accountId ? { providerAccountId: accountId } : {}) }),
+          ),
       },
     });
     this.#lowUsage = new LowUsageSwitch({
@@ -3109,6 +3125,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           );
         },
         turnAccount: (agentId, turnId) => this.#drain.accountForTurn(agentId, turnId),
+        signInMissing: (agentId) => {
+          const agent = this.#store.get(agentId);
+          return (
+            agent !== undefined &&
+            (this.#providers.signInRequired(providerForAgent(agent)) || this.#drain.ownSignInRefused(agent))
+          );
+        },
+        holdForSignIn: (agentId, provider, deliveryIds) => this.#drain.holdForSignIn(agentId, provider, deliveryIds),
         threadAgent: (agent, threadId) => this.#threadAgent(agent, threadId),
         mayFailOver: (agentId, turnId) => this.#turnFailsOver(agentId, turnId) ?? this.#mayFailOver(agentId),
         runsOnBackup: (agentId, model) => this.#runsOnBackup(agentId, model),
@@ -3754,6 +3778,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       waitsForLimit: (agentId) => this.#waitsForLimit(agentId),
       agentsWithPoolRoom: this.#agentsWithPoolRoom(),
       workingAgentIds: this.#workingAgentIds(),
+      silentTurns: this.#silentTurns.current(),
     });
     for (const { agentId } of snapshot.workingAgents ?? []) this.#readWorkingAgentIds.add(agentId);
     return snapshot;
@@ -3904,7 +3929,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #queueWaitsForSignIn(agentId: string): boolean {
     const agent = this.#store.get(agentId);
-    return agent ? this.#providers.signInRequired(providerForAgent(agent)) : false;
+    if (!agent) return false;
+    return this.#providers.signInRequired(providerForAgent(agent)) || this.#drain.ownChatHold(agentId) === "sign-in";
   }
 
   #activeWork(queuedWorkWaits: (agentId: string) => boolean): string[] {
@@ -9352,6 +9378,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         agent && snapshot.threadId ? this.#runningSession(agent, snapshot.threadId, snapshot.activeTurnId) : undefined;
       if (session) this.#images.interrupt(agentId, session, snapshot.activeTurnId);
     }
+    this.#silentTurns.dispose();
     yield* this.#turn.dispose();
     yield* this.#usageLimits.dispose();
     this.#drain.dispose();
@@ -9956,6 +9983,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #providerStatusChanged(status: AgentStatus): void {
     this.signInWaits.statusChanged(status);
+    queueMicrotask(() => this.#drain.releaseEndedSignInRefusals());
     const listed = [...this.#queuedModelDeadlines.keys()].filter((agentId) => !this.#queuedModelWaits(agentId));
     if (listed.length > 0)
       queueMicrotask(() => {
@@ -10973,6 +11001,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     this.#mailboxSync.emitQueue(agent.id);
     this.#usageLimits.retry(agent.id);
+    this.#drain.trySignInAgain(agent.id);
     this.#drain.scheduleDrain(agent.id);
     return receipt;
   }, Effect.uninterruptible).bind(this);
@@ -12018,10 +12047,43 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #retryOffer(agentId: string | undefined, turnId: string | null | undefined): TurnRetryOffer | undefined {
     if (agentId === undefined || !turnId) return undefined;
-    const attempts = this.#turn.gaveUpRetries(turnId);
     const agent = this.#store.get(agentId);
-    if (attempts === undefined || !agent) return undefined;
-    return { turnId, attempts, models: this.#retryModels(agent) };
+    if (!agent) return undefined;
+    if (this.#turn.offersSignInRetry(turnId))
+      return { turnId, attempts: 1, models: this.#otherSignInModels(agent), cause: "sign-in" };
+    const attempts = this.#turn.gaveUpRetries(turnId);
+    return attempts === undefined ? undefined : { turnId, attempts, models: this.#retryModels(agent) };
+  }
+
+  #otherSignInModels(agent: AgentSummary): AgentModelChoice[] {
+    const current = agentModelChoice(agent);
+    const saved = (agent.backupModels?.order ?? []).map(
+      ({ provider, model, providerAccountId }): AgentModelChoice => ({
+        provider,
+        model,
+        ...(providerAccountId ? { providerAccountId } : {}),
+      }),
+    );
+    const available = this.#endpoints.available();
+    const others = [...new Set(available.map((option) => option.provider))].flatMap((provider): AgentModelChoice[] => {
+      const option = startingModel(provider, available, { provider, model: null });
+      return option ? [{ provider, model: option.id }] : [];
+    });
+    const models: AgentModelChoice[] = [];
+    for (const choice of [...saved, ...others]) {
+      const sameSignIn = choice.provider === current.provider && choice.providerAccountId === current.providerAccountId;
+      if (models.length >= TURN_RETRY_MODEL_LIMIT) break;
+      if (!sameSignIn && !models.some((kept) => sameAgentModelChoice(kept, choice)) && this.#mayRetryOn(agent, choice))
+        models.push(choice);
+    }
+    return models;
+  }
+
+  #mayRetryOn(agent: AgentSummary, choice: AgentModelChoice): boolean {
+    return (
+      this.#usageLimitReady(choice, agent.id) &&
+      !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider))
+    );
   }
 
   #retryModels(agent: AgentSummary): AgentModelChoice[] {
@@ -12049,8 +12111,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (
         !sameAgentModelChoice(choice, current) &&
         !models.some((kept) => sameAgentModelChoice(kept, choice)) &&
-        this.#usageLimitReady(choice, agent.id) &&
-        !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider))
+        this.#mayRetryOn(agent, choice)
       )
         models.push(choice);
     }
@@ -12069,10 +12130,36 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
+  readonly #retrySilentTurn = Effect.fn("AgentService.retrySilentTurn")(function* (
+    this: AgentService,
+    agentId: string,
+    turnId: string,
+  ) {
+    const silent = this.#silentTurns.current().find((turn) => turn.agentId === agentId && turn.turnId === turnId);
+    if (!silent?.retry)
+      return yield* new AgentLifecycleFailed({
+        operation: "retryTurn",
+        cause: new Error(sourceText(silent ? "error.agent.retryAfterWork" : "error.agent.retryWorksAgain")),
+      });
+    this.#turn.markSilentRetry(turnId);
+    const stopped = yield* this.#interruptTurn(agentId, turnId, undefined, undefined, true, true).pipe(
+      Effect.tapError(() => Effect.sync(() => this.#turn.forgetSilentRetry(turnId))),
+    );
+    if (!stopped) {
+      this.#turn.forgetSilentRetry(turnId);
+      return yield* new AgentLifecycleFailed({
+        operation: "retryTurn",
+        cause: new Error(sourceText("error.agent.retryUnavailable")),
+      });
+    }
+  });
+
   readonly #retryTurn = Effect.fn("AgentService.retryTurn")(function* (this: AgentService, input: RetryTurnInput) {
     const agent = yield* this.#store
       .existing(input.agentId)
       .pipe(Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "retryTurn", cause: failure.cause })));
+    if (this.#turn.silentRetryAsked(input.turnId)) return;
+    if (this.#turn.turnStartedAt(input.turnId) !== null) return yield* this.#retrySilentTurn(agent.id, input.turnId);
     if (this.#mailbox.failedDeliveriesOfTurn(agent.id, input.turnId).length === 0)
       return yield* new AgentLifecycleFailed({
         operation: "retryTurn",
@@ -12083,7 +12170,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const option = this.#agentModels(model).find(
         (candidate) => candidate.provider === model.provider && candidate.id === model.model,
       );
-      if (!option || !this.#retryModels(agent).some((choice) => sameAgentModelChoice(choice, model)))
+      const offered = this.#turn.offersSignInRetry(input.turnId)
+        ? this.#otherSignInModels(agent)
+        : this.#retryModels(agent);
+      if (!option || !offered.some((choice) => sameAgentModelChoice(choice, model)))
         return yield* new AgentLifecycleFailed({
           operation: "retryTurn",
           cause: new Error(sourceText("error.agent.retryModelUnavailable")),
@@ -12095,7 +12185,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reasoningEffort: option.supportedReasoningEfforts.includes(agent.reasoningEffort)
           ? agent.reasoningEffort
           : option.defaultReasoningEffort,
-        ...(model.providerAccountId ? { providerAccountId: model.providerAccountId } : {}),
+        providerAccountId: model.providerAccountId ?? null,
       });
     }
     const requeued = yield* this.#turn
@@ -12198,6 +12288,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#liveVoice?.observe(event);
     this.#geminiLive?.observe(event);
     if (event.type === "turn-started") {
+      this.#silentTurns.watch();
       this.#skipStartedWelcome(event.agentId, event.threadId, event.turnId);
       this.#steerAfterTurnStart(event.agentId, event.threadId);
     }

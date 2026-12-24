@@ -9,6 +9,11 @@ export const messages = {
   "composer.providerWait.offlineTitle": "ไม่มีการเชื่อมต่ออินเทอร์เน็ต",
   "composer.providerWait.offline": "{provider} ตอบกลับไม่ได้จนกว่าคอมพิวเตอร์เครื่องนี้จะออนไลน์อีกครั้ง",
   "composer.providerWait.silent": "{provider} ไม่ได้ส่งความคืบหน้ามาเป็นเวลา {duration}",
+  "composer.providerWait.noAnswerTitle": "ยังไม่มีคำตอบ",
+  "composer.providerWait.noAnswerRetry": "{provider} ไม่ได้ส่งอะไรมาหลายนาทีแล้ว การลองอีกครั้งจะหยุดรอบนี้และส่งข้อความของคุณใหม่",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} ไม่ได้ส่งอะไรมาหลายนาทีแล้ว ลองอีกครั้งไม่ได้เพราะเอเจนต์อาจทำงานไปบางส่วนแล้ว โปรดรอหรือหยุด",
+  "composer.providerWait.stop": "หยุด",
   "composer.notice.dismiss": "ปิดข้อผิดพลาด",
   "composer.signIn.title": "ต้องลงชื่อเข้าใช้",
   "composer.signIn.body": "ลงชื่อเข้าใช้ {provider} เพื่อส่งข้อความ",

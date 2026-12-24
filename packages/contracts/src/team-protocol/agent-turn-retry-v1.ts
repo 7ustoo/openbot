@@ -7,14 +7,17 @@ import { teamRoutePathname } from "./route-pathname";
 import type { TeamProtocolV8BaseJsonValue } from "./v8-base";
 
 export const AGENT_TURN_RETRY_CAPABILITY = "agent-turn-retry-v1";
+export const AGENT_SIGN_IN_RETRY_CAPABILITY = "agent-sign-in-retry-v1";
 
 export function withAgentTurnRetry(
   projected: TeamProtocolV8BaseJsonValue,
   source: unknown,
   sending = false,
+  signIn = false,
 ): TeamProtocolV8BaseJsonValue {
   if (!isDynamicRecord(projected) || projected.type !== "error") return projected;
   if (!isDynamicRecord(source) || source.retry === undefined) return projected;
+  if (sending && !signIn && isTurnRetryOffer(source.retry) && source.retry.cause === "sign-in") return projected;
   if (isTurnRetryOffer(source.retry)) return { ...projected, retry: copyJsonValue(source.retry) };
   if (sending) return projected;
   throw new Error("Invalid agent turn retry.");

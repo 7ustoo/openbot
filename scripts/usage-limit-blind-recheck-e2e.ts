@@ -118,6 +118,7 @@ const gate = new UsageLimitGate({
     signInCoversAccount: () => false,
     readsUsage: () => true,
     offeredNoMore: () => {},
+    sharedModels: () => [],
   },
 });
 const held = () => !gate.mayDrain(agent.id);

@@ -156,6 +156,7 @@ export interface RuntimeSnapshotSources {
   waitsForLimit: (agentId: string) => boolean;
   agentsWithPoolRoom: string[];
   workingAgentIds: ReadonlySet<string>;
+  silentTurns: AgentRuntimeSnapshot["silentTurns"];
 }
 
 export function buildRuntimeSnapshot(sources: RuntimeSnapshotSources): AgentRuntimeSnapshot {
@@ -175,6 +176,7 @@ function buildRuntimeSnapshotNow({
   waitsForLimit,
   agentsWithPoolRoom,
   workingAgentIds,
+  silentTurns,
 }: RuntimeSnapshotSources): AgentRuntimeSnapshot {
   const runtimeAgents: AgentRuntimeSnapshot["agents"] = agents.map((agent) => ({
     id: agent.id,
@@ -244,6 +246,7 @@ function buildRuntimeSnapshotNow({
     backgroundWork: turn.backgroundWork(agentIds),
     planSteps,
     workingAgents: agents.filter((agent) => workingAgentIds.has(agent.id)).map((agent) => ({ agentId: agent.id })),
+    ...(silentTurns ? { silentTurns } : {}),
     ...(contextStates ? { contextStates } : {}),
     ...(threadContextStates ? { threadContextStates } : {}),
   });

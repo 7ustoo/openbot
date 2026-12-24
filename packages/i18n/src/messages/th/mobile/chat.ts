@@ -595,6 +595,11 @@ export const messages = {
   "mobile.chat.providerSilent": {
     other: "{provider} ไม่ได้ส่งความคืบหน้ามาเป็นเวลา {count} นาที",
   },
+  "mobile.chat.noAnswerTitle": "ยังไม่มีคำตอบ",
+  "mobile.chat.noAnswerRetry": "{provider} ไม่ได้ส่งอะไรมาหลายนาทีแล้ว การลองอีกครั้งจะหยุดรอบนี้และส่งข้อความของคุณใหม่",
+  "mobile.chat.noAnswerWorked":
+    "{provider} ไม่ได้ส่งอะไรมาหลายนาทีแล้ว ลองอีกครั้งไม่ได้เพราะเอเจนต์อาจทำงานไปบางส่วนแล้ว โปรดรอหรือหยุด",
+  "mobile.chat.noAnswerStop": "หยุด",
   "mobile.chat.thinking.titleLive": "กำลังคิด",
   "mobile.chat.thinking.titleDone": "คิดเป็นเวลา {duration}",
   "mobile.chat.thinking.summary": "คิดเป็นเวลา {duration} · {steps}",

@@ -645,6 +645,12 @@ export const messages = {
   "mobile.chat.activity.starting": "Memulai {provider}…",
   "mobile.chat.activity.waitingForProvider": "Menunggu {provider}…",
   "mobile.chat.providerSilent": { other: "{provider} belum mengirim pembaruan selama {count} menit." },
+  "mobile.chat.noAnswerTitle": "Belum ada jawaban",
+  "mobile.chat.noAnswerRetry":
+    "{provider} tidak mengirim apa pun selama beberapa menit. Coba lagi akan menghentikan giliran ini dan mengirim ulang pesan Anda.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} tidak mengirim apa pun selama beberapa menit. Tidak dapat mencoba lagi karena agen mungkin sudah mengerjakan sebagian tugas. Tunggu, atau hentikan.",
+  "mobile.chat.noAnswerStop": "Hentikan",
   "mobile.chat.thinking.titleLive": "Berpikir",
   "mobile.chat.thinking.titleDone": "Berpikir selama {duration}",
   "mobile.chat.thinking.summary": "Berpikir selama {duration} · {steps}",

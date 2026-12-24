@@ -205,6 +205,12 @@ export const messages = {
     "Je bericht is nog niet gestart. Stuur het nu naar een ander model, of wacht tot {reset}.",
   "chat.usageLimit.body":
     "Je bericht is nog niet gestart. Stuur het nu naar een ander model, of wacht tot de limiet voorbij is.",
+  "chat.usageLimit.connectBodyReset":
+    "Je bericht is nog niet gestart. Het start vanzelf: {reset}. Meld je aan bij een andere provider om het nu te sturen.",
+  "chat.usageLimit.connectBody":
+    "Je bericht is nog niet gestart. Het start vanzelf als de limiet voorbij is. Meld je aan bij een andere provider om het nu te sturen.",
+  "chat.usageLimit.connect": "Aanmelden bij andere provider",
+  "chat.usageLimit.continued": "Bericht gestuurd naar {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} is nog niet aan dit werk begonnen. Zet {name} nu op een ander model, of wacht tot {reset}.",
   "chat.usageLimit.channelBody":

@@ -88,7 +88,7 @@ import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
 import { FirstChatPrompt } from "./FirstChatPrompt";
 import { readerCanDeleteMessage } from "./message-delete-access";
-import { trackUsageLimitShown, usageLimitAskFrom } from "./usage-limit-ask";
+import { trackUsageLimitShown, usageLimitAskFrom, usageLimitWaitFrom } from "./usage-limit-ask";
 
 export function WorkspaceConversation(props: { account: () => CentralAuthUser }) {
   const scopeIsCurrent = createScopeGuard();
@@ -162,6 +162,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     stoppableSubagentTurn,
     backgroundWork,
     usageLimits,
+    silentTurns,
     usageLimitedModels,
     waitedUsageLimits,
     setWaitedUsageLimits,
@@ -582,7 +583,12 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
 
   const activePromptUiBlock = () => activePromptMessage()?.uiBlock;
   const usageLimitsShown = () => serverSupportsCapability(activeServer(), "agent-usage-limit-v1");
+  const heldAgent = () => {
+    const agent = conversationAgent();
+    return agent && queues()[agent.id]?.deliveries.some((delivery) => delivery.status === "queued") ? agent : undefined;
+  };
   const usageLimitAskFor = usageLimitAskFrom({
+    connect: () => (manageProviders() ? { open: openProviderSettings, heldAgent } : undefined),
     available: (agentId) =>
       usageLimitsShown() && (activeServer()?.kind !== "remote" || deletesAnyAgentMessage(agentId)),
     rememberable: () => serverCanAdminister(activeServer(), "agent-backup-models-v1"),
@@ -594,11 +600,17 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     limited: usageLimited,
     update: updateConversationAgent,
   });
-  const usageLimitAsk = createMemo((): UsageLimitAskCardProps | undefined => {
-    const agent = conversationAgent();
-    if (!agent || !queues()[agent.id]?.deliveries.some((delivery) => delivery.status === "queued")) return undefined;
-    return usageLimitAskFor(agent);
+  const usageLimitAsk = createMemo((): UsageLimitAskCardProps | undefined => usageLimitAskFor(heldAgent()));
+  const usageLimitWaitFor = usageLimitWaitFrom({
+    usageLimits,
+    waited: waitedUsageLimits,
+    askAgain: (agentId) =>
+      setWaitedUsageLimits((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== agentId))),
+    modelOptions: agents.modelOptions,
+    providers: () => agentStatus().providers,
+    limited: usageLimited,
   });
+  const usageLimitWait = createMemo(() => usageLimitWaitFor(heldAgent(), usageLimitAsk() !== undefined));
   trackUsageLimitShown(() => {
     const ask = usageLimitAsk();
     const agent = activeAgent();
@@ -719,6 +731,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         threadApprovals={activeThreadApprovals()}
         threadApprovalsComplete={approvalsComplete()}
         usageLimitAsk={usageLimitAsk()}
+        usageLimitWait={usageLimitWait()}
+        silentTurns={silentTurns()}
         usageLimited={usageLimitsShown() ? usageLimited : undefined}
         providerFailed={usageLimitsShown() ? providerFailed : undefined}
         poolHasRoom={(agentId) => agentsWithPoolRoom().includes(agentId)}

@@ -11,6 +11,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "Geen internetverbinding",
   "composer.providerWait.offline": "{provider} kan pas antwoorden als deze computer weer online is.",
   "composer.providerWait.silent": "{provider} heeft al {duration} geen update gestuurd.",
+  "composer.providerWait.noAnswerTitle": "Nog geen antwoord",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} heeft al enkele minuten niets gestuurd. Opnieuw proberen stopt deze beurt en stuurt je bericht nog een keer.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} heeft al enkele minuten niets gestuurd. Opnieuw proberen kan niet, omdat de agent misschien al iets heeft gedaan. Wacht, of stop de agent.",
+  "composer.providerWait.stop": "Stoppen",
   "composer.notice.dismiss": "Fout sluiten",
   "composer.signIn.title": "Inloggen vereist",
   "composer.signIn.body": "Log in bij {provider} om berichten te sturen.",

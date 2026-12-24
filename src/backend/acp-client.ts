@@ -209,6 +209,7 @@ import type {
   ReadProviderHistory,
 } from "./provider-history";
 import { isSlashCommand } from "./slash-command";
+import { type TurnSilence, turnSilenceSince } from "./turn-silence";
 import { TimeoutError } from "./with-timeout";
 
 const logger = createOpenBotLogger("acp-client");
@@ -1513,6 +1514,18 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   runsTurn(externalThreadId: string, turnId: string): boolean {
     return this.#openingTurns.has(externalThreadId) || this.#threads.get(externalThreadId)?.activeTurn?.id === turnId;
+  }
+
+  turnSilence(externalThreadId: string, turnId: string): TurnSilence | null {
+    const thread = this.#threads.get(externalThreadId);
+    const turn = thread?.activeTurn;
+    if (!thread || !turn || turn.id !== turnId || turn.completing || turn.stopped) return null;
+    if (!waitsOnModel(turn) || turn.compacting || turn.awaitingCommands || turn.openbotToolCalls > 0) return null;
+    if (turn.retryWaitMs) return null;
+    if (this.#flavor.promptOpenForBackgroundTasks && this.#flavor.silentTurnLimitMs === undefined) return null;
+    const agentLimit =
+      this.options.turnStallMs ?? this.#flavor.silentTurnLimitMs ?? this.#flavor.turnStallMs ?? ACP_TURN_STALL_MS;
+    return turnSilenceSince(turn.lastActivityAt, this.#modelStallMs(thread, agentLimit));
   }
 
   callRelayedMcpTool(
@@ -7167,7 +7180,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (this.#flavor.planLimit?.(error))
         this.emit("notification", {
           method: USAGE_LIMIT_METHOD,
-          params: { threadId: thread.id, turnId: turn.id, resetsAt: null },
+          params: {
+            threadId: thread.id,
+            turnId: turn.id,
+            resetsAt: this.#flavor.planLimitResetsAt?.(error) ?? null,
+          },
         });
       const forbidden =
         turn.failureCause !== null

@@ -625,6 +625,12 @@ export const messages = {
   "mobile.chat.providerSilent": {
     other: "{provider} からの更新が {count} 分間ありません。",
   },
+  "mobile.chat.noAnswerTitle": "まだ応答がありません",
+  "mobile.chat.noAnswerRetry":
+    "{provider} から数分間何も届いていません。再試行すると、このターンを停止してメッセージをもう一度送信します。",
+  "mobile.chat.noAnswerWorked":
+    "{provider} から数分間何も届いていません。エージェントがすでに一部の作業を行った可能性があるため、再試行できません。待つか、停止してください。",
+  "mobile.chat.noAnswerStop": "停止",
   "mobile.chat.thinking.titleLive": "思考中",
   "mobile.chat.thinking.titleDone": "{duration}思考",
   "mobile.chat.thinking.summary": "{duration}思考 · {steps}",

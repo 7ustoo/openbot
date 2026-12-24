@@ -594,6 +594,12 @@ export const messages = {
     one: "{provider} heeft al {count} minuut geen update gestuurd.",
     other: "{provider} heeft al {count} minuten geen update gestuurd.",
   },
+  "mobile.chat.noAnswerTitle": "Nog geen antwoord",
+  "mobile.chat.noAnswerRetry":
+    "{provider} heeft al enkele minuten niets gestuurd. Opnieuw proberen stopt deze beurt en stuurt je bericht nog een keer.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} heeft al enkele minuten niets gestuurd. Opnieuw proberen kan niet, omdat de agent misschien al iets heeft gedaan. Wacht, of stop de agent.",
+  "mobile.chat.noAnswerStop": "Stoppen",
   "mobile.chat.thinking.titleLive": "Nadenken",
   "mobile.chat.thinking.titleDone": "{duration} nagedacht",
   "mobile.chat.thinking.summary": "{duration} nagedacht · {steps}",

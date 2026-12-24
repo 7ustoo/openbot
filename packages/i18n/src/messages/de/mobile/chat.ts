@@ -643,6 +643,12 @@ export const messages = {
     one: "{provider} hat seit {count} Minute nichts gesendet.",
     other: "{provider} hat seit {count} Minuten nichts gesendet.",
   },
+  "mobile.chat.noAnswerTitle": "Noch keine Antwort",
+  "mobile.chat.noAnswerRetry":
+    "{provider} hat seit einigen Minuten nichts gesendet. „Erneut versuchen“ stoppt diesen Durchlauf und sendet deine Nachricht noch einmal.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} hat seit einigen Minuten nichts gesendet. Ein neuer Versuch ist nicht möglich, weil der Agent vielleicht schon etwas erledigt hat. Warte oder stoppe ihn.",
+  "mobile.chat.noAnswerStop": "Stoppen",
   "mobile.chat.thinking.titleLive": "Denkt nach",
   "mobile.chat.thinking.titleDone": "{duration} nachgedacht",
   "mobile.chat.thinking.summary": "{duration} nachgedacht · {steps}",

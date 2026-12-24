@@ -737,6 +737,12 @@ export const messages = {
     many: "Czas bez aktualizacji od {provider}: {count} minut.",
     other: "Czas bez aktualizacji od {provider}: {count} minuty.",
   },
+  "mobile.chat.noAnswerTitle": "Brak odpowiedzi",
+  "mobile.chat.noAnswerRetry":
+    "{provider} od kilku minut nic nie przysyła. Ponowienie zatrzyma tę turę i wyśle twoją wiadomość jeszcze raz.",
+  "mobile.chat.noAnswerWorked":
+    "{provider} od kilku minut nic nie przysyła. Nie można ponowić, bo agent mógł już wykonać część pracy. Poczekaj albo go zatrzymaj.",
+  "mobile.chat.noAnswerStop": "Zatrzymaj",
   "mobile.chat.thinking.titleLive": "Myśli",
   "mobile.chat.thinking.titleDone": "Myślenie: {duration}",
   "mobile.chat.thinking.summary": "Myślenie: {duration} · {steps}",

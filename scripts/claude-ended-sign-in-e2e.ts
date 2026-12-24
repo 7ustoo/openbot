@@ -9,7 +9,9 @@ import {
   type AgentBackupModels,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   defaultProviderModel,
+  SIGN_IN_FAILURE_ITEM_TYPE_PREFIX,
   TURN_FAILURE_NOTICE_ITEM_TYPE,
+  type TurnRetryOffer,
 } from "@openbot/contracts/ipc";
 import { TEAM_PROTOCOL_VERSION_HEADER } from "@openbot/contracts/team-protocol";
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
@@ -369,18 +371,37 @@ async function openService(name: string, startKey: string | null, startVariables
     preferredProvider: "claude",
     offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude"),
   });
+  const retryOffers: TurnRetryOffer[] = [];
+  agents.on("event", (event) => {
+    if (event.type === "error" && event.retry) retryOffers.push(event.retry);
+  });
   const claude = () => agents.getStatus().providers?.find((row) => row.id === "claude");
   const account = (id: string) => claude()?.accounts?.find((row) => row.id === id);
+  const lastFailure = async (agentId: string) =>
+    (await runCauseEffect(agents.readConversation(agentId))).messages.findLast(
+      ({ itemType }) =>
+        itemType === TURN_FAILURE_NOTICE_ITEM_TYPE || itemType?.startsWith(SIGN_IN_FAILURE_ITEM_TYPE_PREFIX),
+    )?.text ?? null;
   const send = async (agentId: string, text: string) => {
+    const triesBefore = turnsWith("").length;
     const receipt = await runCauseEffect(agents.sendMessage({ agentId, text }));
-    const deliveryId = receipt.deliveries[0]?.id;
+    const deliveryId = receipt.deliveries.at(-1)?.id;
     assert.ok(deliveryId, `No delivery for "${text}".`);
-    const delivery = await waitFor(`"${text}" to end`, () => {
-      const current = mailbox.getDelivery(deliveryId)?.delivery;
-      return current && (current.status === "completed" || current.status === "failed") ? current : null;
-    });
-    return { status: delivery.status, error: delivery.error ?? null, turns: turnsWith(text) };
+    for (const deadline = Date.now() + 15_000; ; ) {
+      const delivery = mailbox.getDelivery(deliveryId)?.delivery;
+      if (delivery?.status === "completed" || delivery?.status === "failed")
+        return { deliveryId, status: delivery.status, error: delivery.error ?? null, turns: turnsWith(text) };
+      if (
+        delivery?.status === "queued" &&
+        agents.listQueue(agentId).hold?.reason === "sign-in" &&
+        turnsWith("").length > triesBefore
+      )
+        return { deliveryId, status: "waiting" as const, error: await lastFailure(agentId), turns: turnsWith(text) };
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for "${text}" to end.`);
+      await new Promise((done) => setTimeout(done, 25));
+    }
   };
+  const statusOf = (deliveryId: string) => mailbox.getDelivery(deliveryId)?.delivery.status;
   const lastNotice = async (agentId: string) =>
     (await runCauseEffect(agents.readConversation(agentId))).messages.findLast(
       (message) => message.itemType === TURN_FAILURE_NOTICE_ITEM_TYPE,
@@ -411,6 +432,8 @@ async function openService(name: string, startKey: string | null, startVariables
     claude,
     account,
     send,
+    statusOf,
+    retryOffers,
     lastNotice,
     create,
     addPlanAccount: async () => {
@@ -442,9 +465,11 @@ async function openService(name: string, startKey: string | null, startVariables
         writeFileSync(heldTurnEnd, "");
         const delivery = await waitFor(`"${text}" to end`, () => {
           const current = mailbox.getDelivery(deliveryId)?.delivery;
-          return current && (current.status === "completed" || current.status === "failed") ? current : null;
+          if (current?.status === "completed" || current?.status === "failed") return { status: current.status };
+          const waits = current?.status === "queued" && agents.listQueue(agentId).hold?.reason === "sign-in";
+          return waits ? { status: "waiting" as const } : null;
         });
-        return { status: delivery.status, turns: turnsWith(text) };
+        return { deliveryId, status: delivery.status, turns: turnsWith(text) };
       };
     },
     saveKey: (value: string) =>
@@ -682,9 +707,14 @@ async function refusedPlan() {
     writeFileSync(refusalFile, TOKEN_REFUSED);
     const refused = await service.send(agent, "REFUSED-PLAN");
     pass(
-      "A refused plan sign-in marks the default account and gives the reason",
-      refused.status === "failed" && showsRefusal(service, EXPIRED),
+      "A refused plan sign-in marks the default account, gives the reason and keeps the message",
+      refused.status === "waiting" && refused.error === EXPIRED && showsRefusal(service, EXPIRED),
       { refused, row: ownRow(service) },
+    );
+    pass(
+      "The error of a message that waits for the sign-in offers no retry",
+      service.retryOffers.length === 0,
+      service.retryOffers,
     );
     await restart(service);
     pass(
@@ -693,7 +723,23 @@ async function refusedPlan() {
       ownRow(service),
     );
     const again = await service.send(agent, "REFUSED-AGAIN");
-    pass("The agent still tries the next message", again.turns.length > 0 && again.error === EXPIRED, again);
+    const tries = turnsWith("REFUSED-PLAN").length;
+    pass(
+      "A new message tries the sign-in again, and both messages wait",
+      tries === refused.turns.length + 1 && again.status === "waiting" && again.error === EXPIRED,
+      { again, tries },
+    );
+    for (const { deliveryId } of [refused, again])
+      await runCauseEffect(service.agents.cancelQueuedMessage(agent, deliveryId));
+    pass(
+      "The user can cancel the messages that wait for the sign-in",
+      service.agents.listQueue(agent).hold === undefined &&
+        [refused, again].every(({ deliveryId }) => service.statusOf(deliveryId) !== "queued"),
+      {
+        queue: service.agents.listQueue(agent),
+        statuses: [refused, again].map((row) => service.statusOf(row.deliveryId)),
+      },
+    );
 
     const local = await service.send(agent, "LOCAL-COMMAND");
     pass(
@@ -710,8 +756,9 @@ async function refusedPlan() {
     );
 
     writeFileSync(refusalFile, TOKEN_REFUSED);
-    await service.send(agent, "REFUSED-LOGIN");
+    const beforeLogin = await service.send(agent, "REFUSED-LOGIN");
     assert.ok(showsRefusal(service, EXPIRED));
+    await rm(refusalFile);
     await runCauseEffect(service.agents.connectProvider("claude", async () => {}));
     await waitFor("the new sign-in to end the mark", () => ownRow(service).state === "connected");
     pass(
@@ -719,7 +766,17 @@ async function refusedPlan() {
       readFileSync(join(claudeHome, ".credentials.json"), "utf8").includes("rt-login"),
       ownRow(service),
     );
+    await waitFor(
+      "the message to continue after the sign-in",
+      () => service.statusOf(beforeLogin.deliveryId) === "completed",
+    );
+    pass(
+      "After the sign-in, the message that waited runs one time",
+      beforeLogin.status === "waiting" && turnsWith("REFUSED-LOGIN").length === beforeLogin.turns.length + 1,
+      { beforeLogin, turns: turnsWith("REFUSED-LOGIN") },
+    );
 
+    writeFileSync(refusalFile, TOKEN_REFUSED);
     await service.send(agent, "REFUSED-LOGOUT");
     assert.ok(showsRefusal(service, EXPIRED));
     writeSignIn("");
@@ -1228,15 +1285,22 @@ async function keyInUseChangesDuringTurns() {
 
     endHeld = await service.startHeldTurn(idle, "HELD-NEW-REFUSED");
     writeFileSync(refusalFile, KEY_REFUSED);
-    await endHeld();
+    const newRefused = await endHeld();
     pass(
-      "A refusal of the new key marks the account",
-      showsRefusal(service, sourceText("error.provider.accountKeySignedOut", { provider: "Claude" })),
+      "A refusal of the new key marks the account and keeps the message",
+      newRefused.status === "waiting" &&
+        showsRefusal(service, sourceText("error.provider.accountKeySignedOut", { provider: "Claude" })),
       ownRow(service),
     );
     await rm(refusalFile, { force: true });
     await service.keyRoute(apiKeySet, { provider: "claude", key: NEW_KEY });
     await waitFor("Claude to be available again", () => service.claude()?.state === "available");
+    await waitFor("the message to run on the new key", () => service.statusOf(newRefused.deliveryId) === "completed");
+    pass(
+      "The message that waited runs one time on the key that the user saved",
+      keysOf(turnsWith("HELD-NEW-REFUSED")) === "saved,other",
+      turnsWith("HELD-NEW-REFUSED").map(({ key }) => key),
+    );
 
     endHeld = await service.startHeldTurn(busy, "HELD-REMOVE");
     const cleared = await service.keyRoute(apiKeyClear, { provider: "claude" });

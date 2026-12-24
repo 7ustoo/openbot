@@ -13,6 +13,7 @@ import {
   parseRoutineRunConversationEventItemType,
   ROUTINE_RUN_SOURCES,
   type RoutineRunConversationEventStatus,
+  TURN_END_REASONS,
   type UsageTokens,
   WORKFLOW_RUN_SOURCES,
 } from "@openbot/contracts/ipc";
@@ -396,6 +397,7 @@ const HOST_ALLOWLIST = {
     ...AGENT_PROPERTY_NAMES,
     "origin",
     "status",
+    "end_reason",
     "failure_code",
     "cause_code",
     "provider_auth",
@@ -711,6 +713,7 @@ export class HostAnalytics {
             ...this.#agentProperties(event.agentId),
             origin,
             status: normalizedTurnStatus(event.status),
+            ...(event.endReason ? { end_reason: event.endReason } : {}),
             ...(event.status === "failed" && activeTurn?.failure
               ? { failure_code: activeTurn.failure.failureCode, cause_code: activeTurn.failure.causeCode }
               : {}),
@@ -1788,6 +1791,7 @@ function sanitizeHostProperty(name: HostEventName, key: string, value: unknown):
     if (key === "trigger") return isOneOf(COMPACTION_TRIGGERS, value) ? value : undefined;
     if (key === "status") return isOneOf(["completed", "failed"] as const, value) ? value : undefined;
   }
+  if (key === "end_reason") return isOneOf(TURN_END_REASONS, value) ? value : undefined;
   if (key === "provider_auth") return isOneOf(PROVIDER_AUTH_KINDS, value) ? value : undefined;
   if (key === "agent_source") return isOneOf(["curated", "community", "custom"] as const, value) ? value : undefined;
   if (key === "agent_listing") return isString(value) && LISTING_SLUG_PATTERN.test(value) ? value : undefined;
@@ -1931,9 +1935,12 @@ function noteTurnFailure(turn: ActiveTurn, failure: FailureSignal): void {
 function systemFailureCode(value: string): string {
   switch (value) {
     case "context_compaction_failed":
+    case "delivery_reconcile_failed":
     case "delivery_start_failed":
     case "delivery_turn_association_failed":
+    case "host_memory_low":
     case "interrupt_failed":
+    case "mcp_server_not_started":
     case "memory_commit_failed":
     case "provider_history_backfill_pending":
     case "provider_metadata_refresh_failed":
@@ -1941,6 +1948,8 @@ function systemFailureCode(value: string): string {
     case "routine_delivery_recovery_failed":
     case "routine_scheduler_failed":
     case "server_request_failed":
+    case "turn_completion_failed":
+    case "usage_collection_failed":
       return value;
     default:
       if (PROVIDER_EVENT_PATTERN.test(value)) return value;

@@ -231,6 +231,12 @@ export const messages = defineMessages("chat", {
   "chat.usageLimit.onHold": "Message on hold",
   "chat.usageLimit.bodyReset": "Your message has not started. Send it to another model now, or wait until {reset}.",
   "chat.usageLimit.body": "Your message has not started. Send it to another model now, or wait until the limit ends.",
+  "chat.usageLimit.connectBodyReset":
+    "Your message has not started. It starts by itself at {reset}. To send it now, sign in to another provider.",
+  "chat.usageLimit.connectBody":
+    "Your message has not started. It starts by itself when the limit ends. To send it now, sign in to another provider.",
+  "chat.usageLimit.connect": "Sign in to another provider",
+  "chat.usageLimit.continued": "Message sent to {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} has not started this work. Move {name} to another model now, or wait until {reset}.",
   "chat.usageLimit.channelBody":

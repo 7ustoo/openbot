@@ -10,6 +10,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "Nessuna connessione a Internet",
   "composer.providerWait.offline": "{provider} non può rispondere finché questo computer non torna online.",
   "composer.providerWait.silent": "{provider} non invia nulla da {duration}.",
+  "composer.providerWait.noAnswerTitle": "Ancora nessuna risposta",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} non invia nulla da alcuni minuti. Riprova interrompe questo turno e invia di nuovo il tuo messaggio.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} non invia nulla da alcuni minuti. Non è possibile riprovare perché l’agente potrebbe aver già svolto parte del lavoro. Attendi o interrompilo.",
+  "composer.providerWait.stop": "Interrompi",
   "composer.notice.dismiss": "Chiudi l’errore",
   "composer.signIn.title": "Serve l’accesso",
   "composer.signIn.body": "Per inviare messaggi, accedi a {provider}.",

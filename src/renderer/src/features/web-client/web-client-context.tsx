@@ -7,6 +7,7 @@ import type {
   AgentContextState,
   AgentEvent,
   AgentRuntimeApproval,
+  AgentRuntimeSilentTurn,
   AgentStatus,
   AgentVoiceEntry,
   AttachmentSummary,
@@ -97,7 +98,7 @@ import {
   reorderQueueEdit,
   steerQueueEdit,
 } from "../../queue-optimistic";
-import { sameData } from "../agents/agent-runtime-snapshot";
+import { sameData, silentTurnsById } from "../agents/agent-runtime-snapshot";
 import { backgroundWorkKey } from "../conversation/background-work-key";
 import { messagePromptRequestKey, promptRequestKey } from "../conversation/conversation-keys";
 import {
@@ -225,6 +226,7 @@ interface WebWorkspaceState {
   threadContextStates: Record<string, AgentContextState>;
   backgroundWork: Record<string, number>;
   workingAgentIds: string[];
+  silentTurns: Record<string, AgentRuntimeSilentTurn> | undefined;
   browserTabs: BrowserTab[];
   activeBrowserTabId: string | null;
   browserControlState: BrowserControlState;
@@ -278,6 +280,7 @@ function clearLiveRequests(draft: WebWorkspaceState): void {
   draft.contextStates = {};
   draft.backgroundWork = {};
   draft.workingAgentIds = [];
+  draft.silentTurns = undefined;
   draft.threadContextStates = {};
   draft.takeovers = [];
   draft.browserControlState = { sessions: [] };
@@ -357,6 +360,7 @@ export function createWebWorkspace(
     threadContextStates: {},
     backgroundWork: {},
     workingAgentIds: [],
+    silentTurns: undefined,
     browserTabs: [],
     activeBrowserTabId: null,
     browserControlState: { sessions: [] },
@@ -804,6 +808,7 @@ export function createWebWorkspace(
               ]),
             );
             draft.workingAgentIds = (event.snapshot.workingAgents ?? []).map(({ agentId }) => agentId);
+            draft.silentTurns = event.snapshot.silentTurns && silentTurnsById(event.snapshot.silentTurns);
           });
           readWholeApprovals(cutApprovals);
           if (!attentionComplete) readListedPrompts();

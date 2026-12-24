@@ -10,6 +10,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "Brak połączenia z internetem",
   "composer.providerWait.offline": "{provider} nie może odpowiedzieć, dopóki ten komputer nie wróci do sieci.",
   "composer.providerWait.silent": "Czas bez aktualizacji od {provider}: {duration}.",
+  "composer.providerWait.noAnswerTitle": "Brak odpowiedzi",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} od kilku minut nic nie przysyła. Ponowienie zatrzyma tę turę i wyśle twoją wiadomość jeszcze raz.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} od kilku minut nic nie przysyła. Nie można ponowić, bo agent mógł już wykonać część pracy. Poczekaj albo go zatrzymaj.",
+  "composer.providerWait.stop": "Zatrzymaj",
   "composer.notice.dismiss": "Zamknij błąd",
   "composer.signIn.title": "Wymagane logowanie",
   "composer.signIn.body": "Zaloguj się do {provider}, aby wysyłać wiadomości.",

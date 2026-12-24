@@ -200,6 +200,12 @@ export const messages = {
   "chat.usageLimit.bodyReset": "메시지가 아직 시작되지 않았어요. 지금 다른 모델로 보내거나 {reset}까지 기다려 주세요.",
   "chat.usageLimit.body":
     "메시지가 아직 시작되지 않았어요. 지금 다른 모델로 보내거나 한도가 끝날 때까지 기다려 주세요.",
+  "chat.usageLimit.connectBodyReset":
+    "메시지가 아직 시작되지 않았어요. {reset}에 자동으로 시작돼요. 지금 보내려면 다른 제공업체에 로그인해 주세요.",
+  "chat.usageLimit.connectBody":
+    "메시지가 아직 시작되지 않았어요. 한도가 끝나면 자동으로 시작돼요. 지금 보내려면 다른 제공업체에 로그인해 주세요.",
+  "chat.usageLimit.connect": "다른 제공업체에 로그인",
+  "chat.usageLimit.continued": "{model}(으)로 메시지를 보냈어요",
   "chat.usageLimit.channelBodyReset":
     "{name}이(가) 아직 이 작업을 시작하지 않았어요. 지금 {name}을(를) 다른 모델로 옮기거나 {reset}까지 기다려 주세요.",
   "chat.usageLimit.channelBody":

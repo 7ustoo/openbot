@@ -66,6 +66,7 @@ export interface UsageLimitHooks {
   readsUsage(provider: AgentProvider): boolean;
   offeredNoMore(limit: UsageLimitKey): void;
   credentialChanged?(provider: AgentProvider, accountId: string | null): void;
+  sharedModels(limit: UsageLimitKey): readonly string[];
 }
 
 export interface UsageLimitGateOptions {
@@ -670,7 +671,8 @@ export class UsageLimitGate {
     if (!limit.readBlind) this.#blindRechecks.delete(key);
     this.#limits.set(key, limit);
     this.#arm(key, limit);
-    yield* this.#hooks.held(this.#heldAgents(limit).map((held) => held.id));
+    const reached = [limit, ...(limit.backupWait ? [] : this.#holdSharedModels(limit))];
+    yield* this.#hooks.held(reached.flatMap((shared) => this.#heldAgents(shared)).map((held) => held.id));
     this.#hooks.emitRuntimeSnapshot();
     if (limit.resetsAt !== null) {
       this.#announce(agentId, limit);
@@ -843,6 +845,28 @@ export class UsageLimitGate {
     return latest;
   }
 
+  #sharedKeys(limit: UsageLimitKey): { key: string; model: string }[] {
+    return this.#hooks
+      .sharedModels(limit)
+      .filter((model) => model !== limit.model)
+      .map((model) => ({ key: limitKey(limit.provider, limit.accountId, model), model }));
+  }
+
+  #holdSharedModels(limit: UsageLimit): UsageLimit[] {
+    return this.#sharedKeys(limit).map(({ key, model }) => {
+      const held = this.#limits.get(key);
+      const shared: UsageLimit = {
+        ...limit,
+        model,
+        providerTexts: held?.providerTexts ?? new Map<string, string>(),
+        timer: held?.timer ?? null,
+      };
+      this.#limits.set(key, shared);
+      this.#arm(key, shared);
+      return shared;
+    });
+  }
+
   #announce(agentId: string, limit: UsageLimit): void {
     if (limit.backupWait || this.#announced.has(limit.provider)) return;
     const waiting = this.#heldAgents(limit).filter((agent) => this.#hooks.waits(agent.id));
@@ -933,6 +957,19 @@ export class UsageLimitGate {
   readonly #release = Effect.fn("UsageLimitGate.release")(function* (this: UsageLimitGate, key: string, reset = false) {
     const limit = this.#limits.get(key);
     if (!limit) return;
+    yield* this.#releaseModel(key, limit, reset);
+    for (const { key: sharedKey } of this.#sharedKeys(limit)) {
+      const shared = this.#limits.get(sharedKey);
+      if (shared) yield* this.#releaseModel(sharedKey, shared, reset);
+    }
+  });
+
+  readonly #releaseModel = Effect.fn("UsageLimitGate.releaseModel")(function* (
+    this: UsageLimitGate,
+    key: string,
+    limit: UsageLimit,
+    reset: boolean,
+  ) {
     if (limit.timer) clearTimeout(limit.timer);
     this.#limits.delete(key);
     if (!this.#failures.has(key)) this.#forgetTrial(key);

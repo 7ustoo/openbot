@@ -11,6 +11,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "Tidak ada koneksi internet",
   "composer.providerWait.offline": "{provider} tidak dapat membalas hingga komputer ini kembali online.",
   "composer.providerWait.silent": "{provider} belum mengirim pembaruan selama {duration}.",
+  "composer.providerWait.noAnswerTitle": "Belum ada jawaban",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} tidak mengirim apa pun selama beberapa menit. Coba lagi akan menghentikan giliran ini dan mengirim ulang pesan Anda.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} tidak mengirim apa pun selama beberapa menit. Tidak dapat mencoba lagi karena agen mungkin sudah mengerjakan sebagian tugas. Tunggu, atau hentikan.",
+  "composer.providerWait.stop": "Hentikan",
   "composer.notice.dismiss": "Tutup pesan kesalahan",
   "composer.signIn.title": "Perlu masuk",
   "composer.signIn.body": "Masuk ke {provider} untuk mengirim pesan.",

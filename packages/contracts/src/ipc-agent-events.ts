@@ -80,6 +80,17 @@ export function isRoutineReportTarget(value: unknown): value is RoutineReportTar
   );
 }
 
+export const TURN_END_REASONS = [
+  "user_stop",
+  "usage_limit",
+  "moved_to_backup",
+  "ran_again",
+  "session_refused",
+  "silent_retry",
+  "sign_in",
+] as const;
+export type TurnEndReason = (typeof TURN_END_REASONS)[number];
+
 export interface AgentTurnCompletedEvent {
   type: "turn-completed";
   agentId: string;
@@ -87,6 +98,7 @@ export interface AgentTurnCompletedEvent {
   turnId: string;
   status: string;
   origin?: AgentTurnOrigin;
+  endReason?: TurnEndReason;
   quiet?: true;
   continues?: true;
   answersUser?: true;
