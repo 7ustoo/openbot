@@ -104,7 +104,8 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
     ATTACHMENT_PREVIEW_SOURCE_TYPES.has(mediaType(attachment) ?? "");
 
   async function fetchInto(attachment: AttachmentSummary, type: string, limit: number, copy: boolean) {
-    await slot(waitingPreviews);
+    const queued = copy || countsTowardReceiveLimit(attachment);
+    if (queued) await slot(waitingPreviews);
     try {
       if (disposed) return false;
       const file = await (copy ? files.downloadPreview(attachment.id) : files.download(attachment.id));
@@ -125,7 +126,7 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
     } catch {
       return false;
     } finally {
-      release();
+      if (queued) release();
     }
   }
 
