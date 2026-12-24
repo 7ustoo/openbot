@@ -38,6 +38,8 @@ const PAGE = `<!doctype html><html><body>
 <button id="context" type="button">Share count</button>
 <img id="chart" alt="Chart" width="240" height="120">
 <figure id="figure" style="position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
+<figure id="board" style="position:relative;margin:0;width:240px"><img id="map" alt="Map" width="240" height="120" style="display:block"><canvas id="draw" width="240" height="120" style="position:absolute;inset:0;cursor:crosshair"></canvas><div id="spot" style="position:absolute;top:4px;left:4px">Spot</div></figure>
+<p id="marks">Marks: 0</p>
 <button id="show-layer" type="button">Show layer</button>
 <div id="layer" style="position:fixed;inset:0;display:none">Layer</div>
 <p id="note">${NOTE_TEXT}</p>
@@ -59,6 +61,9 @@ const draw = canvas.getContext("2d");
 draw.fillStyle = "gray"; draw.fillRect(20, 40, 60, 80); draw.fillRect(110, 10, 60, 110);
 document.getElementById("chart").src = canvas.toDataURL("image/png");
 document.getElementById("shot").src = canvas.toDataURL("image/png");
+document.getElementById("map").src = canvas.toDataURL("image/png");
+let marks = 0;
+for (const id of ["draw", "spot"]) document.getElementById(id).addEventListener("click", () => { marks += 1; document.getElementById("marks").textContent = "Marks: " + marks; });
 document.getElementById("show-layer").onclick = () => { document.getElementById("layer").style.display = "block"; };
 document.getElementById("layer").onclick = (event) => { event.currentTarget.style.display = "none"; };
 document.getElementById("count").onclick = (event) => { count += 1; event.currentTarget.textContent = "Count: " + count; };
@@ -326,6 +331,9 @@ try {
   }, CHAT_VISUAL_OPEN_IMAGE);
   const caption = page.locator("#caption");
   await clickInPage(frame, page.getByRole("button", { name: "Like" }));
+  await clickInPage(frame, page.locator("#draw"));
+  await clickInPage(frame, page.locator("#spot"));
+  await page.getByText("Marks: 2", { exact: true }).waitFor({ timeout: UI_WAIT_MS });
   await clickInPage(frame, page.getByRole("button", { name: "Show layer" }));
   await page.locator("#layer").waitFor({ timeout: UI_WAIT_MS });
   await clickInPage(frame, caption);
@@ -339,7 +347,7 @@ try {
   assert.deepEqual(
     openedImages,
     ["Photo"],
-    "Only the click on the photo caption opens the viewer, not a drag that selects its text.",
+    "Only the click on the photo caption opens the viewer, not a drag or a click that the page handles.",
   );
   await shot("covered-image-viewer", desktop.locator("body"));
   await closeViewer.click();

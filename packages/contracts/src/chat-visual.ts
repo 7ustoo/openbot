@@ -486,13 +486,17 @@ addEventListener("keydown",late);
 setTimeout(()=>removeEventListener("keydown",late));
 },true);
 const imageHolders="a[href],button,label";
-const controls="a[href],area[href],button,label,input,select,textarea,summary,[role=button],[onclick],[tabindex]";
+const controls="a[href],area[href],button,label,input,select,textarea,summary,[role=button],[tabindex],canvas,video,audio,object,embed";
+const plainCursors=new Set(["auto","default","zoom-in"]);
+const pressEvents=["click","dblclick","mousedown","mouseup","pointerdown","pointerup","touchstart","touchend"];
+const pressTargets=new WeakSet(),listen=EventTarget.prototype.addEventListener;
+const handlesPress=(target)=>target!==window&&(pressTargets.has(target)||pressEvents.some((type)=>target["on"+type]));
 const within=(inner,outer)=>inner.left>=outer.left-1&&inner.top>=outer.top-1&&inner.right<=outer.right+1&&inner.bottom<=outer.bottom+1;
 let pressed=null;
 addEventListener("pointerdown",(event)=>{if(event.isTrusted)pressed={x:event.clientX,y:event.clientY};},true);
 const dragged=(event)=>!pressed||Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)>4;
 const coveredImage=(event,target)=>{
-if(event.detail<1||dragged(event)||target.isContentEditable||target.closest(controls)||getComputedStyle(target).cursor==="pointer")return null;
+if(event.detail<1||dragged(event)||target.isContentEditable||target.closest(controls)||!plainCursors.has(getComputedStyle(target).cursor)||event.composedPath().some(handlesPress))return null;
 const image=document.elementsFromPoint(event.clientX,event.clientY).find((element)=>element instanceof HTMLImageElement&&!element.closest(imageHolders));
 const holder=image&&[image.parentElement,image.parentElement?.parentElement].find((element)=>element&&element!==document.body&&element!==root&&element.contains(target));
 if(!holder)return null;
@@ -618,6 +622,10 @@ if(!unasked.has(media)){unasked.add(media);if(media instanceof HTMLVideoElement)
 if(away(media)){held.add(media);media.pause();}
 },true);
 document.addEventListener("visibilitychange",rest);
+if(baseStyle)EventTarget.prototype.addEventListener=function(type,listener){
+if(listener&&pressEvents.includes(String(type)))pressTargets.add(this);
+return Reflect.apply(listen,this,arguments);
+};
 })();`;
 
 export interface ChatVisualDocumentOptions {
