@@ -89,7 +89,8 @@ export function ChatImageGeneration({
   const frame = generationFrame(ratio, Math.min(MAX_WIDTH, windowWidth - 64));
   const copyIsSharp =
     Math.max(frame.width, frame.height) * PixelRatio.get() <= ATTACHMENT_PREVIEW_EDGE * COPY_MAX_STRETCH;
-  const full = useAttachmentFile(serverId, shown, completed && !copyIsSharp && Boolean(copy.uri), false);
+  const needsFull = completed && !copyIsSharp && Boolean(copy.uri);
+  const full = useAttachmentFile(serverId, needsFull ? shown : PLACEHOLDER, needsFull, false);
   const uri = full.uri ?? copy.uri;
   const label = unavailable
     ? t("mobile.chat.imageGeneration.unavailable")

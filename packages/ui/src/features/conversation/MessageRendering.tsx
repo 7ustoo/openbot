@@ -472,6 +472,10 @@ export function MessageBody(props: {
   const [unloadedImages, setUnloadedImages] = createSignal<ReadonlySet<string>>(new Set());
   const loadLimit = (attachment: AttachmentSummary) =>
     props.message.imageGeneration && props.message.attachments?.[0]?.id === attachment.id ? "generated" : "thumbnail";
+  const fullImageLoad = (attachment: AttachmentSummary) => {
+    const load = props.imageCopies?.loadFull;
+    return load && (() => load(attachment));
+  };
   const mediaCopyUrl = (step: MediaStep) => {
     const attachment = mediaAttachment(step, props.message.attachments);
     return attachment && props.imageCopies?.copyUrl(attachment);
@@ -650,6 +654,7 @@ export function MessageBody(props: {
                 aspectRatio="square"
                 attachment={attachment()}
                 copyUrl={props.imageCopies?.copyUrl(attachment())}
+                loadFull={fullImageLoad(attachment())}
                 loading={!attachment().previewUrl}
                 onPreview={openAttachment}
                 onDownload={props.onDownload}
