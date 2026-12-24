@@ -3645,7 +3645,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   getRuntimeSnapshot(): AgentRuntimeSnapshot {
     const snapshot = buildRuntimeSnapshot({
       contextStates: this.#compaction.snapshot(),
-      threadContextStates: this.#compaction.threadSnapshot(this.#tasks.openExecutionThreads()),
+      threadContextStates: this.#compaction.threadSnapshot([
+        ...this.#tasks.openExecutionThreads(),
+        ...this.#compactingChatThreads(),
+      ]),
       agents: this.listAgents(),
       conversation: this.#conversation,
       database: this.#store.database,
@@ -7719,8 +7722,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#store.database.readActiveTurnId(agent.id, threadId)
     )
       return true;
+    return this.#sessionHeld(agent, threadId);
+  }
+
+  #sessionHeld(agent: AgentSummary, threadId: string): boolean {
     const session = this.#store.database.activeProviderSession(threadId, agent.provider);
     return session !== null && this.#compaction.heldThreads(agent.id).includes(session.externalSessionId);
+  }
+
+  #compactingChatThreads(): Array<{ id: string; threadId: string }> {
+    const heldAgentIds = this.#compaction.heldAgentIds();
+    if (heldAgentIds.size === 0) return [];
+    return [...this.channels.store.executionThreads(), ...this.messaging.store.executionThreads()].filter(
+      ({ id, threadId }) => {
+        const agent = heldAgentIds.has(id) ? this.#store.get(id) : undefined;
+        return agent !== undefined && this.#sessionHeld(agent, threadId);
+      },
+    );
   }
 
   readonly compactChannelContext = Effect.fn("AgentService.compactChannelContext")(function* (
