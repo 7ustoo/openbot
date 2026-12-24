@@ -125,6 +125,7 @@ interface AccountState {
   email: string | null;
   organization: string | null;
   message: string | null;
+  refusedLogin: string | null;
   usesApiKey: boolean;
   checkFailed: boolean;
   checkedAt: number;
@@ -289,28 +290,31 @@ export class ProviderAccounts {
         label: this.#store.defaultLabel(provider),
         email: defaultEmail,
         state: signedOut ? "signed-out" : refusal ? "error" : "connected",
-        message: refusal ?? defaultMessage,
+        message: refusal ?? defaultMessage ?? (signedOut ? null : this.#sharedLoginText(provider)),
         ...(this.#host.defaultUsesApiKey(provider) ? { usesApiKey: true } : {}),
       },
-      ...this.#store
-        .list(provider)
-        .filter((account) => !isKeyAccount(account) || !this.#host.defaultUsesApiKey(provider))
-        .map((account) => {
-          const state = this.#states.get(account.id);
-          const models = this.#models.get(account.id);
-          return {
-            id: account.id,
-            label: account.label,
-            email: state?.email ?? null,
-            state: state?.state ?? "checking",
-            message: this.#removing.has(removalKey(provider, account.id))
-              ? sourceText("status.provider.accountRemovesAfterTurn")
-              : (state?.message ?? null),
-            ...(this.#usesKeyLogin(account) ? { usesApiKey: true } : {}),
-            ...(models ? { models: structuredClone(models) } : {}),
-          };
-        }),
+      ...this.#listed(provider).map((account) => {
+        const state = this.#states.get(account.id);
+        const models = this.#models.get(account.id);
+        return {
+          id: account.id,
+          label: account.label,
+          email: state?.email ?? null,
+          state: state?.state ?? "checking",
+          message: this.#removing.has(removalKey(provider, account.id))
+            ? sourceText("status.provider.accountRemovesAfterTurn")
+            : (state?.message ?? null),
+          ...(this.#usesKeyLogin(account) ? { usesApiKey: true } : {}),
+          ...(models ? { models: structuredClone(models) } : {}),
+        };
+      }),
     ];
+  }
+
+  #listed(provider: AgentProviderId): StoredProviderAccount[] {
+    return this.#store
+      .list(provider)
+      .filter((account) => !isKeyAccount(account) || !this.#host.defaultUsesApiKey(provider));
   }
 
   models(provider: AgentProviderId, accountId: string | undefined): AgentModelOption[] {
@@ -388,7 +392,7 @@ export class ProviderAccounts {
       this.#codeResults.delete(account.id);
       this.#codeSignIns.add(account.id);
     }
-    this.#setState(account.id, { state: "connecting", message: null });
+    this.#setState(account.id, { state: "connecting", message: null, refusedLogin: null });
     const signIn = Effect.scoped(
       Effect.gen({ self: this }, function* () {
         if (code && codeSignIn) {
@@ -502,6 +506,13 @@ export class ProviderAccounts {
                 yield* this.#store.remove(account).pipe(Effect.ignore);
                 this.#forget(account.id);
                 this.#host.changed();
+                return;
+              }
+              if (this.#refusedLogin(account)) {
+                if (!this.#host.isAccountBusy(provider, account.id))
+                  yield* this.#host.stopAgentClients(provider, account.id);
+                yield* this.#signOut(account);
+                this.#setSignedOut(account, message);
                 return;
               }
               this.#setState(account.id, { state: "error", message });
@@ -628,7 +639,7 @@ export class ProviderAccounts {
       yield* this.#host.stopAgentClients(provider, account.id);
     }
     this.#forgetUsage(account.id);
-    this.#setState(account.id, { state: "connecting", message: null });
+    this.#setState(account.id, { state: "connecting", message: null, refusedLogin: null });
     const saved = keySignIn
       ? this.#runKeySignIn(account, keySignIn.command, key).pipe(
           Effect.mapError((error) => accountFailure(this.#message(provider, error))),
@@ -862,8 +873,19 @@ export class ProviderAccounts {
   foundSignedOut(account: StoredProviderAccount): string | null {
     if (this.#signIns.has(account.id)) return null;
     const message = this.#signedOutMessage(account);
-    this.#setState(account.id, { state: "signed-out", message });
+    this.#setSignedOut(account, message);
     return message;
+  }
+
+  #setSignedOut(account: StoredProviderAccount, message: string): void {
+    this.#setState(account.id, {
+      state: "signed-out",
+      message: this.#refusedLogin(account) ?? message,
+    });
+  }
+
+  #refusedLogin(account: StoredProviderAccount): string | null {
+    return this.#states.get(account.id)?.refusedLogin ?? null;
   }
 
   foundConnected(account: StoredProviderAccount, client: AgentClient): Effect.Effect<void> {
@@ -909,6 +931,7 @@ export class ProviderAccounts {
       email: signedIn.email ?? null,
       organization: signedIn.organization ?? null,
       message: ownApiKeyNotice(signedIn),
+      refusedLogin: null,
       usesApiKey,
       checkedAt,
     });
@@ -921,11 +944,14 @@ export class ProviderAccounts {
         Effect.catchCause((cause) =>
           Effect.sync(() => {
             const error = Cause.squash(cause);
-            const signedOut = error instanceof ProviderSignInError || isSignInError(error);
+            if (this.#refusedLogin(account) || error instanceof ProviderSignInError || isSignInError(error)) {
+              this.#setSignedOut(account, this.#signedOutMessage(account));
+              return;
+            }
             this.#setState(account.id, {
-              state: signedOut ? "signed-out" : "error",
-              message: signedOut ? this.#signedOutMessage(account) : this.#message(provider, error),
-              checkFailed: !signedOut,
+              state: "error",
+              message: this.#message(provider, error),
+              checkFailed: true,
             });
           }),
         ),
@@ -1161,12 +1187,16 @@ export class ProviderAccounts {
           const email = signedIn.email ?? null;
           const organization = signedIn.organization ?? null;
           const holder =
-            afterSignIn && email
+            (afterSignIn || this.#refusedLogin(account)) && email
               ? this.#loginHolder(provider, account.id, { email, organization }, yield* this.#ownLogin(provider))
               : null;
           if (holder) {
             this.#forgetUsage(account.id);
-            return yield* accountFailure(this.#loginTakenText(provider, holder, organization, addedFromBrowserAccount));
+            const refusal =
+              this.#refusedLogin(account) ??
+              this.#loginTakenText(provider, holder, organization, addedFromBrowserAccount);
+            if (provider === "codex") this.#setState(account.id, { refusedLogin: refusal });
+            return yield* accountFailure(refusal);
           }
           const keySignIn = homeSupport(provider)?.keySignIn;
           const usesApiKey = ownKey !== null || signedIn.type === keySignIn?.accountType;
@@ -1545,14 +1575,29 @@ export class ProviderAccounts {
     login: AccountLogin,
     own: AccountLogin | null,
   ): LoginHolder | null {
-    const same = (other: AccountLogin | null | undefined) =>
-      other?.email?.toLowerCase() === login.email?.toLowerCase() && other?.organization === login.organization;
-    if (same(own)) return "connected";
+    const same = (other: AccountLogin | null | undefined) => sameLogin(other, login);
+    const renews = same(this.#states.get(accountId));
+    if (same(own) && !renews) return "connected";
     const holders = this.#store
       .list(provider)
       .filter((other) => other.id !== accountId && same(this.#states.get(other.id)));
     if (holders.some((holder) => !this.#offersSignInAgain(holder))) return "connected";
-    return same(this.#states.get(accountId)) ? null : (holders[0] ?? null);
+    return renews ? null : (holders[0] ?? null);
+  }
+
+  #sharedLoginText(provider: AgentProviderId): string | null {
+    const own = this.#host.defaultLogin(provider);
+    if (provider !== "codex" || !own?.email || this.#host.defaultUsesApiKey(provider)) return null;
+    const holder = this.#store.list(provider).find((account) => {
+      const state = this.#states.get(account.id);
+      return state?.state === "connected" && !this.#usesKey(account) && sameLogin(state, own);
+    });
+    return holder
+      ? sourceText("status.provider.codexAccountShared", {
+          provider: providerLabel(provider),
+          account: this.#nameInList(holder),
+        })
+      : null;
   }
 
   #offersSignInAgain(account: StoredProviderAccount): boolean {
@@ -1585,8 +1630,7 @@ export class ProviderAccounts {
 
   #nameInList(account: StoredProviderAccount): string {
     if (account.label && this.#host.redact(account.label) === account.label) return account.label;
-    const rows = this.rows(account.provider, null, null) ?? [];
-    return `#${rows.findIndex((row) => row.id === account.id) + 1}`;
+    return `#${this.#listed(account.provider).findIndex((listed) => listed.id === account.id) + 2}`;
   }
 
   #interrupt(accountId: string): Effect.Effect<void> {
@@ -1630,6 +1674,7 @@ export class ProviderAccounts {
       email: patch.email !== undefined ? patch.email : (current?.email ?? null),
       organization: patch.organization !== undefined ? patch.organization : (current?.organization ?? null),
       message: patch.message !== undefined ? patch.message : (current?.message ?? null),
+      refusedLogin: patch.refusedLogin !== undefined ? patch.refusedLogin : (current?.refusedLogin ?? null),
       usesApiKey: patch.usesApiKey ?? current?.usesApiKey ?? false,
       checkFailed: patch.checkFailed ?? false,
       checkedAt: patch.checkedAt ?? (patch.state === "signed-out" ? Date.now() : (current?.checkedAt ?? 0)),
@@ -1642,6 +1687,10 @@ export class ProviderAccounts {
     const text = cause instanceof Error ? cause.message : String(cause);
     return shortenDiagnostic(this.#host.redact(text)) || providerLabel(provider);
   }
+}
+
+function sameLogin(first: AccountLogin | null | undefined, second: AccountLogin): boolean {
+  return first?.email?.toLowerCase() === second.email?.toLowerCase() && first?.organization === second.organization;
 }
 
 function isKeyAccount(account: StoredProviderAccount): boolean {
