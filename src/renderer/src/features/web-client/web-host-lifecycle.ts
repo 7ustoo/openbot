@@ -136,7 +136,7 @@ export function createWebHostLifecycle(options: {
   async function hostUnavailable(id: string, opened = false): Promise<boolean> {
     const version = revision;
     if (!current(id, version) || document.hidden) return false;
-    const availability = await runTeamEffect(hosted.unavailable(id, { wake: !expired }));
+    const availability = await runTeamEffect(hosted.unavailable(id, { wake: !expired, wakeFailedStart: !start }));
     if (!current(id, version) || options.status() === "online") return false;
     if (availability === "ended") {
       options.setHostedSleep(null);

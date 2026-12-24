@@ -118,7 +118,7 @@ const UNPAID_RETENTION_MS = 24 * 60 * 60_000;
 const SETUP_RETRY_AFTER_MS = 10 * 60_000;
 const CREATE_LOST_AFTER_MS = 10 * 60_000;
 const START_LOST_AFTER_MS = 30 * 60_000;
-const LOST_START_END_STATES: ReadonlySet<BoatSandboxState> = new Set(["archived", "error", "cancelled"]);
+const FAILED_START_READ_AFTER_MS = 10 * 60_000;
 const POOL_HOST_PATTERN = /^(?:leaseweb|contabo):\d{1,20}$/u;
 const MOVE_STATES: ReadonlySet<HostedServerState> = new Set([
   "stopping",
@@ -2415,6 +2415,23 @@ export class HostedServerService {
         }),
       );
       yield* step(
+        "failed starts",
+        Effect.gen({ self: this }, function* () {
+          const failedStarts = yield* hostedCall(() =>
+            dependencies.hosts
+              .prepare(
+                `SELECT ${ROW_COLUMNS} FROM hosted_servers
+             WHERE desired_state = 'running' AND provider_sandbox_id IS NOT NULL
+               AND observed_state = 'error' AND observed_error = 'start_failed' AND updated_at <= ?
+             ORDER BY updated_at LIMIT ?`,
+              )
+              .bind(now - FAILED_START_READ_AFTER_MS, TICK_BATCH_SIZE)
+              .all<HostedServerRow>(),
+          );
+          yield* run(failedStarts.results, (row) => this.#refresh(row));
+        }),
+      );
+      yield* step(
         "resizing",
         Effect.gen({ self: this }, function* () {
           const resizing = yield* hostedCall(() =>
@@ -4078,7 +4095,6 @@ export class HostedServerService {
     if (row.desired_state === "deleted") return false;
     if (row.provider_event_at !== null && eventAt < row.provider_event_at) return false;
     const lostStart = row.observed_state === "error" && row.observed_error === "start_failed";
-    if (lostStart && !isUsable(state) && !LOST_START_END_STATES.has(state)) return false;
     const sleeps = lostStart && state === "archived" && row.last_wake_reason !== "schedule";
     let observed = row.observed_state;
     let error = row.observed_error;
@@ -4087,7 +4103,7 @@ export class HostedServerService {
       observed = failingStop ? "stopping" : "running";
       error = row.desired_state === "stopped" ? "plan_ended" : null;
     } else if (state === "archiving") {
-      observed = "stopping";
+      if (!lostStart) observed = "stopping";
     } else if (state === "archived") {
       observed = "stopped";
       if (sleeps) error = null;

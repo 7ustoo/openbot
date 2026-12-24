@@ -246,8 +246,8 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
    wake, it connects again every 5 seconds, and reads the status every 30 seconds to show the step:
    the machine starts (`waking`, `starting`, `stopping`, or `stopped` with no error, which also gets a
    wake), OpenBot starts (`running`), or the provider refused the start (`waking` with
-   `provider_limit`). The client waits with no limit while the
-   machine starts. When the machine is `running` and its host does not connect in 15 minutes, the
+   `provider_limit`). The client waits 40 minutes while the machine starts, and 4 hours in total, also
+   for a restore or a move. When the machine is `running` and its host does not connect in 15 minutes, the
    client shows that the server did not start in time, as it does after 10 status reads in a row
    that fail. Restart is not available while the machine starts. It is available when the machine
    runs and OpenBot does not answer. The web client does the same for its one server, and checks a
@@ -268,7 +268,8 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
    **Lost start.** When a boat machine does not start in 30 minutes, the cron sets `error` with
    `observed_error = 'start_failed'` and sends one operator alert, so clients show the failure with
    Retry. Moves, restores and rate-limited starts are not included. A machine that becomes usable
-   later sets the row to `running`. A machine that boat archives sets the row to `idle` and
+   later sets the row to `running`; the cron reads the machine again every 10 minutes, for a lost
+   webhook. A machine that boat archives sets the row to `idle` and
    `stopped`, so the keep-alive start still protects its disk; after a cron start, it starts the
    server again one time instead.
 

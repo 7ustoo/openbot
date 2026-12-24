@@ -52,6 +52,7 @@ export type HostedServerAvailability = "not_hosted" | "sleeping" | "ended" | "wa
 
 export interface HostedServerUnavailableOptions {
   wake?: boolean;
+  wakeFailedStart?: boolean;
 }
 
 export interface HostedServerWakeOptions {
@@ -139,6 +140,7 @@ export function createHostedServerStatusCheck<E, R>(
   const check = Effect.fn("HostedServerWake.checkStatus")(function* (
     hostId: string,
     startServer: boolean,
+    wakeFailedStart: boolean,
   ): Effect.fn.Return<HostedServerAvailability, never, R> {
     const time = now();
     const last = known.get(hostId);
@@ -164,6 +166,7 @@ export function createHostedServerStatusCheck<E, R>(
     if (status.sleeping) return remember(hostId, "sleeping", time);
     if (status.error === "plan_ended") return remember(hostId, "ended", time);
     known.delete(hostId);
+    if (status.error === "start_failed" && !wakeFailedStart) return "offline";
     return startServer && (yield* wake(hostId)) ? "waking" : "offline";
   });
 
@@ -173,12 +176,13 @@ export function createHostedServerStatusCheck<E, R>(
       options: HostedServerUnavailableOptions = {},
     ) {
       const startServer = options.wake ?? true;
-      const key = `${startServer}:${hostId}`;
+      const wakeFailedStart = options.wakeFailedStart ?? true;
+      const key = `${startServer}:${wakeFailedStart}:${hostId}`;
       const current = pending.get(key);
       if (current) return yield* Deferred.await(current);
       const result = Deferred.makeUnsafe<HostedServerAvailability>();
       pending.set(key, result);
-      return yield* check(hostId, startServer).pipe(
+      return yield* check(hostId, startServer, wakeFailedStart).pipe(
         Effect.onExit((exit) =>
           Deferred.done(result, exit).pipe(Effect.tap(() => Effect.sync(() => pending.delete(key)))),
         ),

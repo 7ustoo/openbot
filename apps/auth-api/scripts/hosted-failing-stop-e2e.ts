@@ -240,6 +240,9 @@ async function workerFailsLostStarts() {
     leaseUntil: lostAt + leaseMs,
     reason: "schedule",
   });
+  for (const serverId of ["late-running", "late-archived"])
+    insert(serverId, { observed: "starting", requestedAt: lostAt });
+  insert("late-archived-schedule", { observed: "starting", requestedAt: lostAt, reason: "schedule" });
   insert("recent-resume", { observed: "waking", requestedAt: lostAt, leaseUntil: NOW - 10 * MINUTE + leaseMs });
   insert("recent-starting", { observed: "starting", requestedAt: NOW - 29 * MINUTE });
   insert("provider-limit", { observed: "waking", error: "provider_limit", requestedAt: lostAt });
@@ -257,6 +260,8 @@ async function workerFailsLostStarts() {
     .run("a".repeat(64), NOW + 24 * 60 * MINUTE);
 
   const alerts: string[] = [];
+  const machines = new Map<string, "running" | "archived">();
+  const reads: string[] = [];
   const boatFetch = async (input: string, init: RequestInit) => {
     if (input === ALERT_URL) {
       alerts.push(String(JSON.parse(String(init.body)).content));
@@ -268,8 +273,11 @@ async function workerFailsLostStarts() {
     if (path.endsWith("/resume")) return Response.json({ ok: true });
     if (path.endsWith("/commands"))
       return Response.json({ ok: true, type: "command.finished", exitCode: 0, stdout: "", stderr: "" });
-    if ((init.method ?? "GET") === "GET")
-      return Response.json({ ok: true, sandbox: { id: path.split("/").at(-1), state: "provisioning" } });
+    if ((init.method ?? "GET") === "GET") {
+      const id = path.split("/").at(-1) ?? "";
+      reads.push(id);
+      return Response.json({ ok: true, sandbox: { id, state: machines.get(id) ?? "provisioning" } });
+    }
     return Response.json({ ok: true });
   };
   const scheduled: Promise<void>[] = [];
@@ -306,7 +314,16 @@ async function workerFailsLostStarts() {
 
   await Effect.runPromise(service.tick(NOW));
   await Promise.all(scheduled.splice(0));
-  const lost = ["lost-starting", "lost-creating", "lost-waking", "lost-busy-resume", "lost-schedule"];
+  const lost = [
+    "lost-starting",
+    "lost-creating",
+    "lost-waking",
+    "lost-busy-resume",
+    "lost-schedule",
+    "late-running",
+    "late-archived",
+    "late-archived-schedule",
+  ];
   check(
     "a start that stays in creating, starting or waking for 30 minutes becomes a start failure, also with no lease",
     lost.every(failed),
@@ -387,6 +404,30 @@ async function workerFailsLostStarts() {
     "Retry on a failed start starts the machine again with a new start time",
     woken.state === "waking" && row("lost-starting")?.start_requested_at === clock.now,
     { state: woken.state, row: row("lost-starting") },
+  );
+
+  machines.set("bx_late-running", "running");
+  machines.set("bx_late-archived", "archived");
+  machines.set("bx_late-archived-schedule", "archived");
+  reads.length = 0;
+  for (const minutes of [25, 30]) {
+    clock.now = NOW + minutes * MINUTE;
+    await Effect.runPromise(service.tick(clock.now));
+    await Promise.all(scheduled.splice(0));
+  }
+  const late = ["late-running", "late-archived", "late-archived-schedule"].map(row);
+  check(
+    "with no webhook, the cron finds that the machine of a failed start runs or is archived",
+    late[0]?.observed_state === "running" &&
+      late[1]?.desired_state === "idle" &&
+      late[1].observed_state === "stopped" &&
+      late[2]?.observed_state === "waking",
+    late,
+  );
+  check(
+    "the cron reads a machine that still does not start once in 10 minutes and keeps the failure",
+    failed("lost-busy-resume") && reads.filter((id) => id === "bx_lost-busy-resume").length === 1,
+    { row: row("lost-busy-resume"), reads },
   );
 }
 
