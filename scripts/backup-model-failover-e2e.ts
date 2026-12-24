@@ -4814,6 +4814,81 @@ try {
     }),
   );
 
+  const leaveOutDefault = (leftOut: boolean) =>
+    runCauseEffect(service.setProviderAccountPool("claude", true, leftOut ? [DEFAULT_PROVIDER_ACCOUNT_ID] : []));
+
+  await check("an agent does not go back up to a backup on an account that the pool leaves out", () =>
+    withSecondAccount(true, async (accountId) => {
+      const agent = await onFirstBackup("Step up left out", {
+        automatic: true,
+        order: [
+          { provider: "claude", model: PRIMARY },
+          { provider: "claude", model: BACKUP, providerAccountId: accountId },
+        ],
+      });
+      failing([PRIMARY]);
+      await modelsOf(agent.id, ["fail on the first backup"]);
+      assert.equal(agentOf(agent.id).model, BACKUP, "The provider error moved the agent to the lower backup.");
+      failing([]);
+      await leaveOutDefault(true);
+      await passTime(11);
+      const leftOut = await modelsOf(agent.id, ["one", "two"]);
+      assert.deepEqual(leftOut, [BACKUP, BACKUP], "The agent stays on the backup that is in the pool.");
+      await leaveOutDefault(false);
+      const back = await modelsOf(agent.id, ["three", "four"]);
+      assert.deepEqual(back, [PRIMARY, PRIMARY], "The agent goes back up when the account is in the pool again.");
+      return { leftOut, back };
+    }),
+  );
+
+  await check("a routine with its own model skips a backup on an account that the pool leaves out", () =>
+    withSecondAccount(true, async (accountId) => {
+      await leaveOutDefault(true);
+      const agent = await create("PoolRoutine");
+      await waitFor("the first turn of PoolRoutine to end", () =>
+        service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      await runCauseEffect(
+        service.updateAgent({
+          agentId: agent.id,
+          backupModels: {
+            automatic: true,
+            order: [
+              { provider: "claude", model: PRIMARY },
+              { provider: "claude", model: BACKUP, providerAccountId: accountId },
+            ],
+          },
+        }),
+      );
+      writeFileSync(usageWindowFile, String(Math.floor(Date.now() / 1000) + OWN_LIMIT_MINUTES * 60));
+      const routine = service.createRoutine({
+        agentId: agent.id,
+        name: "Left out",
+        instruction: "usage-empty case:pool-routine",
+        active: true,
+        timezone: "UTC",
+        schedule: { kind: "daily", time: "03:00" },
+      });
+      service.setRoutineModel({
+        agentId: agent.id,
+        routineId: routine.id,
+        model: { provider: "codex", model: CODEX_MODEL },
+      });
+      const before = turns().length;
+      const run = await runCauseEffect(service.testRoutine({ agentId: agent.id, routineId: routine.id }));
+      await waitFor("the routine run to succeed", () =>
+        service
+          .listRoutineRuns({ agentId: agent.id, routineId: routine.id, limit: 5 })
+          .some((candidate) => candidate.id === run.id && candidate.status === "succeeded"),
+      );
+      const ran = turns()
+        .slice(before)
+        .map((turn) => [turn.model, turn.config === defaultClaudeConfig]);
+      assert.deepEqual(ran, [[BACKUP, false]], "The run uses the backup that is in the pool.");
+      return { ran };
+    }),
+  );
+
   await check("a pooled agent goes back up one time and does not switch again", () =>
     withSecondAccount(true, async () => {
       const agent = await onFirstBackup("Step up pool");

@@ -1254,7 +1254,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         held: (agent, choice) =>
           this.#usageLimitHolds(choice, agent.id) ||
           (this.#providers.signInRequired(choice.provider) && !this.#providers.signInRecheckPending(choice.provider)),
-        ready: (agent, choice) => this.#usageLimitReady(choice, agent.id),
+        ready: (agent, choice) => this.#usageLimitReady(choice, agent.id) && !this.#outsidePool(choice),
         account: (agent, choice) => this.#routineRunAccount(agent, choice),
         effort: (choice, wanted) => this.#moveInput("", choice, wanted).reasoningEffort ?? wanted,
         changed: (agentId) => {
