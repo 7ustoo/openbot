@@ -71,6 +71,7 @@ import { AGENT_PLAN_CARD_CAPABILITY } from "@openbot/contracts/team-protocol/age
 import { AGENT_PLAN_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-plan-steps-v1";
 import { AGENT_QUEUE_TASK_CAPABILITY } from "@openbot/contracts/team-protocol/agent-queue-task-v1";
 import { AGENT_SESSION_SETTINGS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-session-settings-v1";
+import { AGENT_SILENT_TURNS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-silent-turns-v1";
 import { AGENT_SPEED_CAPABILITY } from "@openbot/contracts/team-protocol/agent-speed-v1";
 import { AGENT_TASK_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-task-limit-v1";
 import { AGENT_TASK_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-task-steps-v1";
@@ -2522,6 +2523,7 @@ export class TeamApiServer {
         backgroundWork: capabilities.has(AGENT_BACKGROUND_WORK_CAPABILITY),
         planSteps: capabilities.has(AGENT_PLAN_STEPS_CAPABILITY),
         workingAgents: capabilities.has(AGENT_WORKING_LIST_CAPABILITY),
+        silentTurns: capabilities.has(AGENT_SILENT_TURNS_CAPABILITY),
         usageTertiary: capabilities.has(TEAM_USAGE_TERTIARY_CAPABILITY),
         usageGroups: capabilities.has(TEAM_USAGE_GROUPS_CAPABILITY),
         usageReadFailed: capabilities.has(TEAM_USAGE_READ_FAILED_CAPABILITY),
@@ -4849,6 +4851,7 @@ const EVENT_ENCODING_CAPABILITIES = [
   AGENT_BACKGROUND_WORK_CAPABILITY,
   AGENT_PLAN_STEPS_CAPABILITY,
   AGENT_WORKING_LIST_CAPABILITY,
+  AGENT_SILENT_TURNS_CAPABILITY,
   TEAM_USAGE_GROUPS_CAPABILITY,
   TEAM_USAGE_READ_FAILED_CAPABILITY,
   TEAM_USAGE_READ_FAILED_REASON_CAPABILITY,

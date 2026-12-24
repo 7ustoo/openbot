@@ -389,6 +389,7 @@
     "./team-protocol/agent-email-send-v1": "./src/team-protocol/agent-email-send-v1.ts",
     "./team-protocol/agent-plan-steps-v1": "./src/team-protocol/agent-plan-steps-v1.ts",
     "./team-protocol/agent-working-list-v1": "./src/team-protocol/agent-working-list-v1.ts",
+    "./team-protocol/agent-silent-turns-v1": "./src/team-protocol/agent-silent-turns-v1.ts",
     "./team-protocol/agent-builtin-memory-v1": "./src/team-protocol/agent-builtin-memory-v1.ts",
     "./team-protocol/agent-memory-source-v1": "./src/team-protocol/agent-memory-source-v1.ts",
     "./team-protocol/agent-defaults-v1": "./src/team-protocol/agent-defaults-v1.ts",

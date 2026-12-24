@@ -462,6 +462,7 @@ import { SessionSettings } from "./agent/session-settings";
 import { generateSetupAgents, SETUP_AGENT_MIN_PROMPTS, setupAgentHistory, setupAgentModel } from "./agent/setup-agents";
 import { SIDE_QUESTION_CHAT_MESSAGES, sideQuestionPrompt } from "./agent/side-question";
 import type { AgentSidebar, AgentSidebarUnpin } from "./agent/sidebar-tools";
+import { SilentTurns } from "./agent/silent-turns";
 import type { SkillInstallSource, SkillLearner } from "./agent/skill-learning";
 import type { LocalSkillTools } from "./agent/skill-tools";
 import type { NewChatStart } from "./agent/start-new-chat-tool";
@@ -703,6 +704,7 @@ export interface AgentServiceOptions {
     mute: (person: CreditAsksPerson | null) => Effect.Effect<void, unknown>;
   };
   memoryReviewIdleMs?: number;
+  turnSilenceNoticeMs?: number;
   finishCheck?: boolean;
   preferredProvider?: AgentProvider;
   preferredModel?: AgentModelId | null;
@@ -980,6 +982,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #codexIdleSessions: CodexIdleSessions;
   readonly #memoryHold: MemoryHold;
   readonly #usageLimits: UsageLimitGate;
+  readonly #silentTurns: SilentTurns;
   readonly #lowUsage: LowUsageSwitch;
   readonly #drain: DrainScheduler;
   readonly #sessionSettings: SessionSettings;
@@ -2726,6 +2729,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
       },
     });
+    this.#silentTurns = new SilentTurns({
+      candidates: () => this.#turn.silentTurns(),
+      running: () => this.#turn.hasRunningTurns(),
+      changed: () => this.#emitRuntimeSnapshot(),
+      noticeAfterMs: options.turnSilenceNoticeMs,
+    });
     this.#usageLimits = new UsageLimitGate({
       store,
       hooks: {
@@ -3742,6 +3751,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       waitsForLimit: (agentId) => this.#waitsForLimit(agentId),
       agentsWithPoolRoom: this.#agentsWithPoolRoom(),
       workingAgentIds: this.#workingAgentIds(),
+      silentTurns: this.#silentTurns.current(),
     });
     for (const { agentId } of snapshot.workingAgents ?? []) this.#readWorkingAgentIds.add(agentId);
     return snapshot;
@@ -9312,6 +9322,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         agent && snapshot.threadId ? this.#runningSession(agent, snapshot.threadId, snapshot.activeTurnId) : undefined;
       if (session) this.#images.interrupt(agentId, session, snapshot.activeTurnId);
     }
+    this.#silentTurns.dispose();
     yield* this.#turn.dispose();
     yield* this.#usageLimits.dispose();
     this.#drain.dispose();
@@ -12022,10 +12033,36 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
+  readonly #retrySilentTurn = Effect.fn("AgentService.retrySilentTurn")(function* (
+    this: AgentService,
+    agentId: string,
+    turnId: string,
+  ) {
+    const silent = this.#silentTurns.current().find((turn) => turn.agentId === agentId && turn.turnId === turnId);
+    if (!silent?.retry)
+      return yield* new AgentLifecycleFailed({
+        operation: "retryTurn",
+        cause: new Error(sourceText(silent ? "error.agent.retryAfterWork" : "error.agent.retryWorksAgain")),
+      });
+    this.#turn.markSilentRetry(turnId);
+    const stopped = yield* this.#interruptTurn(agentId, turnId, undefined, undefined, true, true).pipe(
+      Effect.tapError(() => Effect.sync(() => this.#turn.forgetSilentRetry(turnId))),
+    );
+    if (!stopped) {
+      this.#turn.forgetSilentRetry(turnId);
+      return yield* new AgentLifecycleFailed({
+        operation: "retryTurn",
+        cause: new Error(sourceText("error.agent.retryUnavailable")),
+      });
+    }
+  });
+
   readonly #retryTurn = Effect.fn("AgentService.retryTurn")(function* (this: AgentService, input: RetryTurnInput) {
     const agent = yield* this.#store
       .existing(input.agentId)
       .pipe(Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "retryTurn", cause: failure.cause })));
+    if (this.#turn.silentRetryAsked(input.turnId)) return;
+    if (this.#turn.turnStartedAt(input.turnId) !== null) return yield* this.#retrySilentTurn(agent.id, input.turnId);
     if (this.#mailbox.failedDeliveriesOfTurn(agent.id, input.turnId).length === 0)
       return yield* new AgentLifecycleFailed({
         operation: "retryTurn",
@@ -12151,6 +12188,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#liveVoice?.observe(event);
     this.#geminiLive?.observe(event);
     if (event.type === "turn-started") {
+      this.#silentTurns.watch();
       this.#skipStartedWelcome(event.agentId, event.threadId, event.turnId);
       this.#steerAfterTurnStart(event.agentId, event.threadId);
     }

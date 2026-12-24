@@ -335,6 +335,14 @@ export const messages = {
     "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini. Untuk melanjutkan, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
   "error.provider.opencodeFreeLimitWithGo":
     "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini. Ruang kerja Anda memiliki OpenCode Go. Untuk melanjutkan, pilih model OpenCode Go atau model dari penyedia lain.",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    other:
+      "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini, dan batas ini tidak terikat pada akun. Batas diatur ulang dalam sekitar {count} menit. Untuk melanjutkan sekarang, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    other:
+      "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini, dan batas ini tidak terikat pada akun. Batas diatur ulang dalam sekitar {count} jam. Untuk melanjutkan sekarang, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
+  },
   "error.provider.opencodeProviderFailed":
     "Terjadi kegagalan di pihak penyedia model. Penyebabnya bukan koneksi Anda. Coba lagi nanti atau pilih model lain.\n{detail}",
   "error.provider.opencodeModelUnavailable":
