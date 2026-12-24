@@ -321,6 +321,7 @@ function importCompletedTurn(
     let afterIndex = -1;
     let complete = false;
     let baseTime: number | undefined;
+    let hidesMarker: boolean | undefined;
     while (!complete) {
       const page = yield* providerSync(() =>
         input.database.stagedProviderHistoryItems({
@@ -386,6 +387,13 @@ function importCompletedTurn(
       if (input.provider === "claude") {
         const previous = readStoredTurnMessages(input.database, input.publicThreadId, liveTurnId, pageMessages);
         reconciled = mergeProviderHistoryMessages(previous, pageMessages, input.provider);
+      }
+      const withoutMarker = reconciled.flatMap(withoutAnswer(isNoUpdateAnswer));
+      if (withoutMarker.length < reconciled.length) {
+        hidesMarker ??=
+          (fragment.status === undefined || fragment.status === "completed") &&
+          !(yield* includesRoutineMessage(input, fragment.turnId));
+        if (hidesMarker) reconciled = withoutMarker;
       }
       yield* providerSync(() =>
         input.database.importProviderHistoryMessages({
@@ -560,6 +568,29 @@ function routineTurnAnswers(
             : "quiet",
       );
     return turnAnswers(signaled && !reported && !filler && !imageGenerated ? "quiet" : "answered");
+  });
+}
+
+function includesRoutineMessage(
+  input: ProviderHistoryImportInput,
+  turnId: string,
+): Effect.Effect<boolean, ProviderClientOperationError> {
+  return Effect.gen(function* () {
+    let afterIndex = -1;
+    for (;;) {
+      const query = { sessionId: input.sessionId, turnId, afterIndex, limit: TURN_PAGE_SIZE };
+      const rows = yield* providerSync(() => input.database.stagedProviderHistoryItems(query));
+      const fromRoutine = rows.some(
+        ({ item }) =>
+          item.type === "userMessage" &&
+          typeof item.clientId === "string" &&
+          input.findDelivery(item.clientId)?.delivery.sender.kind === "routine",
+      );
+      if (fromRoutine) return true;
+      const cursor = rows.at(-1)?.itemIndex;
+      if (rows.length < query.limit || cursor === undefined || cursor <= afterIndex) return false;
+      afterIndex = cursor;
+    }
   });
 }
 

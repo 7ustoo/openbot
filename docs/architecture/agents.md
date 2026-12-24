@@ -2157,7 +2157,8 @@ repeats nothing. A second empty run shows the error.
 A person's message in an agent chat also runs once more after an empty turn, on the same model and
 before a backup model, because an empty turn can be an intentional silence (#17446). A note asks the
 agent to answer, or to answer only `[[no-update]]` when the message needs no reply. The marker stays
-out of the chat, also while it streams, and the turn ends quietly. A second empty run shows the error
+out of the chat, also while it streams and when OpenBot reads the provider history at a start, and the
+turn ends quietly. A second empty run shows the error
 or moves to the backup model. This does not apply to external chats, slash commands, or a message that
 continues earlier work.
 A Codex channel task shows `error.provider.channelNoAnswer`, which names Continue and Reassign
