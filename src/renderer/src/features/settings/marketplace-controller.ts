@@ -1,5 +1,4 @@
 import { X_AGENT_LISTING_ID, X_EXTENSION_URL } from "@openbot/contracts/browser-extension-x";
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AddedAgent,
   ClientAgentSummary,
@@ -83,7 +82,7 @@ import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack
 import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { writeClipboardText } from "../../clipboard";
-import type { AgentSkillCalls } from "../../skills-port";
+import { type AgentSkillCalls, readSkillLimit } from "../../skills-port";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
 import type { McpServerSignIn, McpServerTools } from "../servers/mcp-server-tools";
 import { mcpSignInRecord } from "../servers/mcp-servers";
@@ -137,6 +136,7 @@ export interface MarketplaceControllerProps {
   xApp?: boolean | undefined;
   githubSkills?: boolean | undefined;
   skillLibrary?: boolean | undefined;
+  newAgentSkills?: boolean | undefined;
   onRunPluginPrompt?: ((agentId: string, prompt: MarketplacePluginPrompt) => void) | undefined;
   connectors?: ConnectorRegistry | undefined;
   calls?: MarketplaceCalls | undefined;
@@ -253,6 +253,7 @@ export function createMarketplaceController(
   const activeAgentId = createMemo(() => props.activeAgentId);
   const hostServerId = createMemo(() => props.hostServerId);
   const libraryAllowed = createMemo(() => props.skillLibrary === true);
+  const newAgentsAllowed = createMemo(() => props.newAgentSkills === true);
   const mcpSignInRequest = createMemo(() => props.mcpSignInRequest ?? null);
 
   const [error, setErrorText] = createSignal<string | null>(null);
@@ -396,6 +397,13 @@ export function createMarketplaceController(
     read: Record<string, SkillRead>;
     installed: Record<string, InstalledSkill[]>;
   }>({ read: {}, installed: {} });
+  const [skillLimit, setSkillLimit] = createSignal<number | null>(null);
+  let limitReads = 0;
+  async function readLimit() {
+    const read = ++limitReads;
+    const limit = await readSkillLimit(skillCalls());
+    if (read === limitReads) setSkillLimit(limit);
+  }
   const skillReads = new Map<string, number>();
   const storedSkill = (agentId: string, skillId: string) =>
     skills.installed[agentId]?.find((skill) => skill.skillId === skillId);
@@ -485,6 +493,47 @@ export function createMarketplaceController(
       libraryDeletes -= 1;
       for (const agentId of holders) void readInstalled(agentId);
       void readLibrary();
+      void readNewAgentSkills();
+    }
+  }
+
+  const [newAgentSkills, setNewAgentSkills] = createSignal<readonly string[] | undefined>(undefined);
+  let newAgentReads = 0;
+  const newAgentCalls = () => {
+    const current = skillCalls();
+    return newAgentsAllowed() && current.newAgentSkills && current.setNewAgentSkill
+      ? { read: current.newAgentSkills, set: current.setNewAgentSkill }
+      : undefined;
+  };
+
+  async function readNewAgentSkills() {
+    const current = untrack(newAgentCalls);
+    if (!current) return;
+    const request = ++newAgentReads;
+    try {
+      const { skillIds } = await current.read();
+      if (newAgentReads === request) setNewAgentSkills(skillIds);
+    } catch (cause) {
+      if (newAgentReads === request) setError(marketplaceErrorMessage(cause), cause);
+    }
+  }
+
+  async function setNewAgentSkill(skill: MarketplaceSkillRef, on: boolean) {
+    const current = untrack(newAgentCalls);
+    if (!current) return;
+    const request = ++newAgentReads;
+    setError(null);
+    try {
+      const { skillIds } = await current.set({ skillId: skill.id, enabled: on });
+      if (newAgentReads === request) setNewAgentSkills(skillIds);
+      const text = currentText().t(on ? "marketplace.notice.newAgentsOn" : "marketplace.notice.newAgentsOff", {
+        name: skill.name,
+      });
+      setNotice(text);
+      toast(text);
+    } catch (cause) {
+      void readNewAgentSkills();
+      reportSkillFailure(marketplaceErrorMessage(cause), cause);
     }
   }
 
@@ -494,8 +543,10 @@ export function createMarketplaceController(
         const state = skills.read[agent.id] ?? "idle";
         if (state === "idle" || state === "failed") void readInstalled(agent.id);
       }
+      void readLimit();
     });
     void readLibrary();
+    void readNewAgentSkills();
   }
 
   let skillHost = untrack(() => props.hostServerId);
@@ -511,6 +562,10 @@ export function createMarketplaceController(
         });
         libraryReads += 1;
         setLibrary(undefined);
+        newAgentReads += 1;
+        setNewAgentSkills(undefined);
+        limitReads += 1;
+        setSkillLimit(null);
       }
       if (!open || !current.onChanged) return;
       return current.onChanged((agentId) => {
@@ -611,9 +666,10 @@ export function createMarketplaceController(
       if (restores.includes(agentId) || storedSkill(agentId, skill.id)) continue;
       const list = skills.installed[agentId] ?? [];
       const replaces = list.some((item) => isOtherGithubCommit(skill.id, item.skillId));
-      if (!replaces && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= INPUT_LIMITS.agentSkills) {
+      const limit = skillLimit();
+      if (!replaces && limit !== null && skills.read[agentId] === "loaded" && assignedSkillCount(list) >= limit) {
         failed.push(nameOf(agentId));
-        reasons.add(t("skill.marketplace.limitReason", { limit: INPUT_LIMITS.agentSkills }));
+        reasons.add(t("skill.marketplace.limitReason", { limit }));
       } else installs.push(agentId);
     }
     const removes: Omit<ChangeRemoval, "removal">[] = [];
@@ -1097,6 +1153,7 @@ export function createMarketplaceController(
   );
   const mcpAccess: MarketplaceMcpAccess = {
     entry: (mcpServerId) => accessServers()?.[mcpServerId] ?? DEFAULT_MCP_SERVER_ACCESS,
+    covers: (mcpServerId) => accessServers()?.[mcpServerId] !== undefined,
     roles: accessRoles,
     busy: accessBusy,
     set: async (changes) => {
@@ -1980,6 +2037,7 @@ export function createMarketplaceController(
     skillRead: (agentId) => skills.read[agentId] ?? "idle",
     installedSkill,
     installedSkills,
+    skillLimit,
     skillBusy,
     changeSkill,
     setSkillEnabled,
@@ -1989,6 +2047,12 @@ export function createMarketplaceController(
     },
     get librarySkills() {
       return libraryCalls() ? library : undefined;
+    },
+    get newAgentSkills() {
+      return newAgentCalls() ? newAgentSkills : undefined;
+    },
+    get setNewAgentSkill() {
+      return newAgentCalls() ? setNewAgentSkill : undefined;
     },
     get deleteLibrarySkills() {
       return libraryCalls() ? deleteLibrarySkills : undefined;

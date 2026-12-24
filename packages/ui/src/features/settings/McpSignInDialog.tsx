@@ -74,6 +74,7 @@ export function McpSignInLinkCopy(props: {
   const [copied, setCopied] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   const [pasteError, setPasteError] = createSignal<string | null>(null);
+  const [pasteOpen, setPasteOpen] = createSignal(false);
   const ready = () => props.link.stage === "ready";
   const copy = async () => {
     if (!ready()) return;
@@ -117,12 +118,29 @@ export function McpSignInLinkCopy(props: {
       </Show>
       <Show when={props.onPaste}>
         {(paste) => (
-          <McpSignInAddressForm
-            description={t("mcp.signIn.pasteHint")}
-            error={pasteError()}
-            onError={setPasteError}
-            onPaste={paste()}
-          />
+          <>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              class="mcp-sign-in-other-device"
+              aria-expanded={pasteOpen() ? "true" : "false"}
+              onClick={() => {
+                setPasteError(null);
+                setPasteOpen((open) => !open);
+              }}
+            >
+              {t("mcp.signIn.otherDevice")}
+            </Button>
+            <Show when={pasteOpen()}>
+              <McpSignInAddressForm
+                description={t("mcp.signIn.pasteHint")}
+                error={pasteError()}
+                onError={setPasteError}
+                onPaste={paste()}
+              />
+            </Show>
+          </>
         )}
       </Show>
     </>
