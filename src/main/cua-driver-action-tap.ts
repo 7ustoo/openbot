@@ -242,7 +242,7 @@ const FOREGROUND_HIDDEN_TOOLS = new Set([...HIDDEN_TOOLS, "parallel_mouse_drag"]
 
 const FOREGROUND = "foreground";
 
-const INPUT_TOOLS_BEFORE_FIRST_LIST: ReadonlySet<string> = new Set([
+const FOREGROUND_INPUT_TOOLS: ReadonlySet<string> = new Set([
   "click",
   "double_click",
   "right_click",
@@ -344,6 +344,7 @@ const RUN_STEPS_TOOL = "run_steps";
 const TYPE_TEXT_TOOL = "type_text";
 const STEP_KEYS = new Set(["tool", "args", "wait_for", "expect", "timeout_ms"]);
 const WINDOW_KEYS = ["pid", "window_id", "app", "window"] as const;
+const TARGET_KEYS = [...WINDOW_KEYS, "element_token", "element_index"] as const;
 
 function readSteps(
   args: DynamicRecord,
@@ -409,12 +410,26 @@ function deliveryModeTools(tools: readonly unknown[]): Set<string> {
   return names;
 }
 
-function inForeground(line: string, tools: ReadonlySet<string>): string {
+function isDesktopCall(args: DynamicRecord): boolean {
+  return args.scope === "desktop" && !TARGET_KEYS.some((key) => key in args);
+}
+
+function usesOnlyDesktop(name: string, args: DynamicRecord): boolean {
+  if (name !== RUN_STEPS_TOOL) return isDesktopCall(args);
+  if (!Array.isArray(args.steps) || args.steps.length === 0 || WINDOW_KEYS.some((key) => key in args)) return false;
+  return args.steps.every((raw) => {
+    const step = readStep(raw);
+    return step !== null && isDesktopCall(step.args);
+  });
+}
+
+function inForeground(line: string, tools: ReadonlySet<string>, keepsDesktopCalls: boolean): string {
   if (!line.includes('"call"')) return line;
   const parsed = parseAnswerLine(line);
   if (parsed?.method !== "call" || typeof parsed.name !== "string") return line;
   if (!tools.has(parsed.name)) return line;
   const args: DynamicRecord = isDynamicRecord(parsed.args) ? parsed.args : {};
+  if (keepsDesktopCalls && usesOnlyDesktop(parsed.name, args)) return line;
   const steps =
     parsed.name === RUN_STEPS_TOOL && Array.isArray(args.steps)
       ? { steps: args.steps.map((step) => (isDynamicRecord(step) ? stepInForeground(step) : step)) }
@@ -882,7 +897,8 @@ export class CuaDriverActionTap {
   readonly #compact: CompactScreenshot | null;
   readonly #foregroundInput: boolean;
   readonly #screenLocked: () => boolean;
-  #deliveryModeTools = INPUT_TOOLS_BEFORE_FIRST_LIST;
+  readonly #foregroundOnlyForWindowInput: boolean;
+  #deliveryModeTools = FOREGROUND_INPUT_TOOLS;
   #typing = false;
   readonly #typingWaiters: TypingWaiter[] = [];
   readonly #snapshots = new Map<string, ElementSnapshot>();
@@ -909,6 +925,7 @@ export class CuaDriverActionTap {
     this.#logger = logger;
     this.#compact = compact;
     this.#foregroundInput = foregroundInput;
+    this.#foregroundOnlyForWindowInput = platform === "darwin";
     this.#checksLaunches = platform === "win32";
     this.#screenLocked = screenLocked;
   }
@@ -1618,13 +1635,14 @@ export class CuaDriverActionTap {
 
   #forwarded(line: string): string {
     const cleaned = withoutEmptyScreenshotFiles(line);
-    return this.#foregroundInput ? inForeground(cleaned, this.#deliveryModeTools) : cleaned;
+    if (!this.#foregroundInput) return cleaned;
+    return inForeground(cleaned, this.#deliveryModeTools, this.#foregroundOnlyForWindowInput);
   }
 
   #listed(line: Buffer): Buffer {
     if (!this.#foregroundInput) return withListedTools(line, HIDDEN_TOOLS, null);
     return withListedTools(line, FOREGROUND_HIDDEN_TOOLS, (tools) => {
-      this.#deliveryModeTools = deliveryModeTools(tools);
+      if (!this.#foregroundOnlyForWindowInput) this.#deliveryModeTools = deliveryModeTools(tools);
     });
   }
 

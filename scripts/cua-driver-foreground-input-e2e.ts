@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { connect, type Socket } from "node:net";
+import { connect, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -50,8 +50,39 @@ interface Report {
     answer: string;
   }[];
   masterDevices: string[];
+  macos: { name: string; sent: DynamicRecord; reached: unknown }[];
   passed: boolean;
 }
+
+const BACKGROUND = { delivery_mode: "background" };
+const IN_FRONT = { delivery_mode: "foreground" };
+const MAC_WINDOW = { pid: 1, window_id: 2 };
+const MAC_POINT = { x: 3, y: 4 };
+const DESKTOP_POINT = { scope: "desktop", ...MAC_POINT };
+const EXISTING_PROFILE = { ...MAC_WINDOW, strategy: { type: "existing_profile" } };
+const DESKTOP_STEPS = { steps: [{ tool: "click", args: DESKTOP_POINT }, { scroll: DESKTOP_POINT }] };
+const MIXED_STEPS = { steps: [{ tool: "click", args: MAC_WINDOW }, { click: DESKTOP_POINT }] };
+const MACOS_CALLS: { name: string; sent: DynamicRecord; reaches: DynamicRecord }[] = [
+  { name: "click", sent: { element_token: "s:1" }, reaches: { element_token: "s:1", ...IN_FRONT } },
+  { name: "click", sent: { ...MAC_WINDOW, ...BACKGROUND }, reaches: { ...MAC_WINDOW, ...IN_FRONT } },
+  { name: "press_key", sent: { ...MAC_WINDOW, key: "tab" }, reaches: { ...MAC_WINDOW, key: "tab", ...IN_FRONT } },
+  {
+    name: "click",
+    sent: { ...DESKTOP_POINT, ...MAC_WINDOW },
+    reaches: { ...DESKTOP_POINT, ...MAC_WINDOW, ...IN_FRONT },
+  },
+  { name: "click", sent: DESKTOP_POINT, reaches: DESKTOP_POINT },
+  { name: "run_steps", sent: DESKTOP_STEPS, reaches: DESKTOP_STEPS },
+  { name: "run_steps", sent: MIXED_STEPS, reaches: { ...MIXED_STEPS, ...IN_FRONT } },
+  { name: "browser_prepare", sent: EXISTING_PROFILE, reaches: EXISTING_PROFILE },
+  {
+    name: "browser_prepare",
+    sent: { ...EXISTING_PROFILE, ...IN_FRONT },
+    reaches: { ...EXISTING_PROFILE, ...IN_FRONT },
+  },
+  { name: "browser_click", sent: { ref: "e1" }, reaches: { ref: "e1" } },
+  { name: "set_value", sent: { ...MAC_WINDOW, value: "a" }, reaches: { ...MAC_WINDOW, value: "a" } },
+];
 
 function waitFor<T>(read: () => T | null, what: string): Promise<T> {
   return new Promise((done, fail) => {
@@ -143,6 +174,40 @@ function deliveryOf(answer: DynamicRecord): { mode: unknown; path: unknown } {
   return { mode: delivery.mode ?? content.delivery_mode ?? null, path: delivery.path ?? content.path ?? null };
 }
 
+async function macosCalls(work: string): Promise<Report["macos"]> {
+  const reached: unknown[] = [];
+  const names = [...new Set(MACOS_CALLS.map((call) => call.name))];
+  const tools = names.map((name) => ({
+    name,
+    input_schema: { properties: name === "set_value" ? { value: {} } : { delivery_mode: {} } },
+  }));
+  const driver = createServer((socket) => {
+    onLines(socket, (line) => {
+      const request = JSON.parse(line);
+      if (request.method === "call") reached.push(request.args);
+      socket.write(
+        `${JSON.stringify({ ok: true, result: request.method === "list" ? { tools } : { content: [] } })}\n`,
+      );
+    });
+  });
+  const upstream = join(work, "mac-driver.sock");
+  const address = join(work, "mac-tap.sock");
+  const tap = new CuaDriverActionTap(Date.now, undefined, null, true, "darwin");
+  let client: LineClient | null = null;
+  try {
+    await new Promise<void>((done) => driver.listen(upstream, done));
+    await Effect.runPromise(tap.listen({ upstream, tap: address }));
+    client = new LineClient(address);
+    await client.request({ method: "list" });
+    for (const { name, sent } of MACOS_CALLS) await client.request({ method: "call", name, args: sent });
+  } finally {
+    client?.close();
+    await Effect.runPromise(tap.close());
+    driver.close();
+  }
+  return MACOS_CALLS.map(({ name, sent }, index) => ({ name, sent, reached: reached[index] }));
+}
+
 async function probeWindow(client: LineClient): Promise<DynamicRecord> {
   const deadline = Date.now() + DEADLINE_MS;
   while (Date.now() < deadline) {
@@ -170,12 +235,19 @@ async function main(): Promise<void> {
     deliveryModeTools: [],
     calls: [],
     masterDevices: [],
+    macos: [],
     passed: false,
   };
   const unlistedTap = new CuaDriverActionTap(Date.now, undefined, null, true);
   let client: LineClient | null = null;
   let unlistedClient: LineClient | null = null;
   try {
+    report.macos = await macosCalls(work);
+    assert.deepEqual(
+      report.macos.map((call) => call.reached),
+      MACOS_CALLS.map((call) => call.reaches),
+      "On macOS, only window input goes to the foreground.",
+    );
     const display = await startXvfb(children);
     report.display = display;
     const { WAYLAND_DISPLAY: _wayland, ELECTRON_RUN_AS_NODE: _electronAsNode, ...inherited } = process.env;
