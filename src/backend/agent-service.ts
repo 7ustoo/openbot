@@ -2878,7 +2878,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       },
       apiKey: () => options.geminiLiveKey?.() ?? null,
       send: (agentId, relayed, sender, privileged) => this.#sendLiveVoiceRequest(agentId, relayed, sender, privileged),
-      reply: (agentId, deliveryId) => this.#liveVoiceReply(agentId, deliveryId),
+      reply: (agentId, deliveryId) =>
+        this.#mailbox.deliveryInFinishCheck(deliveryId) ? null : this.#liveVoiceReply(agentId, deliveryId),
+      earlierTurns: (deliveryId) => this.#mailbox.earlierTurnIds(deliveryId),
+      answer: (agentId, turnId) => this.#turnAnswer(agentId, turnId),
       turn: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.turnId ?? null,
       emit: (event, memberId) => this.emit("geminiLive", event, memberId),
       redact: (text) => this.#mcp.redact(text),
@@ -3034,6 +3037,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         continuesClosedWait: (deliveryId) =>
           this.#routines.continuesWait(deliveryId) && this.#routines.wokenWaits(deliveryId).length === 0,
         routineReportDue: (report) => this.#expectRoutineReport(report),
+        answerStays: (turnId) => this.#geminiLive?.keepAnswerOf(turnId),
         routineAnswered: (agentId, deliveryId, answer, worker) =>
           this.#routineAnswered(agentId, deliveryId, answer, worker),
         attachAnswerFiles: (agentId, snapshot, answer, paths) =>
