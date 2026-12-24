@@ -37,6 +37,7 @@ export class ClientComputerFailed extends Schema.TaggedError<ClientComputerFaile
 
 export interface ClientComputer {
   computers(memberId: string): readonly ClientComputerInfo[];
+  hadComputerUse(memberId: string, computerId: string): boolean;
   call(
     memberId: string,
     computerId: string,
@@ -222,6 +223,10 @@ function computerUseMissing(computer: ClientComputerInfo): string {
   return `Computer Use is not available on "${computer.name}". The person must update OpenBot on that computer and set up Computer Use there. You can still use the other actions.`;
 }
 
+function computerUseStopped(computer: ClientComputerInfo): string {
+  return `Computer Use stopped on "${computer.name}". It worked there before, so do not ask the person to update OpenBot or to set it up again. Try again in about a minute, at most twice. Your last action may have worked, and pictures and elements from before the stop are no longer valid: read the window again with get_window_state before you click, type or repeat an action. If Computer Use stays off, ask the person to open Settings > Computer Use in OpenBot on that computer, which starts it again or shows what is missing. You can still use the other actions.`;
+}
+
 export function userComputerTurnNote(computers: readonly ClientComputerInfo[]): string {
   const list = computers.map(describedComputer).join("; ");
   const shared =
@@ -264,7 +269,10 @@ export const runUserComputerTool = Effect.fn("runUserComputerTool")(function* (
   if (isString(command)) return failure(command);
   const target = chosenComputer(computers, isRecord(args) ? args.machine : undefined);
   if (isString(target)) return failure(target);
-  if (clientComputerNeedsComputerUse(command) && !target.computerUse) return failure(computerUseMissing(target));
+  if (clientComputerNeedsComputerUse(command) && !target.computerUse)
+    return failure(
+      computer.hadComputerUse(memberId, target.id) ? computerUseStopped(target) : computerUseMissing(target),
+    );
   if (command.kind === "rename") {
     const renamed = renameCheck(computers, target, command.name);
     if (renamed) return renamed;

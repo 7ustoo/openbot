@@ -1,3 +1,4 @@
+import { type ChildProcess, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -76,6 +77,7 @@ async function until(ready: () => boolean | Promise<boolean>, ms = 10_000): Prom
 
 async function main() {
   const directory = await mkdtemp(join(tmpdir(), "ob-ccu-"));
+  let driverProcess: ChildProcess | null = null;
   const runtime = new CuaDriverRuntime({
     executable: DRIVER,
     endpoint: { kind: "unix-socket", directory: join(directory, "e") },
@@ -84,6 +86,11 @@ async function main() {
     hostBundleId: "run.openbot.client-computer-use-e2e",
     platform: process.platform,
     drawsCursor: false,
+    spawnProcess: (command, args, options) => {
+      const child = spawn(command, args, options);
+      driverProcess = child;
+      return child;
+    },
   });
   const bridge = new RemoteComputerUse({
     listAddress: () => (runtime.mcpServerConfig() ? runtime.tapAddress() : null),
@@ -400,6 +407,62 @@ async function main() {
       cancelled === 3 && countsAfterCancel.every((count) => count === 0),
       { cancelled, countsAfterCancel },
     );
+
+    await driverStop();
+  }
+
+  async function driverStop(): Promise<void> {
+    const listWindows = { action: "computer_use", tool: "list_windows", arguments: {} };
+    const saysStopped = (result: ToolResult) =>
+      !result.success &&
+      text(result).startsWith('Computer Use stopped on "bob-mac"') &&
+      text(result).includes("open Settings > Computer Use") &&
+      text(result).includes("read the window again") &&
+      !text(result).includes("must update OpenBot");
+    const saysSetUp = (result: ToolResult) => !result.success && text(result).includes("must update OpenBot");
+
+    await Effect.runPromise(runtime.state());
+    settings.sharing = true;
+    client.reconcile();
+    await until(() => shared()?.computerUse === true);
+    const before = await tool(listWindows);
+    const eventsBeforeStop = events.length;
+    driverProcess?.kill("SIGKILL");
+    const gone = await until(() => shared() !== null && shared()?.computerUse === undefined);
+    const stopped = await tool(listWindows);
+    const stoppedTools = await tool({ action: "computer_tools" });
+    check(
+      "when the driver stops, the agent is told to try again and to read the window again, not to update or set up, and no command is sent",
+      before.success && gone && saysStopped(stopped) && saysStopped(stoppedTools) && events.length === eventsBeforeStop,
+      { before: summary(before), stopped: text(stopped), stoppedTools: summary(stoppedTools) },
+    );
+
+    const computer = shared();
+    if (computer === null) throw new Error("The shared computer is gone.");
+    hub.sessionEnded(SESSION_ID);
+    hub.setPresence(MEMBER_ID, "session-bob-restarted", { sharing: true, computer });
+    const newSession = await tool(listWindows);
+    hub.sessionEnded("session-bob-restarted");
+    hub.setPresence(MEMBER_ID, "session-bob-laptop", {
+      sharing: true,
+      computer: { ...computer, id: "machine-bob-laptop", name: "bob-laptop" },
+    });
+    const neverHad = await tool(listWindows);
+    hub.sessionEnded("session-bob-laptop");
+    hub.setPresence("member-eve", "session-eve", { sharing: true, computer });
+    const otherMember = await Effect.runPromise(runUserComputerTool(hub, ["member-eve"], AGENT, listWindows));
+    hub.sessionEnded("session-eve");
+    check(
+      "a new session of the same computer still says that Computer Use stopped, and a computer that never had it, or the same id of another member, keeps the setup text",
+      saysStopped(newSession) && saysSetUp(neverHad) && saysSetUp(otherMember),
+      { newSession: summary(newSession), neverHad: summary(neverHad), otherMember: summary(otherMember) },
+    );
+
+    const back = await until(() => shared()?.computerUse === true, 30_000);
+    const after = await tool(listWindows);
+    check("when the driver is back, the same call works again with no visit to Settings", back && after.success, {
+      after: summary(after),
+    });
   }
 }
 

@@ -35,6 +35,11 @@ interface Pending {
 }
 
 const RECONNECT_WAIT_MS = 10_000;
+const REMEMBERED_COMPUTERS = 1_000;
+
+function memberComputerKey(memberId: string, computerId: string): string {
+  return JSON.stringify([memberId, computerId]);
+}
 
 function refused(id: string, code: "not-shared" | "timeout"): ClientComputerAnswer {
   return { id, ok: false, error: "", code };
@@ -50,6 +55,7 @@ export class ClientComputerHub implements ClientComputer {
   readonly #presence = new Map<string, Presence>();
   readonly #pending = new Map<string, Pending>();
   readonly #deliver = new Set<Deliver>();
+  readonly #hadComputerUse = new Set<string>();
   readonly #timing: ClientComputerHubTiming;
   readonly #agentColor: (agentId: string) => string | null;
   #order = 0;
@@ -70,6 +76,7 @@ export class ClientComputerHub implements ClientComputer {
     const current = this.#presence.get(sessionId);
     if (!presence.sharing || (current && current.memberId !== memberId)) this.sessionEnded(sessionId);
     if (!presence.sharing) return;
+    if (presence.computer.computerUse) this.#rememberComputerUse(memberId, presence.computer.id);
     const kept = this.#presence.get(sessionId);
     if (kept) clearTimeout(kept.expiry);
     const expiry = setTimeout(() => this.sessionEnded(sessionId), this.#timing.presenceMs);
@@ -124,6 +131,10 @@ export class ClientComputerHub implements ClientComputer {
 
   computers(memberId: string): ClientComputerInfo[] {
     return this.#sessions(memberId).map(({ presence }) => presence.computer);
+  }
+
+  hadComputerUse(memberId: string, computerId: string): boolean {
+    return this.#hadComputerUse.has(memberComputerKey(memberId, computerId));
   }
 
   call(
@@ -195,6 +206,17 @@ export class ClientComputerHub implements ClientComputer {
     for (const [id, pending] of this.#pending) pending.answer(refused(id, "not-shared"));
     this.#pending.clear();
     this.#deliver.clear();
+    this.#hadComputerUse.clear();
+  }
+
+  #rememberComputerUse(memberId: string, computerId: string): void {
+    const key = memberComputerKey(memberId, computerId);
+    this.#hadComputerUse.delete(key);
+    this.#hadComputerUse.add(key);
+    for (const oldest of this.#hadComputerUse) {
+      if (this.#hadComputerUse.size <= REMEMBERED_COMPUTERS) return;
+      this.#hadComputerUse.delete(oldest);
+    }
   }
 
   #cancel(id: string): void {

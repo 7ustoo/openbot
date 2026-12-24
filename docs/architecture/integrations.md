@@ -1515,7 +1515,11 @@ data channel is necessary. The model is the same as for the member's Chrome (abo
   tools, or the input schema of one tool, with no approval; `computer_use` sends `{ tool, arguments }`
   (a name of at most 64 characters, arguments of at most 200,000 characters as JSON) and needs the
   same approval as the other actions. The host refuses both with "not shared" for a computer without
-  the flag, because an older desktop cannot decode them. The desktop (`src/main/client-computer-use.ts`)
+  the flag, because an older desktop cannot decode them. While it runs, the hub remembers which computer
+  of which member had the flag (the last 1000). When such a computer loses the flag, the tool says that
+  Computer Use stopped, to try again in about a minute and to read the window again, and names Settings >
+  Computer Use on that computer. A computer that never had the flag gets the update and setup text. The
+  desktop (`src/main/client-computer-use.ts`)
   sends the call through the tap socket of the agent session `remote:<serverId>:<agentId>`, so the
   member sees the agent cursor, the rim glow and the agent name and color (`agentColor` in the command
   event) as for a local agent. In "Ask" mode, "Allow" covers one call, and "Always allow this agent"
