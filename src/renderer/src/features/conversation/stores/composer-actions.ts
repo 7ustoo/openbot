@@ -87,6 +87,8 @@ export function pastePreviewTracker(draftKey: string, setPastePreviews: SetPaste
 export interface ComposerActionsDeps {
   props: ConversationProps;
   agentReady: () => boolean;
+  canSend: () => boolean;
+  sendsLater: () => boolean;
   attachmentBusy: (target?: ConversationTarget) => boolean;
   uploadFailed: () => boolean;
   syncAttachmentImports: () => void;
@@ -875,9 +877,10 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       !deps.props.channel &&
       !welcomeRuns(target) &&
       !hostSteers() &&
+      !deps.sendsLater() &&
       (Boolean(deps.props.activeTurnId) ||
         deps.orderedQueuedDeliveries().length > 0 ||
-        deps.pendingSends.list(target).some((send) => send.state !== "failed"))
+        deps.pendingSends.list(target).some((send) => send.state !== "failed" && send.state !== "expired"))
     );
   }
 
@@ -903,7 +906,8 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const voiceRecordingDraftId = voice?.recordingDraftId ?? null;
     const dictatedSent = claimDictatedSend(target);
     const spoken = voice !== undefined;
-    const input = { draft, text, retrySafe, voiceRecordingDraftId, spoken, queued, sentDuringWelcome };
+    const channel = Boolean(deps.props.channel);
+    const input = { channel, draft, text, retrySafe, voiceRecordingDraftId, spoken, queued, sentDuringWelcome };
     deps.pendingSends.add(target, input, {
       deliver: async (pending) => {
         rememberAttachmentKinds(pending.draft.attachments);
@@ -1006,7 +1010,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       deps.stopVoiceRecording();
       return;
     }
-    if (voiceHoldsSend() || !deps.agentReady()) return;
+    if (voiceHoldsSend() || !deps.canSend()) return;
     dropVoiceStartBeforeSend(deps.currentDraft());
     void submitMessage();
   }

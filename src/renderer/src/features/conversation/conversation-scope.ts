@@ -67,7 +67,7 @@ import { holdNativeBrowserPage, reserveNativeBrowserPageInset } from "../../nati
 import { createScopeGuard } from "../../scope-lifetime";
 import { openChatLink } from "../chat-links/chat-link-requests";
 import { openEmailLink } from "../email/email-link-requests";
-import { serverSupportsCapability } from "../servers/server-capabilities";
+import { serverConnectionBlocked, serverSupportsCapability } from "../servers/server-capabilities";
 import { defaultPreferredLanguages } from "../settings/voice-model-catalog";
 import { codexLiveAccess } from "../speech/codex-live-access";
 import {
@@ -1067,9 +1067,10 @@ export function createConversationViewScope(props: ConversationProps) {
       .filter((send) => !send.queued || send.state === "failed" || (send.late && !queuedIds.has(send.clientMessageId)))
       .map(pendingSendMessage);
   });
-  const pendingSendsHeldByFailed = createMemo(
-    () => currentPendingSends().find(pendingSendHoldsQueue)?.state === "failed",
-  );
+  const pendingSendsHeldByFailed = createMemo(() => {
+    const state = currentPendingSends().find(pendingSendHoldsQueue)?.state;
+    return state === "failed" || state === "expired";
+  });
   const pendingSendWaits = () => currentPendingSends().some((send) => send.state !== "failed");
   const pendingSendFor = (messageId: string | undefined) =>
     messageId?.startsWith(PENDING_SEND_ID_PREFIX)
@@ -1726,6 +1727,13 @@ export function createConversationViewScope(props: ConversationProps) {
     const key = draftHeldPromptKey();
     return key !== null && key === openPromptKey() ? undefined : promptComposerAnswer();
   };
+  const sendsLater = (): boolean => {
+    const server = props.server;
+    if (server?.kind !== "remote" || server.state === "online" || agentReady()) return false;
+    if (serverConnectionBlocked(server) || server.hostedIssue || !props.loaded) return false;
+    if (sideThreadOpen() || currentEditingDeliveryId() || actions.composerAnswersPrompt()) return false;
+    return channel ? channel.sendsLater?.() === true : Boolean(props.agent);
+  };
   const actions = createComposerActions({
     props,
     attachmentBusy,
@@ -1734,6 +1742,8 @@ export function createConversationViewScope(props: ConversationProps) {
     setPastePreviews,
     attachmentImports,
     agentReady: () => agentReady() && !providerUpdateRequired(),
+    canSend: () => (agentReady() || sendsLater()) && !providerUpdateRequired(),
+    sendsLater,
     drafts,
     setDrafts,
     editingAgentId,
@@ -3670,6 +3680,7 @@ export function createConversationViewScope(props: ConversationProps) {
     agentActivity,
     runningTurnRuntime,
     agentReady,
+    sendsLater,
     providerUpdateRequired,
     agentActivitySpaceReserved,
     activateBrowserTab,

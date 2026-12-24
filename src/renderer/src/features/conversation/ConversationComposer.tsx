@@ -105,6 +105,7 @@ const [dismissedUsageLimits, setDismissedUsageLimits] = createStore<Record<strin
 export function ConversationComposer() {
   const {
     agentReady,
+    sendsLater,
     providerUpdateRequired,
     attachmentAction,
     attachmentBusy,
@@ -260,6 +261,7 @@ export function ConversationComposer() {
   });
   const editorLocked = () =>
     !agentReady() &&
+    !sendsLater() &&
     !((props.agent || channel) && (props.agentStatus.phase === "starting" || props.agentStatus.phase === "restarting"));
   const queueOwner = () => {
     const target = currentConversationTarget(props);
@@ -677,7 +679,7 @@ export function ConversationComposer() {
         attachmentBusy() ||
         uploadFailed() ||
         submitting() ||
-        !agentReady() ||
+        !(agentReady() || sendsLater()) ||
         Boolean(providerUpdateRequired()) ||
         (threadVoiceBusy() && !voiceDownloading()) ||
         (voicePhase() === "preparing" && !voiceDownloading()) ||
@@ -1085,7 +1087,9 @@ export function ConversationComposer() {
                           ? t("composer.placeholder.hostSleeping")
                           : props.server?.hostedSleep === "waking"
                             ? t("composer.placeholder.hostWaking")
-                            : t("composer.placeholder.connectHost")
+                            : sendsLater()
+                              ? t("composer.placeholder.sendLater", { server: props.server?.name ?? "" })
+                              : t("composer.placeholder.connectHost")
                       : t("composer.placeholder.cliSetup")
                   : replyTarget()
                     ? t("composer.placeholder.reply")

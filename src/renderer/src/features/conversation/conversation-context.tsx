@@ -1691,6 +1691,7 @@ const Conversation = createSimpleContext({
       searchAgentMessages,
       searchAgentThreadMessages,
       sendMessage,
+      sendMessageToAgent,
       markAgentMessagesRead,
       markAgentMessagesUnread,
       deleteAgentMessage,

@@ -100,6 +100,7 @@ export const messages = {
   "composer.attachment.attachAgain": "Joindre à nouveau {name}",
   "composer.placeholder.hostSetup": "Terminez la configuration du fournisseur sur votre hôte pour commencer",
   "composer.placeholder.connectHost": "Connectez-vous à votre hôte pour commencer",
+  "composer.placeholder.sendLater": "Écrivez un message. Il sera envoyé au retour de {server}",
   "composer.placeholder.hostSleeping": "Ce serveur est en veille. Appuyez sur une touche ou cliquez pour le réveiller",
   "composer.placeholder.hostWaking": "Réveil du serveur…",
   "composer.placeholder.cliSetup": "Terminez la configuration de la CLI d’agent pour commencer",

@@ -26,6 +26,17 @@ export const messages = {
   "server.connection.loadingHint": "Você pode selecionar outro servidor enquanto este carrega.",
   "server.connection.cachedHint":
     "O conteúdo carregado e os rascunhos são mantidos. As ações do servidor serão retomadas após a reconexão.",
+  "server.connection.waitingMessages": {
+    one: "{count} mensagem será enviada quando {name} voltar.",
+    other: "{count} mensagens serão enviadas quando {name} voltar.",
+  },
+  "server.connection.editWaiting": "Mover para rascunhos",
+  "server.connection.offlineReason":
+    "O computador provavelmente está em repouso ou desligado, ou o OpenBot está fechado nele. O OpenBot se conecta de novo automaticamente quando ele voltar.",
+  "server.connection.offlineOwnerStep":
+    "Se for um Mac ou um computador com Windows, ative “{setting}” nas configurações do OpenBot dele. Verifique também se “{publish}” está ativado.",
+  "server.connection.offlineMemberStep": "Se ele continuar offline, peça ao proprietário para ligá-lo.",
+  "server.connection.lastOnline": "Última vez online: {time}",
   "server.connection.computerOffline":
     "{name} está offline. Verifique se o computador dele está ligado, se o OpenBot está aberto e se Publicar este servidor está ativado em Configurações do servidor > Membros.",
   "server.connection.conversationFailed": "A conversa não pôde ser carregada. Tente de novo.",

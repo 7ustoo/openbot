@@ -1308,8 +1308,9 @@ export function ConversationTimeline() {
                 const replySpeed = () => (playerKind() === "reply" ? speechSpeed() : undefined);
                 const replySpeedChange = () => (playerKind() === "reply" ? cycleSpeechSpeed : undefined);
                 const pendingState = () => {
-                  const state = pendingSend()?.state;
-                  return state === "failed" || state === "waiting" ? state : "sending";
+                  const send = pendingSend();
+                  if (send?.state === "waiting") return send.held && !pendingSendsHeldByFailed() ? "held" : "waiting";
+                  return send?.state === "failed" || send?.state === "expired" ? send.state : "sending";
                 };
                 const pendingRestorable = () => {
                   const send = pendingSend();
@@ -2086,6 +2087,7 @@ export function ConversationTimeline() {
                                     state={pendingState()}
                                     updateRequired={Boolean(providerUpdateRequired())}
                                     heldByFailed={pendingSendsHeldByFailed()}
+                                    serverName={props.server?.name}
                                     error={pendingSend()?.error ?? null}
                                     errorReference={pendingSend()?.errorReference ?? null}
                                     retrySafe={pendingRetrySafe()}

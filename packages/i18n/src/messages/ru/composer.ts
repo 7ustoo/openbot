@@ -96,6 +96,7 @@ export const messages = {
   "composer.attachment.attachAgain": "Прикрепить {name} снова",
   "composer.placeholder.hostSetup": "Чтобы начать, завершите настройку провайдера на хосте",
   "composer.placeholder.connectHost": "Чтобы начать, подключитесь к хосту",
+  "composer.placeholder.sendLater": "Напишите сообщение. Оно отправится, когда {server} вернётся",
   "composer.placeholder.hostSleeping": "Этот сервер спит. Нажмите клавишу или щёлкните, чтобы разбудить его",
   "composer.placeholder.hostWaking": "Будим сервер…",
   "composer.placeholder.cliSetup": "Чтобы начать, завершите настройку CLI агента",

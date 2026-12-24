@@ -24,6 +24,21 @@ export const messages = {
   "server.connection.planHint": "افتح إعدادات الحساب للتحقق من خطة الخادم.",
   "server.connection.loadingHint": "يمكنك اختيار خادم آخر أثناء تحميل هذا الخادم.",
   "server.connection.cachedHint": "يُحتفظ بالمحتوى المحمّل والمسودات. ستُستأنف إجراءات الخادم بعد إعادة الاتصال.",
+  "server.connection.waitingMessages": {
+    zero: "لا توجد رسائل في انتظار {name}.",
+    one: "ستُرسل رسالة واحدة عند عودة {name}.",
+    two: "ستُرسل رسالتان عند عودة {name}.",
+    few: "ستُرسل {count} رسائل عند عودة {name}.",
+    many: "ستُرسل {count} رسالة عند عودة {name}.",
+    other: "ستُرسل {count} رسالة عند عودة {name}.",
+  },
+  "server.connection.editWaiting": "نقل إلى المسودات",
+  "server.connection.offlineReason":
+    "ربما يكون الحاسوب في وضع السكون أو متوقفًا عن التشغيل، أو أن OpenBot مغلق عليه. يتصل OpenBot تلقائيًا مرة أخرى عند عودته.",
+  "server.connection.offlineOwnerStep":
+    "إذا كان حاسوب Mac أو Windows، فشغّل «{setting}» في إعدادات OpenBot عليه. وتأكد أيضًا من تشغيل «{publish}».",
+  "server.connection.offlineMemberStep": "إذا بقي غير متصل، فاطلب من مالكه تشغيله.",
+  "server.connection.lastOnline": "آخر اتصال: {time}",
   "server.connection.computerOffline":
     "{name} غير متصل. تأكد من أن حاسوبه يعمل، وأن OpenBot مفتوح، وأن نشر هذا الخادم مفعّل في إعدادات الخادم > الأعضاء.",
   "server.connection.conversationFailed": "تعذّر تحميل المحادثة. أعد المحاولة.",

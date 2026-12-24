@@ -30,6 +30,7 @@ import {
 } from "./features/conversation/conversation-controller";
 import { ConversationControllerProvider } from "./features/conversation/conversation-controller-context";
 import { DirectMessagesProvider } from "./features/conversation/direct-messages-context";
+import { createRemovedServerForgetting, PendingSendBridge } from "./features/conversation/PendingSendBridge";
 import { CreditModelsProvider, createCreditModels } from "./features/credits/credits-context";
 import { CustomAgentsProvider } from "./features/custom-agents/custom-agents-context";
 import { CustomProvidersProvider } from "./features/custom-providers/custom-providers-context";
@@ -142,6 +143,7 @@ export function AppProviders(props: ParentProps<AppProps>): JSX.Element {
 function ServerScopeBoundary(props: ParentProps<ScopedConversationProps>): JSX.Element {
   const { activeServerId } = useServers();
   const emptyWorkspace = Symbol();
+  createRemovedServerForgetting(untrack(() => props.stableConversation.pendingSends));
   return (
     <Show keyed when={activeServerId() || emptyWorkspace}>
       <ScopedProviders stableConversation={props.stableConversation}>{props.children}</ScopedProviders>
@@ -179,6 +181,7 @@ function ScopedProviders(props: ParentProps<ScopedConversationProps>): JSX.Eleme
                               <ServerSelectionProvider>
                                 <AgentActionsProvider>
                                   <ServerScopeProvider>
+                                    <PendingSendBridge />
                                     <Show when={activeServer()}>
                                       <AgentEventBridge />
                                     </Show>

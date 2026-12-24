@@ -13,6 +13,8 @@ import { currentText } from "@openbot/ui/text";
 import { createMemo, createSignal, createStore, flush, onCleanup, onSettled } from "solid-js";
 import { type DesktopAnalyticsProperties, desktopAnalytics } from "../../analytics";
 import { createSimpleContext } from "../../simple-context";
+import { clearSavedSends } from "../conversation/stores/pending-send-storage";
+import { clearServerLastOnline } from "../servers/server-last-online";
 import { requestKeepAwakeOffer } from "../settings/keep-awake-offer";
 import { accountPort } from "./account-port";
 
@@ -158,6 +160,8 @@ const Auth = createSimpleContext({
       try {
         const state = await accountPort().auth.logout();
         analytics.track("account_sign_out", { result: "succeeded" });
+        clearSavedSends();
+        clearServerLastOnline();
         applyCentralAuthState(state);
       } catch (error) {
         analytics.track("account_sign_out", {

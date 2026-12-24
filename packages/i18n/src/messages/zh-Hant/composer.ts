@@ -89,6 +89,7 @@ export const messages = {
   "composer.attachment.attachAgain": "重新附加 {name}",
   "composer.placeholder.hostSetup": "請先在主機上完成供應商設定",
   "composer.placeholder.connectHost": "請先連線到主機",
+  "composer.placeholder.sendLater": "輸入訊息，{server} 恢復後將傳送",
   "composer.placeholder.hostSleeping": "該伺服器正在休眠。按任意鍵或點選即可喚醒",
   "composer.placeholder.hostWaking": "伺服器喚醒中…",
   "composer.placeholder.cliSetup": "請先完成助手 CLI 設定",

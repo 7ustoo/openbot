@@ -27,6 +27,19 @@ export const messages = {
   "server.connection.loadingHint": "Пока этот сервер загружается, можно выбрать другой.",
   "server.connection.cachedHint":
     "Загруженное содержимое и черновики сохранены. Действия сервера возобновятся после повторного подключения.",
+  "server.connection.waitingMessages": {
+    one: "{count} сообщение отправится, когда {name} вернётся.",
+    few: "{count} сообщения отправятся, когда {name} вернётся.",
+    many: "{count} сообщений отправятся, когда {name} вернётся.",
+    other: "{count} сообщения отправятся, когда {name} вернётся.",
+  },
+  "server.connection.editWaiting": "В черновики",
+  "server.connection.offlineReason":
+    "Скорее всего, компьютер спит или выключен, либо OpenBot на нём закрыт. OpenBot снова подключится автоматически, когда он вернётся.",
+  "server.connection.offlineOwnerStep":
+    "Если это Mac или компьютер с Windows, включите «{setting}» в его настройках OpenBot. Также проверьте, что включено «{publish}».",
+  "server.connection.offlineMemberStep": "Если он остаётся офлайн, попросите владельца включить его.",
+  "server.connection.lastOnline": "Последний раз онлайн: {time}",
   "server.connection.computerOffline":
     "{name} не в сети. Убедитесь, что его компьютер включён, OpenBot открыт, а Опубликовать этот сервер включено в Настройки сервера > Участники.",
   "server.connection.conversationFailed": "Не удалось загрузить диалог. Повторите попытку.",

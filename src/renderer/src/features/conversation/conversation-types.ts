@@ -109,6 +109,7 @@ export interface ConversationChannelSource {
   loading?(): boolean;
   name: () => string;
   readOnly: () => boolean;
+  sendsLater?: (() => boolean) | undefined;
   author: (message: AgentMessage) => ChatMessageAuthor;
   ownMessage: (message: AgentMessage) => boolean;
   workers: () => ChannelWorker[];
@@ -316,7 +317,7 @@ export interface ConversationProps {
 
 export type AgentSendMessageResult =
   | { messageId: string }
-  | { error: string; reference?: string | null; connectionDrop?: true };
+  | { error: string; reference?: string | null; connectionDrop?: true; notDelivered?: true };
 
 export type SendMessageResult = AgentSendMessageResult | { unconfirmed: true };
 

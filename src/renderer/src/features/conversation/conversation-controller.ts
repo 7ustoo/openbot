@@ -177,7 +177,7 @@ export function createStableConversationState(
       );
     },
   );
-  const pendingSends = createPendingSendStore();
+  const pendingSends = createPendingSendStore(persistDrafts ? "restore" : "window");
   const attachmentUploads = createAttachmentUploadStore();
   const [promptSuggestions, setPromptSuggestions] = createStore<Record<string, PromptSuggestion>>({});
   const [typedPromptAnswers, setTypedPromptAnswers] = createStore<Record<string, Record<string, string>>>({});

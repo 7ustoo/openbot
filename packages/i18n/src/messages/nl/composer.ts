@@ -100,6 +100,7 @@ export const messages = {
   "composer.attachment.attachAgain": "{name} opnieuw toevoegen",
   "composer.placeholder.hostSetup": "Rond de configuratie van de aanbieder op je host af om te beginnen",
   "composer.placeholder.connectHost": "Maak verbinding met je host om te beginnen",
+  "composer.placeholder.sendLater": "Schrijf een bericht. Het wordt verstuurd als {server} terug is",
   "composer.placeholder.hostSleeping": "Deze server slaapt. Druk op een toets of klik om hem te wekken",
   "composer.placeholder.hostWaking": "Server wekken…",
   "composer.placeholder.cliSetup": "Rond de configuratie van de agent-CLI af om te beginnen",

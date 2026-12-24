@@ -2316,9 +2316,9 @@ export function createWebWorkspace(
     clientMessageId?: string,
     voiceRecordingDraftId?: string,
     spoken?: boolean,
-  ): Promise<{ messageId: string } | { error: string; connectionDrop?: true }> {
+  ): Promise<{ messageId: string } | { error: string; connectionDrop?: true; notDelivered?: true }> {
     const { t, errorMessage } = currentText();
-    if (state.status !== "online") return { error: t("chat.errorStatus.send"), connectionDrop: true };
+    if (state.status !== "online") return { error: t("chat.errorStatus.send"), notDelivered: true };
     if (text.length > INPUT_LIMITS.messageText) return { error: t("webClient.error.messageTooLong") };
     const current = generation;
     const sender = props.accountId;

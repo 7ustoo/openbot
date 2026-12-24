@@ -91,6 +91,7 @@ export const messages = {
   "composer.attachment.attachAgain": "إرفاق {name} مرة أخرى",
   "composer.placeholder.hostSetup": "أكمل إعداد المزوّد على المضيف للبدء",
   "composer.placeholder.connectHost": "اتصل بالمضيف للبدء",
+  "composer.placeholder.sendLater": "اكتب رسالة. ستُرسل عند عودة {server}",
   "composer.placeholder.hostSleeping": "هذا الخادم في وضع السكون. اضغط على مفتاح أو انقر لإيقاظه",
   "composer.placeholder.hostWaking": "جارٍ إيقاظ الخادم…",
   "composer.placeholder.cliSetup": "أكمل إعداد CLI الوكيل للبدء",

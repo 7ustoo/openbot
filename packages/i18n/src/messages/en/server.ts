@@ -87,6 +87,17 @@ export const messages = defineMessages("server", {
   "server.connection.planHint": "Open account settings to check the server plan.",
   "server.connection.loadingHint": "You can select another server while this one loads.",
   "server.connection.cachedHint": "Loaded content and drafts are kept. Server actions will resume after reconnection.",
+  "server.connection.waitingMessages": {
+    one: "{count} message will be sent when {name} is back.",
+    other: "{count} messages will be sent when {name} is back.",
+  },
+  "server.connection.editWaiting": "Move to drafts",
+  "server.connection.offlineReason":
+    "The computer is probably asleep or turned off, or OpenBot is closed on it. OpenBot connects again automatically when it is back.",
+  "server.connection.offlineOwnerStep":
+    "If it is a Mac or a Windows computer, turn on “{setting}” in its OpenBot settings. Also make sure that “{publish}” is on.",
+  "server.connection.offlineMemberStep": "If it stays offline, ask its owner to start it.",
+  "server.connection.lastOnline": "Last online: {time}",
   "server.connection.computerOffline":
     "{name} is offline. Make sure that its computer is on, OpenBot is open, and Publish this server is on in Server settings > Members.",
   "server.connection.conversationFailed": "The conversation could not load. Try again.",

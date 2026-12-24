@@ -23,6 +23,18 @@ export const messages = {
   "server.connection.planHint": "יש לפתוח את הגדרות החשבון כדי לבדוק את תוכנית השרת.",
   "server.connection.loadingHint": "אפשר לבחור שרת אחר בזמן שהשרת הזה נטען.",
   "server.connection.cachedHint": "תוכן שנטען וטיוטות נשמרים. פעולות השרת יתחדשו אחרי החיבור מחדש.",
+  "server.connection.waitingMessages": {
+    one: "הודעה אחת תישלח כאשר {name} יחזור.",
+    two: "שתי הודעות יישלחו כאשר {name} יחזור.",
+    other: "{count} הודעות יישלחו כאשר {name} יחזור.",
+  },
+  "server.connection.editWaiting": "העברה לטיוטות",
+  "server.connection.offlineReason":
+    "כנראה שהמחשב במצב שינה או כבוי, או ש-OpenBot סגור בו. OpenBot יתחבר שוב אוטומטית כשהמחשב יחזור.",
+  "server.connection.offlineOwnerStep":
+    "אם זה מחשב Mac או Windows, יש להפעיל את „{setting}” בהגדרות OpenBot שלו. כדאי גם לוודא שהאפשרות „{publish}” מופעלת.",
+  "server.connection.offlineMemberStep": "אם הוא נשאר לא מחובר, אפשר לבקש מהבעלים להפעיל אותו.",
+  "server.connection.lastOnline": "מחובר לאחרונה: {time}",
   "server.connection.computerOffline":
     "{name} לא מחובר. יש לוודא שהמחשב שלו פועל, ש-OpenBot פתוח, ושפרסום השרת הזה מופעל בהגדרות השרת > חברים.",
   "server.connection.conversationFailed": "לא ניתן לטעון את השיחה. אפשר לנסות שוב.",

@@ -24,7 +24,9 @@ import { useChannels } from "./features/channels/channels-context";
 import { WorkspaceChannelConversation } from "./features/channels/WorkspaceChannelConversation";
 import { ConnectorsProvider } from "./features/connectors/connectors-context";
 import { useConversation } from "./features/conversation/conversation-context";
+import { useConversationController } from "./features/conversation/conversation-controller-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
+import { moveHeldSendsToDrafts } from "./features/conversation/pending-send-link";
 import { WorkspaceConversation } from "./features/conversation/WorkspaceConversation";
 import { WorkspaceDirectConversation } from "./features/conversation/WorkspaceDirectConversation";
 import { useCustomAgentUsagePolling } from "./features/custom-agents/custom-agent-usage-polling";
@@ -44,6 +46,7 @@ import { createRemoteSyncMarks } from "./features/servers/remote-sync-marks";
 import { renewServerPlan } from "./features/servers/server-actions";
 import { serverCanAdminister, serverConnectionBlocked } from "./features/servers/server-capabilities";
 import { createServerConnectionToast } from "./features/servers/server-connection-toast";
+import { offlineNextStep, serverLastOnline, trackServerLastOnline } from "./features/servers/server-last-online";
 import { useServerScope } from "./features/servers/server-scope";
 import { serverWaveRunning } from "./features/servers/server-sweep";
 import { useServerSwitch } from "./features/servers/server-switch";
@@ -90,6 +93,7 @@ export function WorkspaceShell(props: {
   const channels = useChannels();
   const channelOpen = () => channels.state.selectedId !== null;
   const windowPage = useWindowPage();
+  const controller = useConversationController();
   const followUps = createDesktopFollowUps();
   const usage = useUsage();
   useAccountUsagePolling();
@@ -297,12 +301,14 @@ export function WorkspaceShell(props: {
   const hostUnavailable = () =>
     remote() && activeServer()?.issue?.reference === "signal/host_unavailable" && !ownerSignedOutHere();
   const offlineUpsell = createHostedUpsellOffline(hostUnavailable);
+  const memberComputerOffline = () =>
+    hostUnavailable() && activeServer()?.hosted !== true && activeServer()?.hostRestart?.state !== "restarting";
   const connectionFailure = () => {
     if (activeServer()?.hostRestart?.state === "restarting") return null;
     const issue = activeServer()?.issue;
-    if (issue && hostUnavailable() && activeServer()?.hosted !== true)
+    if (issue && memberComputerOffline())
       return {
-        message: t("server.connection.computerOffline", { name: activeServer()?.name ?? "" }),
+        message: t("server.connection.offlineReason"),
         reference: issue.reference ?? null,
       };
     if (issue) return { message: sourceText(issue.message), reference: issue.reference ?? null };
@@ -428,6 +434,13 @@ export function WorkspaceShell(props: {
         ? (activeServer()?.id ?? null)
         : null,
     );
+    trackServerLastOnline(() =>
+      auth.centralAuth().status === "signed_in" && serversLoaded() && !serversLoadFailed()
+        ? servers()
+            .filter((server) => server.kind === "remote")
+            .map(({ id, state }) => ({ id, online: state === "online" }))
+        : null,
+    );
     createEffect(
       () => (serversLoaded() && !serversLoadFailed() ? servers().map((server) => server.id) : null),
       (serverIds) => {
@@ -450,6 +463,10 @@ export function WorkspaceShell(props: {
       issue={activeServer()?.hostedIssue ?? null}
       start={activeServer()?.hostedStart ?? null}
       detail={connectionFailure()?.message ?? null}
+      nextStep={memberComputerOffline() ? offlineNextStep(activeServer()?.role) : null}
+      lastOnline={hostUnavailable() ? serverLastOnline(activeServer()?.id ?? "") : null}
+      waitingMessages={controller.pendingSends.heldCount(activeServer()?.id ?? "")}
+      onEditWaiting={() => moveHeldSendsToDrafts(controller, activeServer()?.id ?? "")}
       reference={connectionFailure()?.reference ?? null}
       updateVersion={activeServer()?.hostRestart?.version ?? null}
       phase={connectionPhase()}

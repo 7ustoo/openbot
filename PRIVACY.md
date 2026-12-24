@@ -878,6 +878,14 @@ immediately deletes the file, stops saving sessions to disk and ends each sessio
 quit. If you turn the setting on again, the app saves the sessions that are open at that time.
 The app stores this setting in `openbot-remote-session-reuse-preference-v1.json`.
 
+The desktop app and the web client keep each message that you send to a joined server until that
+server has it, for example while the server is offline or after the connection stopped. The copy has the
+text, the chat, the times, and the names and IDs of the attachments. It does not have the attachment
+files. They also keep the last time that each joined server was online. Both are in the app data folder of
+the desktop app or in the storage of the browser, not encrypted by OpenBot. Only the server of the chat gets
+the message. The copy is deleted when the message is sent, edited or removed, when you sign out, when you no
+longer have that server, and when another account signs in.
+
 The desktop app and the web client keep a copy of the agent and channel pictures that they loaded
 from a joined server, so that the agent pictures show while the server is offline, for example during its
 restart for an update. The desktop app keeps the copies in the `remote-pictures` folder of its data

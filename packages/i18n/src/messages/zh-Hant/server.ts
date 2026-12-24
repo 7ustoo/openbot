@@ -24,6 +24,17 @@ export const messages = {
   "server.connection.planHint": "開啟帳號設定，檢視伺服器方案。",
   "server.connection.loadingHint": "載入期間，你可以選擇其他伺服器。",
   "server.connection.cachedHint": "已載入的內容和草稿會保留。重新連線後，伺服器操作會繼續。",
+  "server.connection.waitingMessages": {
+    one: "{name} 恢復後將傳送 {count} 條訊息。",
+    other: "{name} 恢復後將傳送 {count} 條訊息。",
+  },
+  "server.connection.editWaiting": "移到草稿",
+  "server.connection.offlineReason":
+    "這台電腦可能已休眠或關機，或者 OpenBot 已在上面關閉。恢復後，OpenBot 會自動重新連線。",
+  "server.connection.offlineOwnerStep":
+    "如果是 Mac 或 Windows 電腦，請在它的 OpenBot 設定中開啟「{setting}」，並確認「{publish}」已開啟。",
+  "server.connection.offlineMemberStep": "如果一直離線，請聯絡它的所有者啟動它。",
+  "server.connection.lastOnline": "上次線上：{time}",
   "server.connection.computerOffline":
     "{name} 已離線。請確認它的電腦已開機並開啟了 OpenBot，且已在伺服器設定 > 成員中開啟發布該伺服器。",
   "server.connection.conversationFailed": "無法載入對話。請重試。",
