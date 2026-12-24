@@ -242,6 +242,18 @@ const FOREGROUND_HIDDEN_TOOLS = new Set([...HIDDEN_TOOLS, "parallel_mouse_drag"]
 
 const FOREGROUND = "foreground";
 
+const INPUT_TOOLS_BEFORE_FIRST_LIST: ReadonlySet<string> = new Set([
+  "click",
+  "double_click",
+  "right_click",
+  "drag",
+  "scroll",
+  "press_key",
+  "hotkey",
+  "type_text",
+  "run_steps",
+]);
+
 const POINTER_TOOLS = new Set(["click", "move_cursor", "scroll"]);
 
 const INPUT_TOOLS = new Set([
@@ -870,7 +882,7 @@ export class CuaDriverActionTap {
   readonly #compact: CompactScreenshot | null;
   readonly #foregroundInput: boolean;
   readonly #screenLocked: () => boolean;
-  #deliveryModeTools: ReadonlySet<string> = new Set();
+  #deliveryModeTools = INPUT_TOOLS_BEFORE_FIRST_LIST;
   #typing = false;
   readonly #typingWaiters: TypingWaiter[] = [];
   readonly #snapshots = new Map<string, ElementSnapshot>();

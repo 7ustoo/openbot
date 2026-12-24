@@ -6,6 +6,7 @@ import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect } from "effect";
 import { CuaDriverActionTap } from "../src/main/cua-driver-action-tap";
@@ -142,6 +143,19 @@ function deliveryOf(answer: DynamicRecord): { mode: unknown; path: unknown } {
   return { mode: delivery.mode ?? content.delivery_mode ?? null, path: delivery.path ?? content.path ?? null };
 }
 
+async function probeWindow(client: LineClient): Promise<DynamicRecord> {
+  const deadline = Date.now() + DEADLINE_MS;
+  while (Date.now() < deadline) {
+    const { windows } = structured(await client.request({ method: "call", name: "list_windows", args: {} }));
+    const window = (Array.isArray(windows) ? windows : []).find(
+      (entry) => isDynamicRecord(entry) && entry.title === WINDOW_TITLE,
+    );
+    if (isDynamicRecord(window)) return window;
+    await sleep(100);
+  }
+  throw new Error("Timed out: the driver did not list the probe window.");
+}
+
 async function main(): Promise<void> {
   assert.equal(process.platform, "linux", "This check runs on Linux only.");
   assert.ok(existsSync(DRIVER), `Install the driver first with bun run prepare:cua-driver (${DRIVER}).`);
@@ -158,7 +172,9 @@ async function main(): Promise<void> {
     masterDevices: [],
     passed: false,
   };
+  const unlistedTap = new CuaDriverActionTap(Date.now, undefined, null, true);
   let client: LineClient | null = null;
+  let unlistedClient: LineClient | null = null;
   try {
     const display = await startXvfb(children);
     report.display = display;
@@ -207,16 +223,11 @@ async function main(): Promise<void> {
     assert.ok(!names.includes("parallel_mouse_drag"), "parallel_mouse_drag stays hidden in foreground mode.");
     assert.ok(report.deliveryModeTools.includes("type_text"), "type_text advertises delivery_mode.");
 
-    const windows = await client.request({ method: "call", name: "list_windows", args: {} });
-    const listedWindows = structured(windows).windows;
-    const window = (Array.isArray(listedWindows) ? listedWindows : []).find(
-      (entry) => isDynamicRecord(entry) && entry.title === WINDOW_TITLE,
-    );
-    assert.ok(isDynamicRecord(window), `The probe window is listed: ${JSON.stringify(windows).slice(0, 400)}`);
+    const window = await probeWindow(client);
     const pid = window.pid;
     const windowId = window.window_id ?? window.id;
 
-    const calls: { name: string; args: DynamicRecord; expect: string }[] = [
+    const calls: { name: string; args: DynamicRecord; expect: string; from?: LineClient }[] = [
       { name: "type_text", args: { pid, window_id: windowId, text: "abc" }, expect: "abc" },
       {
         name: "run_steps",
@@ -233,8 +244,21 @@ async function main(): Promise<void> {
         expect: "abcdef",
       },
     ];
-    for (const call of calls) {
-      const answer = await client.request({ method: "call", name: call.name, args: call.args });
+    const unlistedSocket = join(work, "unlisted.sock");
+    await Effect.runPromise(unlistedTap.listen({ upstream: driverSocket, tap: unlistedSocket }));
+    unlistedClient = new LineClient(unlistedSocket);
+    const beforeFirstList = {
+      name: "type_text",
+      args: { pid, window_id: windowId, text: "g" },
+      expect: "abcdefg",
+      from: unlistedClient,
+    };
+    for (const call of [...calls, beforeFirstList]) {
+      const answer: DynamicRecord = await (call.from ?? client).request({
+        method: "call",
+        name: call.name,
+        args: call.args,
+      });
       const delivery = deliveryOf(answer);
       const arrived = await waitFor(() => (typed === call.expect ? typed : null), `the text ${call.expect}`).catch(
         () => typed,
@@ -261,7 +285,9 @@ async function main(): Promise<void> {
   } finally {
     writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
     client?.close();
+    unlistedClient?.close();
     await Effect.runPromise(tap.close());
+    await Effect.runPromise(unlistedTap.close());
     for (const child of children.reverse()) child.kill();
     await rm(work, { recursive: true, force: true });
   }

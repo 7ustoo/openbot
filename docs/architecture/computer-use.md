@@ -740,6 +740,23 @@ the tool refresh, usually in its next turn. The driver does not resend the faile
 `scripts/computer-use-wayland-input-restart-e2e.ts` checks these rules with a fake driver. When a
 driver release opens a new portal session after a lost one, the restart can go.
 
+On macOS 14 (`backgroundInputStopsCuaDriver`), the tap also sends every input call in the foreground
+(#19036, upstream trycua/cua#2688). Before a background click or key, drivers up to 0.85.1 post a focus
+record of 0xF8 bytes with `SLPSPostEventRecordTo`. SkyLight on macOS 14 also reads the 8 bytes after it,
+and archives them as an object when they are not zero. In a background call these bytes are old stack
+data (arm64) or the ID of the front app (x86_64), so the driver stops with SIGSEGV. A foreground call
+skips that record. It posts another record of the same size (`exact_window_key`), and in the pinned
+0.78.0 binary the compiler puts a value that is set to zero after it, on arm64 and on x86_64. This
+depends on the stack layout of that build: disassemble this function again when you pin another driver
+without the fix. `invoke_menu` and `set_value` have no `delivery_mode`, and they post the unsafe record
+only when their window is not the key window. So `MACOS_FOREGROUND_RULE` tells the agent to call
+`bring_to_front` first. It also says so for a click that opens a menu, because the menu closes when the
+earlier app comes back. A shared Mac adds the rule to its own `computer_tools` answer, because the server
+does not know the macOS version of that Mac. The tap knows the input tools before the first tool list, so
+a shared Mac also gets foreground input when the agent did not call `computer_tools` in this app run.
+`browser_prepare` with an existing profile can still post the unsafe record. When a driver release
+with trycua/cua#9743 (or #9724) is pinned, the rewrite and the rule can go.
+
 iPhone Mirroring (`com.apple.ScreenContinuity`) drops the window routes of drivers 0.52.9 to 0.78.0 on macOS 26,
 and the driver answers `unverifiable` (#14837). A background click stamps the screen point, which
 the mirror does not map to the phone (upstream trycua/cua#4920; #5492 changes this only on macOS 27).
