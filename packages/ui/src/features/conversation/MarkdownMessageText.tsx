@@ -667,7 +667,7 @@ function MarkdownQuote(props: {
   );
   return (
     <blockquote
-      dir={tokensDirection(tokens(), surroundings(), props.beingWritten)}
+      dir={containerDirection(tokens(), surroundings(), props.beingWritten)}
       data-holds-table={holdsTableAttribute(tokens())}
     >
       <MarkdownBlocks
@@ -706,7 +706,7 @@ function MarkdownList(props: {
     () => surroundingDirection(items(), props.surroundings),
     () => props.messageStreaming,
   );
-  const direction = createMemo(() => tokensDirection(items(), surroundings(), props.streaming === true));
+  const direction = createMemo(() => containerDirection(items(), surroundings(), props.streaming === true));
   const listHoldsTable = createMemo(() => holdsTableAttribute(items().flatMap((item) => item.tokens)));
   return (
     <Dynamic
@@ -1173,6 +1173,17 @@ function tableVote(cells: readonly Tokens.TableCell[]): VotedDirection | undefin
   return firstClear === "rtl" ? "rtl" : voteDirection(cellVotes);
 }
 
+function containerDirection(
+  tokens: readonly Token[],
+  surroundings: TextDirection | undefined,
+  beingWritten: boolean,
+): TextDirection | undefined {
+  const readsRightToLeft = (token: Token) =>
+    tokenDirection(token, surroundings, beingWritten && token === tokens.at(-1)) === "rtl";
+  if (surroundings === "rtl" && tokens.some(readsRightToLeft)) return "rtl";
+  return tokensDirection(tokens, surroundings, beingWritten);
+}
+
 function tokensDirection(
   tokens: readonly Token[],
   surroundings: TextDirection | undefined,
@@ -1196,9 +1207,9 @@ function tokenDirection(
     if (override) return override;
   }
   if (tokenIs(token, "list"))
-    return tokensDirection(token.items, surroundingDirection(token.items, surroundings), beingWritten);
+    return containerDirection(token.items, surroundingDirection(token.items, surroundings), beingWritten);
   if (tokenIs(token, "blockquote"))
-    return tokensDirection(token.tokens, surroundingDirection(token.tokens, surroundings), beingWritten);
+    return containerDirection(token.tokens, surroundingDirection(token.tokens, surroundings), beingWritten);
   if (tokenIs(token, "table")) {
     const cells = [...token.header, ...token.rows.flat()];
     return cellsDirection(cells, decidedDirection(tableVote(cells), surroundings));
