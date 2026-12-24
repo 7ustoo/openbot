@@ -1544,7 +1544,10 @@ about 48,000 tokens. For a window that OpenBot read, the extension lowers both v
 at most 1/5. The user's Pi settings file does not change, and a lower saved value stays. An old chat can
 be larger than a new window. Then `summarizeInParts` gives Pi only the oldest part that fits (80% of the
 window) and keeps the rest for the next compaction, so no summary request is cut. A very long old chat can
-show the text once or twice until enough parts are done. When Pi has nothing to compact and the request
+show the text once or twice until enough parts are done. Pi always keeps the newest large item whole, such
+as the files that an agent read. When a request would be too large, the `context` hook shortens each item
+above 1/8 of the window and tells the model how many characters it omitted. It never shortens the newest
+message of the user. When Pi has nothing to compact and the request
 still fits the window, the chat shows no text.
 
 In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row

@@ -26,6 +26,8 @@ const SERVED_KEEP_SHARE = 0.125;
 
 const SERVED_SUMMARY_SHARE = 0.8;
 
+const SUMMARY_TOOL_RESULT_TOKENS = 600;
+
 const PI_HOST_IMPORT = 'import * as PiHost from "@earendil-works/pi-coding-agent";';
 
 const NO_PI_HOST = "const PiHost = {};";
@@ -220,32 +222,79 @@ function compactWithinServedWindow(served) {
   };
 }
 
+function shortened(text, characters) {
+  if (text.length <= characters) return text;
+  const half = Math.floor(characters / 2);
+  const omitted = text.length - 2 * half;
+  return text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
+}
+
+function withShortText(message, characters) {
+  if (typeof message.content === "string") return { ...message, content: shortened(message.content, characters) };
+  if (!Array.isArray(message.content)) return message;
+  const content = message.content.map((part) =>
+    part.type === "text" ? { ...part, text: shortened(part.text, characters) } : part,
+  );
+  return { ...message, content };
+}
+
 function summarizeInParts(pi, served) {
   pi.on("session_before_compact", ({ preparation, branchEntries }, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
     if (window === undefined) return;
+    const partTokens = Math.floor(window * ${SERVED_SUMMARY_SHARE});
+    const summaryTokens = (message) =>
+      Math.min(requestTokens(message), message.role === "toolResult" ? ${SUMMARY_TOOL_RESULT_TOKENS} : partTokens);
+    const summaryCopy = (message) =>
+      message.role !== "toolResult" && requestTokens(message) > partTokens
+        ? withShortText(message, partTokens * 3)
+        : message;
     const messages = [...preparation.messagesToSummarize, ...preparation.turnPrefixMessages];
-    const partTokens = window * ${SERVED_SUMMARY_SHARE};
     let tokens = 0;
     let partEnd = 0;
     for (const [index, message] of messages.entries()) {
-      if (index > 0 && (message.role === "user" || message.role === "assistant")) partEnd = index;
-      tokens += requestTokens(message);
-      if (tokens > partTokens) break;
+      const startsPart = index > 0 && (message.role === "user" || message.role === "assistant");
+      if (startsPart && (tokens <= partTokens || partEnd === 0)) partEnd = index;
+      if (partEnd > 0 && tokens > partTokens) break;
+      tokens += summaryTokens(message);
     }
-    if (tokens <= partTokens || partEnd === 0) return;
-    const firstKept = branchEntries.find((entry) => entry.message === messages[partEnd]);
-    if (!firstKept) return;
-    preparation.firstKeptEntryId = firstKept.id;
-    preparation.messagesToSummarize = messages.slice(0, partEnd);
-    preparation.turnPrefixMessages = [];
-    preparation.isSplitTurn = false;
+    const firstKept =
+      tokens > partTokens && partEnd > 0
+        ? branchEntries.find((entry) => entry.message === messages[partEnd])
+        : undefined;
+    if (firstKept) {
+      preparation.firstKeptEntryId = firstKept.id;
+      preparation.messagesToSummarize = messages.slice(0, partEnd);
+      preparation.turnPrefixMessages = [];
+      preparation.isSplitTurn = false;
+    }
+    preparation.messagesToSummarize = preparation.messagesToSummarize.map(summaryCopy);
+    preparation.turnPrefixMessages = preparation.turnPrefixMessages.map(summaryCopy);
   });
 }
 
 function refuseOversizedRequests(pi, served) {
+  let setupTokens = 0;
+  pi.on("context", ({ messages }, ctx) => {
+    const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
+    if (window === undefined || setupTokens + requestTokens(messages) <= window) return undefined;
+    const keptTokens = Math.floor(window * ${SERVED_KEEP_SHARE});
+    const newestQuestion = messages.findLastIndex((message) => message.role === "user");
+    return {
+      messages: messages.map((message, index) =>
+        index !== newestQuestion && requestTokens(message) > keptTokens
+          ? withShortText(message, keptTokens * 3)
+          : message,
+      ),
+    };
+  });
   pi.on("before_provider_request", (event, ctx) => {
-    const oversized = oversizedRequest(event.payload, served.get(ctx.model?.provider + "/" + ctx.model?.id));
+    const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
+    if (window === undefined) return undefined;
+    const { messages = [], ...setup } = event.payload;
+    const setupMessages = messages.filter(({ role }) => role === "system" || role === "developer");
+    if (setup.tools?.length) setupTokens = requestTokens([setup, setupMessages]);
+    const oversized = oversizedRequest(event.payload, window);
     if (!oversized) return undefined;
     return {
       ...event.payload,

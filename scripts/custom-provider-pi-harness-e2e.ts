@@ -41,6 +41,8 @@ const LONG_CHAT_WINDOW = 16_384;
 const LONG_CHAT_TURNS = 24;
 const OLD_CHAT_MODEL = "fake-old-chat";
 const OLD_CHAT_TRIES = 3;
+const READ_FILES = "Read the large files.";
+const READ_FILE_COUNT = 3;
 const LONG_TEXT = "lorem ipsum ".repeat(8_000);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -58,6 +60,7 @@ interface Request {
   images: number;
   tools: number;
   characters: number;
+  readsFiles: boolean;
 }
 
 interface Report {
@@ -81,6 +84,7 @@ interface Report {
 const report: Report = { passed: false, requests: [] };
 const root = await mkdtemp(join(tmpdir(), "openbot-custom-pi-e2e-"));
 const clients: AgentClient[] = [];
+const largeFile = join(root, "large.txt");
 
 function header(request: IncomingMessage, name: string): string | null {
   const value = request.headers[name];
@@ -89,13 +93,15 @@ function header(request: IncomingMessage, name: string): string | null {
 
 async function requestedModel(
   request: IncomingMessage,
-): Promise<Pick<Request, "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters">> {
+): Promise<Pick<Request, "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters" | "readsFiles">> {
   const chunks: Buffer[] = [];
   for await (const part of request) chunks.push(Buffer.from(part));
   const text = Buffer.concat(chunks).toString("utf8");
   const value = text ? JSON.parse(text) : null;
   const sent = isRecord(value) ? (value.max_completion_tokens ?? value.max_tokens) : null;
   const budget = typeof sent === "number" ? sent : null;
+  const tools = getArray(value, "tools").length;
+  const newest = getArray(value, "messages").at(-1);
   const images = getArray(value, "messages")
     .flatMap((message) => getArray(message, "content"))
     .filter((part) => getString(part, "type") === "image_url").length;
@@ -104,9 +110,26 @@ async function requestedModel(
     budget,
     reasoningEffort: getString(value, "reasoning_effort"),
     images,
-    tools: getArray(value, "tools").length,
+    tools,
     characters: text.length,
+    readsFiles: getString(newest, "role") === "user" && JSON.stringify(newest).includes(READ_FILES) && tools > 0,
   };
+}
+
+function readCalls(model: string): string {
+  const calls = Array.from({ length: READ_FILE_COUNT }, (_, index) => ({
+    index,
+    id: `call_${index}`,
+    type: "function",
+    function: { name: "read", arguments: JSON.stringify({ path: largeFile }) },
+  }));
+  return [
+    { index: 0, delta: { role: "assistant", content: null, tool_calls: calls }, finish_reason: null },
+    { index: 0, delta: {}, finish_reason: "tool_calls" },
+  ]
+    .map((choice) => ({ id: "chatcmpl-e2e", object: "chat.completion.chunk", created: 0, model, choices: [choice] }))
+    .map((value) => `data: ${JSON.stringify(value)}\n\n`)
+    .join("");
 }
 
 function chunk(model: string, content: string | null): string {
@@ -164,6 +187,10 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
       return;
     }
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    if (sent.readsFiles) {
+      response.end(`${readCalls(model ?? "")}data: [DONE]\n\n`);
+      return;
+    }
     response.write(chunk(model ?? "", REPLY));
     response.write(chunk(model ?? "", null));
     response.end("data: [DONE]\n\n");
@@ -491,6 +518,14 @@ try {
   report.longChatTokens = longSizes;
   assert.ok(longSizes.length >= LONG_CHAT_TURNS, "Each turn of a long chat must reach the server.");
   assert.ok(Math.max(...longSizes) <= LONG_CHAT_WINDOW, "Pi must compact before the server cuts the chat.");
+
+  await writeFile(largeFile, "The roses grow in the garden bed near the wall.\n".repeat(900));
+  const readThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${LONG_CHAT_MODEL}` });
+  const readStart = report.requests.length;
+  const readTurn = await runTurn(client, readThread, { text: READ_FILES, timeoutMs: 60_000 });
+  assert.equal(readTurn.status, "completed", "A turn that reads files larger than the window must complete.");
+  const readSizes = report.requests.slice(readStart).map((request) => Math.ceil(request.characters / 4));
+  assert.ok(Math.max(...readSizes) <= LONG_CHAT_WINDOW, "Pi must shorten large tool results that do not fit.");
 
   const oldThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${OLD_CHAT_MODEL}` });
   for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1)
