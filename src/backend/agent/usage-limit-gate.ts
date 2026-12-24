@@ -1,5 +1,5 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import type { AgentEvent, AgentRuntimeSnapshot } from "@openbot/contracts/ipc";
+import type { AgentEvent, AgentRuntimeSnapshot, AgentSummary } from "@openbot/contracts/ipc";
 import type { CauseCode } from "@openbot/telemetry";
 import { Effect, Exit, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
@@ -160,7 +160,8 @@ export class UsageLimitGate {
   readonly #recovery: ModelRecovery;
   readonly #signInRefusals = new SignInRefusals((account) => {
     for (const agent of this.#store.list())
-      if (this.#queuedAccounts(agent).includes(account)) this.#hooks.scheduleDrain(agent.id);
+      if (this.#queuedAccounts(agent).includes(account) || this.#movesTo(agent, account))
+        this.#hooks.scheduleDrain(agent.id);
   });
 
   constructor(options: UsageLimitGateOptions) {
@@ -821,6 +822,7 @@ export class UsageLimitGate {
     accountId: string | null,
   ) {
     const account = limitKey(provider, accountId, "");
+    this.#signInRefusals.end(account);
     this.#forgetMoveUps(account);
     for (const limit of this.#recovery.forgetAccount(account)) yield* this.#hooks.released(limit);
     for (const key of [...this.#refusals.keys()]) if (key.startsWith(account)) this.#refusals.delete(key);
@@ -831,7 +833,6 @@ export class UsageLimitGate {
     for (const [key, failure] of [...this.#failures])
       if ((failure.refused || failure.notOffered || failure.unlicensed) && key.startsWith(account))
         yield* this.#releaseFailure(key);
-    this.#signInRefusals.end(account);
   }).bind(this);
 
   readonly signedIn = Effect.fn("UsageLimitGate.signedIn")(function* (
@@ -881,6 +882,12 @@ export class UsageLimitGate {
 
   #queuedAccounts(agent: { id: string } & Parameters<typeof runAccountOf>[0]): string[] {
     return [runAccountOf(agent), ...(this.#hooks.queuedRuns?.(agent.id) ?? [])].map(accountKey);
+  }
+
+  #movesTo({ usageLimitReturn, backupModels }: AgentSummary, account: string): boolean {
+    return [...(usageLimitReturn ? [usageLimitReturn] : []), ...(backupModels?.order ?? [])].some(
+      (choice) => accountKey(runAccountOf(choice)) === account,
+    );
   }
 
   #signInAccount(agentId: string, run?: RunAccount): string | null {

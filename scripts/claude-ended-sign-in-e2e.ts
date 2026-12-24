@@ -1065,6 +1065,16 @@ async function backupAddedWhileMessagesWait() {
       { switches: await switches(), deliveries: service.deliveries() },
     );
 
+    writeFileSync(servedFile, JSON.stringify({ answer: { models }, refusedFolder: accountId }));
+    await runCauseEffect(service.agents.connectProvider("claude", async () => {}));
+    await waitFor("the messages to run after the sign-in of the agent's own account", () =>
+      service.deliveries().every(({ status }) => status === "completed"),
+    );
+    pass(
+      "A sign-in of the agent's own account runs the messages that wait on a refused backup",
+      (await switches()) === earlier + 2,
+      { earlier, switches: await switches() },
+    );
     await rm(refusalFile);
     await service.send(agent, "LATER-FIVE");
     await waitFor("all messages to end", () => service.deliveries().every(({ status }) => status === "completed"));
