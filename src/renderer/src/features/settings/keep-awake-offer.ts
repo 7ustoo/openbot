@@ -28,6 +28,7 @@ function memberJoinedRecently(presence: TeamPresenceSnapshot): boolean {
 
 export function createKeepAwakeOffer(options: {
   server: () => ServerSummary | undefined;
+  localHostId: () => string | null;
   presence: () => TeamPresenceSnapshot;
   turnOn: () => Promise<boolean>;
 }): void {
@@ -35,7 +36,8 @@ export function createKeepAwakeOffer(options: {
     () => {
       const server = options.server();
       const presence = options.presence();
-      const own = presence.serverId === null || presence.serverId === server?.id;
+      const presenceId = server?.kind === "local" ? options.localHostId() : server?.id;
+      const own = presence.serverId === null || presence.serverId === presenceId;
       return runsOnThisComputer(server) && own && memberJoinedRecently(presence);
     },
     (joined) => {

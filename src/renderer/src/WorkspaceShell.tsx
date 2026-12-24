@@ -103,6 +103,7 @@ export function WorkspaceShell(props: {
   const {
     activeServer,
     activeServerSupportsCapability,
+    hostStatus,
     retryServerConnection,
     servers,
     serversLoaded,
@@ -427,6 +428,7 @@ export function WorkspaceShell(props: {
   if (!secondaryWindow && !platform.landingPreview) {
     createKeepAwakeOffer({
       server: activeServer,
+      localHostId: () => hostStatus().serverId,
       presence: usePresence().teamPresence,
       turnOn: settings.turnOnKeepAwake,
     });
