@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   KeyRound,
+  RefreshCw,
   Text,
 } from "@openbot/ui";
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
@@ -162,6 +163,7 @@ export function RoutineWebhookSecretField(props: RoutineWebhookSecretFieldProps)
                 variant="secondary"
                 onClick={() => setConfirm({ pending: false, error: null })}
               >
+                <RefreshCw aria-hidden="true" />
                 {t("routine.webhook.newSecret")}
               </Button>
               <Show when={props.agentSecret || props.onUseSenderSecret}>
@@ -226,7 +228,7 @@ export function RoutineWebhookSecretField(props: RoutineWebhookSecretFieldProps)
       <ConfirmDialog
         open={confirm() !== null}
         tone="default"
-        icon={<KeyRound />}
+        icon={<RefreshCw />}
         title={t("routine.webhook.regenerateTitle")}
         description={t("routine.webhook.regenerateDescription")}
         confirmLabel={t("routine.webhook.regenerateConfirm")}
