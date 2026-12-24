@@ -3633,7 +3633,7 @@ export class ProviderRuntime implements ProviderPort {
     const disposals = this.#disposals;
     const accountEnvironment = own.account ? this.#providerAccounts?.environment(own.account) : undefined;
     const generation = own.account ? (this.#providerAccounts?.agentGeneration(own.account.id) ?? 0) : 0;
-    const { client } = yield* this.#authenticateClient(provider, cli, {
+    const { client, account: signedIn } = yield* this.#authenticateClient(provider, cli, {
       startTimeoutMs: this.#longStartWaitMs(provider),
       agentId,
       ...(own.confinement ? { confinement: own.confinement } : {}),
@@ -3667,7 +3667,7 @@ export class ProviderRuntime implements ProviderPort {
       withholdsGitHub: own.withholdsGitHub === true,
     });
     if (own.account && this.#providerAccounts)
-      yield* this.#providerAccounts.agentStarted(own.account, client, generation);
+      yield* this.#providerAccounts.agentStarted(own.account, client, signedIn, generation);
     return client;
   }, Effect.uninterruptible);
 
@@ -5262,6 +5262,7 @@ export class ProviderRuntime implements ProviderPort {
         getString(getRecord(notification.params, "turn"), "status") === "completed"
       ) {
         this.#servedTurn.add(client);
+        this.#reportTurnCompleted(client, notification.params);
         if (
           getRecord(notification.params, "turn")?.modelAnswered === true &&
           this.#clients.get(client.provider) === client &&
@@ -5285,9 +5286,19 @@ export class ProviderRuntime implements ProviderPort {
   #reportTurnSignedOut(client: AgentClient, params: unknown): void {
     const expired = sourceText("error.provider.signInExpired", { provider: providerLabel(client.provider) });
     if (getString(params, "message") !== expired) return;
-    const accountId = [...this.#confined.values()].find((confined) => confined.client === client)?.accountId;
-    const account = accountId ? this.#providerAccounts?.account(client.provider, accountId) : null;
+    const account = this.#clientAccount(client);
     if (account) this.#providerAccounts?.foundSignedOut(account);
+  }
+
+  #reportTurnCompleted(client: AgentClient, params: unknown): void {
+    if (getRecord(params, "turn")?.handledCommand === true) return;
+    const account = this.#clientAccount(client);
+    if (account && this.#providerAccounts) Effect.runFork(this.#providerAccounts.foundConnected(account, client));
+  }
+
+  #clientAccount(client: AgentClient): StoredProviderAccount | null {
+    const accountId = [...this.#confined.values()].find((confined) => confined.client === client)?.accountId;
+    return accountId ? (this.#providerAccounts?.account(client.provider, accountId) ?? null) : null;
   }
 
   #reportRefusedCredential(client: AgentClient, params: unknown): void {

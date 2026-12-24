@@ -126,8 +126,11 @@ interface AccountState {
   organization: string | null;
   message: string | null;
   usesApiKey: boolean;
+  checkFailed: boolean;
   checkedAt: number;
 }
+
+type SignedInAccount = NonNullable<AccountReadResult["account"]>;
 
 export interface ProviderAccountsHost {
   scope(): Scope.Scope;
@@ -151,7 +154,7 @@ export interface ProviderAccountsHost {
     cli: AgentCliInfo,
     accountEnvironment: Readonly<Record<string, string>>,
     longStart?: boolean,
-  ): Effect.Effect<{ client: AgentClient; account: NonNullable<AccountReadResult["account"]> }, ProviderAccountFailed>;
+  ): Effect.Effect<{ client: AgentClient; account: SignedInAccount }, ProviderAccountFailed>;
   stopClient(client: AgentClient): Effect.Effect<void>;
   loginClient?(
     provider: AgentProviderId,
@@ -191,6 +194,7 @@ export class ProviderAccounts {
   readonly #modelRechecks = new Map<string, Fiber.Fiber<void>>();
   readonly #agentGenerations = new Map<string, number>();
   readonly #clientGenerations = new WeakMap<AgentClient, number>();
+  readonly #clientSignIns = new WeakMap<AgentClient, SignedInAccount>();
   readonly #clientModels = new WeakMap<AgentClient, AgentModelOption[]>();
   readonly #agentListedGenerations = new Map<string, number>();
   readonly #checkedModels = new Map<string, AgentModelOption[]>();
@@ -855,6 +859,54 @@ export class ProviderAccounts {
     return message;
   }
 
+  foundConnected(account: StoredProviderAccount, client: AgentClient): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const signedIn = this.#clientSignIns.get(client);
+      const state = this.#states.get(account.id);
+      if (
+        !signedIn ||
+        !state?.checkFailed ||
+        !this.#isCurrentAgent(account.id, client) ||
+        this.#signIns.has(account.id) ||
+        this.#removing.has(removalKey(account.provider, account.id))
+      )
+        return Effect.void;
+      const listed = this.#models.has(account.id);
+      const checkedAt = listed ? Date.now() : state.checkedAt;
+      this.#setConnected(account, signedIn, this.#usesKeyLogin(account), checkedAt);
+      if (listed || relistsAfterStart(account.provider)) return Effect.void;
+      return this.#host.readModels(client).pipe(
+        Effect.flatMap((models) =>
+          this.#models.has(account.id) || !this.#isCurrentAgent(account.id, client)
+            ? Effect.void
+            : this.#storeModels(account, models),
+        ),
+        Effect.forkIn(this.#host.scope(), { startImmediately: true }),
+        Effect.asVoid,
+      );
+    });
+  }
+
+  #isCurrentAgent(accountId: string, client: AgentClient): boolean {
+    return this.#clientGenerations.get(client) === this.agentGeneration(accountId);
+  }
+
+  #setConnected(
+    account: StoredProviderAccount,
+    signedIn: SignedInAccount,
+    usesApiKey: boolean,
+    checkedAt = Date.now(),
+  ): void {
+    this.#setState(account.id, {
+      state: "connected",
+      email: signedIn.email ?? null,
+      organization: signedIn.organization ?? null,
+      message: ownApiKeyNotice(signedIn),
+      usesApiKey,
+      checkedAt,
+    });
+  }
+
   #startCheck(account: StoredProviderAccount): Effect.Effect<void> {
     const provider = account.provider;
     return Effect.gen({ self: this }, function* () {
@@ -866,6 +918,7 @@ export class ProviderAccounts {
             this.#setState(account.id, {
               state: signedOut ? "signed-out" : "error",
               message: signedOut ? this.#signedOutMessage(account) : this.#message(provider, error),
+              checkFailed: !signedOut,
             });
           }),
         ),
@@ -1139,13 +1192,7 @@ export class ProviderAccounts {
                 )
               : null;
           if (usesApiKey) this.#forgetUsage(account.id);
-          this.#setState(account.id, {
-            state: "connected",
-            email,
-            organization,
-            message: ownApiKeyNotice(signedIn),
-            usesApiKey,
-          });
+          this.#setConnected(account, signedIn, usesApiKey);
           if (limit) this.#host.usageChanged(limit);
           yield* this.#storeModels(account, yield* this.#host.readModels(client));
         }),
@@ -1206,10 +1253,18 @@ export class ProviderAccounts {
     this.#agentGenerations.set(accountId, this.agentGeneration(accountId) + 1);
   }
 
-  agentStarted(account: StoredProviderAccount, client: AgentClient, generation: number): Effect.Effect<void> {
+  agentStarted(
+    account: StoredProviderAccount,
+    client: AgentClient,
+    signedIn: SignedInAccount,
+    generation: number,
+  ): Effect.Effect<void> {
     this.#clientGenerations.set(client, generation);
-    if (!relistsAfterStart(account.provider)) return Effect.void;
-    return Effect.sleep(PARTIAL_LIST_RECHECK_MS).pipe(
+    this.#clientSignIns.set(client, signedIn);
+    const recovery = this.#usesKey(account) ? Effect.void : this.foundConnected(account, client);
+    if (!relistsAfterStart(account.provider)) return recovery;
+    return recovery.pipe(
+      Effect.andThen(Effect.sleep(PARTIAL_LIST_RECHECK_MS)),
       Effect.andThen(this.readAgentModels(account.provider, account.id, client)),
       Effect.forkIn(this.#host.scope(), { startImmediately: true }),
       Effect.asVoid,
@@ -1224,9 +1279,7 @@ export class ProviderAccounts {
     if (!relistsAfterStart(provider)) return Effect.void;
     return Effect.gen({ self: this }, function* () {
       const current = () =>
-        this.#host
-          .agentClients(provider, accountId)
-          .filter((client) => this.#clientGenerations.get(client) === this.agentGeneration(accountId));
+        this.#host.agentClients(provider, accountId).filter((client) => this.#isCurrentAgent(accountId, client));
       const client = started ?? current().at(-1);
       if (!client || !current().includes(client)) return;
       const models = yield* this.#host.readModels(client);
@@ -1552,7 +1605,7 @@ export class ProviderAccounts {
     return gate;
   }
 
-  #setState(accountId: string, patch: Partial<Omit<AccountState, "checkedAt">>): void {
+  #setState(accountId: string, patch: Partial<AccountState>): void {
     const current = this.#states.get(accountId);
     if (patch.state && patch.state !== current?.state)
       logger.info("A provider account changed state.", { accountId, from: current?.state ?? null, to: patch.state });
@@ -1562,7 +1615,8 @@ export class ProviderAccounts {
       organization: patch.organization !== undefined ? patch.organization : (current?.organization ?? null),
       message: patch.message !== undefined ? patch.message : (current?.message ?? null),
       usesApiKey: patch.usesApiKey ?? current?.usesApiKey ?? false,
-      checkedAt: patch.state === "connected" || patch.state === "signed-out" ? Date.now() : (current?.checkedAt ?? 0),
+      checkFailed: patch.checkFailed ?? false,
+      checkedAt: patch.checkedAt ?? (patch.state === "signed-out" ? Date.now() : (current?.checkedAt ?? 0)),
     });
     this.#host.changed();
   }
