@@ -162,6 +162,8 @@ export const messages = {
   "error.provider.claudeNotStartedHint": "พบ Claude CLI แต่เริ่มทำงานไม่ได้ รัน `claude --version` ในเทอร์มินัลใหม่",
   "error.provider.claudeManagedNotStarted": "ดาวน์โหลด Claude แล้วแต่เริ่มทำงานไม่ได้ ดาวน์โหลดอีกครั้งใน OpenBot",
   "error.provider.claudeMissing": "ยังไม่ได้ดาวน์โหลด Claude ดาวน์โหลดใน OpenBot เพื่อดำเนินการต่อ",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    'Claude Code นี้เปิดไฟล์ที่ OpenBot ส่งให้ไม่ได้ ซึ่งอาจเกิดขึ้นเมื่อทำงานใน WSL หากในผู้ให้บริการมี "ใช้เวอร์ชันของ OpenBot" สำหรับ Claude ให้เลือกปุ่มนั้น หากไม่มี ให้นำ Claude Code นี้ออกจาก PATH ในคอมพิวเตอร์ที่รัน OpenBot แล้วรีสตาร์ท OpenBot',
   "error.provider.grokOutdated": "Grok CLI {version} เก่าเกินไป OpenBot ต้องใช้เวอร์ชัน 1.0.5 ขึ้นไป",
   "error.provider.grokNotStarted": "พบ Grok CLI แต่เริ่มทำงานไม่ได้",
   "error.provider.grokNotStartedHint": "พบ Grok CLI แต่เริ่มทำงานไม่ได้ รัน `grok --version` ในเทอร์มินัลใหม่",

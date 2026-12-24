@@ -183,6 +183,8 @@ export const messages = {
     "Claude CLI bulundu ama başlatılamadı. Yeni bir terminalde `claude --version` çalıştırın.",
   "error.provider.claudeManagedNotStarted": "Claude indirildi ancak başlatılamadı. OpenBot içinde yeniden indirin.",
   "error.provider.claudeMissing": "Claude indirilmemiş. Devam etmek için OpenBot'ta indirin.",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    "Bu Claude Code, OpenBot’un verdiği dosyaları açamıyor. Bu, WSL içinde çalıştığında olabilir. Sağlayıcılar’da Claude için “OpenBot sürümünü kullan” görünüyorsa onu seçin. Görünmüyorsa OpenBot’u çalıştıran bilgisayarda bu Claude Code’u PATH’ten kaldırın ve OpenBot’u yeniden başlatın.",
   "error.provider.grokOutdated":
     "Grok CLI {version} eski kalmış. OpenBot için 1.0.5 ya da daha yeni bir sürüm gerekir.",
   "error.provider.grokNotStarted": "Grok CLI bulundu ama başlatılamadı.",

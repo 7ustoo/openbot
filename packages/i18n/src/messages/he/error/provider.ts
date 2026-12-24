@@ -174,6 +174,8 @@ export const messages = {
     "Claude CLI נמצא אך לא ניתן להפעיל אותו. יש להריץ `claude --version` בטרמינל חדש.",
   "error.provider.claudeManagedNotStarted": "Claude הורד אך לא ניתן להפעיל אותו. יש להוריד אותו שוב ב-OpenBot.",
   "error.provider.claudeMissing": "Claude לא הורד. יש להוריד אותו ב-OpenBot כדי להמשיך.",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    "Claude Code זה לא יכול לפתוח את הקבצים ש-OpenBot נותן לו. זה יכול לקרות כשהוא פועל ב-WSL. אם ב„ספקים” מופיע „השתמש בגרסה של OpenBot” עבור Claude, יש לבחור בו. אם לא, יש להסיר את Claude Code זה מ-PATH במחשב שמריץ את OpenBot ולהפעיל מחדש את OpenBot.",
   "error.provider.grokOutdated": "Grok CLI {version} ישן מדי. OpenBot דורש גרסה 1.0.5 ומעלה.",
   "error.provider.grokNotStarted": "Grok CLI נמצא אך לא ניתן להפעיל אותו.",
   "error.provider.grokNotStartedHint": "Grok CLI נמצא אך לא ניתן להפעיל אותו. יש להריץ `grok --version` בטרמינל חדש.",

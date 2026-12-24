@@ -184,6 +184,8 @@ export const messages = {
   "error.provider.claudeManagedNotStarted":
     "Claude is gedownload, maar kon niet worden gestart. Download het opnieuw in OpenBot.",
   "error.provider.claudeMissing": "Claude is niet gedownload. Download het in OpenBot om door te gaan.",
+  "error.provider.claudeCannotReadOpenBotFiles":
+    "Deze Claude Code kan de bestanden die OpenBot geeft niet openen. Dit kan gebeuren als hij in WSL draait. Zie je bij Aanbieders ‘Versie van OpenBot gebruiken’ voor Claude, kies dat dan. Zo niet, haal deze Claude Code uit PATH op de computer waarop OpenBot draait en start OpenBot opnieuw.",
   "error.provider.grokOutdated": "Grok CLI {version} is te oud. OpenBot vereist 1.0.5 of nieuwer.",
   "error.provider.grokNotStarted": "Grok CLI is gevonden, maar kon niet worden gestart.",
   "error.provider.grokNotStartedHint":
