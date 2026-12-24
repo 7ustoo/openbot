@@ -22,9 +22,11 @@ export async function sessionFetch(input: string | URL | Request, init?: Request
 
 const MANUAL_REDIRECT_REFUSAL = "Redirect was cancelled";
 
-const UNDELIVERED_STATUSES = new Set([502, 503, 504]);
+const UNDELIVERED_STATUSES = new Set([403, 407, 502, 503, 504]);
 
 const ADDRESS_LOOKUP_TIMEOUT_MS = 500;
+
+const PROXY_LOOKUP_TIMEOUT_MS = 1_000;
 
 const DIRECT_ANSWER_TIMEOUT_MS = 1_000;
 
@@ -38,12 +40,15 @@ export function resolveSessionProxy(url: string): Effect.Effect<string> {
 }
 
 const connectsDirectly = Effect.fn("ModelServerFetch.connectsDirectly")(function* (url: string) {
-  if ((yield* resolveSessionProxy(url)) === "DIRECT") return true;
   const addresses = yield* hostAddresses(new URL(url), systemAddressLookup).pipe(
     Effect.timeout(ADDRESS_LOOKUP_TIMEOUT_MS),
     Effect.catch(() => Effect.succeed<readonly string[]>([])),
   );
-  return addresses.length > 0 && !addresses.some(isPublicAddress);
+  if (addresses.length > 0 && !addresses.some(isPublicAddress)) return true;
+  const rules = yield* resolveSessionProxy(url).pipe(
+    Effect.timeoutOrElse({ duration: PROXY_LOOKUP_TIMEOUT_MS, orElse: () => Effect.succeed("DIRECT") }),
+  );
+  return rules === "DIRECT";
 });
 
 async function fetchBeforeDeadline(url: string, init: RequestInit): Promise<Response> {
