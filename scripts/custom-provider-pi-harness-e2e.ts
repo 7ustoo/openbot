@@ -542,7 +542,11 @@ try {
     Math.max(...stepSizes) <= LONG_CHAT_WINDOW,
     "Pi must shorten large tool calls and results that do not fit.",
   );
-  assert.ok(Math.max(...stepSizes) > LONG_CHAT_WINDOW / 2, "Pi must not shorten more than is necessary.");
+  const nextStep = report.requests.slice(stepStart).find((request) => request.tools > 0 && !request.startsLargeStep);
+  assert.ok(
+    nextStep && Math.ceil(nextStep.characters / 4) > LONG_CHAT_WINDOW / 2,
+    "Pi must not shorten more than is necessary.",
+  );
 
   const oldThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${OLD_CHAT_MODEL}` });
   for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1)
