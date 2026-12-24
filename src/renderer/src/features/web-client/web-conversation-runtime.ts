@@ -13,6 +13,7 @@ import {
   STORAGE_CAPABILITY,
   type TeamRealtimeEvent,
   type TestRoutineInput,
+  withoutGitHubPages,
 } from "@openbot/contracts/ipc";
 import {
   AGENT_EMAIL_SEND_CAPABILITY,
@@ -71,6 +72,8 @@ import { WEBHOOK_DOMAIN_CAPABILITY } from "@openbot/contracts/team-protocol/webh
 import { runTeamEffect } from "@openbot/team-client";
 import {
   deleteSharedTable,
+  getHostMcpAccess,
+  githubConnectorRequest,
   installAgentSkill,
   listAgentSkills,
   listMcpServers,
@@ -486,6 +489,10 @@ export function createWebConversationRuntime(
               if (serverId !== hostId()) throw new Error(currentText().t("webClient.error.hostChanged"));
               return runTeamEffect(testMcpServer(adminRequest(), input).pipe(Effect.mapError((error) => error.cause)));
             },
+            getMcpAccess: async (serverId) => {
+              if (serverId !== hostId()) throw new Error(currentText().t("webClient.error.hostChanged"));
+              return runTeamEffect(getHostMcpAccess(adminRequest()).pipe(Effect.mapError((error) => error.cause)));
+            },
           }
         : {}),
       listWorkspaceDirectory: ({ agentId, path }) => remote.workspaceDirectory(agentId, path),
@@ -542,6 +549,18 @@ export function createWebConversationRuntime(
         : unavailable,
       setMessageReaction: (input) => remote.react(input),
     },
+    githubConnector: adminRequest
+      ? {
+          hostStatus: async (serverId) => {
+            if (serverId !== hostId()) throw new Error(currentText().t("webClient.error.hostChanged"));
+            return withoutGitHubPages(
+              await runTeamEffect(
+                githubConnectorRequest(adminRequest(), "githubStatus").pipe(Effect.mapError((error) => error.cause)),
+              ),
+            );
+          },
+        }
+      : undefined,
     browser: {
       capturePreview: remote.browserPreview ?? unavailable,
       closePictureInPicture: async () => {},
