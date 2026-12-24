@@ -298,7 +298,7 @@ agent can give to the user. With no key it answers 503, and the desktop keeps th
   the planned retry time. When the write still runs with a user token on such a repository, the result
   tells the agent that GitHub shows that user as the author, so the agent tells the user. A write is
   never sent again under another token. A tool that is not in the cached list makes the proxy read the
-  tool list once, for up to 2 seconds; when that read fails, the tool counts as a write.
+  tool list once, and the call waits up to 2 seconds for it. When that read fails or is late, the tool counts as a write.
   The proxy masks secrets in text, metadata and structured data before it splits or stores a reply.
   It limits each tool result to 40,000 bytes of UTF-8 JSON, including the cursor notice.
   `openbot_read_result_page` reads the next part from host memory. It checks the current account

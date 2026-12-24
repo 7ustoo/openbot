@@ -65,6 +65,8 @@ async function checkWriteAuthor(directory: string): Promise<void> {
   let renewals = 0;
   let answerTokens: () => Response | Promise<Response> = () => new Response("{}", { status: 500 });
   let holdToolList: Promise<void> = new Promise(() => undefined);
+  let expireToolList = false;
+  let reconnectDelayMs = 0;
   let holdWrite: Promise<void> = Promise.resolve();
   let writeStarted = Promise.withResolvers<void>();
   const writes: string[] = [];
@@ -96,13 +98,19 @@ async function checkWriteAuthor(directory: string): Promise<void> {
     const message = JSON.parse(String(init.body));
     if (message.id === undefined) return new Response(null, { status: 202 });
     const reply = (result: unknown) => Response.json({ jsonrpc: "2.0", id: message.id, result });
-    if (message.method === "initialize")
+    if (message.method === "initialize") {
+      await new Promise((done) => setTimeout(done, reconnectDelayMs));
       return reply({
         protocolVersion: message.params.protocolVersion,
         capabilities: { tools: {} },
         serverInfo: { name: "fake-github", version: "1.0.0" },
       });
+    }
     if (message.method === "tools/list") {
+      if (expireToolList) {
+        expireToolList = false;
+        return new Response("{}", { status: 404 });
+      }
       await holdToolList;
       return reply({ tools });
     }
@@ -171,6 +179,14 @@ async function checkWriteAuthor(directory: string): Promise<void> {
       "a repository outside the app gets no renewal and no note",
       outside.token === FIRST_TOKEN && outside.renewed === 0 && !outside.note,
     );
+
+    expireToolList = true;
+    reconnectDelayMs = 2_500;
+    const sentBeforeReconnect = writes.length;
+    await call("unlisted_tool", "elsewhere");
+    reconnectDelayMs = 0;
+    await call("add_comment", "elsewhere");
+    check("calls go on after a slow reconnect for the tool list", writes.length === sentBeforeReconnect + 2);
 
     now += 51 * 60_000;
     answerTokens = () => tokensFor("globex");

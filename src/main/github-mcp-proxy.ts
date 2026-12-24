@@ -17,7 +17,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { readJsonBody } from "../backend/local-mcp-bridge";
 import {
@@ -44,6 +44,7 @@ const UPSTREAM_CONNECT_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_TOOL_LIST_PAGES = 10;
 const WRITE_TOOL_LIST_WAIT_MS = 2_000;
+const TOOL_LIST_LIMIT_MS = 30_000;
 const MISSING_PERMISSION = "Resource not accessible by integration";
 const REPOSITORY_CREATION_HINT =
   'OpenBot cannot create repositories for this owner. GitHub needs the "Administration: write" permission of the ' +
@@ -291,7 +292,7 @@ export class GitHubMcpProxy {
       const access = { user: user.id, source: user.id, owner, name, revoked: false };
       return runCauseEffect(
         Effect.gen({ self: this }, function* () {
-          const write = owner && name && (yield* this.#isWrite(params.name, userToken, extra.signal));
+          const write = owner && name && (yield* this.#isWrite(params.name, userToken));
           if (write) {
             yield* this.#options.prepareWrite(owner, name);
             if (this.#upstreams.get(userToken) !== user) return nothingSentResult();
@@ -378,13 +379,16 @@ export class GitHubMcpProxy {
     this: GitHubMcpProxy,
     tool: string,
     userToken: string,
-    signal: AbortSignal,
   ): Effect.fn.Return<boolean> {
     if (!this.#readOnlyTools.has(tool)) {
-      const listed = yield* this.#listToolAnnotations(userToken, signal).pipe(
-        Effect.timeout(WRITE_TOOL_LIST_WAIT_MS),
-        Effect.as(true),
-        Effect.catch(() => Effect.succeed(false)),
+      const listing = yield* Effect.forkDetach(
+        this.#listToolAnnotations(userToken, AbortSignal.timeout(TOOL_LIST_LIMIT_MS)).pipe(
+          Effect.as(true),
+          Effect.catch(() => Effect.succeed(false)),
+        ),
+      );
+      const listed = yield* Fiber.join(listing).pipe(
+        Effect.timeoutOrElse({ duration: WRITE_TOOL_LIST_WAIT_MS, orElse: () => Effect.succeed(false) }),
       );
       if (!listed) return true;
       if (!this.#readOnlyTools.has(tool)) this.#readOnlyTools.set(tool, true);
