@@ -10,6 +10,7 @@ export const messages = {
   "notification.finished": "Çalışmayı bitirdi.",
   "notification.workflowApproval": "Bir adım onayınızı bekliyor.",
   "notification.workflowOutput": "Bir iş akışının yeni bir sonucu var.",
+  "notification.workflowFailed": "İş akışı başarısız oldu. Nedenini görmek için açın.",
   "notification.failed": "Hata nedeniyle durdu.",
   "notification.subagentFailed": "Bir alt ajan bir hatayla durdu.",
   "notification.subagentFailedFor": "Bir alt ajan bir hatayla durdu: {task}",

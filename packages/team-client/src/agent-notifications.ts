@@ -10,6 +10,7 @@ import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import type { AppFormat, AppTranslate } from "@openbot/i18n";
 import { htmlReplyText } from "./html-reply-text";
 import { hideRedactionMarks, messageSummary } from "./message-summary";
+import { routinePausedAlert } from "./routine-failure-text";
 
 export interface AgentNotificationContent {
   title: string;
@@ -104,6 +105,7 @@ export function agentEventCanNotify(event: AgentEvent | TeamRealtimeEvent): bool
     case "prompt":
     case "approval":
     case "browser-takeover-requested":
+    case "routine-paused":
       return true;
     case "turn-completed":
       return event.status === "completed" || event.status === "failed";
@@ -169,7 +171,12 @@ export function teammateTurnCompleted(event: AgentEvent): boolean {
 }
 
 export function agentEventNeedsUser(event: AgentEvent): boolean {
-  return event.type === "prompt" || event.type === "approval" || event.type === "browser-takeover-requested";
+  return (
+    event.type === "prompt" ||
+    event.type === "approval" ||
+    event.type === "browser-takeover-requested" ||
+    event.type === "routine-paused"
+  );
 }
 
 export function agentEventRequestThread(event: AgentEvent): string | null {
@@ -184,6 +191,7 @@ export function agentEventAgentId(event: AgentEvent): string | null {
     case "prompt":
     case "turn-completed":
     case "subagent-failed":
+    case "routine-paused":
       return event.agentId;
     case "approval":
       return event.approval.agentId;
@@ -256,6 +264,11 @@ function notificationSubject(
   if (event.type === "browser-takeover-requested") {
     const { agentId, threadId } = event.request;
     return { body: translate("notification.needsBrowserStep"), agentId, threadId };
+  }
+  if (event.type === "routine-paused") {
+    const { agentId, name, reason } = event;
+    const shownName = preview && plainPreview(preview.redact(name));
+    return { body: routinePausedAlert(translate, shownName, reason), agentId, threadId: null };
   }
   if (level !== "all") return null;
   if (event.type === "subagent-failed") {

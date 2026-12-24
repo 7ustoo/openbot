@@ -10,6 +10,7 @@ export const messages = {
   "notification.finished": "Travail terminé.",
   "notification.workflowApproval": "Une étape attend votre approbation.",
   "notification.workflowOutput": "Un workflow a un nouveau résultat.",
+  "notification.workflowFailed": "Le workflow a échoué. Ouvrez-le pour voir pourquoi.",
   "notification.failed": "Arrêté à cause d’une erreur.",
   "notification.subagentFailed": "Un sous-agent s’est arrêté à cause d’une erreur.",
   "notification.subagentFailedFor": "Un sous-agent s’est arrêté à cause d’une erreur : {task}",
