@@ -509,6 +509,7 @@ import { createNearIntentsGateway } from "./near-intents-gateway";
 import { NearWalletService } from "./near-wallet-service";
 import { NEAR_PASSKEY_WALLET_ORIGIN, NearOwnerSigning, nearPasskeyPageOrigin } from "./near-wallet-signing";
 import { NearWalletStore } from "./near-wallet-store";
+import { createNewAgentSkillsStore } from "./new-agent-skills-store";
 import { NotificationPreferenceStore } from "./notification-preference-store";
 import { NotificationRulesStore } from "./notification-rules-store";
 import { OnePasswordConnectorService } from "./onepassword-connector-service";
@@ -717,6 +718,7 @@ const BUSY_MESSAGE_MODE_PREFERENCE_FILE = "openbot-busy-message-mode-v1.json";
 const AGENT_DEFAULTS_PREFERENCE_FILE = "openbot-agent-defaults-v1.json";
 const AGENT_MEMORY_LIMIT_PREFERENCE_FILE = "openbot-agent-memory-limit-v1.json";
 const AGENT_SKILL_LIMIT_PREFERENCE_FILE = "openbot-agent-skill-limit-v1.json";
+const NEW_AGENT_SKILLS_FILE = "openbot-new-agent-skills-v1.json";
 const RETENTION_POLICY_FILE = "openbot-retention-v1.json";
 const MEMORY_REVIEW_PREFERENCE_FILE = "openbot-memory-review-v1.json";
 const SKILL_LEARNING_PREFERENCE_FILE = "openbot-skill-learning-v1.json";
@@ -2110,6 +2112,7 @@ export async function createApplicationServices({
   const agentSkillLimit = createAgentSkillLimitPreferenceStore(
     join(app.getPath("userData"), AGENT_SKILL_LIMIT_PREFERENCE_FILE),
   );
+  const newAgentSkills = createNewAgentSkillsStore(join(app.getPath("userData"), NEW_AGENT_SKILLS_FILE));
   const memoryReview = new MemoryReviewPreferenceStore(join(app.getPath("userData"), MEMORY_REVIEW_PREFERENCE_FILE));
   const agentNotificationLevels = new AgentNotificationLevelStore(
     join(app.getPath("userData"), AGENT_NOTIFICATION_LEVELS_FILE),
@@ -2233,6 +2236,7 @@ export async function createApplicationServices({
       busyMessageMode.load(),
       agentMemoryLimit.load(),
       agentSkillLimit.load(),
+      newAgentSkills.load(),
       retentionPolicy.load(),
       agentNotificationLevels.load(),
       notificationRules.load(),
@@ -3062,6 +3066,7 @@ export async function createApplicationServices({
     bundledExecutables: providerRuntimes.bundledExecutables(),
     prepareAgentWorkspace: (agent) =>
       Effect.forEach(managedSkills, (skill) => skill.syncAgent(agent), { discard: true }),
+    installNewAgentSkills: (agentId) => skills.installForNewAgent(agentId),
     hostedSites: {
       list: () => hostedSites.list().pipe(toHostedSiteOperationFailed),
       publish: (input, roots) => hostedSites.publish(input, roots).pipe(toHostedSiteOperationFailed),
@@ -3949,6 +3954,7 @@ export async function createApplicationServices({
     () => agentSkillLimit.get().limit,
     fitSkillIcon,
     () => customAgents.configs(),
+    newAgentSkills,
   );
   const marketplaceAgents = new AgentMarketplaceService(marketplaceAuth, service, skills);
   const agentTemplates = new AgentTemplateService(
@@ -3959,6 +3965,7 @@ export async function createApplicationServices({
       installVersion: (input) => skills.installVersion(input),
       library: () => skills.requireLocalLibrary(),
       installLocal: (input) => skills.installLocal(input),
+      installForNewAgent: (agentId) => skills.installForNewAgent(agentId),
     },
     marketplaceAuth,
   );

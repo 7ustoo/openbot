@@ -710,6 +710,7 @@ export interface AgentServiceOptions {
   apiReference?: typeof automaticApiReference;
   bundledExecutables?: BundledProviderExecutables;
   prepareAgentWorkspace?: (agent: AgentSummary) => Effect.Effect<void, AgentLifecycleFailed>;
+  installNewAgentSkills?: (agentId: string) => Effect.Effect<void>;
   hostedSites?: AgentHostedSites | null;
   visualPreview?: ChatVisualPreviewHost | null;
   gamePlaytest?: GamePlaytestHost;
@@ -968,6 +969,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
   readonly #endpoints: CustomEndpoints;
   readonly #prepareAgentWorkspace: (agent: AgentSummary) => Effect.Effect<void, AgentLifecycleFailed>;
+  readonly #installNewAgentSkills: (agentId: string) => Effect.Effect<void>;
   readonly #hostedSites: HostedSiteCoordinator;
   readonly #conversation: ConversationRuntime;
   readonly #attention: AttentionRegistry;
@@ -1124,6 +1126,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       clientFactory = null,
       bundledExecutables = DEFAULT_BUNDLED_EXECUTABLES,
       prepareAgentWorkspace = () => Effect.void,
+      installNewAgentSkills = () => Effect.void,
       hostedSites = null,
       sidebarLayout = null,
       sidebarUnpin = null,
@@ -1233,6 +1236,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#mailbox = mailbox;
     this.#browser = browser;
     this.#prepareAgentWorkspace = prepareAgentWorkspace;
+    this.#installNewAgentSkills = installNewAgentSkills;
     this.#conversation = new ConversationRuntime(
       store,
       (event) => this.#emit(event),
@@ -5443,6 +5447,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         yield* this.#prepareAgentWorkspace(agent);
         agent = yield* this.#assignNewAgentModel(agent, input, !input.starter);
         if (configure) agent = yield* configure(agent);
+        yield* this.#installNewAgentSkills(agent.id);
         yield* this.#store
           .ensureThreadId(agent.id)
           .pipe(
@@ -5636,6 +5641,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       title?: string;
       startOnRunnableProvider?: boolean;
       workspaceOnly?: boolean;
+      newAgentSkills?: boolean;
     },
   ) {
     let agent = yield* this.#store
@@ -5661,6 +5667,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 (failure) => new AgentLifecycleFailed({ operation: "set profile title", cause: failure.cause }),
               ),
             );
+        if (input.newAgentSkills) yield* this.#installNewAgentSkills(agent.id);
         this.#emit({ type: "agents-changed", agents: this.listAgents() });
         return agent;
       }).pipe(
