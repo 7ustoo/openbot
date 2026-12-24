@@ -47,6 +47,11 @@ describe("repository files in GitHub replies", () => {
     ["compose.yaml", `DATABASE_URL: postgres://app:\${DB_PASSWORD}@db/app\n`],
     ["db.py", 'url = "postgres://%s:%s@%s/%s"\nnamed = "postgres://%(user)s:%(password)s@db"\n'],
     ["run.sh", 'psql "postgres://$user:$password@$host/$name"\n'],
+    ["deploy.sh", 'psql "postgres://app:$DB2_PASSWORD@db/app"\n'],
+    [
+      "src/notify.ts",
+      "post(`https://discord.com/api/webhooks/{webhookId}/{discordWebhookToken}`);\n".replaceAll("{", "${"),
+    ],
     ["docs/proxy.md", "Type an address such as socks5://user:password@host:1080.\n"],
     ["pem.py", 'START = b"-----BEGIN PRIVATE KEY-----"\nEND = b"-----END PRIVATE KEY-----"\n'],
     ["publish.py", "ghp_import.ghp_import(site)\n"],
@@ -72,6 +77,11 @@ describe("repository files in GitHub replies", () => {
     ['"Authorization": "ApiKey abcdef1234567890"', '"Authorization": "[redacted]"'],
     ["curl -H 'X-Auth: Bearer 9f2b3c4d5e6f7a8b'", "curl -H 'X-Auth: [redacted]'"],
     ["Cookie: theme=dark; session=9f2b3c4d5e6f", "Cookie: [redacted]"],
+    [
+      "Use `https://hooks.slack.com/services/T01/B01/9f2b3c4d5e6f7a8b`.",
+      "Use `https://hooks.slack.com/services/[redacted]",
+    ],
+    ["Authorization: GenieKey 9f2b3c4d-5e6f", "Authorization: [redacted]"],
     ["key: sk-ant-api03-9f2b3c4d5e6f", "key: [redacted]"],
     ["postgres://app:s3cretpw@db/app", "postgres://app:[redacted]@db/app"],
     ["https://hooks.slack.com/services/T01/B01/9f2b3c4d5e6f7a8b", "https://hooks.slack.com/services/[redacted]"],

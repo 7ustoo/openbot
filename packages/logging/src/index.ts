@@ -215,12 +215,12 @@ export function redactSourceFile(value: string): string {
 }
 
 const SOURCE_AUTHORIZATION =
-  /(authorization["'`]?[ \t]*[=:]+[ \t]*["'`]?)(?:basic|bearer|api-?key|token|negotiate|ntlm|dpop)[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
+  /(authorization["'`]?[ \t]*[=:]+[ \t]*["'`]?)(?!await\b|new\b|typeof\b)[a-z][a-z0-9_-]{0,31}[ \t]+([A-Za-z0-9._~+/=-]{8,})(?![A-Za-z0-9._~+/=(-])/giu;
 const SOURCE_BEARER = /bearer[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
 const SOURCE_COOKIE = /(\bcookie["'`]?[ \t]*:[ \t]*["'`]?)([\w.-]{1,256}=[A-Za-z0-9%+/_-][^\r\n"'`$]{0,4096})/giu;
 const GENERATED_VALUE = /^(?=.{8})(?:.*\d|.*[a-z][A-Z])/u;
 const PASSWORD_PLACEHOLDER =
-  /^(?:\$\{[^}:]*\}|\$\([^)]*\)|\$[A-Za-z_]+|\{+[^{}]*\}+|%(?:\([^)]*\))?[a-z]|%[A-Za-z_]+%|\*+|pass|passwd|password)$/iu;
+  /^(?:\$\{[^}:]*\}|\$\([^)]*\)|\$[A-Za-z_]+|\$[A-Z_][A-Z0-9_]*|\{+[^{}]*\}+|%(?:\([^)]*\))?[a-z]|%[A-Z_][A-Z0-9_]*%|\*+|pass|passwd|password|PASS|PASSWORD)$/u;
 const GENERIC_KEY_PREFIX = /^(?:sk[-_]|xai-|gh[oprsu]_)/u;
 const PEM_KEY_DATA = /[A-Za-z0-9+/=]{32}/u;
 const COOKIE_EXPIRY = /^\s*expires=/iu;
@@ -230,9 +230,8 @@ function isPlainIdentifier(key: string): boolean {
 }
 
 function hasWebhookToken(path: string): boolean {
-  return path
-    .split("/")
-    .some((part) => /^[\w-]{16,}$/u.test(part) && !/^\d+$/u.test(part) && GENERATED_VALUE.test(part));
+  const literalPath = path.replace(/\{[^}]*\}/gu, "");
+  return (literalPath.match(/[\w-]{16,}/gu) ?? []).some((part) => !/^\d+$/u.test(part) && GENERATED_VALUE.test(part));
 }
 
 function hasCookieValue(pairs: string): boolean {
