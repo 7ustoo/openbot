@@ -110,6 +110,7 @@ class StagedReleaseUpdater extends EventEmitter {
     this.status = { ...this.status, ...change };
     this.emit("status", this.status);
   }
+  setAutomaticRefusal = () => {};
   getStatus = () => this.status;
   checkForUpdates = () => Effect.sync(() => this.status);
   downloadUpdate = () => Effect.sync(() => this.status);
