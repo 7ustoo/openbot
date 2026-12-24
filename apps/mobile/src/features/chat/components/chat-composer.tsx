@@ -321,12 +321,12 @@ export const ChatComposer = memo(function ChatComposer({
       : [];
   const tagSuggestions = [...referenceSuggestions, ...skillSuggestions];
   const inlinePrediction = useRef<InlinePrediction | null>(null);
-  const [predictedDraft, setPredictedDraft] = useState("");
+  const [shownPrediction, setShownPrediction] = useState<InlinePrediction | null>(null);
   const keepInlinePrediction = (prediction: InlinePrediction | null) => {
     inlinePrediction.current = prediction;
-    setPredictedDraft(prediction?.start === 0 ? prediction.text : "");
+    setShownPrediction(prediction);
   };
-  const hasDraft = Boolean(draft.trim() && draft !== predictedDraft) || files.length > 0;
+  const hasDraft = Boolean(withoutInlinePrediction(draft, shownPrediction).trim()) || files.length > 0;
   const inputRef = useRef<TextInputInstance>(null);
   const isFocused = useIsFocused();
   const latestTextRef = useRef(draft);
