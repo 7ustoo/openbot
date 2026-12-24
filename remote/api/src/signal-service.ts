@@ -1267,6 +1267,7 @@ export class SignalService {
     if (floor > through) return;
     this.#telegramRouteFloor.set(route, through + 1);
     this.#telegramChats.delete(route);
+    this.#queue.forget(queueRouteKey("telegram", route));
   }
 
   setDiscordMembership(membership: DiscordMembership | null): void {

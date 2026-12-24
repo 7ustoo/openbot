@@ -1792,6 +1792,20 @@ try {
       const lookups = routeWakes.filter((call) => call.chatId === HELD_CHAT).length;
       expect(lookups === 1, `route lookups for a computer that is not hosted: ${lookups}`);
       await leave(back);
+      const revoked = JSON.stringify({
+        type: "telegram-route-revoked",
+        botId: BOT_ID,
+        chatId: HELD_CHAT,
+        through: 2,
+      });
+      const revokedAt = nowSeconds();
+      const signature = hmac(AUTH_WEBHOOK_SECRET, `${revokedAt}.${revoked}`, "base64url");
+      expect((await postAuthEvent(revoked, revokedAt, signature)).status === 204, "The revoke was refused.");
+      await postUpdate(update(HELD_CHAT, "after the unlink"));
+      await waitUntil(
+        () => routeWakes.filter((call) => call.chatId === HELD_CHAT).length === 2,
+        "new route lookup after an unlink",
+      );
 
       const sleepingRoute = await route(SLEEPING_HELD_CHAT_HOST_ID, SLEEPING_HELD_CHAT);
       await leave(await open(SLEEPING_HELD_CHAT_HOST_ID, sleepingRoute));
