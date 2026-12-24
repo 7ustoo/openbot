@@ -5192,6 +5192,9 @@ export class ProviderRuntime implements ProviderPort {
   #bindClient(client: AgentClient): void {
     this.#configRevisions.set(client, this.#hooks.captureConfigRevision());
     this.#clientCredentialSettings.set(client, this.#credentialSettings(client.provider));
+    client.on("notification", ({ method, params }) => {
+      if (method === "error") this.#reportRefusedCredential(client, params);
+    });
     this.#hooks.bindClient(client);
     const readAcpRequestEcho = createAcpRequestEchoReader();
     client.on("diagnostic", (raw, origin) => {
@@ -5326,7 +5329,6 @@ export class ProviderRuntime implements ProviderPort {
       }
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
-        this.#reportRefusedCredential(client, notification.params);
       }
       if (notification.method === CUSTOM_AGENT_MODELS_LISTED) this.#relistLateModels(client);
     });

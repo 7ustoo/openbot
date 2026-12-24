@@ -108,6 +108,7 @@ export function createTeamProtocolV8Event(
     queueWelcome?: boolean;
     errorLink?: boolean;
     turnRetry?: boolean;
+    signInRetry?: boolean;
     deltaItemType?: boolean;
   } = {},
 ): TeamProtocolV2EventFrame {

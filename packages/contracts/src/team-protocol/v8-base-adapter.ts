@@ -161,6 +161,7 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
     queueWelcome?: boolean;
     errorLink?: boolean;
     turnRetry?: boolean;
+    signInRetry?: boolean;
     deltaItemType?: boolean;
   } = {},
 ): string | null {
@@ -254,7 +255,9 @@ export function encodeTeamProtocolV8BaseCurrentEvent(
   const withReason = options.browserSignIn ? restoreBrowserTakeoverReason(withSecrets, wireValue) : withSecrets;
   const withVaultSkip = options.browserVaultSkip ? restoreBrowserVaultSkip(withReason, wireValue) : withReason;
   const withLink = errorLink ? withAgentErrorLink(withVaultSkip, currentValue, true) : withVaultSkip;
-  const withRetry = turnRetry ? withAgentTurnRetry(withLink, currentValue, true) : withLink;
+  const withRetry = turnRetry
+    ? withAgentTurnRetry(withLink, currentValue, true, options.signInRetry === true)
+    : withLink;
   return JSON.stringify(deltaItemType ? withConversationDeltaItemType(withRetry, currentValue, true) : withRetry);
 }
 

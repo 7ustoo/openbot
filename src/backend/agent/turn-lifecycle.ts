@@ -762,6 +762,7 @@ export class TurnLifecycle {
   readonly #capacityNotices = new Set<string>();
   readonly #retryNotices = new Set<string>();
   readonly #gaveUpRetries = new Map<string, number>();
+  readonly #signInRetries = new Set<string>();
   readonly #runningTurns = new Map<string, RunningTurn>();
   readonly #unreadReports = new Map<string, Map<string, string>>();
   readonly #selfStartedOrigins = new Map<string, readonly string[]>();
@@ -1030,6 +1031,21 @@ export class TurnLifecycle {
     return this.#gaveUpRetries.get(turnId);
   }
 
+  offersSignInRetry(turnId: string): boolean {
+    return this.#signInRetries.has(turnId);
+  }
+
+  #noteSignInFailure(agentId: string, turnId: string): void {
+    const running = this.#runningTurns.get(turnId);
+    if (!running || this.#hooks.signInMissing(agentId) || !this.#mayRunSilentTurnAgain(agentId, turnId, running))
+      return;
+    this.#signInRetries.add(turnId);
+    for (const oldest of this.#signInRetries) {
+      if (this.#signInRetries.size <= GAVE_UP_RETRY_LIMIT) break;
+      this.#signInRetries.delete(oldest);
+    }
+  }
+
   #noteGaveUpRetries(turnId: string, attempts: number): void {
     this.#gaveUpRetries.delete(turnId);
     this.#gaveUpRetries.set(turnId, attempts);
@@ -1180,6 +1196,7 @@ export class TurnLifecycle {
     if (deliveries.length === 0) return false;
     for (const { delivery } of deliveries) yield* this.#mailbox.requeueFailed(delivery.id).pipe(toTurnOperationFailed);
     this.#gaveUpRetries.delete(turnId);
+    this.#signInRetries.delete(turnId);
     this.acknowledgeFailedTurn(agentId, turnId);
     const snapshot = this.#conversation.ensureSnapshot(agentId, threadId);
     for (const { delivery } of deliveries) this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
@@ -3818,6 +3835,7 @@ export class TurnLifecycle {
         if (notification.method === "error" && errorTurnId && this.#runningTurns.has(errorTurnId)) {
           if (isRecord(params) && typeof params.retryAttempts === "number" && params.retryAttempts > 0)
             this.#noteGaveUpRetries(errorTurnId, Math.round(params.retryAttempts));
+          if (causeCode === "authentication" && agentId) this.#noteSignInFailure(agentId, errorTurnId);
           this.#turnErrors.set(errorTurnId, shownMessage);
           this.#turnCauses.set(errorTurnId, causeCode);
           if (causeCode === "stalled" || (isRecord(params) && params.stoppedBy === "openbot"))

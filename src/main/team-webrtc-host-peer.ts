@@ -39,6 +39,7 @@ import {
 import {
   AGENT_ERROR_LINK_CAPABILITY,
   AGENT_SETUP_GUIDE_CAPABILITY,
+  AGENT_SIGN_IN_RETRY_CAPABILITY,
   AGENT_TURN_RETRY_CAPABILITY,
   BROWSER_SIGN_IN_CAPABILITY,
   BROWSER_VAULT_SKIP_CAPABILITY,
@@ -1367,6 +1368,7 @@ export class TeamWebRtcHostPeer {
                 queueWelcome: this.#peerCapabilities.has(QUEUE_WELCOME_CAPABILITY),
                 errorLink: this.#peerCapabilities.has(AGENT_ERROR_LINK_CAPABILITY),
                 turnRetry: this.#peerCapabilities.has(AGENT_TURN_RETRY_CAPABILITY),
+                signInRetry: this.#peerCapabilities.has(AGENT_SIGN_IN_RETRY_CAPABILITY),
                 deltaItemType: this.#peerCapabilities.has(CONVERSATION_DELTA_ITEM_TYPE_CAPABILITY),
                 uiBlocks: this.#peerCapabilities.has(TEAM_UI_BLOCKS_CAPABILITY),
                 subagents: this.#peerCapabilities.has(TEAM_SUBAGENTS_CAPABILITY),

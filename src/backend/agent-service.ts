@@ -11993,10 +11993,43 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #retryOffer(agentId: string | undefined, turnId: string | null | undefined): TurnRetryOffer | undefined {
     if (agentId === undefined || !turnId) return undefined;
-    const attempts = this.#turn.gaveUpRetries(turnId);
     const agent = this.#store.get(agentId);
-    if (attempts === undefined || !agent) return undefined;
-    return { turnId, attempts, models: this.#retryModels(agent) };
+    if (!agent) return undefined;
+    if (this.#turn.offersSignInRetry(turnId))
+      return { turnId, attempts: 1, models: this.#otherSignInModels(agent), cause: "sign-in" };
+    const attempts = this.#turn.gaveUpRetries(turnId);
+    return attempts === undefined ? undefined : { turnId, attempts, models: this.#retryModels(agent) };
+  }
+
+  #otherSignInModels(agent: AgentSummary): AgentModelChoice[] {
+    const current = agentModelChoice(agent);
+    const saved = (agent.backupModels?.order ?? []).map(
+      ({ provider, model, providerAccountId }): AgentModelChoice => ({
+        provider,
+        model,
+        ...(providerAccountId ? { providerAccountId } : {}),
+      }),
+    );
+    const available = this.#endpoints.available();
+    const others = [...new Set(available.map((option) => option.provider))].flatMap((provider): AgentModelChoice[] => {
+      const option = startingModel(provider, available, { provider, model: null });
+      return option ? [{ provider, model: option.id }] : [];
+    });
+    const models: AgentModelChoice[] = [];
+    for (const choice of [...saved, ...others]) {
+      const sameSignIn = choice.provider === current.provider && choice.providerAccountId === current.providerAccountId;
+      if (models.length >= TURN_RETRY_MODEL_LIMIT) break;
+      if (!sameSignIn && !models.some((kept) => sameAgentModelChoice(kept, choice)) && this.#mayRetryOn(agent, choice))
+        models.push(choice);
+    }
+    return models;
+  }
+
+  #mayRetryOn(agent: AgentSummary, choice: AgentModelChoice): boolean {
+    return (
+      this.#usageLimitReady(choice, agent.id) &&
+      !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider))
+    );
   }
 
   #retryModels(agent: AgentSummary): AgentModelChoice[] {
@@ -12024,8 +12057,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (
         !sameAgentModelChoice(choice, current) &&
         !models.some((kept) => sameAgentModelChoice(kept, choice)) &&
-        this.#usageLimitReady(choice, agent.id) &&
-        !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider))
+        this.#mayRetryOn(agent, choice)
       )
         models.push(choice);
     }
@@ -12084,7 +12116,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const option = this.#agentModels(model).find(
         (candidate) => candidate.provider === model.provider && candidate.id === model.model,
       );
-      if (!option || !this.#retryModels(agent).some((choice) => sameAgentModelChoice(choice, model)))
+      const offered = this.#turn.offersSignInRetry(input.turnId)
+        ? this.#otherSignInModels(agent)
+        : this.#retryModels(agent);
+      if (!option || !offered.some((choice) => sameAgentModelChoice(choice, model)))
         return yield* new AgentLifecycleFailed({
           operation: "retryTurn",
           cause: new Error(sourceText("error.agent.retryModelUnavailable")),
@@ -12096,7 +12131,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reasoningEffort: option.supportedReasoningEfforts.includes(agent.reasoningEffort)
           ? agent.reasoningEffort
           : option.defaultReasoningEffort,
-        ...(model.providerAccountId ? { providerAccountId: model.providerAccountId } : {}),
+        providerAccountId: model.providerAccountId ?? null,
       });
     }
     const requeued = yield* this.#turn

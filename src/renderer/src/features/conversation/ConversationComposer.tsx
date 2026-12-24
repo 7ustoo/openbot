@@ -360,7 +360,7 @@ export function ConversationComposer() {
     choice.model;
   const chatErrorTitle = () => {
     const retry = currentChatErrorRetry();
-    if (!retry) return currentChatErrorRun() ?? undefined;
+    if (!retry || retry.offer.cause === "sign-in") return currentChatErrorRun() ?? undefined;
     return t("chat.retry.title", {
       provider: retry.provider ?? t("chat.activity.retryProviderFallback"),
       count: retry.offer.attempts,
@@ -424,7 +424,8 @@ export function ConversationComposer() {
       if (message?.author === "you") return false;
       const marker = message?.actionMarker;
       if (
-        (marker?.kind === "sign-in-failure" || (marker?.kind === "no-answer" && !errorBannerHasAction())) &&
+        ((marker?.kind === "sign-in-failure" && !currentChatErrorRetry()) ||
+          (marker?.kind === "no-answer" && !errorBannerHasAction())) &&
         readableAgentError(marker.text) === error
       )
         return true;

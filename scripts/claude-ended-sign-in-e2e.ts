@@ -11,6 +11,7 @@ import {
   defaultProviderModel,
   SIGN_IN_FAILURE_ITEM_TYPE_PREFIX,
   TURN_FAILURE_NOTICE_ITEM_TYPE,
+  type TurnRetryOffer,
 } from "@openbot/contracts/ipc";
 import { TEAM_PROTOCOL_VERSION_HEADER } from "@openbot/contracts/team-protocol";
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
@@ -370,6 +371,10 @@ async function openService(name: string, startKey: string | null, startVariables
     preferredProvider: "claude",
     offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude"),
   });
+  const retryOffers: TurnRetryOffer[] = [];
+  agents.on("event", (event) => {
+    if (event.type === "error" && event.retry) retryOffers.push(event.retry);
+  });
   const claude = () => agents.getStatus().providers?.find((row) => row.id === "claude");
   const account = (id: string) => claude()?.accounts?.find((row) => row.id === id);
   const lastFailure = async (agentId: string) =>
@@ -428,6 +433,7 @@ async function openService(name: string, startKey: string | null, startVariables
     account,
     send,
     statusOf,
+    retryOffers,
     lastNotice,
     create,
     addPlanAccount: async () => {
@@ -704,6 +710,11 @@ async function refusedPlan() {
       "A refused plan sign-in marks the default account, gives the reason and keeps the message",
       refused.status === "waiting" && refused.error === EXPIRED && showsRefusal(service, EXPIRED),
       { refused, row: ownRow(service) },
+    );
+    pass(
+      "The error of a message that waits for the sign-in offers no retry",
+      service.retryOffers.length === 0,
+      service.retryOffers,
     );
     await restart(service);
     pass(
