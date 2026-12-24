@@ -5094,7 +5094,10 @@ export class TurnLifecycle {
           this.#hooks.emitError("agent_error", failover.message, agentId, failover.context, failover.link);
         else this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...failover.context });
         const runAgain = failedOver ? openDeliveries : deliveries;
-        if (failover.context.causeCode === "empty_answer") dropEmptyAttempts(snapshot.messages, turnId);
+        if (failover.context.causeCode === "empty_answer") {
+          if (mayRunAgain) dropSilentRun(snapshot.messages, turnId);
+          else dropEmptyAttempts(snapshot.messages, turnId);
+        }
         for (const { delivery } of runAgain) {
           if (asksAgain) {
             this.#askedAgain.add(delivery.id);
@@ -7063,6 +7066,21 @@ function dropEmptyAttempts(messages: ConversationMessage[], turnId: string): voi
     const message = messages[index];
     const row = message?.itemType === "final_answer" ? { ...message, itemType: "agentMessage" } : message;
     if (isEmptyAttemptText(row, turnId)) messages.splice(index, 1);
+  }
+}
+
+const WRITTEN_ITEM_TYPES: ReadonlySet<string | undefined> = new Set(["agentMessage", "commentary", "final_answer"]);
+
+function dropSilentRun(messages: ConversationMessage[], turnId: string): void {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (
+      message?.author === "assistant" &&
+      message.turnId === turnId &&
+      WRITTEN_ITEM_TYPES.has(message.itemType) &&
+      !message.attachments?.length
+    )
+      messages.splice(index, 1);
   }
 }
 

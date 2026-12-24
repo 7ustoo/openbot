@@ -1179,10 +1179,7 @@ try {
       .map((turn) => ({ model: turn.model, empty: turn.empty, note: turn.emptyNote === true }));
     const snapshot = await runCauseEffect(agents.readConversation(agentId));
     const sent = snapshot.messages.findLastIndex((message) => message.author === "user");
-    const rows = snapshot.messages
-      .slice(sent + 1)
-      .filter((message) => message.itemType === "final_answer")
-      .map((message) => message.text);
+    const rows = snapshot.messages.slice(sent + 1).map((message) => message.text);
     const seen = JSON.stringify(events.slice(since));
     const quiet = events.slice(since).findLast((event) => event.type === "turn-completed")?.quiet === true;
     return {
@@ -1325,7 +1322,10 @@ try {
       { model: PRIMARY, empty: true, note: true },
       { model: BACKUP, empty: false, note: false },
     ]);
-    assert.deepEqual(outcome.rows, ["The answer."]);
+    assert.deepEqual(outcome.rows, [
+      sourceText("status.agent.modelSwitchedForNoAnswer", { previous: "Primary", model: "Backup" }),
+      "The answer.",
+    ]);
     assert.deepEqual(outcome.errors, []);
     return { quiet, outcome };
   });

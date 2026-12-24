@@ -55,6 +55,8 @@ const WORKING_TASK_STATES: ReadonlySet<ChannelTask["state"]> = new Set(["queued"
 
 const STOPPED_DELIVERY_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["cancelled", "failed", "interrupted"]);
 
+const NEXT_RUN_WAIT_MS = 5_000;
+
 export type DictatedReplyEnd = "finished" | "failed";
 
 function turnReplyEnd(status: string): DictatedReplyEnd {
@@ -72,6 +74,7 @@ interface DictatedMessage {
   deliveryTurnId: string | undefined;
   continuedTurnId: string | undefined;
   queued: boolean;
+  nextRunTimer: ReturnType<typeof setTimeout> | undefined;
   prepared: UpcomingReading | undefined;
   always: boolean;
   progressUpdate: ((message: ConversationMessage) => boolean) | undefined;
@@ -206,6 +209,7 @@ export function noteDictatedMessage(
     deliveryTurnId: undefined,
     continuedTurnId: undefined,
     queued: false,
+    nextRunTimer: undefined,
     prepared: undefined,
     always: options?.always ?? false,
     progressUpdate: options?.progressUpdate,
@@ -293,6 +297,20 @@ function followDelivery(agent: SpeechAgent, message: DictatedMessage): void {
   if (!stopped) return;
   dictated.delete(agentKey(agent));
   endAfterReadings(agent, turnReplyEnd(status));
+}
+
+function waitForNextRun(agent: SpeechAgent, message: DictatedMessage): void {
+  const key = agentKey(agent);
+  message.turnId = undefined;
+  message.startedTurnId = undefined;
+  message.prepared = undefined;
+  followDelivery(agent, message);
+  clearTimeout(message.nextRunTimer);
+  message.nextRunTimer = setTimeout(() => {
+    if (dictated.get(key) !== message || message.turnId) return;
+    dictated.delete(key);
+    endAfterReadings(agent);
+  }, NEXT_RUN_WAIT_MS);
 }
 
 function waitsForTurn(message: DictatedMessage, turnId: string): boolean {
@@ -402,6 +420,10 @@ export function readDictatedReplies(
     message.turnId = undefined;
     message.startedTurnId = undefined;
     message.prepared = undefined;
+    return;
+  }
+  if (event.status === "interrupted" && !message.channel) {
+    waitForNextRun(agent, message);
     return;
   }
   dictated.delete(key);
