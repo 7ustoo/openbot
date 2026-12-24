@@ -1760,19 +1760,22 @@ try {
       const heldRoute = await route(HELD_CHAT_HOST_ID, HELD_CHAT);
       await leave(await open(HELD_CHAT_HOST_ID, heldRoute));
       const plain = Array.from({ length: 40 }, (_, index) => `plain ${index}`);
+      const topicMessage = { message_thread_id: 9, reply_to_message: { message_id: 9, from: { id: 5 } } };
       const mentions = Array.from({ length: 40 }, (_, index) => `@bot ${index}`);
+      const mention = { entities: [{ type: "mention", offset: 0, length: 4 }] };
+      const replyToBot = { reply_to_message: { message_id: 8, from: { id: Number(BOT_ID) } } };
       for (const [index, text] of plain.entries())
         await postUpdate(
           JSON.stringify({
             update_id: 1,
-            message: { chat: { id: Number(HELD_CHAT) }, text, ...(index % 2 ? { message_thread_id: 9 } : {}) },
+            message: { chat: { id: Number(HELD_CHAT) }, text, ...(index % 2 ? topicMessage : {}) },
           }),
         );
-      for (const text of mentions)
+      for (const [index, text] of mentions.entries())
         await postUpdate(
           JSON.stringify({
             update_id: 1,
-            message: { chat: { id: Number(HELD_CHAT) }, text, entities: [{ type: "mention", offset: 0, length: 4 }] },
+            message: { chat: { id: Number(HELD_CHAT) }, text, ...(index % 2 ? replyToBot : mention) },
           }),
         );
       const back = await open(HELD_CHAT_HOST_ID);
@@ -1800,7 +1803,7 @@ try {
         "A plain message started a sleeping server.",
       );
       await leave(awake);
-      return "held 24 of 40 plain and topic messages and all 40 mentions in order, 1 route lookup; a plain message waited for a sleeping server and did not start it";
+      return "held 24 of 40 plain and topic messages and all 40 mentions and replies to the bot in order, 1 route lookup; a plain message waited for a sleeping server and did not start it";
     },
   );
 

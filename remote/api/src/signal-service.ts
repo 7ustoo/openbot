@@ -1857,6 +1857,7 @@ export class SignalService {
     linked = false,
     wakes = false,
     addresses = false,
+    repliesToBot = false,
   ): boolean {
     const route = telegramRouteKey(botId, chatId);
     const socketId = this.#telegramChats.get(route);
@@ -1884,7 +1885,7 @@ export class SignalService {
           wakes && !linked,
           frame,
           callbackQueryId ? { botId, queryId: callbackQueryId } : null,
-          addresses || callbackQueryId !== null,
+          addresses || repliesToBot || callbackQueryId !== null,
         ).pipe(
           Effect.flatMap((outcome) =>
             noticeDue && outcome === "unlinked" ? this.#sendUnlinkedNotice(botId, chatId, route) : Effect.void,

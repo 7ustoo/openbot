@@ -2673,7 +2673,7 @@ hash of each code until it is used or expires. It keeps no chat name and no mess
 Telegram sends each update of a linked chat, which contains every message of a group or a direct chat
 and button presses, to Signal. Signal checks Telegram's secret
 header and reads only the chat ID, a link code and the ID of a button press, to find the computer, and
-the chat type, the entity types and whether a message replies or is in a thread, to know whether it
+the chat type, the entity types and whether a message replies (also if to the bot) or is in a thread, to know whether it
 can address OpenBot. It
 passes each update to that computer over its Signal connection and does not store or log it. When the
 computer is not connected, Signal keeps the updates of its linked chats, also the messages that do not
