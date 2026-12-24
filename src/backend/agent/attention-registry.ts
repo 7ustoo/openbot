@@ -1047,6 +1047,8 @@ export class AttentionRegistry {
   followNearPayments(): void {
     this.#stopNearPayments?.();
     for (const payment of this.#nearWallet?.openPayments() ?? []) this.#nearAttemptOf(payment);
+    for (const payment of this.#nearWallet?.unseenPaid() ?? [])
+      Object.assign(this.#nearAttemptOf(payment), { state: "paid", at: payment.paidAt });
     this.#stopNearPayments = this.#nearWallet?.onSettled((settlement) => this.#settleNearPayment(settlement)) ?? null;
   }
 
@@ -2857,17 +2859,11 @@ export class AttentionRegistry {
       );
     const requestId = String(request.id);
     const attemptKey = nearAttemptKey(agentId, params.turnId, requestId);
-    const match = JSON.stringify([
-      agentId,
-      call.args.domain,
-      call.args.recipient,
-      call.args.asset.toUpperCase(),
-      call.args.amount.includes(".") ? call.args.amount.replace(/0+$/u, "").replace(/\.$/u, "") : call.args.amount,
-    ]);
+    const match = yield* wallet.matchOf({ agentId, ...call.args });
     let earlier = this.#unseenNearPayment(match);
     if (earlier === "open") {
       const payment = yield* wallet.finishOpenPayment(match);
-      if (payment === "ended") this.#endOpenNearAttempts(match);
+      if (payment === "unknown") this.#endOpenNearAttempts(match);
       earlier = this.#unseenNearPayment(match);
     }
     if (earlier === "open" || earlier === "paid") {
@@ -2971,7 +2967,10 @@ export class AttentionRegistry {
     const result = paid.success;
     record(NEAR_PAYMENT_RESULT_STATE[result.status], result.transactionHash, result.detail);
     this.#settleNearAttempt(attemptKey, attempt, result);
-    if (result.status === "paid" && !attempt.lost()) this.#nearAttempts.delete(attemptKey);
+    if (result.status === "paid" && !attempt.lost()) {
+      this.#nearAttempts.delete(attemptKey);
+      wallet.forgetPaid(match, requestId);
+    }
     const next =
       result.status === "paid"
         ? result.transactionHash
@@ -4359,7 +4358,8 @@ export class AttentionRegistry {
 
   #settleNearPayment(settlement: NearPaymentSettlement): void {
     const { agentId, threadId, turnId, requestId, result } = settlement;
-    this.#settleNearAttempt(nearAttemptKey(agentId, turnId, requestId), this.#nearAttemptOf(settlement), result);
+    const attempt = this.#nearAttemptOf(settlement);
+    this.#settleNearAttempt(nearAttemptKey(agentId, turnId, requestId), attempt, result);
     let payment: ConversationNearPayment | undefined;
     try {
       payment = this.#conversation

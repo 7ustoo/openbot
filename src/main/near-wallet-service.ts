@@ -39,6 +39,7 @@ import { createOpenBotLogger, redactText, registerSecretValue, toLogValue } from
 import { Context, Duration, Effect, Exit, Fiber, Result, Scope, Semaphore } from "effect";
 import {
   type NearOpenPayment,
+  type NearPaidPayment,
   type NearPaymentPlan,
   type NearPaymentRequest,
   type NearPaymentResult,
@@ -559,6 +560,45 @@ export class NearWalletService implements NearWallet {
     if (this.#prepared.delete(requestId)) this.#emitStatus();
   }
 
+  readonly matchOf = Effect.fn("NearWallet.matchOf")(function* (
+    this: NearWalletService,
+    request: Pick<NearPaymentRequest, "agentId" | "domain" | "recipient" | "asset" | "amount">,
+  ) {
+    yield* this.#refresh(false).pipe(Effect.ignore);
+    const target = parseRecipient(request.recipient);
+    const address = target ? `${target.chain ?? "near"}:${target.address}` : request.recipient;
+    const known = [...(this.#balances?.raw ?? []), ...(this.#tokens?.list ?? [])];
+    const symbol = known.find((entry) => entry.asset_id === request.asset)?.symbol ?? request.asset;
+    const amount = request.amount.includes(".") ? request.amount.replace(/\.?0+$/u, "") : request.amount;
+    return JSON.stringify([
+      request.agentId,
+      request.domain,
+      /:0x/iu.test(address) ? address.toLowerCase() : address,
+      symbol.toUpperCase(),
+      amount,
+    ]);
+  }).bind(this);
+
+  unseenPaid(): NearPaidPayment[] {
+    return this.#store.read().unseenPaid;
+  }
+
+  forgetPaid(match: string, requestId: string): void {
+    const forget = this.#store
+      .update((record) => ({
+        ...record,
+        unseenPaid: record.unseenPaid.filter((paid) => paid.match !== match || paid.requestId !== requestId),
+      }))
+      .pipe(
+        Effect.catch((failure) =>
+          Effect.sync(() =>
+            logger.warn("A paid NEAR payment could not be cleared.", { cause: toLogValue(failure.cause) }),
+          ),
+        ),
+      );
+    Effect.runFork(forget);
+  }
+
   openPayments(): NearOpenPayment[] {
     return this.#store.read().payments.flatMap((payment) => openPaymentOf(payment) ?? []);
   }
@@ -569,14 +609,17 @@ export class NearWalletService implements NearWallet {
   ) {
     const stored = () => this.#store.read().payments.filter((payment) => payment.match === match);
     for (const payment of stored())
-      yield* this.#finish(payment).pipe(
+      yield* Fiber.join(yield* Effect.forkIn(this.#finish(payment), this.#scope)).pipe(
         Effect.catch((failure) =>
           Effect.sync(() =>
             logger.warn("An open NEAR payment could not be checked.", { cause: toLogValue(failure.cause) }),
           ),
         ),
       );
-    return stored().length > 0 || [...this.#live.values()].includes(match) ? ("open" as const) : ("ended" as const);
+    const open =
+      [...this.#live.values()].includes(match) ||
+      stored().some((payment) => payment.createdAt + REPLAY_WINDOW_MS > this.#now());
+    return open ? ("open" as const) : ("unknown" as const);
   }).bind(this);
 
   readonly pay = Effect.fn("NearWallet.pay")(
@@ -973,8 +1016,7 @@ export class NearWalletService implements NearWallet {
         return yield* nearFailure(
           sourceText("error.connector.nearRefused", { detail: status.failure_code ?? status.status }),
         );
-      if (status.status === "PENDING_SIGNATURE" && Date.parse(status.updated_at) + INTENT_TIMEOUT_MS < this.#now())
-        return status.status;
+      if (this.#unsigned(status)) return status.status;
     }
     return status?.status ?? "PENDING_SIGNATURE";
   });
@@ -1102,11 +1144,12 @@ export class NearWalletService implements NearWallet {
   ): Effect.fn.Return<NearPaymentResult, NearOperationError> {
     const api = yield* this.#partnerClient();
     let deadline = this.#now() + timeoutMs;
-    let voteId: string | null = null;
+    let voteId = payment.voteId ?? null;
+    let refresh = false;
     while (this.#now() < deadline) {
-      const read = yield* nearCall((signal) => api.getStatus(correlationId, { waitMs: STATUS_WAIT_MS, signal })).pipe(
-        Effect.result,
-      );
+      const read = yield* nearCall((signal) =>
+        api.getStatus(correlationId, { waitMs: STATUS_WAIT_MS, refresh, signal }),
+      ).pipe(Effect.result);
       if (Result.isFailure(read)) {
         const cause = read.failure.cause;
         if (cause instanceof AgentApiError && !cause.retryable) break;
@@ -1115,7 +1158,7 @@ export class NearWalletService implements NearWallet {
       }
       const status = read.success;
       if (status.status === "SUCCESS") {
-        yield* this.#removePayment(payment, false);
+        yield* this.#markPaid(payment);
         return { status: "paid", correlationId, transactionHash: transactionHashOf(status), detail: null };
       }
       if (TERMINAL_FAILURES.has(status.status)) {
@@ -1127,12 +1170,16 @@ export class NearWalletService implements NearWallet {
           detail: sourceText("error.connector.nearPaymentFailed", { detail: status.failure_code ?? status.status }),
         };
       }
-      if (UNCLEAR.has(status.status)) break;
+      if (UNCLEAR.has(status.status)) {
+        if (refresh) break;
+        refresh = true;
+        continue;
+      }
       if (status.status !== "PENDING_APPROVAL") continue;
       if (voteId !== null) {
         const sentVote = voteId;
         const vote = yield* nearCall((signal) => api.getStatus(sentVote, { signal })).pipe(Effect.result);
-        if (Result.isSuccess(vote) && TERMINAL_FAILURES.has(vote.success.status))
+        if (Result.isSuccess(vote) && (TERMINAL_FAILURES.has(vote.success.status) || this.#unsigned(vote.success)))
           return yield* this.#decline(
             payment,
             correlationId,
@@ -1145,7 +1192,7 @@ export class NearWalletService implements NearWallet {
       if (voteSummary === null && payment.createdAt + PAYMENT_TIMEOUT_MS < this.#now())
         return yield* this.#decline(payment, correlationId, sourceText("error.connector.nearDeclined"));
       if (!approvalId || voteSummary === null) break;
-      const vote = yield* this.#approve(agentId, approvalId, voteSummary).pipe(Effect.result);
+      const vote = yield* this.#approve(agentId, payment, approvalId, voteSummary).pipe(Effect.result);
       if (Result.isFailure(vote))
         return yield* this.#decline(payment, correlationId, redactText(nearMessage(vote.failure)));
       voteId = vote.success;
@@ -1160,7 +1207,11 @@ export class NearWalletService implements NearWallet {
     );
   }
 
-  #approve(agentId: string, approvalId: string, summary: string) {
+  #unsigned(status: StatusResponse): boolean {
+    return status.status === "PENDING_SIGNATURE" && Date.parse(status.updated_at) + INTENT_TIMEOUT_MS < this.#now();
+  }
+
+  #approve(agentId: string, payment: NearStoredPayment, approvalId: string, summary: string) {
     return this.#ownerQueue.withPermit(
       Effect.gen({ self: this }, function* () {
         const api = yield* this.#partnerClient();
@@ -1172,6 +1223,7 @@ export class NearWalletService implements NearWallet {
           verdict: "approve",
         });
         const signed = yield* this.#signIntent("approve-payment", intent, summary, null);
+        yield* this.#updatePayment(payment.idempotencyKey, { voteId: intent.correlation_id });
         const sent = yield* nearCall((signal) =>
           api.submitIntent(
             { type: intent.type, correlation_id: intent.correlation_id, signed_data: signed },
@@ -1253,6 +1305,19 @@ export class NearWalletService implements NearWallet {
       payments: record.payments.map((payment) =>
         payment.idempotencyKey === idempotencyKey ? { ...payment, ...change } : payment,
       ),
+    }));
+  }
+
+  #markPaid(payment: NearStoredPayment) {
+    const paidAt = this.#now();
+    const open = openPaymentOf(payment);
+    return this.#store.update((record) => ({
+      ...record,
+      payments: record.payments.filter((candidate) => candidate.idempotencyKey !== payment.idempotencyKey),
+      unseenPaid: [
+        ...record.unseenPaid.filter((paid) => paid.paidAt + REPLAY_WINDOW_MS > paidAt),
+        ...(open ? [{ ...open, paidAt }] : []),
+      ],
     }));
   }
 

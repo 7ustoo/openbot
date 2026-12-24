@@ -237,14 +237,14 @@ class PaymentChat {
     this.#registry.followNearPayments();
   }
 
-  pay(id: string, amount: string, signal = new AbortController().signal) {
+  pay(id: string, amount: string, signal = new AbortController().signal, recipient = MERCHANT, asset = "USDC") {
     const params = {
       threadId: "thread-1",
       turnId: "turn-1",
       callId: id,
       namespace: "openbot_browser",
       tool: "request_near_payment",
-      arguments: { domain: DOMAIN, recipient: MERCHANT, asset: "USDC", amount, reason: "An API call for the e2e test" },
+      arguments: { domain: DOMAIN, recipient, asset, amount, reason: "An API call for the e2e test" },
       ownerAgentId: AGENT_A,
     };
     return this.#registry.requestNearPayment(this.#client, { method: "item/tool/call", id, params, signal }, params);
@@ -1302,6 +1302,12 @@ async function main(): Promise<void> {
       assert.equal(afterRestart.success, false);
       assert.ok(refusalText(settledAfterRestart).includes("0.04 USDC"));
       assert.equal(transfers(), 3, "the restart sends nothing again");
+
+      chat = await start();
+      const otherWords = await Effect.runPromise(chat.pay("other-words", "0.040", undefined, `near:${MERCHANT}`, USDC));
+      details.set("secondRestart", { otherWords, transfers: transfers() });
+      assert.ok(refusalText(otherWords).includes("0.040"), "a paid result that the agent did not get stays known");
+      assert.equal(transfers(), 3);
       assert.equal(chat.approvals.length, 0);
     });
 
