@@ -52,7 +52,8 @@ type FakeTurn =
   | "busy"
   | "report"
   | "join"
-  | "answerRefused";
+  | "answerRefused"
+  | "answerCompact";
 const turns = (...list: FakeTurn[]) => `<<TURNS${JSON.stringify(list)}TURNS>>`;
 const asks = (...list: { recipientAgentIds: string[]; text: string }[]) =>
   `<<ASKS${Buffer.from(JSON.stringify(list)).toString("base64")}ASKS>>`;
@@ -114,6 +115,7 @@ const run = (threadId, turnId, kind, text) => {
   if (kind === "join") return finishAfter(${JSON.stringify(releaseJoinFile)}, threadId, turnId, "The disk is full.");
   if (kind === "answerRefused")
     return finishAfter(${JSON.stringify(releaseRefusedFile)}, threadId, turnId, ${JSON.stringify(`RESULT-7. ${turns("refused")}`)});
+  if (kind === "answerCompact") return finish(threadId, turnId, ${JSON.stringify(`RESULT-9. ${turns("compact")}`)});
   if (kind === "compactThenSteer") return compactThen(() => steerable.add(turnId))(threadId, turnId);
   if (kind === "compact") return compactThenFinish(threadId, turnId);
   if (kind === "ask" || kind === "askThenCompact") {
@@ -214,6 +216,14 @@ const answer = (message) => {
       write({ method: "item/started", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
       write({ method: "item/completed", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
       return finish(params.threadId, params.expectedTurnId);
+    }
+    case "thread/compact/start": {
+      write({ id: message.id, result: {} });
+      const turnId = "turn-" + (++count);
+      write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
+      write({ method: "item/completed", params: { threadId: params.threadId, turnId, item: { type: "contextCompaction", id: "compact-" + turnId } } });
+      log({ method: "compaction", threadId: params.threadId, turnId });
+      return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
     }
     case "turn/interrupt": {
       log({ method: "interrupt", threadId: params.threadId, turnId: params.turnId, stalled: stalled.has(params.turnId) });
@@ -477,6 +487,7 @@ try {
     const refuser = await newAgent("Refuser");
     const lead = await newAgent("Lead");
     const second = await newAgent("Second");
+    const third = await newAgent("Third");
     const requestLines = (text = "") =>
       /<openbot_teammate_requests>[\s\S]*?<\/openbot_teammate_requests>/.exec(text)?.[0].match(/^- To .*$/gmu) ?? [];
     const idle = (agentId: string) => service.listQueue(agentId).deliveries.every((delivery) => ended(delivery.status));
@@ -562,6 +573,19 @@ try {
       [true],
       "The reply of the failed turn is missing or shows as open.",
     );
+
+    const askThird = await promptOf(
+      `Ask. ${turns("ask")} ${asks({ recipientAgentIds: [joiner.id], text: `Check the date. ${turns("answerCompact")}` })}`,
+      { agentId: third.id },
+    );
+    const thirdCompactions = () =>
+      logged().filter((entry) => entry.method === "compaction" && entry.threadId === askThird.threadId).length;
+    await waitFor("the compaction in the turn that gives the result", () => thirdCompactions() === 1 && idle(third.id));
+    await runCauseEffect(service.compactAgentContext(third.id));
+    await waitFor("the compaction between turns", () => thirdCompactions() === 2);
+    const givenResult = await promptOf("What is next?", { agentId: third.id });
+    assert.ok(givenResult.text?.includes("Your context was summarized."), "The chat was not compacted.");
+    assert.deepEqual(requestLines(givenResult.text), [], "A result that the user already has came back.");
 
     const task = await runCauseEffect(
       service.startTask({

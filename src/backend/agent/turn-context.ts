@@ -90,8 +90,6 @@ export class TurnContext {
 
   moveTeammateRequests(threadId: string, copyId: string): void {
     this.noteTeammateRequests(copyId, this.#teammateRequests.get(threadId) ?? []);
-    const answers = this.#compactionAnswers.get(threadId);
-    if (answers) this.#compactionAnswers.set(copyId, answers);
   }
 
   #openRequests(threadId: string): readonly TeammateRequestEntry[] {
@@ -174,11 +172,11 @@ export class TurnContext {
   noteCompaction(threadId: string): void {
     const restored = this.#restored.get(threadId);
     this.#restored.delete(threadId);
-    if (restored === undefined) this.#sentAnswers.delete(threadId);
-    this.resend(threadId);
-    const answers = this.#answersWith(threadId, this.#compactionAnswers.get(threadId));
+    this.#sentAnswers.delete(threadId);
     this.#compactionAnswers.delete(threadId);
-    (restored === undefined ? this.#compactionAnswers : this.#sentAnswers).set(threadId, answers);
+    this.resend(threadId);
+    const kept = restored === undefined ? this.#compactionAnswers : this.#sentAnswers;
+    kept.set(threadId, this.#answersWith(threadId));
     if (restored === undefined) {
       this.#compacted.add(threadId);
       return;
@@ -195,7 +193,7 @@ export class TurnContext {
     if (file) file.delivered = sent;
     if (this.#compacted.delete(threadId)) this.#reminded.add(threadId);
     else this.#restored.set(threadId, sent);
-    this.#sentAnswers.set(threadId, this.#answersWith(threadId, this.#compactionAnswers.get(threadId)));
+    this.#sentAnswers.set(threadId, this.#answersWith(threadId));
     this.#compactionAnswers.delete(threadId);
     return this.contextAfterCompaction(threadId);
   }
