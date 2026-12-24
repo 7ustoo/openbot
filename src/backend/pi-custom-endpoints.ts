@@ -24,9 +24,13 @@ const SERVED_RESERVE_SHARE = 0.2;
 
 const SERVED_KEEP_SHARE = 0.125;
 
-const SERVED_SUMMARY_SHARE = 0.8;
+const SERVED_SUMMARY_SHARE = 0.75;
 
 const SUMMARY_TOOL_RESULT_TOKENS = 600;
+
+const SMALLEST_ITEM_TOKENS = 128;
+
+const SHORTEST_STRING = 100;
 
 const PI_HOST_IMPORT = 'import * as PiHost from "@earendil-works/pi-coding-agent";';
 
@@ -229,26 +233,38 @@ function shortened(text, characters) {
   return text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
 }
 
-function withShortText(message, characters) {
-  if (typeof message.content === "string") return { ...message, content: shortened(message.content, characters) };
-  if (!Array.isArray(message.content)) return message;
-  const content = message.content.map((part) =>
-    part.type === "text" ? { ...part, text: shortened(part.text, characters) } : part,
-  );
-  return { ...message, content };
+function withShortStrings(value, characters) {
+  if (typeof value === "string") return isMedia(value) ? value : shortened(value, characters);
+  if (Array.isArray(value)) return value.map((item) => withShortStrings(item, characters));
+  if (!value || typeof value !== "object" || isMedia(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withShortStrings(item, characters)]));
+}
+
+function shortCopy(message, tokens) {
+  let copy = message;
+  for (let characters = tokens * 3; requestTokens(copy) > tokens && characters >= ${SHORTEST_STRING}; characters /= 2)
+    copy = { ...message, content: withShortStrings(message.content, Math.floor(characters)) };
+  return copy;
+}
+
+function shortCopies(messages, itemTokens, fits, isKept = () => false) {
+  let copies = messages;
+  for (let tokens = itemTokens; !fits(copies) && tokens >= ${SMALLEST_ITEM_TOKENS}; tokens /= 2)
+    copies = messages.map((message) => (isKept(message) ? message : shortCopy(message, Math.floor(tokens))));
+  return copies;
 }
 
 function summarizeInParts(pi, served) {
   pi.on("session_before_compact", ({ preparation, branchEntries }, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
     if (window === undefined) return;
-    const partTokens = Math.floor(window * ${SERVED_SUMMARY_SHARE});
+    const previousTokens = requestTokens(preparation.previousSummary ?? "");
+    const partTokens = Math.max(${SMALLEST_ITEM_TOKENS}, Math.floor(window * ${SERVED_SUMMARY_SHARE}) - previousTokens);
     const summaryTokens = (message) =>
-      Math.min(requestTokens(message), message.role === "toolResult" ? ${SUMMARY_TOOL_RESULT_TOKENS} : partTokens);
-    const summaryCopy = (message) =>
-      message.role !== "toolResult" && requestTokens(message) > partTokens
-        ? withShortText(message, partTokens * 3)
-        : message;
+      message.role === "toolResult"
+        ? Math.min(requestTokens(message), ${SUMMARY_TOOL_RESULT_TOKENS})
+        : requestTokens(message);
+    const fitsPart = (part) => part.reduce((sum, message) => sum + summaryTokens(message), 0) <= partTokens;
     const messages = [...preparation.messagesToSummarize, ...preparation.turnPrefixMessages];
     let tokens = 0;
     let partEnd = 0;
@@ -268,8 +284,8 @@ function summarizeInParts(pi, served) {
       preparation.turnPrefixMessages = [];
       preparation.isSplitTurn = false;
     }
-    preparation.messagesToSummarize = preparation.messagesToSummarize.map(summaryCopy);
-    preparation.turnPrefixMessages = preparation.turnPrefixMessages.map(summaryCopy);
+    preparation.messagesToSummarize = shortCopies(preparation.messagesToSummarize, partTokens, fitsPart);
+    preparation.turnPrefixMessages = shortCopies(preparation.turnPrefixMessages, partTokens, fitsPart);
   });
 }
 
@@ -278,15 +294,10 @@ function refuseOversizedRequests(pi, served) {
   pi.on("context", ({ messages }, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
     if (window === undefined || setupTokens + requestTokens(messages) <= window) return undefined;
-    const keptTokens = Math.floor(window * ${SERVED_KEEP_SHARE});
-    const newestQuestion = messages.findLastIndex((message) => message.role === "user");
-    return {
-      messages: messages.map((message, index) =>
-        index !== newestQuestion && requestTokens(message) > keptTokens
-          ? withShortText(message, keptTokens * 3)
-          : message,
-      ),
-    };
+    const newestQuestion = messages.findLast((message) => message.role === "user");
+    const fitsWindow = (copies) => setupTokens + requestTokens(copies) <= window;
+    const isKept = (message) => message === newestQuestion;
+    return { messages: shortCopies(messages, window * ${SERVED_KEEP_SHARE}, fitsWindow, isKept) };
   });
   pi.on("before_provider_request", (event, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
