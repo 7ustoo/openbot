@@ -1400,11 +1400,9 @@ export class AttentionRegistry {
     remainingAttention -= chatTakeovers.length;
     const newestDetached = prompts.filter(leftTurn).reverse().slice(0, remainingAttention);
     remainingAttention -= newestDetached.length;
-    const newestRoutineTakeovers = takeovers
-      .filter((pending) => pending.untilNextRun)
-      .reverse()
-      .slice(0, remainingAttention);
-    const pendingBrowserTakeovers = [...chatTakeovers, ...newestRoutineTakeovers].map((pending) =>
+    const routineTakeovers = takeovers.filter((pending) => pending.untilNextRun);
+    const newestRoutineTakeovers = routineTakeovers.slice(Math.max(0, routineTakeovers.length - remainingAttention));
+    const pendingBrowserTakeovers = [...newestRoutineTakeovers, ...chatTakeovers].map((pending) =>
       structuredClone(pending.request),
     );
     const reported = new Set([...inTurn, ...newestDetached]);

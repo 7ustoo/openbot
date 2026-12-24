@@ -29,7 +29,6 @@ import { VaultStore } from "../src/main/vault-store";
 import {
   attentionByAgent,
   reconcileAttentionPrompts,
-  withNewestTakeover,
 } from "../src/renderer/src/features/agents/agent-runtime-snapshot";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/browser-takeover-deadline-e2e");
@@ -1333,11 +1332,11 @@ try {
     const attention = full.runtimeAttention();
     assert.deepEqual(
       attention.pendingBrowserTakeovers.map((card) => card.threadId),
-      [chatThread, "routine-thread-4", "routine-thread-3"],
+      ["routine-thread-3", "routine-thread-4", chatThread],
     );
     assert.equal(attention.pendingPrompts.length, 1, "the waiting routine cards hid the question of the chat");
     assert.equal(attention.attentionComplete, false);
-    const requestId = attention.pendingBrowserTakeovers[0]?.requestId;
+    const requestId = attention.pendingBrowserTakeovers.at(-1)?.requestId;
     assert(requestId !== undefined);
     await runCauseEffect(full.respondToBrowserTakeover({ requestId, decision: "complete" }));
     await asked;
@@ -1403,7 +1402,7 @@ try {
     const shown = {
       alone: island({ pendingBrowserTakeovers: [routineCard] }),
       withQuestion: island({ pendingPrompts: [prompt], pendingBrowserTakeovers: [routineCard] }),
-      withChatCard: island({ activeTurns, pendingBrowserTakeovers: [chatCard, routineCard] }),
+      withChatCard: island({ activeTurns, pendingBrowserTakeovers: [routineCard, chatCard] }),
       runningOverQuestion: island({ activeTurns, pendingPrompts: [prompt], pendingBrowserTakeovers: [chatCard] }),
     };
     assert.deepEqual(shown, {
@@ -1419,29 +1418,21 @@ try {
         { attentionComplete: true, pendingPrompts: questions, pendingBrowserTakeovers: takeovers },
         {},
       );
-      const event = attentionByAgent(prompts, [{ id: AGENT, threadId: THREAD }])[AGENT];
+      const event = attentionByAgent(
+        prompts,
+        [{ id: AGENT, threadId: THREAD }],
+        (_agentId, turnId) => turnId === "running",
+      )[AGENT];
       return event?.type === "prompt" ? event.requestId : event?.request.requestId;
     };
     const sideCard = { ...chatCard, requestId: "side-card", threadId: "side" };
     const olderRoutineCard = { ...routineCard, requestId: "older-routine-card", threadId: "older-routine" };
-    assert.equal(desktop([sideCard, routineCard, olderRoutineCard]), "side-card");
-    assert.equal(desktop([routineCard, olderRoutineCard]), "routine-card");
-    assert.equal(desktop([routineCard], [{ ...prompt, threadId: "side" }]), "chat-question");
-    assert.equal(desktop([sideCard, chatCard]), "chat-card", "the main chat lost its place");
-    const live = withNewestTakeover(
-      reconcileAttentionPrompts(
-        {},
-        { attentionComplete: true, pendingPrompts: [], pendingBrowserTakeovers: [routineCard] },
-        {},
-      ),
-      { type: "browser-takeover-requested", request: sideCard },
-    );
-    const liveCard = attentionByAgent(live, [{ id: AGENT, threadId: THREAD }])[AGENT];
-    assert.equal(
-      liveCard?.type === "browser-takeover-requested" && liveCard.request.requestId,
-      "side-card",
-      "an older routine card hid a new card",
-    );
+    const sideQuestion = { ...prompt, threadId: "side-question" };
+    assert.equal(desktop([olderRoutineCard, routineCard, sideCard]), "side-card");
+    assert.equal(desktop([olderRoutineCard, routineCard]), "routine-card");
+    assert.equal(desktop([routineCard], [sideQuestion]), "chat-question", "a routine card hid a question");
+    assert.equal(desktop([sideCard], [sideQuestion]), "side-card", "a card of a running turn lost its place");
+    assert.equal(desktop([chatCard, sideCard]), "chat-card", "the main chat lost its place");
 
     let waits: readonly MobileThreadWait[] = [];
     const phone = (event: AgentEvent) => {

@@ -79,7 +79,6 @@ import {
   reconcileAttentionPrompts,
   sameData,
   withListedPrompts,
-  withNewestTakeover,
   withoutAttention,
 } from "./agent-runtime-snapshot";
 import { useAgents } from "./agents-context";
@@ -517,7 +516,7 @@ export function AgentEventBridge() {
         applyAgentRuntimeSnapshot(event.snapshot);
         return;
       case "browser-takeover-requested":
-        setPendingPrompts((current) => withNewestTakeover(current, event));
+        setPendingPrompts((current) => ({ ...current, [attentionEventKey(event)]: event }));
         return;
       case "browser-takeover-resolved":
         setPendingPrompts((current) =>
