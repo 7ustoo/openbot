@@ -37,8 +37,8 @@ const PAGE = `<!doctype html><html><body>
 <button id="pick" type="button">Pick B</button>
 <button id="context" type="button">Share count</button>
 <img id="chart" alt="Chart" width="240" height="120">
-<figure id="figure" style="position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
-<figure id="board" style="position:relative;margin:0;width:240px"><img id="map" alt="Map" width="240" height="120" style="display:block"><canvas id="draw" width="240" height="120" style="position:absolute;inset:0;cursor:crosshair"></canvas><div id="spot" style="position:absolute;top:4px;left:4px">Spot</div></figure>
+<figure id="figure" style="display:inline-block;position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
+<figure id="board" style="display:inline-block;position:relative;margin:0;width:240px"><img id="map" alt="Map" width="240" height="120" style="display:block"><canvas id="draw" width="240" height="120" style="position:absolute;inset:0;cursor:crosshair"></canvas><div id="spot" style="position:absolute;top:4px;left:4px">Spot</div></figure>
 <p id="marks">Marks: 0</p>
 <button id="show-layer" type="button">Show layer</button>
 <div id="layer" style="position:fixed;inset:0;display:none">Layer</div>
