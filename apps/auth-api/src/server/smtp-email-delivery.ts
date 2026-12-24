@@ -7,6 +7,7 @@ import {
   type LicenseEmailInput,
   type OwnerTransferEmailInput,
   type RenderedEmail,
+  renderComputerLinkEmail,
   renderContactMessageEmail,
   renderLicenseEmail,
   renderOwnerTransferEmail,
@@ -204,6 +205,13 @@ export function prepareWelcomeEmail(message: SmtpWelcomeMessage) {
 
 export function prepareServerReadyEmail(email: string, serverName: string) {
   return prepareServerEmail(email, serverName, () => renderServerReadyEmail(serverName));
+}
+
+export function prepareComputerLinkEmail(email: string) {
+  return smtpValidate((): PreparedEmailMessage => {
+    validateEmail(email, "recipient");
+    return { email, content: renderComputerLinkEmail() };
+  });
 }
 
 export function prepareLicenseEmail(message: SmtpLicenseMessage): Effect.Effect<PreparedEmailMessage> {

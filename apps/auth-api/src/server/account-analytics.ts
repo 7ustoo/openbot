@@ -50,7 +50,7 @@ import {
 } from "./observed-objects";
 
 const OPENPANEL_API_URL = "https://analytics.openbot.run/api";
-export const ACCOUNT_ANALYTICS_SCHEMA_VERSION = 33;
+export const ACCOUNT_ANALYTICS_SCHEMA_VERSION = 34;
 const SEND_TIMEOUT_MS = 5_000;
 const ACCOUNT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/u;
 const ACTIVITY_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
@@ -130,6 +130,7 @@ const EMAIL_KINDS = [
   "license",
   "owner_transfer",
   "server_ready",
+  "computer_link",
 ] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 const EMAIL_RESULTS = ["accepted", "rate_limited", "unknown", "failed"] as const;

@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import {
   type LicenseEmailInput,
   type RenderedEmail,
+  renderComputerLinkEmail,
   renderLicenseEmail,
   renderServerReadyEmail,
   renderSignInCodeEmail,
@@ -178,6 +179,10 @@ export const WelcomeDark: Story = {
 
 export const WelcomeMobile: Story = {
   args: { width: 375, email: renderWelcomeEmail({ plan: "starter", serverName: "Design & <Research> Mac mini" }) },
+};
+
+export const ComputerLink: Story = {
+  args: { email: renderComputerLinkEmail() },
 };
 
 export const ServerReady: Story = {
