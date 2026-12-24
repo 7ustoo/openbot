@@ -28,7 +28,7 @@ export async function drawMermaidSvg(
     try {
       return xmlSvg(await draw(formulas, { htmlLabels: true, themeCSS: MATH_LABEL_CSS }));
     } catch {
-      return draw(source, { htmlLabels: false });
+      return draw(plainSource(source), { htmlLabels: false });
     }
   }
   return draw(source, { htmlLabels: false });

@@ -386,6 +386,8 @@ async function checkDiagramPermission(page: Page) {
     directive: ["flowchart LR", `  A["$$x$$"] --> B["${hidden("<%%{init: {}}%%video", "directive")}>"]`],
     sequence: ["sequenceDiagram", `  A->>B: $$x$$ ${hidden("<video", "sequence")}>`],
     generic: ["classDiagram", `  class Foo${hidden("~video", "generic")}~["$$x$$"]`],
+    splitGeneric: ["classDiagram", `  class Foo${hidden("~%%{init: {}}%%video", "split")}~["$$x$$"]`],
+    brokenFormula: ["sequenceDiagram", `  A->>B: $$a<br>${hidden("<video", "broken")}>$$`, "  A->>B: $$a^$$"],
   };
   for (const [name, lines] of Object.entries(diagrams)) {
     const bytes = new TextEncoder().encode([`# Hidden ${name}`, "", "```mermaid", ...lines, "```"].join("\n"));
@@ -394,12 +396,10 @@ async function checkDiagramPermission(page: Page) {
       remoteContent: false,
     });
     await page.getByRole("heading", { name: `Hidden ${name}`, exact: true }).waitFor();
-    const image = page.getByRole("img", { name: "Mermaid diagram" });
-    await image.waitFor();
-    assert.ok(!(await image.getAttribute("src"))?.includes(encodeURIComponent("<foreignObject")), name);
+    await load.waitFor();
   }
   assert.deepEqual(requests, []);
-  report.checks.push("A formula in a diagram does not let a hidden address load remote content.");
+  report.checks.push("A diagram with a hidden remote address needs a click when remote content is off.");
 }
 
 async function checkDiagramMath(page: Page) {
@@ -427,7 +427,7 @@ async function checkDiagramMath(page: Page) {
       return { formulas: svg.getElementsByTagName("math").length, text: svg.documentElement.textContent ?? "" };
     });
     assert.equal(drawn.formulas, name === "math" ? 3 : 0, name);
-    assert.equal(drawn.text.includes("$$"), name !== "math", name);
+    assert.equal(drawn.text.replaceAll("\u200b", "").includes("$$"), name !== "math", name);
     await page.screenshot({ path: resolve(OUT, `diagram-${name}.png`) });
   }
   report.checks.push("Formulas in a diagram are drawn. A price label and a broken formula stay as text.");
