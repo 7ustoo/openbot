@@ -38,7 +38,7 @@ export class ClientComputerFailed extends Schema.TaggedError<ClientComputerFaile
 export interface ClientComputer {
   computers(memberId: string): readonly ClientComputerInfo[];
   hadComputerUse(memberId: string, computerId: string): boolean;
-  waitForComputerUse(memberId: string, computerId: string): Effect.Effect<void>;
+  waitForComputerUse(memberId: string, computerId: string, longestMs: number): Effect.Effect<void>;
   call(
     memberId: string,
     computerId: string,
@@ -239,9 +239,10 @@ const lostComputerUse = Effect.fn("lostComputerUse")(function* (
   computer: ClientComputer,
   memberId: string,
   target: ClientComputerInfo,
+  longestWaitMs: number,
 ) {
   if (!computer.hadComputerUse(memberId, target.id)) return computerUseMissing(target);
-  yield* computer.waitForComputerUse(memberId, target.id);
+  yield* computer.waitForComputerUse(memberId, target.id, longestWaitMs);
   const current = computer.computers(memberId).find((shared) => shared.id === target.id);
   if (!current) return NOT_REACHABLE;
   return current.computerUse ? computerUseBack(current) : computerUseStopped(current);
@@ -274,6 +275,7 @@ export const runUserComputerTool = Effect.fn("runUserComputerTool")(function* (
   args: unknown,
   place: "chat" | "channel" = "chat",
   sentHere = false,
+  longestWaitMs = Number.POSITIVE_INFINITY,
 ) {
   if (place === "channel") return failure(IN_CHANNEL);
   if (!computer) return failure(NOT_REACHABLE);
@@ -290,7 +292,7 @@ export const runUserComputerTool = Effect.fn("runUserComputerTool")(function* (
   const target = chosenComputer(computers, isRecord(args) ? args.machine : undefined);
   if (isString(target)) return failure(target);
   if (clientComputerNeedsComputerUse(command) && !target.computerUse)
-    return failure(yield* lostComputerUse(computer, memberId, target));
+    return failure(yield* lostComputerUse(computer, memberId, target, longestWaitMs));
   if (command.kind === "rename") {
     const renamed = renameCheck(computers, target, command.name);
     if (renamed) return renamed;

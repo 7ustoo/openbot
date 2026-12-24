@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   CLIENT_COMPUTER_ROUTES,
   type ClientComputerAccess,
@@ -10,7 +11,9 @@ import {
   decodeClientComputerPresence,
 } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { Effect, Fiber } from "effect";
+import { HERMES_ACP_FLAVOR } from "../src/backend/acp-flavor";
 import { runUserComputerTool, userComputerTurnNote } from "../src/backend/agent/client-computer-tools";
+import { heldCallAnswerMs, heldCallLimitMs } from "../src/backend/mcp-approval-filter";
 import {
   type ClientComputerApproval,
   type ClientComputerApprovalRequest,
@@ -464,7 +467,8 @@ async function main() {
     });
     const share = (memberId: string, sessionId: string, info: typeof computer) =>
       quick.setPresence(memberId, sessionId, { sharing: true, computer: info });
-    const quickCall = (memberId: string) => runUserComputerTool(quick, [memberId], AGENT, listWindows);
+    const quickCall = (memberId: string, longestWaitMs?: number) =>
+      runUserComputerTool(quick, [memberId], AGENT, listWindows, "chat", false, longestWaitMs);
     const timed = async (call: Promise<ToolResult>) => {
       const start = Date.now();
       const result = await call;
@@ -486,6 +490,27 @@ async function main() {
           saysStopped(secondCall.result) &&
           secondCall.ms < restartMs / 2,
         { staysOffMs: staysOff.ms, secondCallMs: secondCall.ms, staysOff: text(staysOff.result) },
+      );
+
+      stopAgain();
+      const shortLimit = await timed(Effect.runPromise(quickCall(MEMBER_ID, 150)));
+      stopAgain();
+      const noLimit = await timed(Effect.runPromise(quickCall(MEMBER_ID, 0)));
+      const answerMs = {
+        hermes: heldCallAnswerMs(HERMES_ACP_FLAVOR.mcpToolCallLimitMs ?? 0),
+        openCode1: heldCallAnswerMs(heldCallLimitMs("opencode", "1.19.6")),
+        openCode2: heldCallAnswerMs(heldCallLimitMs("opencode", "2.4.5")),
+        claude: heldCallAnswerMs(heldCallLimitMs("claude", null)),
+      };
+      check(
+        "the wait ends before the tool limit of the agent's provider: a provider with a short limit gets the text in time, and one that takes no late answer gets it at once",
+        saysStopped(shortLimit.result) &&
+          shortLimit.ms >= 100 &&
+          shortLimit.ms < restartMs &&
+          saysStopped(noLimit.result) &&
+          noLimit.ms < 100 &&
+          isDeepStrictEqual(answerMs, { hermes: 25_000, openCode1: 0, openCode2: 165_000, claude: 165_000 }),
+        { shortLimitMs: shortLimit.ms, noLimitMs: noLimit.ms, answerMs },
       );
 
       quick.sessionEnded(SESSION_ID);

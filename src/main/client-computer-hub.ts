@@ -147,12 +147,13 @@ export class ClientComputerHub implements ClientComputer {
     return this.#computerUseLostAt.has(memberComputerKey(memberId, computerId));
   }
 
-  waitForComputerUse(memberId: string, computerId: string): Effect.Effect<void> {
+  waitForComputerUse(memberId: string, computerId: string, longestMs: number): Effect.Effect<void> {
     return Effect.suspend(() => {
       const key = memberComputerKey(memberId, computerId);
       const lostAt = this.#computerUseLostAt.get(key) ?? null;
       if (lostAt === null) return Effect.void;
-      const left = lostAt + (this.#timing.computerUseRestartMs ?? COMPUTER_USE_RESTART_MS) - Date.now();
+      const restartLeft = lostAt + (this.#timing.computerUseRestartMs ?? COMPUTER_USE_RESTART_MS) - Date.now();
+      const left = Math.min(restartLeft, longestMs);
       if (left <= 0) return Effect.void;
       return Effect.callback<void>((resume) => {
         const wait: ComputerUseWait = { key, end: () => resume(Effect.void) };
