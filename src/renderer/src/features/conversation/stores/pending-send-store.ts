@@ -65,7 +65,7 @@ export interface PendingSendLink {
 
 export type PendingSendSaving = "restore" | "window" | "none";
 
-export const PENDING_SEND_QUESTION_AGE_MS = 24 * 60 * 60 * 1000;
+const PENDING_SEND_QUESTION_AGE_MS = 24 * 60 * 60 * 1000;
 
 const RETRY_WINDOW_MS = 23 * 60 * 60 * 1000;
 
@@ -107,7 +107,7 @@ export function pendingSendRestorable({ draft }: PendingSend): boolean {
   return draft.text.trim() !== "" || draft.attachments.length > 0;
 }
 
-export function pendingSendHeld(send: PendingSend): boolean {
+function pendingSendHeld(send: PendingSend): boolean {
   return send.state === "waiting" && send.held;
 }
 
@@ -115,7 +115,7 @@ function pendingSendMovable(send: PendingSend): boolean {
   return pendingSendHeld(send) && pendingSendRestorable(send) && send.firstAttemptAt === null;
 }
 
-export function pendingSendRemovable(send: PendingSend): boolean {
+function pendingSendRemovable(send: PendingSend): boolean {
   return send.state === "failed" || send.state === "expired" || pendingSendHeld(send);
 }
 

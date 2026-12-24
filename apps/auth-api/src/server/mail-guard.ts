@@ -28,7 +28,7 @@ type MailAdmission =
       readonly humanCheckToken: string | null;
     };
 
-export type ComputerLinkAdmission =
+type ComputerLinkAdmission =
   | { readonly kind: "allowed" }
   | { readonly kind: "suppressed" }
   | { readonly kind: "daily_limit"; readonly retryAfterSeconds: number };

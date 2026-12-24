@@ -248,7 +248,7 @@ function skippedRuns(scheduledFor: string, missed: RoutineMissedRuns) {
   };
 }
 
-export type RoutineFailureSource = "turn" | "start" | "reported";
+type RoutineFailureSource = "turn" | "start" | "reported";
 
 export interface RoutineRunFailure {
   cause: CauseCode;

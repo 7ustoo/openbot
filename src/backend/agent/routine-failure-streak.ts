@@ -64,7 +64,7 @@ const KIND_OF_CAUSE: Partial<Record<CauseCode, RoutineFailureKind>> = {
   cancelled: "temporary",
 };
 
-export function routineFailureKind(failure: Pick<RoutineFailure, "cause" | "reported">): RoutineFailureKind {
+function routineFailureKind(failure: Pick<RoutineFailure, "cause" | "reported">): RoutineFailureKind {
   return failure.reported ? "reported" : (KIND_OF_CAUSE[failure.cause] ?? "other");
 }
 

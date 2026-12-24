@@ -73,7 +73,7 @@ export interface ServerConnectionNoticeProps {
   nextStep?: string | null;
   lastOnline?: number | null;
   waitingMessages?: number;
-  onEditWaiting?: () => void;
+  onEditWaiting?: (() => void) | undefined;
   reference?: string | null;
   updateVersion?: string | null;
   ready?: boolean | undefined;

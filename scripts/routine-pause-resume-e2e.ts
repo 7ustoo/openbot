@@ -147,7 +147,7 @@ async function settleDelivery(
   assert.equal(scheduler.reconcileDeliveries(agentId, [delivery]), false);
 }
 
-async function passHeld(id: string): Promise<number> {
+async function passHeld(id: string) {
   const { agentId, runs } = current();
   const nextAt = routine(id).failureHold?.nextAt;
   const before = runs.listRuns(agentId, id, 1)[0]?.id;

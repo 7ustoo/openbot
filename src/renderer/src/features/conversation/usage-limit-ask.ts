@@ -42,7 +42,7 @@ type UsageLimitAgent = Pick<
 
 const CONTINUE_AFTER_SIGN_IN_MS = 30 * 60_000;
 
-export interface UsageLimitConnect {
+interface UsageLimitConnect {
   open: (trigger: HTMLElement) => void;
   heldAgent: Accessor<UsageLimitAgent | undefined>;
 }

@@ -112,7 +112,7 @@ export function weeklyMorningPlan(schedule: RoutineSchedule, timezone: string, n
   return planned({ kind: "weekly", weekday, time }, timezone, now, FIRST_MORNING_WEEKS);
 }
 
-function wordCount(text: string): number {
+function wordCount(text: string) {
   let words = 0;
   for (const segment of new Intl.Segmenter(undefined, { granularity: "word" }).segment(text)) {
     if (segment.isWordLike) words += 1;

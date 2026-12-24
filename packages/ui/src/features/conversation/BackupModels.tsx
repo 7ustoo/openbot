@@ -458,7 +458,7 @@ export interface UsageLimitAskCardProps {
   agentName?: string | undefined;
   resetsAt: number | null;
   options: readonly BackupModelOption[];
-  rememberable?: boolean;
+  rememberable?: boolean | undefined;
   workspaceOnlyNote?: boolean | undefined;
   onSend: (option: BackupModelOption, remember: boolean) => Promise<void>;
   onConnect?: ((trigger: HTMLElement) => void) | undefined;
