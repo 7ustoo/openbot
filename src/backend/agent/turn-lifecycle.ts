@@ -555,6 +555,7 @@ export interface TurnHooks {
   closeRoutineSession(externalThreadId: string, archive?: boolean): Effect.Effect<void>;
   forgetRoutineSource(sessionId: string): void;
   routineReportDue(report: RoutineReport): void;
+  answerStays(turnId: string): void;
   routineAnswered(
     agentId: string,
     deliveryId: string,
@@ -1585,14 +1586,18 @@ export class TurnLifecycle {
       this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
     }
     this.#conversation.emitConversation(snapshot);
+    this.#emitQueueOrRetry(agentId);
+    this.#hooks.emitRuntimeSnapshot();
+  }).bind(this);
+
+  #emitQueueOrRetry(agentId: string): void {
     try {
       this.#mailboxSync.emitQueue(agentId);
     } catch (error) {
       this.#hooks.emitError("delivery_reconciliation_pending", error, agentId);
       this.#mailboxSync.retryDeliveryReconciliation(agentId);
     }
-    this.#hooks.emitRuntimeSnapshot();
-  }).bind(this);
+  }
 
   #workspaceRoots(agentId: string): Effect.Effect<readonly string[]> {
     const path = this.#store.get(agentId)?.workspacePath;
@@ -5331,6 +5336,7 @@ export class TurnLifecycle {
       }
       if (continuation && latestAssistant && isAnnouncement(latestAssistant, provider))
         this.#planContinuation.hideAnswer(agentId, laneTaskId);
+      if (continuation && continuation.kind !== "providerExit") this.#hooks.answerStays(turnId);
       const reportsRoutineRun = outcome === "completed" && !continuation && !quiet && !markerAnswer;
       if (reportsRoutineRun && routineDelivery)
         this.#hooks.routineReportDue({ agentId, deliveryId: routineDelivery, turnId });
@@ -5686,7 +5692,9 @@ export class TurnLifecycle {
                 this.#completingTurns.delete(turnId);
                 this.#forgetItemTurns(turnId);
                 this.#quietChannelTurns.delete(turnId);
-                if (this.#mailbox.releaseMainLaneAfterFinishCheck(turnId)) this.#hooks.scheduleDrain(agentId);
+                if (!this.#mailbox.releaseMainLaneAfterFinishCheck(turnId)) return;
+                this.#emitQueueOrRetry(agentId);
+                this.#hooks.scheduleDrain(agentId);
               }),
               () => this.#closeRoutineSession(threadId, this.#archivableRoutineSessions.delete(threadId)),
             ),
