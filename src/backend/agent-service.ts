@@ -3874,7 +3874,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #queueWaitsForSignIn(agentId: string): boolean {
     const agent = this.#store.get(agentId);
-    return agent ? this.#providers.signInRequired(providerForAgent(agent)) : false;
+    return (
+      agent !== undefined &&
+      (this.#providers.signInRequired(providerForAgent(agent)) || this.#usageLimits.holdsForSignIn(runAccountOf(agent)))
+    );
   }
 
   #activeWork(queuedWorkWaits: (agentId: string) => boolean): string[] {

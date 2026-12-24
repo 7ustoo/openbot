@@ -867,6 +867,12 @@ async function refusedPlanKeepsMessages() {
         notices.length === 1,
       { waiting, notices },
     );
+    pass(
+      "Work that waits for a refused sign-in does not block a restart",
+      service.agents.workBeforeRestart().length === 0,
+      service.agents.workBeforeRestart(),
+    );
+
     await rm(refusalFile);
     const last = await service.send(agent, "WAITS-THREE");
     await waitFor("all waiting work to end", () => service.deliveries().every(({ status }) => status === "completed"));
@@ -932,6 +938,37 @@ async function refusedPlanKeepsMessages() {
   } finally {
     globalThis.setTimeout = setTimer;
     await rm(refusalFile, { force: true });
+    await service.close();
+  }
+}
+
+async function backupOnTheRefusedAccount() {
+  writeSignIn("rt-backup");
+  const models = [MODEL, OLDER_SONNET].map((value) => ({
+    value,
+    resolvedModel: value,
+    displayName: value,
+    description: "",
+  }));
+  writeFileSync(servedFile, JSON.stringify({ answer: { models } }));
+  const service = await openService("same-account-backup", null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const agent = await service.create("Backup", "SAME-ACCOUNT-FIRST");
+    const backupModels: AgentBackupModels = { automatic: true, order: [{ provider: "claude", model: OLDER_SONNET }] };
+    await runCauseEffect(service.agents.updateAgent({ agentId: agent, backupModels }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const waits = await service.send(agent, "SAME-ACCOUNT-WAITS");
+    await rm(refusalFile);
+    await service.send(agent, "SAME-ACCOUNT-WORKS");
+    pass(
+      "A message waits when the only backup model uses the refused account",
+      waits.status === "queued" && service.deliveries().every(({ status }) => status === "completed"),
+      { waits, after: service.deliveries() },
+    );
+  } finally {
+    await rm(refusalFile, { force: true });
+    await rm(servedFile, { force: true });
     await service.close();
   }
 }
@@ -1697,6 +1734,7 @@ try {
   await refusedPlan();
   await refusedPlanKeepsMessages();
   await routineAccountKeepsItsOwnWait();
+  await backupOnTheRefusedAccount();
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();

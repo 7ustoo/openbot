@@ -4029,7 +4029,6 @@ export class TurnLifecycle {
           );
         const signInRefused =
           runningFailure &&
-          !passedOver &&
           isSignInRefusal(params, message, source.provider) &&
           !this.#hooks.runsOnBackup(agentId, context.model);
         const failoverCause =
