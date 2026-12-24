@@ -1,8 +1,10 @@
 import { type AccountDeletionStatus, parseAccountDeletionStatus } from "@openbot/contracts/account-deletion";
 import { isAgentTemplateId } from "@openbot/contracts/agent-template-links";
 import {
+  type BillingPaymentDue,
   type BillingPlanChangePreview,
   type BillingState,
+  parseBillingPaymentDue,
   parseBillingPlanChangePreview,
   parseBillingState,
 } from "@openbot/contracts/billing";
@@ -976,6 +978,12 @@ export function decodeBillingState(value: unknown): BillingState {
   const state = parseBillingState(value);
   if (!state) throw new Error("Invalid billing state response.");
   return state;
+}
+
+export function decodeBillingPaymentDue(value: unknown): BillingPaymentDue {
+  const due = parseBillingPaymentDue(value);
+  if (!due) throw new Error("Invalid payment status response.");
+  return due;
 }
 
 export function decodeBillingPlanChangePreview(value: unknown): BillingPlanChangePreview {

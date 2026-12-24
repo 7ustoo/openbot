@@ -403,6 +403,7 @@ import { listAgentsWithAccounts, withHostAccountUsage, withHostProfileAccount } 
 import { showMcpStartFailureToast } from "../agents/mcp-start-failure-toast";
 import { showModelSwitchErrorToast } from "../agents/model-switch-error-toast";
 import { createRemoteAgentAdmin, updateRemoteAgent } from "../agents/remote-agent-admin";
+import { PaymentDueBanner } from "../billing/PaymentDueBanner";
 import type { ServerBrowserProfilesOptions } from "../browser/ServerBrowserProfilesPanel";
 import { createBrowserProfilesStore } from "../browser/stores/browser-profiles-store";
 import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
@@ -4324,6 +4325,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               initialLoading={hostOffline()}
               connection={
                 <>
+                  <PaymentDueBanner accountId={props.accountId} billing={billingCalls} />
                   <Show when={connectionShown() && !fullWindowLoading()}>{connectionNotice()}</Show>
                   <Show when={loadingCover() === "pane"}>{connectionNotice("pane")}</Show>
                   <Show when={workspace.state.status === "online" && workspace.state.panelsFailed}>

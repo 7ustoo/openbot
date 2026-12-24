@@ -1,4 +1,9 @@
-import { parseBillingPlanChangePreview, parseBillingSessionUrl, parseBillingState } from "@openbot/contracts/billing";
+import {
+  parseBillingPaymentDue,
+  parseBillingPlanChangePreview,
+  parseBillingSessionUrl,
+  parseBillingState,
+} from "@openbot/contracts/billing";
 import { parseBillingDetails } from "@openbot/contracts/billing-details";
 import { type CreditMediaCatalog, parseCreditMediaCatalog } from "@openbot/contracts/credit-media";
 import {
@@ -7,7 +12,7 @@ import {
   parseCreditRedeemResult,
   parseCreditsState,
 } from "@openbot/contracts/credits";
-import type { LicenseDesktopApi } from "@openbot/contracts/ipc";
+import type { BillingDesktopApi, LicenseDesktopApi } from "@openbot/contracts/ipc";
 import {
   PRICING_ORDER_PARAMS,
   type PricingOrder,
@@ -32,7 +37,7 @@ const DETAILS_SAVE_TIMEOUT_MS = 30_000;
 export function createWebBillingCalls(
   accountFetch: typeof fetch,
   navigate: (url: string) => void = (url) => window.location.assign(url),
-): BillingCalls & BillingDetailsCalls {
+): BillingCalls & BillingDetailsCalls & Pick<BillingDesktopApi, "getPaymentDue"> {
   const request = browserRequest(accountFetch);
 
   async function details(body?: string) {
@@ -58,6 +63,11 @@ export function createWebBillingCalls(
       const state = await request("v1/me/billing", parseBillingState);
       if (!state) throw new Error(sourceText("error.billing.invalidResponse"));
       return state;
+    },
+    async getPaymentDue() {
+      const due = await request("v1/me/billing/payment-due", parseBillingPaymentDue);
+      if (!due) throw new Error(sourceText("error.billing.invalidResponse"));
+      return due;
     },
     openPortal: (portal) => openStripe("v1/me/billing/portal", JSON.stringify(portal)),
     async buyStorage(storage) {
@@ -210,8 +220,6 @@ function errorMessage(value: unknown): string {
     return value.error.message;
   return currentText().t("webClient.error.requestFailed");
 }
-
-export const WEB_APP_BILLING_PARAM = "billing";
 
 const WEB_APP_START_PARAM = "start";
 export interface WebAppStart {
