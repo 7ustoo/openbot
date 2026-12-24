@@ -54,7 +54,7 @@ const SCRIPT_MESSAGE = "The nightly build finished.";
 const SCRIPT_ANSWER = "I read the build result.";
 const LATE_ANSWER = "I read the late answer.";
 const SHOWN_ORDER = [`Question: ${QUESTION}`, MESSAGE, ANSWER];
-const JOINED_ORDER = [`Question: ${QUESTION}`, SCRIPT_MESSAGE, SCRIPT_ANSWER, MESSAGE, ANSWER];
+const JOINED_ORDER = [`Question: ${QUESTION}`, MESSAGE, ANSWER, SCRIPT_MESSAGE, SCRIPT_ANSWER];
 
 process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
@@ -253,6 +253,7 @@ const report: {
   shownStored?: string[];
   scriptMessages?: Record<string, ScriptMessageResult>;
   joinedAfterWaiting?: Record<string, string[]>;
+  unreadAfterRead?: { unreadCount: number; firstUnread: string | undefined };
   passed: boolean;
   error?: string;
 } = { passed: false };
@@ -514,7 +515,23 @@ try {
     phone: shownOf(sortConversationMessages(joinedChat.toReversed())),
   };
   for (const [view, shown] of Object.entries(report.joinedAfterWaiting))
-    assert.deepEqual(shown, JOINED_ORDER, `The joined message shows below the earlier waiting message: ${view}.`);
+    assert.deepEqual(
+      shown,
+      JOINED_ORDER,
+      `The turn of the waiting message shows below the turn that ran before it: ${view}.`,
+    );
+  const readAnswer = joinedChat.findLast((message) => message.text === ANSWER)?.id;
+  assert.ok(readAnswer, "The person reads the answer to the joined message.");
+  const readState = await runCauseEffect(agents.markConversationRead(agent.id, "smoke-member", readAnswer));
+  report.unreadAfterRead = {
+    unreadCount: readState.unreadCount,
+    firstUnread: joinedChat.find((message) => message.id === readState.firstUnreadMessageId)?.text,
+  };
+  assert.deepEqual(
+    report.unreadAfterRead,
+    { unreadCount: 1, firstUnread: SCRIPT_ANSWER },
+    "A reply that the agent writes after the read answer is unread.",
+  );
 
   await askAgain(ANSWER_WINDOW_MS);
   await waitFor("the last turn to go on without the answer", idle);

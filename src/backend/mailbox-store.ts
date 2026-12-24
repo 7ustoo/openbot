@@ -234,6 +234,7 @@ interface StoredDelivery extends UsageLimitState {
   error: string | null;
   createdAt: string;
   steeredAt?: string;
+  takenAt?: string;
   steerFallback?: QueueSteerFallback;
   planContinuation?: PlanContinuationMarker;
   turnStarts?: DeliveryTurnStarts;
@@ -427,6 +428,7 @@ export interface DeliveryContext extends UsageLimitState {
   senderChannelId?: string;
   restartedResult?: true;
   restartedTurnId?: string;
+  shownAt?: string | undefined;
   turnStarts?: DeliveryTurnStarts;
   takeoverAnswer?: true;
   workflowRunReport?: WorkflowRunReport;
@@ -2525,7 +2527,7 @@ export class MailboxStore {
                   scheduledFor: message.sender.scheduledFor,
                 }
               : undefined,
-          createdAt: storedDelivery.steeredAt ?? message.createdAt,
+          createdAt: deliveryShownAt(storedDelivery) ?? message.createdAt,
           ...(storedDelivery.steeredAt === undefined ? {} : { steered: true as const }),
           status: delivery.status === "failed" ? "failed" : "completed",
           itemType:
@@ -3423,7 +3425,9 @@ export class MailboxStore {
     const sentAt = this.#openDeliveriesOf(agentId).flatMap((delivery) => {
       const message = messages.get(delivery.messageId);
       if (!message || (message.taskId ?? null) !== taskId || message.channelId) return [];
-      return delivery.turnId !== null && exceptTurnIds.includes(delivery.turnId) ? [] : [message.createdAt];
+      const shownAt = deliveryShownAt(delivery);
+      if (delivery.status === "queued" && shownAt === undefined) return [];
+      return delivery.turnId !== null && exceptTurnIds.includes(delivery.turnId) ? [] : [shownAt ?? message.createdAt];
     });
     return sentAt.sort()[0] ?? null;
   }
@@ -3983,6 +3987,7 @@ export class MailboxStore {
   markStarting = Effect.fn("MailboxStore.markStarting")(function* (
     this: MailboxStore,
     deliveryId: string,
+    takenAt: string = new Date().toISOString(),
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
       const delivery = this.#deliveryById(deliveryId);
@@ -3990,7 +3995,8 @@ export class MailboxStore {
         this.#finishCancellation(delivery, null);
       this.#assertQueueNotEditing(deliveryId);
       this.#clearSteerFallback(deliveryId);
-      yield* this.#updateDeliveryEffect(deliveryId, ["queued"], { status: "starting", error: null });
+      const firstStart = delivery && !deliveryShownAt(delivery) && !deliveryRan(delivery) ? { takenAt } : {};
+      yield* this.#updateDeliveryEffect(deliveryId, ["queued"], { status: "starting", error: null, ...firstStart });
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
@@ -5421,6 +5427,7 @@ export class MailboxStore {
       ...(restarted ? { restartedResult: true as const } : {}),
       ...(restartedTurnId ? { restartedTurnId } : {}),
       ...(delivery.turnStarts ? { turnStarts: delivery.turnStarts } : {}),
+      shownAt: deliveryShownAt(delivery),
       ...(message.takeoverAnswer ? { takeoverAnswer: true as const } : {}),
       ...(message.workflowRunReport ? { workflowRunReport: message.workflowRunReport } : {}),
       managedAttachments: message.attachments.map((attachment) => ({
@@ -5446,6 +5453,7 @@ export class MailboxStore {
       editId: _editId,
       finishedEditOutcomes: _finishedEditOutcomes,
       steeredAt: _steeredAt,
+      takenAt: _takenAt,
       steerFallback,
       resumeAfterUsageLimit: _resumeAfterUsageLimit,
       planContinuation: _planContinuation,
@@ -5536,6 +5544,7 @@ export class MailboxStore {
       const previous = structuredClone(delivery);
       Object.assign(delivery, patch);
       if (patch.status === "queued") delete delivery.steeredAt;
+      if (patch.status === "queued" && !deliveryRan(delivery)) delete delivery.takenAt;
       this.#changes.deliveryIds.add(delivery.id);
       try {
         this.#persist("delivery.updated");
@@ -6102,7 +6111,16 @@ function messageFiles(message: StoredMessage): StoredAttachment[] {
 }
 
 function conversationTimeOf(entry: ConversationIndexEntry): string {
-  return entry.ownMessage ? entry.message.createdAt : (entry.counted[0]?.steeredAt ?? entry.message.createdAt);
+  const shownAt = !entry.ownMessage && entry.counted[0] ? deliveryShownAt(entry.counted[0]) : undefined;
+  return shownAt ?? entry.message.createdAt;
+}
+
+function deliveryShownAt(delivery: StoredDelivery): string | undefined {
+  return delivery.steeredAt ?? delivery.takenAt;
+}
+
+function deliveryRan(delivery: StoredDelivery): boolean {
+  return Boolean(delivery.turnStarts ?? delivery.planContinuation ?? delivery.resumeAfterUsageLimit);
 }
 
 function sameIdempotencyMark(left: IdempotencyMark, right: IdempotencyMark): boolean {
@@ -6198,6 +6216,7 @@ function isStoredDelivery(value: unknown): value is StoredDelivery {
     (isString(value.error) || value.error === null) &&
     isString(value.createdAt) &&
     (value.steeredAt === undefined || (isString(value.steeredAt) && Number.isFinite(Date.parse(value.steeredAt)))) &&
+    (value.takenAt === undefined || (isString(value.takenAt) && Number.isFinite(Date.parse(value.takenAt)))) &&
     (value.waitReminders === undefined ||
       (Array.isArray(value.waitReminders) && value.waitReminders.every(isString))) &&
     (value.planWaits === undefined || value.planWaits === true) &&

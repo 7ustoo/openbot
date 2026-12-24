@@ -1,3 +1,4 @@
 ### Fixed
 
-- In an agent chat, a message that you send while the agent works, and the replies to it, now show below the teammate updates that came before it. Before, they showed above those updates, so your newest messages looked lost. Old chats change too. On a joined server, the server must also be on the new version.
+- In an agent chat, a message that you sent while the agent worked, and the replies to it, no longer show above teammate updates with an earlier time. Before, your newest messages could look lost. Chats from before this version change too, and keep their unread messages. On a joined server, the server must also be on the new version.
+- A message or a teammate update that waited while an agent worked now shows at the time when the agent starts on it. Its answer is then the last message in the chat. Before, it could show further up, at the time when it was sent.

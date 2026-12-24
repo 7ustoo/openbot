@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
+import { itemTypeCountsAsUnread } from "@openbot/contracts/conversation-read";
 import { afterEach, describe, expect, it } from "vitest";
 import { ORDER_KEY_COLUMNS, ORDERED_THREAD_MESSAGES } from "./database/conversation-queries";
 import { refreshThreadOrder } from "./database/thread-message-order";
@@ -154,6 +155,42 @@ function seed(db: DatabaseSync): void {
   if (latestAppliedVersion(db) >= ORDER_KEYS_VERSION) db.prepare(RELEASED_KEYS).run({ thread: THREAD });
 }
 
+const MARKERS = [...MESSAGES.map(({ id }) => id), null, "missing"];
+
+function seedMarkers(db: DatabaseSync): void {
+  const read = db.prepare("INSERT INTO projection_thread_reads VALUES (?, ?, ?, '2026-11-26T21:00:00.000Z')");
+  for (const marker of MARKERS) read.run(THREAD, `member-${marker}`, marker);
+  db.prepare(
+    "INSERT INTO projection_thread_read_baselines VALUES (?, 'join-2-answer', '2026-11-26T21:00:00.000Z')",
+  ).run(THREAD);
+}
+
+function unreadOf(db: DatabaseSync): Map<string, { marker: SQLOutputValue; unread: string[] }> {
+  const shown = db
+    .prepare(
+      `${ORDERED_THREAD_MESSAGES} SELECT message_id, author, item_type FROM ordered ORDER BY ${ORDER_KEY_COLUMNS}`,
+    )
+    .all(THREAD);
+  const markers = db
+    .prepare(
+      `SELECT member_id, through_message_id FROM projection_thread_reads
+       UNION ALL SELECT 'baseline', through_message_id FROM projection_thread_read_baselines`,
+    )
+    .all();
+  return new Map(
+    markers.map(({ member_id, through_message_id }) => [
+      String(member_id),
+      {
+        marker: through_message_id ?? null,
+        unread: shown
+          .slice(shown.findIndex((row) => row.message_id === through_message_id) + 1)
+          .filter((row) => row.author !== "user" && itemTypeCountsAsUnread(row.item_type?.toString()))
+          .map((row) => String(row.message_id)),
+      },
+    ]),
+  );
+}
+
 function messageRows(db: DatabaseSync): TableRow[] {
   return db.prepare(`SELECT ${MESSAGE_COLUMNS} FROM projection_thread_messages ORDER BY rowid`).all();
 }
@@ -197,15 +234,46 @@ describe("joined message order migration", () => {
     },
   );
 
+  it("keeps each unread message unread and each fully read chat read, for a marker on any message", () => {
+    const db = databaseAt(MIGRATION_VERSION - 1);
+    seed(db);
+    seedMarkers(db);
+    const before = unreadOf(db);
+    const updatedAt = db.prepare("SELECT member_id, updated_at FROM projection_thread_reads ORDER BY member_id").all();
+
+    migrateOpenBotDatabase(db);
+
+    const after = unreadOf(db);
+    for (const [member, { unread }] of before) {
+      const kept = after.get(member)?.unread ?? [];
+      expect(kept, member).toEqual(expect.arrayContaining(unread));
+      if (unread.length === 0) expect(kept, member).toEqual([]);
+    }
+    expect(before.get("member-report")?.unread).toEqual([]);
+    expect(before.get("member-join-2-answer")?.unread).toContain("ann-answer");
+    expect(after.get("member-join-2-answer")?.marker).toBe("first-note");
+    expect(after.get("baseline")?.marker).toBe("first-note");
+    expect(after.get("member-null")?.marker).toBeNull();
+    expect(after.get("member-missing")?.marker).toBe("missing");
+    expect(db.prepare("SELECT member_id, updated_at FROM projection_thread_reads ORDER BY member_id").all()).toEqual(
+      updatedAt,
+    );
+    expect(db.prepare("SELECT name FROM sqlite_temp_master").all()).toEqual([]);
+    expect(healthProblems(db)).toEqual([]);
+  });
+
   it("rolls back the keys and the marker after a late failure, then retries", () => {
     const db = databaseAt(MIGRATION_VERSION - 1);
     seed(db);
+    seedMarkers(db);
+    const markers = unreadOf(db);
     const before = messageRows(db);
     const released = keys(db);
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version = ${MIGRATION_VERSION}
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow(`migration to version ${MIGRATION_VERSION} failed`);
     expect(keys(db)).toEqual(released);
+    expect(unreadOf(db)).toEqual(markers);
     expect(messageRows(db)).toEqual(before);
     expect(latestAppliedVersion(db)).toBe(MIGRATION_VERSION - 1);
     db.exec("DROP TRIGGER fail_marker");

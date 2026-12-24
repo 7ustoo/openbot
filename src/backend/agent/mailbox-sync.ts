@@ -87,6 +87,8 @@ export class MailboxSync {
     if (turnId !== null && turnId !== deliveryId)
       for (const note of snapshot.messages)
         if (note.turnId === deliveryId && modelSwitchReason(note) !== null) note.turnId = turnId;
+    const { shownAt = context.delivery.createdAt } = context;
+    if (shownAt > message.createdAt || returnsToQueue(message, context.delivery.status)) message.createdAt = shownAt;
     message.delivery = {
       id: context.delivery.id,
       status: context.delivery.status,
@@ -333,8 +335,14 @@ export class MailboxSync {
 
 function keepPlacedTime(placed: ConversationMessage, mailboxMessage: ConversationMessage): ConversationMessage {
   const movesBack = Date.parse(mailboxMessage.createdAt) < Date.parse(placed.createdAt);
-  const returnedToQueue = placed.steered === true && mailboxMessage.steered !== true;
+  const returnedToQueue =
+    (placed.steered === true && mailboxMessage.steered !== true) ||
+    returnsToQueue(placed, mailboxMessage.delivery?.status);
   return movesBack && !returnedToQueue ? { ...mailboxMessage, createdAt: placed.createdAt } : mailboxMessage;
+}
+
+function returnsToQueue(placed: ConversationMessage, status: string | undefined): boolean {
+  return status === "queued" && placed.delivery !== undefined && placed.delivery.status !== "queued";
 }
 
 interface SyncedMessageFields {
