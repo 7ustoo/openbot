@@ -676,16 +676,12 @@ async function newTabLoaded(tabId: number): Promise<chrome.tabs.Tab> {
     },
   );
   if (!attachedNow) return waitForLoad(tabId);
+  const watch = await watchPage(tabId, { navigating: true, committed: true });
   try {
-    const watch = await watchPage(tabId, { navigating: true, committed: true });
-    try {
-      watch.activity.domReady ||= await documentReady(tabId);
-      return await settle(tabId, watch.activity);
-    } finally {
-      watch.stop();
-    }
+    watch.activity.domReady ||= await documentReady(tabId);
+    return await settle(tabId, watch.activity);
   } finally {
-    release(tabId);
+    watch.stop();
   }
 }
 
@@ -830,7 +826,8 @@ async function openTab(url: string, context: CommandContext): Promise<ClientBrow
   if (created.id === undefined) throw new BrowserCommandError("failed", "Chrome did not open the tab.");
   tabLabels.set(created.id, context.labels);
   await context.addToGroup(created.id);
-  const tab = await newTabLoaded(created.id);
+  const { id } = created;
+  const tab = await newTabLoaded(id).finally(() => release(id));
   return result(
     `Opened ${tab.url ?? url} in a new tab. It is in the "OpenBot" tab group only while you work in it.`,
     tab,

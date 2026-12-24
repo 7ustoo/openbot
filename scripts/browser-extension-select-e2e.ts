@@ -171,6 +171,7 @@ const report: {
     opened?: string;
     agentLeftAfterMs?: number;
     childLeftAfterMs?: number;
+    unattachedLeftAfterMs?: number;
     sharingOffLeftAfterMs?: number;
     restartLeftAfterMs?: number;
   };
@@ -513,11 +514,18 @@ try {
   assert.equal((await placeOf("agent"))?.group, OPENBOT_GROUP_TITLE, "A tab that the agent opens is in the group.");
   await agentRuns({ kind: "click", tabId: agentTab.id, target: { text: "Open child" } });
   await waitForGroup("child", OPENBOT_GROUP_TITLE, 5_000);
+  await worker.evaluate(`(() => {
+    const attach = chrome.debugger.attach;
+    chrome.debugger.attach = async () => { chrome.debugger.attach = attach; throw new Error("Cannot attach"); };
+  })()`);
+  await agentOpens("unattached");
+  assert.equal((await placeOf("unattached"))?.group, OPENBOT_GROUP_TITLE);
   const closing = await agentOpens("closing");
   await agentRuns({ kind: "close_tab", tabId: closing.id });
   assert.equal(await placeOf("closing"), null);
   report.groups.agentLeftAfterMs = await waitForGroup("agent", "", 45_000);
   report.groups.childLeftAfterMs = await waitForGroup("child", "", 45_000);
+  report.groups.unattachedLeftAfterMs = await waitForGroup("unattached", "", 45_000);
   assert.equal((await placeOf("own"))?.group, OPENBOT_GROUP_TITLE, "The person's own tab stays in the group.");
 
   const setSharing = (enabled: boolean) =>
