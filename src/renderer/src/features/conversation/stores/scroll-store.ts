@@ -28,7 +28,7 @@ import type { VirtualItem } from "@tanstack/virtual-core";
 import { createEffect, createMemo, createSignal, mapArray, onCleanup, untrack } from "solid-js";
 import { useShowAcpNotes } from "../../../acp-notes-preference";
 import { actionToast } from "../../../action-toast";
-import { foldActivityRows } from "../activity-group-timeline";
+import { activityGroupHolds, foldActivityRows } from "../activity-group-timeline";
 import {
   groupAgentMessageMarkers,
   groupMeetTranscripts,
@@ -406,23 +406,33 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       boundary < 0 ? group(messages) : [...group(messages.slice(0, boundary)), ...group(messages.slice(boundary))];
     return expandRoutineRunGroups(rows, messages, routineRunTurns(), openRoutineRuns());
   });
-  const searchedRow = createMemo(() => {
+  const searchedExchangeId = createMemo(() => {
     const searched = searchedMessageLoaded();
     if (!searched) return undefined;
-    return untrack(() => {
-      const marker = listedMessages().find((message) => message.id === searched.id)?.actionMarker;
-      if (marker?.kind !== "agent-message") return undefined;
-      const row = timelineMessages().find((message) => groupedMessageIds(message)?.split(" ").includes(searched.id));
-      const group = row?.actionMarker;
-      return { exchangeId: marker.messageId, groupId: group?.kind === "activity-group" ? group.groupId : undefined };
-    });
+    const marker = listedMessages().find((message) => message.id === searched.id)?.actionMarker;
+    return marker?.kind === "agent-message" ? marker.messageId : undefined;
   });
-  createEffect(searchedRow, (row) => {
-    if (!row) return;
-    const { exchangeId, groupId } = row;
-    setOpenAgentMessages((open) => new Set(open).add(exchangeId));
-    if (groupId) setOpenActivityGroups((open) => new Set(open).add(groupId));
+  const searchedActivityGroupId = createMemo(() => {
+    const searched = searchedMessageLoaded();
+    if (!searched) return undefined;
+    for (const { actionMarker } of timelineMessages()) {
+      if (actionMarker?.kind === "activity-group" && activityGroupHolds(actionMarker, searched.id))
+        return actionMarker.groupId;
+    }
+    return undefined;
   });
+  createEffect(
+    () => ({ searched: searchedMessageLoaded(), exchangeId: searchedExchangeId() }),
+    ({ exchangeId }) => {
+      if (exchangeId) setOpenAgentMessages((open) => new Set(open).add(exchangeId));
+    },
+  );
+  createEffect(
+    () => ({ searched: searchedMessageLoaded(), groupId: searchedActivityGroupId() }),
+    ({ groupId }) => {
+      if (groupId) setOpenActivityGroups((open) => new Set(open).add(groupId));
+    },
+  );
   const rowKey = (message: AgentMessage): string =>
     message.meetTranscript ? message.id : (deps.handedOverRowKeys().get(message.id) ?? message.id);
   const timelineIndexById = createMemo(() => {

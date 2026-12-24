@@ -13,6 +13,7 @@ import type { ConversationProps } from "../conversation-types";
 
 const MATCH_VIEW_MARGIN_PX = 64;
 const RESULT_SETTLE_MS = 5000;
+const RESULT_SETTLE_FRAMES = 20;
 
 export interface SearchStoreDeps {
   props: Pick<ConversationProps, "onSearchMessages" | "onOpenSearchMessage"> & {
@@ -45,6 +46,7 @@ export function createSearchStore(deps: SearchStoreDeps) {
   let revealedMessageId: string | undefined;
   let revealedQuery: string | undefined;
   let revealedAt = 0;
+  let settleFrame: number | undefined;
 
   const activeMatchIndex = (activeIndex: number) => (deps.props.onSearchMessages ? 0 : activeIndex);
 
@@ -82,6 +84,18 @@ export function createSearchStore(deps: SearchStoreDeps) {
 
   function resultSettles(): boolean {
     return performance.now() - revealedAt < RESULT_SETTLE_MS && deps.readerMovedSince?.(revealedAt) === false;
+  }
+
+  function stopSettling(): void {
+    if (settleFrame !== undefined) cancelAnimationFrame(settleFrame);
+    settleFrame = undefined;
+  }
+
+  function keepWordInView(range: Range, frames = RESULT_SETTLE_FRAMES): void {
+    stopSettling();
+    if (frames === 0 || !resultSettles() || !range.startContainer.isConnected) return;
+    scrollToHiddenWord(range);
+    settleFrame = requestAnimationFrame(() => keepWordInView(range, frames - 1));
   }
 
   function placeSearchResult(messageId: string): boolean {
@@ -202,6 +216,7 @@ export function createSearchStore(deps: SearchStoreDeps) {
       resultIds: deps.props.onSearchMessages ? deps.chatSearchMessageIds() : undefined,
     }),
     ({ open, query, matches, activeIndex, resultIds }) => {
+      stopSettling();
       if (!open) return;
       const renderedIndex = activeMatchIndex(activeIndex);
       renderChatSearchHighlights(matches, renderedIndex);
@@ -214,12 +229,14 @@ export function createSearchStore(deps: SearchStoreDeps) {
       if (!sameMessage) {
         revealedAt = performance.now();
         revealSearchMatch(match);
-      } else if (!sameQuery || resultSettles()) scrollToHiddenWord(match.range);
+      } else if (!sameQuery) scrollToHiddenWord(match.range);
+      keepWordInView(match.range);
     },
   );
 
   onCleanup(() => {
     if (chatSearchFrame !== undefined) cancelAnimationFrame(chatSearchFrame);
+    stopSettling();
     clearChatSearchHighlights();
   });
 
