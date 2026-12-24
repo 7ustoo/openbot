@@ -201,6 +201,12 @@ Windows). An automatic install does not try that version again, also when it is 
 the restored copy would otherwise close and open again at each failed attempt. Restart in the app,
 or a newer version, installs it.
 
+The template copies the unpacked app with `CopyFiles`, which can report success after it copied only
+some files. So `customInstall` compares each file of the package with the installation folder, by
+name and size (`openBotCompleteInstalledFiles` in `build/installer.nsh`). When a file is missing, it
+unpacks the package into that folder and checks again. When a file is still missing, it tells the
+user to restart the computer and run the installer again, and the exit code is 2.
+
 The signature removes the Unknown publisher warning. SmartScreen can still warn until the new
 certificate builds download reputation.
 

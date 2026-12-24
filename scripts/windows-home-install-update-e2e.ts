@@ -1,8 +1,9 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, writeFileSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
 
@@ -25,6 +26,7 @@ if (!localAppData) throw new Error("LOCALAPPDATA is not set.");
 const homeFolder = join(homedir(), "OpenBot");
 const defaultFolder = join(localAppData, "Programs", "OpenBot");
 const nestedFolder = join(defaultFolder, "OpenBot");
+const driverFolder = join(defaultFolder, "resources", "cua-driver", "win32", "x64");
 const uninstallKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
 const runKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const loginItemName = "app.openbot.desktop";
@@ -63,12 +65,15 @@ interface CaseResult {
   temporaryFolder?: string;
   message?: string;
   earlierCopyOpened?: boolean;
+  missingAppFiles?: string[];
+  missingAppFilesWithEarlierInstaller?: string[];
 }
 
 const cases: {
   fullTemporaryDrive?: CaseResult;
   silentUpdateWithFullTemporaryDrive?: CaseResult;
   temporaryFolderOnOtherDrive?: CaseResult;
+  updateWithHeldDriverFolder?: CaseResult;
   normalUpdate?: CaseResult;
   earlierUninstallerStops?: CaseResult;
   earlierUninstallerDeletesWorkspaces?: CaseResult;
@@ -332,6 +337,50 @@ async function normalUpdate(): Promise<void> {
   check(result.missingWorkspaceFiles.length === 0, "The normal update changed the workspaces.");
 }
 
+async function installedFileSizes(): Promise<Map<string, number>> {
+  const entries = await readdir(defaultFolder, { recursive: true, withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+  return new Map(
+    await Promise.all(files.map(async (file) => [relative(defaultFolder, file), (await stat(file)).size] as const)),
+  );
+}
+
+async function updateWhileDriverFolderIsHeld(installer: string): Promise<{ exitCode: number; missing: string[] }> {
+  await removeEverything();
+  check((await runInstaller(installer, "/S")) === 0, "The clean installation failed.");
+  const expected = await installedFileSizes();
+  await removeEverything();
+  check((await runInstaller(earlierInstaller, "/S")) === 0, "The earlier installer failed.");
+  await mkdir(driverFolder, { recursive: true });
+  const holder = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: driverFolder, stdio: "ignore" });
+  try {
+    await once(holder, "spawn");
+    const exitCode = await runInstaller(installer, "--updated /S");
+    check(holder.exitCode === null, "The program that holds the driver folder stopped during the update.");
+    const installed = await installedFileSizes();
+    return { exitCode, missing: [...expected].flatMap(([file, size]) => (installed.get(file) === size ? [] : [file])) };
+  } finally {
+    if (holder.exitCode === null) {
+      const stopped = once(holder, "exit");
+      holder.kill();
+      await stopped;
+    }
+  }
+}
+
+async function updateWithHeldDriverFolder(): Promise<void> {
+  const earlier = await updateWhileDriverFolderIsHeld(earlierInstaller);
+  const { exitCode, missing } = await updateWhileDriverFolderIsHeld(newInstaller);
+  cases.updateWithHeldDriverFolder = {
+    exitCode,
+    missingWorkspaceFiles: [],
+    missingAppFiles: missing,
+    missingAppFilesWithEarlierInstaller: earlier.missing,
+  };
+  check(exitCode === 0, `The update with a held driver folder exited with ${exitCode}.`);
+  check(missing.length === 0, `The update with a held driver folder left out ${missing.length} files.`);
+}
+
 async function fullTemporaryDrive(silent = false): Promise<void> {
   await removeEverything();
   check((await runInstaller(earlierInstaller, "/S")) === 0, "The earlier installer failed.");
@@ -494,6 +543,7 @@ async function visibleUpdate(): Promise<void> {
 let failure: unknown = null;
 try {
   for (const step of [
+    updateWithHeldDriverFolder,
     () => fullTemporaryDrive(true),
     () => fullTemporaryDrive(),
     temporaryFolderOnOtherDrive,
