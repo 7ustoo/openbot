@@ -61,7 +61,7 @@ import {
 } from "./ConversationIcons";
 import { createSmoothHeightResize } from "./createSmoothHeightResize";
 import { messageFileReferences } from "./FileReference";
-import { ImageGeneration } from "./ImageGeneration";
+import { ImageGeneration, imageCopyIsSharp } from "./ImageGeneration";
 import {
   type ImageCopies,
   ImageGallery,
@@ -472,6 +472,10 @@ export function MessageBody(props: {
   const [unloadedImages, setUnloadedImages] = createSignal<ReadonlySet<string>>(new Set());
   const loadLimit = (attachment: AttachmentSummary) =>
     props.message.imageGeneration && props.message.attachments?.[0]?.id === attachment.id ? "generated" : "thumbnail";
+  const mediaCopyUrl = (step: MediaStep) => {
+    const attachment = mediaAttachment(step, props.message.attachments);
+    return attachment && props.imageCopies?.copyUrl(attachment);
+  };
   const arrivingImage = (attachment: AttachmentSummary) => {
     const source = imageSource();
     return (
@@ -507,7 +511,7 @@ export function MessageBody(props: {
     limit: ReturnType<typeof loadLimit>,
     attempt = 0,
   ): Promise<boolean | null> =>
-    source
+    (limit === "generated" && !imageCopyIsSharp(attachment) ? (props.mediaSource ?? source) : source)
       .load(attachment, limit)
       .catch(() => false)
       .then((shown) => {
@@ -577,7 +581,7 @@ export function MessageBody(props: {
     (ImageLightboxOpening & { markdown?: boolean; copies?: boolean }) | null
   >(null);
   const lightboxImages = createMemo(() => shownAttachments().filter(isLightboxImage));
-  const openAttachment = (attachment: AttachmentSummary, origin?: HTMLElement, fromGallery = false) => {
+  const openAttachment = (attachment: AttachmentSummary, origin?: HTMLElement, fromCopy = false) => {
     if (isLightboxImage(attachment)) {
       const named = fileImages().some((image) => image.id === attachment.id);
       const siblings = named ? fileImages() : lightboxImages();
@@ -587,7 +591,7 @@ export function MessageBody(props: {
         index: images.findIndex((image) => image.id === attachment.id),
         origin,
         markdown: named,
-        copies: !named && (fromGallery || props.imageCopies?.mediaSource !== undefined),
+        copies: !named && (fromCopy || props.imageCopies?.mediaSource !== undefined),
       });
     } else if (canPreviewAttachment(attachment)) {
       props.onPreview(attachment);
@@ -793,6 +797,7 @@ export function MessageBody(props: {
                 resolution={imageGeneration().resolution}
                 aspectRatio={imageGeneration().aspectRatio}
                 attachment={mediaAttachment(step(), props.message.attachments)}
+                copyUrl={mediaCopyUrl(step())}
                 error={mediaError(step(), imageGeneration().error)}
                 onPreview={openAttachment}
                 onDownload={props.onDownload}
