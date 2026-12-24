@@ -361,6 +361,7 @@ export function createConversationViewScope(props: ConversationProps) {
     setBrowserWindowBounds,
     sidebarFilePreview,
     setSidebarFilePreview,
+    composerErrorOf: (target) => untrack(composerErrors)[composerDraftKey(target)],
     setComposerError: setScopedComposerError,
     nextFilePreviewGeneration: () => {
       resources.filePreviewRequestGeneration += 1;
@@ -834,7 +835,7 @@ export function createConversationViewScope(props: ConversationProps) {
     const thread = shownPanelThreadId() ?? sideThreadIds()[0];
     if (file && files.some((item) => item.key === file)) {
       setActiveRightPanel("side-panel");
-      openSidePanelFile(file);
+      openSidePanelFile(file, true);
     } else if (pane) openSidePanelPane(pane);
     else if (thread && selected === null) openPanelThread(thread);
     else if (opens(panes[0])) openSidePanelPane(panes[0]);
@@ -854,7 +855,7 @@ export function createConversationViewScope(props: ConversationProps) {
     else if (pane) openSidePanelPane(pane);
     else if (file) {
       setActiveRightPanel("side-panel");
-      openSidePanelFile(file.key);
+      openSidePanelFile(file.key, true);
     } else setActiveRightPanel("side-panel");
   }
   function closePanelThread(id: string) {
@@ -883,7 +884,7 @@ export function createConversationViewScope(props: ConversationProps) {
       else if (next.pane) openSidePanelPane(next.pane);
       else if (next.file) {
         setActiveRightPanel("side-panel");
-        openSidePanelFile(next.file);
+        openSidePanelFile(next.file, true);
       }
     },
   );
@@ -946,7 +947,7 @@ export function createConversationViewScope(props: ConversationProps) {
     else if (thread) openPanelThread(thread);
     else if (file) {
       setActiveRightPanel("side-panel");
-      openSidePanelFile(file.key);
+      openSidePanelFile(file.key, true);
     } else setActiveRightPanel("side-panel");
   }
   function closeSidePanelFile(key: string) {
@@ -956,7 +957,7 @@ export function createConversationViewScope(props: ConversationProps) {
     clearSidebarFilePreview();
     if (next) {
       setActiveRightPanel("side-panel");
-      openSidePanelFile(next);
+      openSidePanelFile(next, true);
       return;
     }
     const pane = sidePanel().panes.at(-1);
