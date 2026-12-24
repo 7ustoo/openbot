@@ -613,7 +613,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Effect } from "effect";
 import * as Crypto from "expo-crypto";
 import { createEmailHost } from "@/features/email/api/email-host";
-import { createProviderAdmin } from "@/features/servers/model/provider-admin";
+import { createProviderAdmin, decodeAgentStatus } from "@/features/servers/model/provider-admin";
 import { savedAgentAvatar, saveUploadedAvatar } from "@/features/workspace/model/agent-avatar-cache";
 import { isConnectionStop } from "@/features/workspace/model/connection-waits";
 import { decodeConversationSearchPage } from "@/features/workspace/model/conversation";
@@ -670,6 +670,7 @@ type HostRequestActions = Pick<
   | "deleteAgentRoutine"
   | "testAgentRoutine"
   | "loadAgentModels"
+  | "loadAgentStatus"
   | "loadAgentMemories"
   | "loadArchivedAgentMemories"
   | "archiveAgentMemory"
@@ -1962,6 +1963,8 @@ export function createHostRequestActions({
     testAgentRoutine: async (agentId, routineId, serverId) => {
       await request("POST", TEAM_API_ROUTES.agent.routineTest(agentId, routineId), ignoreResponse, undefined, serverId);
     },
+    loadAgentStatus: (serverId) =>
+      request("GET", TEAM_API_ROUTES.agents.status, decodeAgentStatus, undefined, serverId),
     loadAgentModels: async (serverId) => {
       const models = request(
         "GET",

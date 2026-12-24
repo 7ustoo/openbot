@@ -13,8 +13,11 @@ import { useCSSVariable } from "uniwind";
 import type { AgentColorValue } from "@/features/agents/components/agent-appearance-picker";
 import type { WelcomeHandOff } from "@/features/agents/components/empty-agents-scene";
 import { InstructionsLimit, instructionsTooLong } from "@/features/agents/components/instructions-limit";
-import { showProviderSetupFailure } from "@/features/agents/components/provider-setup-failure";
+import { NewAgentNotice } from "@/features/agents/components/new-agent-notice";
+import { showNoProviderReady, showProviderSetupFailure } from "@/features/agents/components/provider-setup-failure";
 import { newAvatarSeed } from "@/features/agents/model/avatar-candidates";
+import type { NewAgentModelChoice } from "@/features/agents/model/new-agent-readiness";
+import { useNewAgentReadiness } from "@/features/agents/model/use-new-agent-readiness";
 import { mobileAnalytics } from "@/features/analytics/mobile-analytics";
 import { useMobileSession } from "@/features/auth/context/mobile-session-context";
 import { AgentStep } from "@/features/onboarding/components/agent-step";
@@ -182,6 +185,7 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
   const { session } = useMobileSession();
   const userId = session?.user.id ?? null;
   const { servers, createAgent, activeServer, canManageProviders } = useMobileWorkspace();
+  const { readiness, check: checkReadiness } = useNewAgentReadiness(activeServer.id);
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const [firstStep] = useState<Step>(() =>
     userId !== null && useComputerSetup.getState().waiting.includes(userId) ? "computer" : "hello",
@@ -387,12 +391,19 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
     mobileAnalytics.track("computer_setup_action", { action: "link_shared", result });
   };
 
-  const create = async (firstTask: string) => {
+  const create = async (firstTask: string, chosen?: NewAgentModelChoice) => {
     if (creating.current) return;
     creating.current = true;
     setPending(true);
     clear();
+    let other: NewAgentModelChoice | null = null;
     try {
+      const checked = await checkReadiness();
+      if (checked.state === "blocked" && !chosen) {
+        showNoProviderReady(activeServer.id, canManageProviders(activeServer.id), checked.freeModels);
+        return;
+      }
+      if (checked.state === "ready") other = checked.other;
       const agentId = await createAgent({
         name: trimmedName,
         description: draft.description.trim(),
@@ -400,11 +411,20 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
         avatarSeed: draft.seed,
         avatarHue: draft.hue,
         avatarColor: draft.color,
+        ...(chosen ?? (checked.state === "other" ? checked.other : {})),
       });
       setCreated({ agentId, withTask: firstTask.trim().length > 0 });
       go("ready", 1);
     } catch (cause) {
-      if (!showProviderSetupFailure(cause, activeServer.id, canManageProviders(activeServer.id)))
+      const retry = other;
+      if (
+        !showProviderSetupFailure(
+          cause,
+          activeServer.id,
+          canManageProviders(activeServer.id),
+          retry && !chosen ? { provider: retry.provider, create: () => void create(firstTask, retry) } : null,
+        )
+      )
         fail(cause, errorMessage(cause, t("mobile.onboarding.task.failed")));
     } finally {
       creating.current = false;
@@ -557,6 +577,7 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
         disabled={pending}
         action={{ label: t("mobile.onboarding.task.withoutTask"), onPress: () => void create("") }}
       >
+        <NewAgentNotice serverId={activeServer.id} readiness={readiness} />
         <SaveError failure={failure} align="center" />
       </ConversationStep>
     ) : step === "ready" && created ? (

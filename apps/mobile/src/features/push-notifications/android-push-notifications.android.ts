@@ -3,17 +3,28 @@ import { File, Paths } from "expo-file-system";
 import * as Notifications from "expo-notifications";
 import type { NotificationPermission } from "@/features/settings/model/push-notifications";
 import { androidChannelId, createAndroidChannels } from "./android-notification-channels";
+import { permissionAsked, rememberPermissionAsked } from "./android-permission-asked";
 import { KEYS_FILE, TAKEN_UNOPENED_FILE, takeUnopened, UNOPENED_FILE, writeKeysFile } from "./push-notification-files";
 import { type PushNotificationsNative, SOUND_PREVIEW_KEY } from "./push-notifications-native.types";
+
+let question: Promise<NotificationPermission> | null = null;
 
 export const androidPushNotifications: PushNotificationsNative = {
   async permission(asked) {
     await createAndroidChannels();
+    if (question) return question;
     const current = await Notifications.getPermissionsAsync();
-    if (current.status !== "undetermined") return permissionOf(current);
-    const answer = permissionOf(await Notifications.requestPermissionsAsync());
-    asked?.(answer);
-    return answer;
+    if (question) return question;
+    const alreadyAsked = await permissionAsked();
+    if (question) return question;
+    if (current.granted || alreadyAsked || !current.canAskAgain) {
+      if (current.granted && !alreadyAsked) await rememberPermissionAsked();
+      return permissionOf(current);
+    }
+    question = askPermission(asked).finally(() => {
+      question = null;
+    });
+    return question;
   },
   async deviceToken() {
     return fcmToken((await Notifications.getDevicePushTokenAsync()).data);
@@ -39,6 +50,15 @@ export const androidPushNotifications: PushNotificationsNative = {
     });
   },
 };
+
+async function askPermission(
+  asked: ((answer: NotificationPermission) => void) | undefined,
+): Promise<NotificationPermission> {
+  const answer = permissionOf(await Notifications.requestPermissionsAsync());
+  await rememberPermissionAsked();
+  asked?.(answer);
+  return answer;
+}
 
 function permissionOf(status: Notifications.NotificationPermissionsStatus): NotificationPermission {
   if (status.granted) return "granted";
