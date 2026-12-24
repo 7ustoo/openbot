@@ -1352,7 +1352,7 @@ export const BROWSER_TAKEOVER_BLOCKS_TOOLS =
   "Browser tools are unavailable during user takeover. A browser card waits for the user in one of your chats. Tell the user in one short sentence to finish the browser step and select “I’m done” on that card, or “Cancel” to stop it. Do not call browser tools again until the user answers the card. When nobody answers, the card closes by itself within about one hour, and then the browser tools work again.";
 
 export const ROUTINE_TAKEOVER_BLOCKS_TOOLS =
-  "Browser tools are unavailable here. A routine run asked the user for a step in the browser, and its card still waits. Tell the user in one short sentence to finish that step and select “I’m done” on the card, or “Cancel” to stop it. The card stays open until the user answers it or the routine runs again. In a different chat, open the page in a new tab with open and continue there.";
+  "Browser tools are unavailable here. A routine run asked the user for a step in the browser, and its card still waits. Tell the user in one short sentence to finish that step and select “I’m done” on the card, or “Cancel” to stop it. The card stays open until the user answers it or the routine runs again. In a different chat, open the page in a new tab with open and continue there, or call request_takeover on this tab when the user must do the step: the card then moves to that chat.";
 
 export type SavedLoginSkip =
   | "unavailable"

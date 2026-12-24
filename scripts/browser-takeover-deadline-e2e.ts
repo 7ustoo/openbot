@@ -905,7 +905,7 @@ try {
   const limitedEvents: AgentEvent[] = [];
   const limitedLog: string[] = [];
   const limitedRegistry = (
-    lateAnswerTarget: () => { taskId?: string } | null,
+    lateAnswerTarget: (agentId: string, threadId: string) => { taskId?: string } | null,
     extra: Partial<AttentionRegistryOptions> = {},
   ) =>
     new AttentionRegistry({
@@ -1164,6 +1164,88 @@ try {
     assert.equal(limitedCards().length, 1, "a routine run closed the card of a chat");
     limited.cancelReleasedTakeovers(AGENT, THREAD);
     return { first, lateAnswers: releasedAnswers.slice(late) };
+  });
+
+  await step("a chat that asks for the tab of a waiting routine card gets its own card", async () => {
+    const chatThread = "chat-thread";
+    const moveEvents: AgentEvent[] = [];
+    const taken = new Set<string>();
+    const shared = limitedRegistry((_agentId, threadId) => (threadId === chatThread ? {} : null), {
+      conversation: {
+        agentForThread: () => AGENT,
+        publicThreadId: (_agentId, threadId) => threadId,
+        ensureSnapshot: () => snapshot,
+        emitConversation: () => {},
+      },
+      browser: {
+        listTabs: () => tabs,
+        toolCanUseTab: () => true,
+        prepareSecret: () =>
+          taken.has(TAB) ? Effect.fail(browserFailure(new Error("The tab is taken."))) : Effect.sync(preparedSecret),
+        beginTakeover: (tabId) => Effect.sync(() => !taken.add(tabId)),
+        endTakeover: (tabId) => {
+          taken.delete(tabId);
+        },
+      },
+      routineTakeoverTarget: () => ({ taskId: "routine-task" }),
+      emit: (event) => moveEvents.push(event),
+    });
+    const ask = (tool: "request_takeover" | "submit_secret", threadId: string, turnId: string) => {
+      const id = nextRequest++;
+      return runCauseEffect(
+        shared.surfaceBrowserTakeover(client, {
+          id,
+          method: "item/tool/call",
+          params: {
+            threadId,
+            turnId,
+            callId: `call-${id}`,
+            namespace: "openbot_browser",
+            tool,
+            arguments: { tabId: TAB, method: "password" },
+          },
+        }),
+      );
+    };
+    const cards = () => shared.runtimeAttention().pendingBrowserTakeovers;
+    const late = releasedAnswers.length;
+    for (const tool of ["request_takeover", "submit_secret"] as const) {
+      assert.equal(answerOf(await ask("request_takeover", THREAD, `routine-${tool}`)).status, "waiting");
+      shared.clearForTurn(THREAD, `routine-${tool}`, true);
+      moveEvents.length = 0;
+      const asked = ask(tool, chatThread, `chat-${tool}`);
+      await withinFiveSeconds(
+        (async () => {
+          while (!moveEvents.some((event) => event.type === "browser-takeover-requested"))
+            await new Promise<void>((done) => setTimeout(done, 1));
+        })(),
+        `${tool} in the chat showed no card`,
+      );
+      assert.deepEqual(
+        moveEvents.map((event) => event.type),
+        ["browser-takeover-resolved", "browser-takeover-requested"],
+      );
+      assert.deepEqual(
+        cards().map((card) => card.threadId),
+        [chatThread],
+      );
+      const requestId = cards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(shared.respondToBrowserTakeover({ requestId, decision: "complete" }));
+      assert.equal(answerOf(await asked).status, "completed");
+      assert.equal(cards().length, 0);
+    }
+    assert.equal(releasedAnswers.length, late, "the replaced card sent an answer to the routine");
+
+    const chatCard = ask("request_takeover", chatThread, "chat-first");
+    await Promise.resolve();
+    const refused = answerOf(await ask("request_takeover", THREAD, "routine-second"));
+    assert.equal(refused.success, false, "a routine run took the card of a chat");
+    const chatRequest = cards()[0]?.requestId;
+    assert(chatRequest !== undefined);
+    await runCauseEffect(shared.respondToBrowserTakeover({ requestId: chatRequest, decision: "cancel" }));
+    await chatCard;
+    return { refused: refused.next };
   });
 
   await step("a message of a script closes a released card and leaves an open question", async () => {
