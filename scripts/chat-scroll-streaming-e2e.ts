@@ -173,6 +173,7 @@ async function middleButtonScroll(page: Page, up: boolean, hold = false): Promis
   if (!hold) await page.mouse.down({ button: "middle" });
   await page.mouse.up({ button: "middle" });
   if (hold) await page.mouse.move(x, y - 60);
+  if (!up) return;
   await page.evaluate(async (scrollSelector) => {
     const scroll = document.querySelector(scrollSelector);
     if (!scroll) throw new Error("The conversation is missing.");
