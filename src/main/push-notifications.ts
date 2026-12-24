@@ -66,6 +66,7 @@ import { LONGEST_AWAY_MS, notificationRulesAwayAfterMs } from "./notification-ru
 import type { PushNotificationStore, PushTarget, StoredPushRegistration } from "./push-notification-store";
 import type { TeamApiAgents } from "./team-api/dependencies";
 import { markerExclusionsForCapabilities } from "./team-api/request-helpers";
+import { workflowNoticeText } from "./workflow-notice-text";
 
 const ANSWER_PAGE_SIZE = 20;
 export const DESKTOP_USE_MS = 30 * 1000;
@@ -619,6 +620,7 @@ export class PushNotificationService {
     const allows = this.#options.workflowAllows;
     if (!detail || !allows) return;
     const approval = notice.kind === "approval";
+    const needsUser = approval || notice.kind === "failed";
     const now = this.#now();
     const targets = (only ? [only] : [...this.#registrations.values()]).filter((registration) => {
       const { memberId, protocol } = registration.stored;
@@ -646,14 +648,14 @@ export class PushNotificationService {
       const level = this.#options.memberLevels?.(memberId).server ?? value.level;
       if (rules) {
         const target = {
-          kind: approval ? ("approval" as const) : ("workflow" as const),
+          kind: notice.kind === "output" ? ("workflow" as const) : notice.kind,
           agentId: null,
           channelId: null,
         };
         if (!notificationRulesAllow(rules, target, "phone", now)) continue;
-      } else if (approval ? level === "nothing" : level !== "all") continue;
+      } else if (needsUser ? level === "nothing" : level !== "all") continue;
       const translate = translateFor(resolveLocale("system", value.locale));
-      const fallback = approval ? translate("notification.workflowApproval") : translate("notification.workflowOutput");
+      const fallback = workflowNoticeText(translate, notice.kind);
       const content: PushNotificationContent = {
         serverId: value.serverId,
         agentId: notice.workflowId,
@@ -954,6 +956,8 @@ function eventSubject(event: AgentEvent, sideThread: boolean): PushNotificationS
       return { agentId: event.approval.agentId, kind: "approval" };
     case "browser-takeover-requested":
       return { agentId: event.request.agentId, kind: "browser" };
+    case "routine-paused":
+      return { agentId: event.agentId, kind: "failed" };
     case "error":
       return event.agentId ? { agentId: event.agentId, kind: "failed" } : null;
     default:

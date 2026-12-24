@@ -42,6 +42,11 @@ import {
   type RoutineEndTimeEntry,
 } from "@openbot/contracts/team-protocol/routine-end-times-v1";
 import {
+  decodeRoutineFailureHolds,
+  ROUTINE_FAILURE_HOLDS_CAPABILITY,
+  ROUTINE_FAILURE_HOLDS_ROUTES,
+} from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
+import {
   decodeRoutinePauseReasons,
   ROUTINE_PAUSE_REASONS_CAPABILITY,
   ROUTINE_PAUSE_REASONS_ROUTES,
@@ -84,6 +89,7 @@ import {
   withRoutineCheckScripts,
   withRoutineEndTime,
   withRoutineEndTimes,
+  withRoutineFailureHolds,
   withRoutinePauseReasons,
   withRoutineRunPlaces,
 } from "@openbot/team-client/team-api-requests";
@@ -270,7 +276,7 @@ export function routineIpcHandlers({
 }
 
 async function remoteRoutines(remoteServers: RemoteServerManager, serverId: string, agentId: string) {
-  const [routines, endTimes, checkScripts] = await Promise.all([
+  const [routines, endTimes, checkScripts, holds] = await Promise.all([
     withOnceRoutines(
       remoteServers,
       serverId,
@@ -328,8 +334,18 @@ async function remoteRoutines(remoteServers: RemoteServerManager, serverId: stri
             .pipe(Effect.catch(() => Effect.succeed([]))),
         )
       : Promise.resolve([]),
+    remoteServers.supportsCapability(serverId, ROUTINE_FAILURE_HOLDS_CAPABILITY)
+      ? runCauseEffect(
+          remoteServers
+            .request(serverId, ROUTINE_FAILURE_HOLDS_ROUTES.list, decodeRoutineFailureHolds, {
+              method: "POST",
+              body: { agentId },
+            })
+            .pipe(Effect.catch(() => Effect.succeed([]))),
+        )
+      : Promise.resolve([]),
   ]);
-  return withRoutineCheckScripts(withRoutineEndTimes(routines, endTimes), checkScripts);
+  return withRoutineFailureHolds(withRoutineCheckScripts(withRoutineEndTimes(routines, endTimes), checkScripts), holds);
 }
 
 function createReleasedRemoteRoutine(

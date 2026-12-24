@@ -23,6 +23,11 @@ import {
   type RoutineEndTimeEntry,
 } from "@openbot/contracts/team-protocol/routine-end-times-v1";
 import {
+  decodeRoutineFailureHolds,
+  ROUTINE_FAILURE_HOLDS_CAPABILITY,
+  ROUTINE_FAILURE_HOLDS_ROUTES,
+} from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
+import {
   decodeRoutinePauseReasons,
   ROUTINE_PAUSE_REASONS_CAPABILITY,
   ROUTINE_PAUSE_REASONS_ROUTES,
@@ -61,6 +66,7 @@ import {
   routineEndTimeInput,
   withRoutineEndTime,
   withRoutineEndTimes,
+  withRoutineFailureHolds,
   withRoutinePauseReasons,
   withRoutineRunPlaces,
 } from "@openbot/team-client/team-api-requests";
@@ -92,6 +98,7 @@ interface EventsRemoteServers {
       | typeof EVENTS_CAPABILITY
       | typeof ROUTINE_RECOVERY_CAPABILITY
       | typeof ROUTINE_PAUSE_REASONS_CAPABILITY
+      | typeof ROUTINE_FAILURE_HOLDS_CAPABILITY
       | typeof ROUTINE_END_TIMES_CAPABILITY
       | typeof ROUTINE_RUN_PLACE_CAPABILITY
       | typeof ROUTINES_ONCE_CAPABILITY
@@ -144,8 +151,12 @@ export function eventsIpcHandlers({ events, remoteServers }: EventsIpcDependenci
       input.owner.kind === "agent" && remoteServers.supportsCapability(serverId, ROUTINE_END_TIMES_CAPABILITY)
         ? input.owner.id
         : null;
-    if (agentId === null && pausedAgentId === null && endAgentId === null) return routines;
-    const [list, places, reasons, endTimes] = await Promise.all([
+    const heldAgentId =
+      input.owner.kind === "agent" && remoteServers.supportsCapability(serverId, ROUTINE_FAILURE_HOLDS_CAPABILITY)
+        ? input.owner.id
+        : null;
+    if (agentId === null && pausedAgentId === null && endAgentId === null && heldAgentId === null) return routines;
+    const [list, places, reasons, endTimes, holds] = await Promise.all([
       routines,
       agentId === null ? [] : remote(serverId, ROUTINE_RUN_PLACE_ROUTES.list, decodeRoutineRunPlaces, { agentId }),
       pausedAgentId === null
@@ -156,8 +167,16 @@ export function eventsIpcHandlers({ events, remoteServers }: EventsIpcDependenci
         : remote(serverId, ROUTINE_END_TIMES_ROUTES.list, decodeRoutineEndTimes, { agentId: endAgentId }).catch(
             () => [],
           ),
+      heldAgentId === null
+        ? []
+        : remote(serverId, ROUTINE_FAILURE_HOLDS_ROUTES.list, decodeRoutineFailureHolds, {
+            agentId: heldAgentId,
+          }).catch(() => []),
     ]);
-    return withRoutineEndTimes(withRoutinePauseReasons(withRoutineRunPlaces(list, places), reasons), endTimes);
+    return withRoutineFailureHolds(
+      withRoutineEndTimes(withRoutinePauseReasons(withRoutineRunPlaces(list, places), reasons), endTimes),
+      holds,
+    );
   }
   function runPlaceAgent(serverId: string, owner: EventRoutineOwner): string | null {
     return owner.kind === "agent" && remoteServers.supportsCapability(serverId, ROUTINE_RUN_PLACE_CAPABILITY)

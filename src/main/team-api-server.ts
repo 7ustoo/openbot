@@ -471,6 +471,8 @@ import {
   ROUTINE_CALENDAR_WORKFLOWS_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-calendar-workflows-v1";
 import { ROUTINE_CARDS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-cards-v1";
+import { ROUTINE_FAILURE_HOLDS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
+import { ROUTINE_PAUSED_EVENT_CAPABILITY } from "@openbot/contracts/team-protocol/routine-paused-event-v1";
 import { ROUTINE_QUIET_ANSWERS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-quiet-answers-v1";
 import { ROUTINE_QUIET_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-quiet-runs-v1";
 import { ROUTINE_RESULTS_WHATSAPP_CAPABILITY } from "@openbot/contracts/team-protocol/routine-results-whatsapp-v1";
@@ -823,6 +825,7 @@ import { routeRetention } from "./team-api/route-retention";
 import { routeRoutineCalendar, routeRoutineCalendarWorkflows } from "./team-api/route-routine-calendar";
 import { routeRoutineCheckScripts } from "./team-api/route-routine-check-scripts";
 import { routeRoutineEndTimes } from "./team-api/route-routine-end-times";
+import { routeRoutineFailureHolds } from "./team-api/route-routine-failure-holds";
 import { routeRoutineFlows } from "./team-api/route-routine-flows";
 import { routeRoutineModels } from "./team-api/route-routine-models";
 import { routeRoutinePauseReasons } from "./team-api/route-routine-pause-reasons";
@@ -1980,6 +1983,11 @@ export class TeamApiServer {
         return;
       if (
         (await routeRoutinePauseReasons(context, this.#options.agents, this.#options.routineRunPlaces, hidden)) ===
+        "handled"
+      )
+        return;
+      if (
+        (await routeRoutineFailureHolds(context, this.#options.agents, this.#options.routineRunPlaces, hidden)) ===
         "handled"
       )
         return;
@@ -4477,7 +4485,8 @@ export class TeamApiServer {
           return this.#options.admin?.routineResults !== undefined;
         if (capability === ROUTINE_RUN_COMMAND_CAPABILITY) return this.#options.admin?.routineRunCommand !== undefined;
         if (capability === ROUTINE_RUN_PLACE_CAPABILITY) return this.#options.routineRunPlaces !== undefined;
-        if (capability === ROUTINE_PAUSE_REASONS_CAPABILITY) return this.#options.routineRunPlaces !== undefined;
+        if (capability === ROUTINE_PAUSE_REASONS_CAPABILITY || capability === ROUTINE_FAILURE_HOLDS_CAPABILITY)
+          return this.#options.routineRunPlaces !== undefined;
         if (capability === ROUTINE_CHECK_SCRIPTS_CAPABILITY) return this.#options.routineRunPlaces !== undefined;
         if (capability === ROUTINE_END_TIMES_CAPABILITY) return this.#options.routineRunPlaces !== undefined;
         if (capability === ROUTINE_MODELS_CAPABILITY) return this.#options.routineRunPlaces !== undefined;
@@ -4915,6 +4924,7 @@ function eventCapability(event: AgentEvent): TeamCurrentCapability | null {
   if (event.type === "message-pins-changed") return MESSAGE_PINS_CAPABILITY;
   if (event.type === "model-switch-error") return MODEL_SWITCH_ERROR_CAPABILITY;
   if (event.type === "usage-limit-reached") return USAGE_LIMIT_EVENT_CAPABILITY;
+  if (event.type === "routine-paused") return ROUTINE_PAUSED_EVENT_CAPABILITY;
   if (event.type === "prompt-suggestion") return PROMPT_SUGGESTION_CAPABILITY;
   if (event.type === "hidden-agents-changed") return AGENT_HIDDEN_CAPABILITY;
   if (event.type === "agent-colors-changed") return AGENT_COLORS_CAPABILITY;

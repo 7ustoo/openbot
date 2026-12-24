@@ -65,6 +65,7 @@ export interface UsageLimitHooks {
   signInCoversAccount(provider: AgentProvider): boolean;
   readsUsage(provider: AgentProvider): boolean;
   offeredNoMore(limit: UsageLimitKey): void;
+  credentialChanged?(provider: AgentProvider, accountId: string | null): void;
 }
 
 export interface UsageLimitGateOptions {
@@ -781,6 +782,7 @@ export class UsageLimitGate {
     for (const [key, failure] of [...this.#failures])
       if ((failure.refused || failure.notOffered || failure.unlicensed) && key.startsWith(account))
         yield* this.#releaseFailure(key);
+    this.#hooks.credentialChanged?.(provider, accountId);
   }).bind(this);
 
   readonly signedIn = Effect.fn("UsageLimitGate.signedIn")(function* (
