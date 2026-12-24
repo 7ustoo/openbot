@@ -252,6 +252,11 @@ const PiContextUsage = Schema.Struct({
   contextWindow: Schema.Finite.check(Schema.isGreaterThan(0)),
 });
 
+const PiUnknownContextUsage = Schema.Struct({
+  tokens: Schema.Null,
+  contextWindow: Schema.Finite.check(Schema.isGreaterThan(0)),
+});
+
 function exceedsWindow(usage: typeof PiContextUsage.Type): boolean {
   return usage.tokens > usage.contextWindow;
 }
@@ -433,10 +438,12 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     const noOp = isPiCompactionNoOp(message);
     const tooSmall = isContextTooSmallFailure(message);
     if (!noOp && !tooSmall) return yield* failure;
-    const usage = yield* thread.rpc.request({ type: "get_session_stats" }, 2_000).pipe(
-      Effect.map((stats) => Schema.decodeUnknownOption(PiContextUsage)(getRecord(stats, "contextUsage"))),
-      Effect.orElseSucceed(() => Option.none<typeof PiContextUsage.Type>()),
+    const reading = yield* thread.rpc.request({ type: "get_session_stats" }, 2_000).pipe(
+      Effect.map((stats) => getRecord(stats, "contextUsage")),
+      Effect.orElseSucceed(() => null),
     );
+    const usage = Schema.decodeUnknownOption(PiContextUsage)(reading);
+    const compactedBefore = Option.isSome(Schema.decodeUnknownOption(PiUnknownContextUsage)(reading));
     const full = Option.exists(
       usage,
       (value) => value.tokens / value.contextWindow >= CONTEXT_COMPACTION_THRESHOLD && !(noOp && exceedsWindow(value)),
@@ -448,7 +455,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
       );
       return yield* providerFailure(new Error(this.#contextTooSmall(message, model?.provider ?? null)));
     }
-    if (!noOp || full || Option.isNone(usage)) return yield* failure;
+    if (!noOp || full || (Option.isNone(usage) && !compactedBefore)) return yield* failure;
     logger.info("Pi has nothing to compact, so the session is already compact.", { provider: this.provider });
   });
 
@@ -1431,14 +1438,23 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
   }
 
   #notifyContextUsage(thread: PiThread, stats: unknown): void {
-    const context = Schema.decodeUnknownOption(PiContextUsage)(getRecord(stats, "contextUsage"));
-    if (Option.isNone(context) || exceedsWindow(context.value)) return;
+    const reading = getRecord(stats, "contextUsage");
+    const context = Schema.decodeUnknownOption(PiContextUsage)(reading);
+    if (Option.isSome(context)) {
+      if (exceedsWindow(context.value)) return;
+      this.#notify("thread/tokenUsage/updated", thread, {
+        tokenUsage: {
+          last: { totalTokens: context.value.tokens },
+          modelContextWindow: context.value.contextWindow,
+          estimated: true,
+        },
+      });
+      return;
+    }
+    const unknown = Schema.decodeUnknownOption(PiUnknownContextUsage)(reading);
+    if (Option.isNone(unknown)) return;
     this.#notify("thread/tokenUsage/updated", thread, {
-      tokenUsage: {
-        last: { totalTokens: context.value.tokens },
-        modelContextWindow: context.value.contextWindow,
-        estimated: true,
-      },
+      tokenUsage: { last: { totalTokens: null }, modelContextWindow: unknown.value.contextWindow },
     });
   }
 
