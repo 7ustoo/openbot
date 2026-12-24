@@ -243,6 +243,7 @@ async function workerFailsLostStarts() {
   insert("recent-resume", { observed: "waking", requestedAt: lostAt, leaseUntil: NOW - 10 * MINUTE + leaseMs });
   insert("recent-starting", { observed: "starting", requestedAt: NOW - 29 * MINUTE });
   insert("provider-limit", { observed: "waking", error: "provider_limit", requestedAt: lostAt });
+  insert("busy-provider-limit", { observed: "waking", error: "provider_limit", requestedAt: lostAt });
   insert("moving", { observed: "starting", requestedAt: lostAt, moveStartedAt: lostAt });
   insert("idle-wake", { desired: "idle", observed: "waking", requestedAt: lostAt });
   insert("restoring", { observed: "starting", requestedAt: lostAt });
@@ -262,6 +263,8 @@ async function workerFailsLostStarts() {
       return new Response(null, { status: 204 });
     }
     const path = new URL(input).pathname.replace("/api/v1", "");
+    if (path === "/sandboxes/bx_busy-provider-limit/resume")
+      return Response.json({ ok: false, error: { code: "sandbox_busy" } }, { status: 409 });
     if (path.endsWith("/resume")) return Response.json({ ok: true });
     if (path.endsWith("/commands"))
       return Response.json({ ok: true, type: "command.finished", exitCode: 0, stdout: "", stderr: "" });
@@ -332,10 +335,11 @@ async function workerFailsLostStarts() {
     alerts.length === lost.length + 1 && failed("recent-starting") && alerts.at(-1)?.includes("recent-s") === true,
     alerts,
   );
+  const accepted = ["provider-limit", "busy-provider-limit"].map(row);
   check(
-    "a provider limit wait that goes through after the limit is not failed",
-    !failed("provider-limit"),
-    row("provider-limit"),
+    "a provider limit wait that goes through after the limit is not failed, also when boat already resumes",
+    accepted.every((value) => value?.observed_state === "waking" && value.observed_error === null),
+    accepted,
   );
 
   const webhook = async (serverId: string, type: string, state: string) => {

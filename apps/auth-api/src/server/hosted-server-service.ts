@@ -4007,11 +4007,13 @@ export class HostedServerService {
           dependencies.hosts
             .prepare(
               `UPDATE hosted_servers SET lease_until = NULL,
+               start_requested_at = CASE WHEN observed_state = 'waking' AND observed_error = 'provider_limit'
+                 THEN ? ELSE start_requested_at END,
                observed_error = CASE WHEN observed_state = 'waking' AND observed_error = 'provider_limit'
                  THEN NULL ELSE observed_error END
              WHERE server_id = ?`,
             )
-            .bind(row.server_id)
+            .bind(dependencies.now(), row.server_id)
             .run(),
         );
         return;
