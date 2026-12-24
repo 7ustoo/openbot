@@ -476,10 +476,11 @@ get displayMode(){return displayMode;}
 });
 let lastHeight=-1;
 const openedBoxes=new Map();
+const isOpen=(box)=>box.isConnected&&box.matches(":popover-open,dialog[open]");
 const openedHeight=()=>{
 let height=0;
 for(const [box,needed] of openedBoxes){
-if(box.isConnected&&box.matches(":popover-open,dialog[open]"))height=Math.max(height,needed);
+if(isOpen(box))height=Math.max(height,needed);
 else openedBoxes.delete(box);
 }
 return height;
@@ -518,14 +519,17 @@ const removals=new MutationObserver(report);
 document.addEventListener("toggle",(event)=>{
 const box=event.target;
 if(!(box instanceof HTMLElement)||(box.popover!=="auto"&&box.localName!=="dialog"))return;
-if(event.newState!=="open")openedBoxes.delete(box);
-else if(event.timeStamp-usedAt<${OPENED_BY_USER_MS}){
+const opened=event.newState==="open",byUser=event.timeStamp-usedAt<${OPENED_BY_USER_MS};
+if(!opened)openedBoxes.delete(box);
+requestAnimationFrame(()=>setTimeout(()=>{
+if(opened&&byUser&&isOpen(box)){
 if(!heightBeforeOpen)heightBeforeOpen=rootHeight();
 openedBoxes.set(box,neededHeight(box));
 }
 report();
 if(openedBoxes.size)removals.observe(root,{childList:true,subtree:true});
 else removals.disconnect();
+}));
 },true);
 addEventListener("focus",(event)=>{if(event.isTrusted)send({method:"${CHAT_VISUAL_FOCUSED}",params:{}});});
 const fields=new Set(["INPUT","TEXTAREA","SELECT"]);
