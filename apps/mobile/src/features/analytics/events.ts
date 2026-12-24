@@ -1,6 +1,7 @@
 import { AGENT_PROVIDERS, AGENT_REASONING_EFFORTS, isAgentModel } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { isCauseCode } from "@openbot/telemetry";
+import { NEW_AGENT_REFUSALS } from "../agents/model/new-agent-refusal";
 
 const result = ["succeeded", "failed", "cancelled"] as const;
 const count = (value: unknown) => isNumber(value) && Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000;
@@ -74,7 +75,12 @@ export const MOBILE_EVENTS = {
     attachment_count: count,
     size_bucket: ["under_100kb", "under_1mb", "under_10mb", "over_10mb"],
   },
-  agent_action: { ...outcome, ...agent, action: ["create", "update", "duplicate", "delete"] },
+  agent_action: {
+    ...outcome,
+    ...agent,
+    action: ["create", "update", "duplicate", "delete"],
+    refusal: NEW_AGENT_REFUSALS,
+  },
   routine_action: {
     ...outcome,
     action: ["create", "update", "delete", "test"],

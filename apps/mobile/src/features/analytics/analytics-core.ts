@@ -230,6 +230,7 @@ export class MobileAnalytics {
     name: N,
     properties: MobileEventProperties<N>,
     run: () => Promise<T>,
+    failed?: (error: unknown) => MobileEventProperties<N>,
   ): Promise<T> {
     const scope = this.scope();
     const started = performance.now();
@@ -240,6 +241,7 @@ export class MobileAnalytics {
     } catch (error) {
       scope.track(name, {
         ...properties,
+        ...failed?.(error),
         result: "failed",
         failure_code: "operation_failed",
         cause_code: classifyFailure(error),

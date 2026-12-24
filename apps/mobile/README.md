@@ -1396,7 +1396,7 @@ of both platforms is required before release.
 ### Event catalog
 
 Every event has `surface=mobile`, `platform=ios|android`, `environment=production`,
-`event_schema_version=9`, `app_version` and `build_number`. Operation outcomes use `result` and,
+`event_schema_version=10`, `app_version` and `build_number`. Operation outcomes use `result` and,
 where available, `duration_ms`. Failure codes are fixed categories, never raw error text.
 
 | Event | Meaning |
@@ -1409,7 +1409,7 @@ where available, `duration_ms`. Failure codes are fixed categories, never raw er
 | `message_send` | Host receipt or failure, attachment count, reply flag, provider/model/reasoning metadata when known |
 | `agent_input_action` | Submission of a structured prompt answer or an approval decision (`accept` or `decline`); no answer contents, command or path |
 | `attachment_action` | Local file selection, upload, removal; result, count and coarse size bucket when known |
-| `agent_action` | Create, update, duplicate or delete |
+| `agent_action` | Create, update, duplicate or delete; `refusal` on a failed create |
 | `routine_action` | Create, update or delete, including enabling/disabling through update |
 | `memory_action` | Create, update or delete |
 | `search_action` | One summary when a search screen closes after using a query/filter; final result count, no query |
