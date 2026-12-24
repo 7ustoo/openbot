@@ -6,7 +6,7 @@ import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { type SourceMessages, sourceText } from "@openbot/i18n/source";
 import { type CauseCode, isForbiddenReply } from "@openbot/telemetry";
 import { type AcpFlavor, ANTIGRAVITY_GOAL_MARKERS, antigravityModelRefused, shownFailureDetail } from "./acp-flavor";
-import { NETWORK_FAILURE_TEXT } from "./acp-sign-in";
+import { googleTokenRequestUnreachable, NETWORK_FAILURE_TEXT } from "./acp-sign-in";
 import { isStepListTool, stepListPlan } from "./agent/plan-updates";
 import {
   GEMINI_INVALID_ARGUMENT,
@@ -250,7 +250,7 @@ const GEMINI_LOG_TAIL_BYTES = 256 * 1024;
 const GEMINI_SIGN_IN_FAILED = /\[auth-login\] attempt=\d+ done\b([^\n]*\boutcome=error\b[^\n]*)\n/gu;
 const GEMINI_SIGN_IN_REFUSED = /\bfailure_kind=(verification_required|ineligible|tos_violation)\b/u;
 const GEMINI_SIGN_IN_FAILED_AFTER_GOOGLE = /\berror_stage=(?:token_exchange|load_code_assist|onboard_user|validate)\b/u;
-const GEMINI_SIGN_IN_NETWORK_ERROR = /\berror_kind=net_error\b/u;
+const GEMINI_SIGN_IN_NETWORK_ERROR = /\berror_kind=(?:net_error|deadline_exceeded)\b/u;
 
 function geminiSignInFailure(log: string) {
   const fields = [...log.matchAll(GEMINI_SIGN_IN_FAILED)].at(-1)?.[1];
@@ -262,6 +262,10 @@ function geminiSignInFailure(log: string) {
   return GEMINI_SIGN_IN_NETWORK_ERROR.test(fields)
     ? "error.provider.geminiSignInGoogleUnreachable"
     : "error.provider.geminiSignInSetupFailed";
+}
+
+export function geminiCodeSignInFailure(output: string): string | null {
+  return googleTokenRequestUnreachable(output) ? sourceText("error.provider.geminiSignInGoogleUnreachable") : null;
 }
 
 function logTail(file: string, size: number): string {
