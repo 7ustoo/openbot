@@ -1395,11 +1395,18 @@ export class AttentionRegistry {
       .slice(0, remainingAttention)
       .map((pending) => compactRuntimeApproval(pending.approval));
     remainingAttention -= pendingApprovals.length;
-    const pendingBrowserTakeovers = [...this.#takeovers.values()]
-      .slice(0, remainingAttention)
-      .map((pending) => structuredClone(pending.request));
-    remainingAttention -= pendingBrowserTakeovers.length;
+    const takeovers = [...this.#takeovers.values()];
+    const chatTakeovers = takeovers.filter((pending) => !pending.untilNextRun).slice(0, remainingAttention);
+    remainingAttention -= chatTakeovers.length;
     const newestDetached = prompts.filter(leftTurn).reverse().slice(0, remainingAttention);
+    remainingAttention -= newestDetached.length;
+    const newestRoutineTakeovers = takeovers
+      .filter((pending) => pending.untilNextRun)
+      .reverse()
+      .slice(0, remainingAttention);
+    const pendingBrowserTakeovers = [...chatTakeovers, ...newestRoutineTakeovers].map((pending) =>
+      structuredClone(pending.request),
+    );
     const reported = new Set([...inTurn, ...newestDetached]);
     const pendingPrompts = prompts.filter((prompt) => reported.has(prompt));
     return { attentionComplete, pendingPrompts, pendingApprovals, pendingBrowserTakeovers };
