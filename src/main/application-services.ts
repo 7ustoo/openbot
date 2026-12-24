@@ -111,7 +111,7 @@ import { AgentThreadStore } from "../backend/agent-threads/agent-thread-store";
 import { type BrowserAgentChat, BrowserHost } from "../backend/browser-host";
 import { BrowserProfileStore } from "../backend/browser-profiles/browser-profile-store";
 import { BrowserProxyStore } from "../backend/browser-profiles/browser-proxy-store";
-import { agentLaunchPath } from "../backend/cli";
+import { agentLaunchPath, type LoginPathCaller } from "../backend/cli";
 import { createConversationSearch } from "../backend/conversation-search";
 import { type CrmHandle, createCrm } from "../backend/crm/crm";
 import { CrmError } from "../backend/crm/crm-handle";
@@ -1870,8 +1870,8 @@ export async function createApplicationServices({
       ),
     ),
   );
-  const refreshCommandContext = (agentId: string) =>
-    agentLaunchPath().pipe(
+  const refreshCommandContext = (agentId: string, caller: LoginPathCaller) =>
+    agentLaunchPath(process.platform, caller).pipe(
       Effect.orElseSucceed(() => null),
       Effect.map((path) => ({
         cwd: store.get(agentId)?.workspacePath,

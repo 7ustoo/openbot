@@ -877,7 +877,9 @@ folders: `~/.local/bin`, `~/.npm-global/bin`, `~/.volta/bin`, `~/.bun/bin`, the 
 and the system folders. nvm folders are not searched, because only nvm's shell setup selects a
 version. The login shell is `$SHELL` when it is a known POSIX shell or fish; otherwise macOS uses
 `/bin/zsh`. A shell that does not answer in 5 s does not replace the `PATH` of the last shell that
-answered. When no shell answered yet, a provider whose CLI was not found keeps its "not downloaded"
+answered. A periodic refresh of a dashboard card or a custom widget keeps this `PATH` for up to 1 hour, while
+the shell profile files stay the same; the next start of a provider or an agent then waits for a new
+read. When no shell answered yet, a provider whose CLI was not found keeps its "not downloaded"
 row, and `ProviderRuntime` reads the shell again every 30 s, up to 10 times, and again after a wake
 (`recoverLoginPath`). Each of these reads can take 2 minutes. A read that is too slow gets SIGTERM 10 s
 before SIGKILL, because a hard stop can leave a lock file of a version manager. When one of these
@@ -1018,7 +1020,8 @@ program holds open stays whole, and the removal then reports that it did not fin
 stamps the version it activates, so an install it made in the same session is its own. Because a
 provider that is off is not stamped, a sibling can collect its version; turning the provider on
 reads the store again when that version is gone. Turning the provider on later downloads the CLI as
-on first use.
+on first use. On a joined server the page uses the optional `provider-download-v1` routes, with the
+same rules on the host.
 
 Server settings > Storage shows the same downloads in its "Provider runtimes" cleanup row, for this
 computer only. `removableRuntimes` answers the old versions and the download of each provider that is
@@ -3157,8 +3160,10 @@ Grok, Muse, Cursor, Devin, GitHub Copilot, Mistral and Gemini have a driver `sig
 `antigravity acp`, and the `_auth/signOut` extension method of `vibe-acp`)
 for the own sign-in only. Gemini's `logout` deletes the token file of the default Gemini home, as a
 Reconnect does; it does not revoke the token at Google. A Gemini account after the first has no
-sign-out: **Remove account** deletes its folder. Muse offers it only on this computer with no OpenBot key saved
-(`apiKeyInUse`): the key keeps Muse connected, and the key dialog removes it. Cline and Pi have no sign-out command.
+sign-out: **Remove account** deletes its folder. Muse offers it only with no OpenBot key saved: the key
+keeps Muse connected, and the key dialog removes it. This computer reads that from `apiKeyInUse`; a
+client of a joined server reads the key status of the host, and shows no Disconnect until it has it.
+Cline and Pi have no sign-out command.
 `ProviderRuntime.signOutProvider` refuses while the provider runs a turn, cancels a
 sign-in, and runs that command with no home variable, so it signs out the user's own home folder.
 On this computer a terminal CLI shares that folder and the macOS keychain item, so it signs out too;
