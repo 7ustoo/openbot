@@ -444,10 +444,10 @@ export const ChatComposer = memo(function ChatComposer({
   const [field, setField] = useState(() => composerField(displayText, fieldLook, tagged));
   const syncedField = syncComposerField(field, displayText, fieldLook, tagged);
   if (syncedField !== field) setField(syncedField);
-  const [fieldHead, fieldTail] = tagged
-    ? [displayText.slice(display.mentions.at(-1)?.end ?? 0), ""]
-    : composerFieldParts(syncedField);
-  const mentionSplit = syncedField.split ? 1 : 0;
+  const fieldParts = (text: string) => composerFieldParts({ ...syncedField, text });
+  const [fieldHead, fieldTail] = fieldParts(
+    tagged ? displayText.slice(display.mentions.at(-1)?.end ?? 0) : syncedField.text,
+  );
   const fieldClears = syncedField.clears;
   useLayoutEffect(() => {
     if (fieldClears) inputRef.current?.clear();
@@ -1238,8 +1238,7 @@ export const ChatComposer = memo(function ChatComposer({
                           <NativeText key={mention.start}>
                             {displayText.slice(index ? (display.mentions[index - 1]?.end ?? 0) : 0, mention.start)}
                             <NativeText style={{ color: action }}>
-                              {displayText.slice(mention.start, mention.start + mentionSplit)}
-                              {displayText.slice(mention.start + mentionSplit, mention.end)}
+                              {fieldParts(displayText.slice(mention.start, mention.end))}
                             </NativeText>
                           </NativeText>
                         ))}
