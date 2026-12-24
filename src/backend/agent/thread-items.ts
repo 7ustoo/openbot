@@ -189,6 +189,15 @@ function isCodexUnreadableAudio(provider: AgentProvider, message: string): boole
   );
 }
 
+export function isCodexRefusedImage(provider: AgentProvider, message: string): boolean {
+  return (
+    provider === "codex" &&
+    /\bInvalid image in your last message\b|\bThe image data you provided does not represent a valid image\b|\bcould not parse image\b/i.test(
+      message,
+    )
+  );
+}
+
 function isRejectedOpenCodeRequest(provider: AgentProvider, message: string): boolean {
   return (
     provider === "opencode" &&
@@ -303,7 +312,14 @@ function runsOnPiClient(provider: AgentProvider): boolean {
 }
 
 function isPiContextOverflow(provider: AgentProvider, message: string): boolean {
-  return runsOnPiClient(provider) && (classifyFailure(message) === "context_too_long" || isUnreadRequestBody(message));
+  return (
+    runsOnPiClient(provider) &&
+    (classifyFailure(message) === "context_too_long" || isUnreadRequestBody(message) || isCutPiSummary(message))
+  );
+}
+
+function isCutPiSummary(message: string): boolean {
+  return /\bgeneration hit the token cap and the summary is incomplete\b/u.test(message);
 }
 
 function isUnreadRequestBody(message: string): boolean {
@@ -357,7 +373,11 @@ export function refusedSessionFailure(
     return imageLimitRepeated
       ? sourceText("error.provider.imageCountLimitRepeated")
       : sourceText("error.provider.imageCountLimit", { provider: providerLabel(provider) });
-  if (isImageUnreadableDiagnostic(message) || isUnsendableOpenCodeMedia(provider, message))
+  if (
+    isImageUnreadableDiagnostic(message) ||
+    isUnsendableOpenCodeMedia(provider, message) ||
+    isCodexRefusedImage(provider, message)
+  )
     return sourceText("error.provider.imageUnreadable", { provider: providerLabel(provider) });
   if (isMediaUnreadableDiagnostic(message))
     return sourceText("error.provider.mediaUnreadable", { provider: providerLabel(provider) });

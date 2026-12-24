@@ -22,6 +22,7 @@ import {
   relayableSignInLink,
   type UpdateAgentInput,
   type VoiceSettings,
+  type WhisperLanguage,
 } from "@openbot/contracts/ipc";
 import { AGENT_FAST_MODE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-fast-mode-v1";
 import { AGENT_SPEED_CAPABILITY } from "@openbot/contracts/team-protocol/agent-speed-v1";
@@ -135,7 +136,7 @@ import { createThreadComposerActions } from "./stores/thread-composer-actions";
 import { createThreadQueue } from "./stores/thread-queue-edit";
 import { createVoiceConversation } from "./stores/voice-conversation-store";
 import type { VoiceChat } from "./stores/voice-session-store";
-import { createVoiceStore } from "./stores/voice-store";
+import { createVoiceStore, type KeptVoiceRecording } from "./stores/voice-store";
 import { sameList } from "./turn-steps";
 import { claimVoiceLanguageNotice } from "./voice-language-notice";
 import { voiceStopNoticeText } from "./voice-status";
@@ -1423,6 +1424,7 @@ export function createConversationViewScope(props: ConversationProps) {
     draftLocked: threadQueue.draftLocked,
     keepsAttachment: threadQueue.keepsAttachment,
     uploadFailed: (key) => attachmentUploads.hasFailed(key),
+    refuseUpload: attachmentUploads.refuse,
   });
   const messagePins = createMessagePinsStore({ props });
   const [threadFocusRequest, setThreadFocusRequest] = createSignal(0);
@@ -1606,7 +1608,10 @@ export function createConversationViewScope(props: ConversationProps) {
   const voiceLanguageNotice = () => {
     const offered = voiceLanguageChoice();
     return Boolean(
-      offered && offered.agentId === conversationOwnerId(props) && offered.serverId === (props.server?.id ?? "local"),
+      offered &&
+        offered.agentId === conversationOwnerId(props) &&
+        offered.serverId === (props.server?.id ?? "local") &&
+        !currentKeptRecording()?.otherLanguage,
     );
   };
   const dismissVoiceLanguageNotice = () => setVoiceLanguageChoice(null);
@@ -1753,6 +1758,7 @@ export function createConversationViewScope(props: ConversationProps) {
     props,
     attachmentBusy,
     uploadFailed,
+    refuseUpload: attachmentUploads.refuse,
     syncAttachmentImports,
     setPastePreviews,
     attachmentImports,
@@ -2276,15 +2282,8 @@ export function createConversationViewScope(props: ConversationProps) {
         return true;
       }
       const { t, errorMessage } = currentText();
-      const message = errorMessage(event.message, t("composer.upload.failed"));
-      if (attachmentUploads.has(event.requestId)) {
-        importSounds.finished(event.requestId, "error");
-        attachmentUploads.fail(event.requestId, message);
-      } else {
-        importSounds.cancel(event.requestId);
-        importAgent.discardAttachmentImport?.(event.requestId);
-        actionToast.error(message);
-      }
+      importSounds.finished(event.requestId, "error");
+      attachmentUploads.fail(event.requestId, errorMessage(event.message, t("composer.upload.failed")));
       return true;
     };
     const settleImport = (event: AttachmentImportEvent) => {
@@ -2303,7 +2302,8 @@ export function createConversationViewScope(props: ConversationProps) {
           }
           importSounds.started(event.requestId);
           const target = threadRetry?.target ?? currentTarget();
-          if (target && event.files.length > 0) attachmentUploads.start(event.requestId, target, event.files, key);
+          if (target)
+            attachmentUploads.start(event.requestId, target, event.files, { draftKey: key, refused: event.refused });
           return;
         }
         const target = retried?.target ?? currentTarget();
@@ -2312,7 +2312,7 @@ export function createConversationViewScope(props: ConversationProps) {
           finishReattach(target);
           clearConversationError(target);
           importSounds.started(event.requestId);
-          if (event.files.length > 0) attachmentUploads.start(event.requestId, target, event.files);
+          attachmentUploads.start(event.requestId, target, event.files, { refused: event.refused });
         }
         syncAttachmentImports();
         setScopedComposerError(null);
@@ -2325,16 +2325,11 @@ export function createConversationViewScope(props: ConversationProps) {
         if (target) {
           importSounds.finished(event.requestId, "error");
           const { t, errorMessage } = currentText();
-          const message = errorMessage(event.message, t("composer.upload.failed"));
-          if (attachmentUploads.get(event.requestId)) attachmentUploads.fail(event.requestId, message);
-          else
-            setConversationErrors((current) => ({
-              ...current,
-              [composerDraftKey(target)]: message,
-            }));
-        } else importSounds.cancel(event.requestId);
-        if (!attachmentUploads.get(event.requestId))
-          conversationRuntime(props).agent.discardAttachmentImport?.(event.requestId);
+          attachmentUploads.fail(event.requestId, errorMessage(event.message, t("composer.upload.failed")));
+        } else {
+          importSounds.cancel(event.requestId);
+          importAgent.discardAttachmentImport?.(event.requestId);
+        }
       } else {
         const target = attachmentImports.get(event.requestId);
         if (target) {
@@ -2355,6 +2350,7 @@ export function createConversationViewScope(props: ConversationProps) {
       }
     };
     const unsubscribeImport = importAgent.onAttachmentImport(settleImport);
+    attachmentUploads.restartStallWatches();
     resources.stopThreadImports?.();
     resources.stopThreadImports = undefined;
     resources.threadImportView = importView;
@@ -2420,6 +2416,7 @@ export function createConversationViewScope(props: ConversationProps) {
       scrollResizeObserver?.disconnect();
       scrollResizeObserver = undefined;
       unsubscribeImport();
+      if (resources.threadImportView === importView) attachmentUploads.pauseStallWatches();
       if (resources.threadImportView === importView && resources.threadImports.size > 0)
         resources.stopThreadImports = importAgent.onAttachmentImport((event) => {
           if (event.type === "completed" || event.type === "error") settleThreadImport(event);
@@ -2505,12 +2502,19 @@ export function createConversationViewScope(props: ConversationProps) {
   function quoteSelection(messageId: string, text: string) {
     const quoted = limitedQuoteText(text);
     const thread = previewSideThread(messageId);
+    if (!thread?.panel) revealMessageBox();
     if (thread) {
       const quote = serializeChatTagReference("quote", quoted, messageId);
       addToSideDraft(thread, (draft) => `${draft}${draft && !/\s$/u.test(draft) ? " " : ""}${quote} `);
       return;
     }
     setQuoteRequest((current) => ({ id: (current?.id ?? 0) + 1, messageId, text: quoted }));
+  }
+
+  function revealMessageBox() {
+    if (narrowSidePanel()) hideBrowserPanel();
+    else if (sidePanelMaximized()) setSidePanelMaximized(false);
+    flush();
   }
 
   function quotesShownPreview(quoteId: string): boolean {
@@ -3264,11 +3268,14 @@ export function createConversationViewScope(props: ConversationProps) {
     return target ? composerDraftKey(target) : null;
   });
 
-  const currentVoiceRetry = () => {
+  const currentKeptRecording = createMemo(() => {
     const target = currentTarget();
     const kept = target ? voice.keptRecordingFor(target) : null;
-    if (!kept || kept.message !== currentChatError()) return null;
-    return () => voice.retryKeptRecording(kept);
+    return kept && kept.message === currentChatError() ? kept : null;
+  });
+  const chooseOtherLanguage = (kept: KeptVoiceRecording, language: WhisperLanguage) => {
+    dismissVoiceLanguageNotice();
+    return voice.chooseOtherLanguage(kept, language);
   };
 
   const setConversationPanelElement = (element: HTMLElement) => {
@@ -3584,9 +3591,14 @@ export function createConversationViewScope(props: ConversationProps) {
       if (reply) followDictatedThreadReply(reply.thread, reply.view);
     },
   );
-  async function speakToThread(agentId: string, taskId: string, text: string): Promise<boolean> {
+  async function speakToThread(
+    agentId: string,
+    taskId: string,
+    speak: SideThread["onSpeak"],
+    text: string,
+  ): Promise<boolean> {
     const thread = threadSpeaker(agentId, taskId);
-    const messageId = await props.threads?.side.thread(taskId)?.onSpeak?.(text);
+    const messageId = await speak?.(text);
     if (!messageId) return false;
     claimDictatedSend(thread)?.(messageId);
     const view = untrack(() => threadReplyView(taskId));
@@ -3603,30 +3615,40 @@ export function createConversationViewScope(props: ConversationProps) {
     threadComposer.setText(key, appendVoiceTranscript(threadComposer.draft(key).text, words));
   }
   onCleanup(() => controller.voiceSessions.release());
-  const startVoiceConversation = ({ agentId, taskId }: VoiceChat, startMuted: boolean) =>
-    createVoiceConversation({
+  const startVoiceConversation = ({ agentId, taskId }: VoiceChat, startMuted: boolean) => {
+    const serverId = props.server?.id ?? "local";
+    const callAgent = () =>
+      props.agent?.id === agentId ? props.agent : props.agents.find((item) => item.id === agentId);
+    const speak = taskId === null ? undefined : untrack(() => props.threads?.side.thread(taskId)?.onSpeak);
+    return createVoiceConversation({
       agentId,
       taskId,
       startMuted,
-      serverId: props.server?.id ?? "local",
+      serverId,
       voice: conversationRuntime(props).voice,
       agent: conversationRuntime(props).agent,
       hearsAudio: () => {
         if (actions.composerAnswersPrompt()) return false;
-        const agent = props.agent?.id === agentId ? props.agent : props.agents.find((item) => item.id === agentId);
+        const agent = callAgent();
         return agent !== undefined && agentHearsAudio(agent, props.modelOptions);
       },
       submit: (draft, target, submittedSnapshot, voice) =>
         taskId === null
           ? actions.submitMessage(draft, target, submittedSnapshot, voice)
-          : speakToThread(agentId, taskId, draft.text),
+          : speakToThread(agentId, taskId, speak, draft.text),
       serverOnline: () => props.server?.kind !== "remote" || props.server.state === "online",
       progressUpdate: (message) => !channel && isProgressBubbleItemId(message.id, props.agent?.provider),
       keepsRecording: !channel && taskId === null,
       inChannel: Boolean(channel),
-      agentName: () => (channel ? channel.voiceAgent() : props.agent)?.name,
+      agentName: () => (channel ? channel.voiceAgent() : callAgent())?.name,
       end: () => controller.voiceSessions.stop({ agentId, taskId }),
+      keepWords: (words) => keepSpokenWords({ agentId, taskId }, serverId, words),
+      showFailure: (message) => {
+        if (taskId === null) setConversationError({ agentId, serverId }, message);
+        else actionToast.error(message);
+      },
     });
+  };
 
   return {
     sideThreadOpen,
@@ -3757,7 +3779,9 @@ export function createConversationViewScope(props: ConversationProps) {
     retrySilentTurn,
     dismissRetriedTurn,
     currentChatConversationKey,
-    currentVoiceRetry,
+    currentKeptRecording,
+    retryKeptRecording: voice.retryKeptRecording,
+    chooseOtherLanguage,
     dismissCurrentChatErrors,
     dismissAwaitingReplies,
     stopAwaitingReply,

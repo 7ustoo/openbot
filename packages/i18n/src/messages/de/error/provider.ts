@@ -345,14 +345,14 @@ export const messages = {
   "error.provider.opencodeFreeLimitWithGo":
     "Die kostenlosen OpenCode-Modelle haben ihr Nutzungslimit erreicht. Alle kostenlosen Modelle teilen sich dieses Limit. Dein Workspace hat OpenCode Go. Um weiterzumachen, wähle ein OpenCode-Go-Modell oder ein Modell eines anderen Anbieters.",
   "error.provider.opencodeFreeLimitResetMinutes": {
-    one: "Die kostenlosen OpenCode-Modelle haben ihr Nutzungslimit erreicht. Alle kostenlosen Modelle teilen sich dieses Limit, und es ist an kein Konto gebunden. Es wird in etwa {count} Minute zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
+    one: "Die kostenlosen OpenCode-Modelle haben ihr gemeinsames Nutzungslimit erreicht. Es ist an kein Konto gebunden und wird in etwa {count} Minute zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
     other:
-      "Die kostenlosen OpenCode-Modelle haben ihr Nutzungslimit erreicht. Alle kostenlosen Modelle teilen sich dieses Limit, und es ist an kein Konto gebunden. Es wird in etwa {count} Minuten zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
+      "Die kostenlosen OpenCode-Modelle haben ihr gemeinsames Nutzungslimit erreicht. Es ist an kein Konto gebunden und wird in etwa {count} Minuten zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
   },
   "error.provider.opencodeFreeLimitResetHours": {
-    one: "Die kostenlosen OpenCode-Modelle haben ihr Nutzungslimit erreicht. Alle kostenlosen Modelle teilen sich dieses Limit, und es ist an kein Konto gebunden. Es wird in etwa {count} Stunde zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
+    one: "Die kostenlosen OpenCode-Modelle haben ihr gemeinsames Nutzungslimit erreicht. Es ist an kein Konto gebunden und wird in etwa {count} Stunde zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
     other:
-      "Die kostenlosen OpenCode-Modelle haben ihr Nutzungslimit erreicht. Alle kostenlosen Modelle teilen sich dieses Limit, und es ist an kein Konto gebunden. Es wird in etwa {count} Stunden zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
+      "Die kostenlosen OpenCode-Modelle haben ihr gemeinsames Nutzungslimit erreicht. Es ist an kein Konto gebunden und wird in etwa {count} Stunden zurückgesetzt. Um jetzt weiterzumachen, füge einen OpenCode-Go-Schlüssel in den OpenCode-Einstellungen ein oder wähle ein Modell eines anderen Anbieters.",
   },
   "error.provider.opencodeProviderFailed":
     "Beim Modellanbieter ist ein Fehler aufgetreten. Deine Verbindung ist nicht die Ursache. Versuche es später erneut oder wähle ein anderes Modell.\n{detail}",
@@ -760,6 +760,8 @@ export const messages = {
   "error.provider.customAgentProtocolVersion":
     "Der Agent verwendet ACP-Version {version}. OpenBot verwendet Version 1.",
   "error.provider.customAgentCheckFailed": "Der Agent hat nicht als ACP-Agent geantwortet.",
+  "error.provider.customAgentRequestRefused":
+    "{agent} hat die Sitzungsanfrage von OpenBot nicht angenommen. Aktualisiere {agent} oder ändere seinen Befehl unter Eigene Agenten.",
   "error.provider.customAgentRemoveBusy":
     "Warte, bis der aktive Durchlauf und die Warteschlange abgeschlossen sind, bevor du diesen benutzerdefinierten Agenten entfernst.",
   "error.provider.customAgentNone": "Es ist kein benutzerdefinierter Agent gespeichert.",

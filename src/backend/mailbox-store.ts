@@ -789,6 +789,33 @@ export class MailboxStore {
     return message?.messaging ? structuredClone(message.messaging) : null;
   }
 
+  answersOnlyPerson(deliveryId: string, personId: string): boolean {
+    const messages = this.#messagesById();
+    const sourceTurnIds = this.#sourceTurnIds();
+    const seen = new Set<string>();
+    const joined = this.#deliveryById(deliveryId);
+    const onlyPerson = (message: StoredMessage | undefined, recipientAgentId: string): boolean => {
+      if (!message || message.messaging || message.messagingReturn || message.sender.kind === "routine") return false;
+      if (message.sender.kind === "user") return message.senderMember?.id === personId;
+      if (seen.has(message.id)) return true;
+      seen.add(message.id);
+      const held = (message.heldRequestIds ?? []).flatMap((id) => messages.get(id) ?? []);
+      if (!held.every((request) => onlyPerson(request, recipientAgentId))) return false;
+      const waits = message.expectsReply !== false && message.sender.agentId !== recipientAgentId;
+      const answered = messages.get(message.replyToMessageId ?? "");
+      const requests = [...(waits ? [message] : []), ...(answered ? [answered] : [])];
+      if (!requests.length) return message.id === joined?.messageId;
+      return requests.every((request) => {
+        const { id, sender } = request;
+        if (sender.kind !== "agent") return onlyPerson(request, recipientAgentId);
+        const sourceTurn = sourceTurnIds.get(id);
+        const causes = sourceTurn === undefined ? [] : this.#deliveriesOfTurn(sender.agentId, sourceTurn);
+        return causes.length > 0 && causes.every((cause) => onlyPerson(messages.get(cause.messageId), sender.agentId));
+      });
+    };
+    return joined !== undefined && onlyPerson(messages.get(joined.messageId), joined.recipientAgentId);
+  }
+
   #answerReturn(input: EnqueueInput, recipients: readonly string[]): MessagingOrigin | undefined {
     if (input.sender.kind !== "agent" || !input.replyToMessageId) return undefined;
     return this.answerReturn([input.replyToMessageId], recipients, input.sender.agentId);

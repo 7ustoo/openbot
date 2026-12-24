@@ -519,6 +519,7 @@ export const messages = {
   "chat.selection.send": "Kirim petunjuk pengeditan",
   "chat.row.label": "Pesan dari {name}",
   "chat.row.pinned": "Tersemat",
+  "chat.row.stillWorking": "Masih mengerjakan ini",
   "chat.row.openChat": "Buka obrolan {name}",
   "chat.row.reactions": "Reaksi: {emoji}",
   "chat.row.agentReaction": "{name} memberi reaksi {emoji}",

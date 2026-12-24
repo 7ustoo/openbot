@@ -347,14 +347,14 @@ export const messages = {
   "error.provider.opencodeFreeLimitWithGo":
     "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite. Il tuo spazio di lavoro ha OpenCode Go. Per continuare, scegli un modello OpenCode Go o un modello di un altro provider.",
   "error.provider.opencodeFreeLimitResetMinutes": {
-    one: "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite, che non è legato a nessun account. Si azzera tra circa {count} minuto. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
+    one: "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo comune. Non è legato a nessun account e si azzera tra circa {count} minuto. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
     other:
-      "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite, che non è legato a nessun account. Si azzera tra circa {count} minuti. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
+      "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo comune. Non è legato a nessun account e si azzera tra circa {count} minuti. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
   },
   "error.provider.opencodeFreeLimitResetHours": {
-    one: "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite, che non è legato a nessun account. Si azzera tra circa {count} ora. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
+    one: "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo comune. Non è legato a nessun account e si azzera tra circa {count} ora. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
     other:
-      "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo. Tutti i modelli gratuiti condividono questo limite, che non è legato a nessun account. Si azzera tra circa {count} ore. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
+      "I modelli gratuiti di OpenCode hanno raggiunto il limite di utilizzo comune. Non è legato a nessun account e si azzera tra circa {count} ore. Per continuare subito, incolla una chiave OpenCode Go nelle impostazioni di OpenCode, oppure scegli un modello di un altro provider.",
   },
   "error.provider.opencodeProviderFailed":
     "Il provider del modello ha avuto un errore dal suo lato. La causa non è la tua connessione. Riprova più tardi o scegli un altro modello.\n{detail}",
@@ -758,6 +758,8 @@ export const messages = {
   "error.provider.customAgentCheckStopped": "L’agente si è fermato prima di rispondere.",
   "error.provider.customAgentProtocolVersion": "L’agente usa la versione {version} di ACP. OpenBot usa la versione 1.",
   "error.provider.customAgentCheckFailed": "L’agente non ha risposto come un agente ACP.",
+  "error.provider.customAgentRequestRefused":
+    "{agent} non ha accettato la richiesta di sessione di OpenBot. Aggiorna {agent} o cambia il suo comando in «I tuoi agenti personalizzati».",
   "error.provider.customAgentRemoveBusy":
     "Aspetta che il turno attivo e la coda finiscano prima di rimuovere questo agente personalizzato.",
   "error.provider.customAgentNone": "Nessun agente personalizzato è salvato.",

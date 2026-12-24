@@ -425,6 +425,7 @@ interface ChatMessageListProps {
   markUnreadMessageIds?: ReadonlySet<string>;
   onTogglePin?: (message: ChatBubbleMessage, pinned: boolean) => Promise<void>;
   pinnedMessageIds?: ReadonlySet<string>;
+  stillWorkingMessageIds?: ReadonlySet<string>;
   unreadLineMessageIds?: ReadonlySet<string> | null;
   sendChannels?: readonly { id: string; name: string }[];
   onSendToChannel?: (message: ChatBubbleMessage, channelId: string) => void;
@@ -700,6 +701,7 @@ const MessageRow = memo(function MessageRow({
   playbackPaused,
   revealed,
   pinned,
+  stillWorking,
   branchable,
   canAnswer,
   shared,
@@ -713,6 +715,7 @@ const MessageRow = memo(function MessageRow({
   playbackPaused: boolean;
   revealed: boolean;
   pinned: boolean;
+  stillWorking: boolean;
   branchable: boolean;
   canAnswer: boolean;
   source?: ChatMessage;
@@ -1310,6 +1313,7 @@ const MessageRow = memo(function MessageRow({
       {message.author === "agent" && replyStopped(message) ? (
         <ReplyStoppedNotice reason={message.failureReason} onKeepWorking={canAnswer ? shared.keepWorking : undefined} />
       ) : null}
+      {stillWorking ? <ChatAgentNotice icon={Clock} tone="muted" text={t("mobile.chat.reply.stillWorking")} /> : null}
       {outbox ? <ChatOutboxStatus status={outbox} /> : null}
       {messageActions.open && shared.screenReaderEnabled ? (
         <ChatMessageActionsButton align={message.author === "user" ? "end" : "start"} onOpen={messageActions.open} />
@@ -1324,6 +1328,7 @@ interface RowContextValue {
   canSend: boolean;
   keepWorkingRowId: string | null;
   pinnedIds: ReadonlySet<string>;
+  stillWorkingIds: ReadonlySet<string>;
   branchPoints: ReadonlySet<string>;
   animationActive: boolean;
   playbackActive: boolean;
@@ -1471,6 +1476,7 @@ interface ChatRowBodyProps {
   playbackPaused: boolean;
   revealed: boolean;
   pinned: boolean;
+  stillWorking: boolean;
   branchable: boolean;
   canAnswer: boolean;
   shared: MessageRowShared;
@@ -1499,6 +1505,7 @@ const ChatRowBody = memo(function ChatRowBody({
   playbackPaused,
   revealed,
   pinned,
+  stillWorking,
   branchable,
   canAnswer,
   shared,
@@ -1523,6 +1530,7 @@ const ChatRowBody = memo(function ChatRowBody({
         playbackPaused={playbackPaused}
         revealed={revealed}
         pinned={pinned}
+        stillWorking={stillWorking}
         branchable={branchable}
         canAnswer={canAnswer}
         shared={shared}
@@ -1592,6 +1600,7 @@ function ChatRow({ item, index }: { item: VisibleMessage; index: number }) {
       playbackPaused={revealed && row.playbackPaused}
       revealed={revealed}
       pinned={row.pinnedIds.has(message.id)}
+      stillWorking={row.stillWorkingIds.has(message.id)}
       branchable={row.branchPoints.has(message.id)}
       canAnswer={(message.kind === "question" && row.canSend) || message.id === row.keepWorkingRowId}
       shared={row.shared}
@@ -2216,6 +2225,7 @@ export const ChatMessageList = memo(function ChatMessageList({
   markUnreadMessageIds,
   onTogglePin,
   pinnedMessageIds = NO_IDS,
+  stillWorkingMessageIds = NO_IDS,
   unreadLineMessageIds = null,
   sendChannels = NO_CHANNELS,
   onSendToChannel,
@@ -2859,6 +2869,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       canSend,
       keepWorkingRowId,
       pinnedIds: shownPinnedIds,
+      stillWorkingIds: stillWorkingMessageIds,
       branchPoints: shownBranchPoints,
       animationActive,
       playbackActive,
@@ -2890,6 +2901,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       canSend,
       keepWorkingRowId,
       shownPinnedIds,
+      stillWorkingMessageIds,
       shownBranchPoints,
       animationActive,
       playbackActive,

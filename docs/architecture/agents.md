@@ -1854,7 +1854,8 @@ peer cannot see, answers 404. A start and a message carry text only, and "Run in
 Files go through `agent-thread-files-v1`, below.
 The host sends the task events (`agent-tasks-changed`, `agent-task-conversation`,
 `agent-task-conversation-delta`) in their local shape, only to a peer with the capability, and not
-for a hidden agent. The optional `agent-threads-v1` capability
+for a hidden agent. A peer with `agent-task-conversation-changes-v1` gets only the changed messages of a thread
+that it already has ([Team API](team-api.md)). The optional `agent-threads-v1` capability
 (`packages/contracts/src/team-protocol/agent-threads-v1.ts`, host route
 `src/main/team-api/route-agent-threads.ts`) adds `POST /v1/agent-threads/{rename,delete}` with the
 agent and task ids in the body. They need the `chat` agent level; a hidden agent answers 404. A server
@@ -2353,6 +2354,15 @@ the note of the next turn, unless the report was cancelled, or failed or stopped
 took it (`MailboxStore.isMissedTaskReport`). When the files did not reach the main chat, the report
 gets the usual key and text.
 
+A provider can start a new turn in a task by itself, such as a Claude Code plugin that continues the work
+after an answer (#26237). The answer already shows then, and it stays. While such a turn runs, the task has
+`continuedAnswerId`, the ID of its newest shown answer, and the clients show "Still working on this" on that
+message. `AgentTasks` makes the field from the running turn (`TurnLifecycle.selfStartedTurn`) and does not
+store it, so it goes away when the turn ends and after a restart. A turn that a message starts gives no mark.
+The answer of the new turn shows as a second message. A turn that takes a message from the user or the agent
+ends the mark for the older answer. A task report that the agent gets during a self-started turn says that the text is
+not the final answer, and `history_search` gives each task that runs `running: true`.
+
 Codex can also write its last words as narration (a `msg_` commentary item) and then send an empty
 answer (#8837). Codex takes that narration as the turn's result, so `TurnLifecycle` makes the
 narration after the turn's last tool step the answer, and removes the empty rows. Outside a channel,
@@ -2402,7 +2412,9 @@ A message to an agent that runs a turn follows the busy-message mode: "steer" ta
 running turn, "queue" starts it after the turn. The default is "steer" (`DEFAULT_BUSY_MESSAGE_MODE`).
 A user message does not steer into a turn that runs a request from another agent: it waits with the
 `steer-failed` mark and runs as its own turn, because the agent can answer only the other agent and
-end the turn (#20454). A manual Steer on the queued message still takes it into that turn.
+end the turn (#20454). A manual Steer on the queued message still takes it into that turn. The desktop
+shows "Not steered" and the reason for its own agents. The Team API does not send the mark in the main
+chat queue, so the phone finds the reason from the delivery that runs in the active turn (`queueWait`, #38284).
 Server Settings > Agents changes the app default, and each agent can set its own mode. The preference file
 exists only after the user changes the setting, so a stored "queue" stays "queue". A remote client
 reads the host's default from `agent-host-settings-v1`, so a host on an older version keeps its

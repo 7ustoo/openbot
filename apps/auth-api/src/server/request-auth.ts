@@ -171,6 +171,7 @@ export function requestAccountDeletion(): AccountDeletion {
     repository: authRepository(bindings),
     remote: lazyRemoteControlPlane(bindings),
     avatars: bindings.AVATARS,
+    templates: requestAgentTemplates(),
     profileChanged: (userId) => notifyAccountProfileChanged(bindings, userId, schedule),
   });
 }
