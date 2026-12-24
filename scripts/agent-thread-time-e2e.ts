@@ -177,6 +177,38 @@ try {
     return after;
   });
 
+  await step("a history window finds a message that a stopped turn wrote after its start", async () => {
+    setEarlierTime(task.taskId);
+    endTurn(worker.id, task.threadId, "interrupted");
+    const found = (after: string) =>
+      threads.recent(worker.id, after, 10).some((record) => record.taskId === task.taskId);
+    assert.equal(found("2026-01-02T00:00:00.000Z"), false, "A window with no message leaves the thread out.");
+    database.persistConversation(
+      {
+        agentId: worker.id,
+        threadId: task.threadId,
+        activeTurnId: null,
+        revision: 0,
+        messages: [
+          {
+            id: "stopped-turn-message",
+            turnId: `thread-time-turn-${turn}`,
+            author: "assistant",
+            source: "assistant",
+            text: "Half of ticket 3 is done.",
+            createdAt: "2026-01-03T00:00:00.000Z",
+            status: "completed",
+          },
+        ],
+      },
+      "conversation.seeded",
+    );
+    assert.equal(thread(task.taskId).updatedAt, EARLIER);
+    assert.equal(found("2026-01-02T00:00:00.000Z"), true, "The message is in the window.");
+    assert.equal(found("2026-01-04T00:00:00.000Z"), false, "The message is before the window.");
+    return { found: true };
+  });
+
   await step("a completed turn still moves the thread up", async () => {
     setEarlierTime(task.taskId);
     endTurn(worker.id, task.threadId, "completed");
