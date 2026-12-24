@@ -326,10 +326,6 @@ export const GEMINI_LICENSE_REFUSED = /\b(?:do(?:es)? not|don't) have a valid li
 
 export const GEMINI_CREDITS_DEPLETED = /\bError 402, Message: |\bprepayment credits are depleted\b/iu;
 
-export function isGeminiCreditsDepleted(provider: string | undefined, message: string): boolean {
-  return provider === "antigravity" && GEMINI_CREDITS_DEPLETED.test(message);
-}
-
 export function isGeminiKeyCreditsDepleted(provider: string | undefined, message: string): boolean {
   if (provider !== "antigravity") return false;
   return message.startsWith(sourceText("error.provider.geminiKeyCreditsDepleted", { detail: "" }).trimEnd());

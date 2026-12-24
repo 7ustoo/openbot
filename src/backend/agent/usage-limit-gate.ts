@@ -92,7 +92,6 @@ interface ProviderFailure extends UsageLimitKey {
   refused: boolean;
   notOffered: boolean;
   unlicensed: boolean;
-  savedKeySpent: boolean;
   reason: { agentId: string; text: string } | null;
   usageLimit: boolean;
   fixedHold: boolean;
@@ -141,6 +140,7 @@ export class UsageLimitGate {
   #scope = Scope.makeUnsafe();
   readonly #announced = new Set<AgentProvider>();
   readonly #failures = new Map<string, ProviderFailure>();
+  readonly #emptySavedKeys = new Set<string>();
   readonly #refusals = new Map<string, Refusal>();
   readonly #notOfferedStreaks = new Map<string, NotOfferedStreak>();
   readonly #tries = new Map<string, string>();
@@ -344,16 +344,19 @@ export class UsageLimitGate {
   }
 
   isSpent(limit: UsageLimitKey): boolean {
-    return this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.spent === true;
+    const failure = this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model));
+    return failure !== undefined && (failure.spent || this.isSavedKeySpent(limit));
   }
 
   isSavedKeySpent(limit: UsageLimitKey): boolean {
-    const key = limitKey(limit.provider, limit.accountId, limit.model);
-    const heldTexts = [...(this.#limits.get(key)?.providerTexts.values() ?? [])];
-    return (
-      this.#failures.get(key)?.savedKeySpent === true ||
-      heldTexts.some((text) => isGeminiKeyCreditsDepleted(limit.provider, text))
-    );
+    return this.#emptySavedKeys.has(limitKey(limit.provider, limit.accountId, limit.model));
+  }
+
+  #noteSavedKeyAnswer(key: string, provider: AgentProvider, text: string | null): boolean {
+    const empty = isGeminiKeyCreditsDepleted(provider, text ?? "");
+    if (empty) this.#emptySavedKeys.add(key);
+    else this.#emptySavedKeys.delete(key);
+    return empty;
   }
 
   isUnlicensed(limit: UsageLimitKey): boolean {
@@ -409,6 +412,7 @@ export class UsageLimitGate {
       this.moveUpFailed(agentId, model, run);
       return;
     }
+    const savedKeyEmpty = this.#noteSavedKeyAnswer(key, provider, reason);
     const holdKey = agentHoldKey(key, agentId);
     const ownFailure = this.#failures.get(holdKey);
     if (ownFailure) clearTimeout(ownFailure.timer);
@@ -458,11 +462,10 @@ export class UsageLimitGate {
       noAnswer: false,
       failedAt: Date.now(),
       endsAt,
-      spent: spent || (previous?.spent === true && !previous.savedKeySpent),
+      spent: (spent && !savedKeyEmpty) || previous?.spent === true,
       refused: refused || previous?.refused === true,
       notOffered: notOffered || previous?.notOffered === true,
       unlicensed: unlicensed || previous?.unlicensed === true,
-      savedKeySpent: isGeminiKeyCreditsDepleted(provider, reason ?? ""),
       reason: reason ? { agentId, text: reason } : null,
       usageLimit,
       fixedHold:
@@ -499,7 +502,6 @@ export class UsageLimitGate {
       refused: false,
       notOffered: false,
       unlicensed: false,
-      savedKeySpent: false,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit: false,
       fixedHold: previous === undefined,
@@ -634,6 +636,7 @@ export class UsageLimitGate {
     const { provider, accountId } = run ?? runAccountOf(agent);
     const turnModel = model ?? agent.model;
     const key = limitKey(provider, accountId, turnModel);
+    this.#noteSavedKeyAnswer(key, provider, providerText);
     this.#turnFailedAt.delete(agentHoldKey(key, agentId));
     const trialFailed = this.#trials.get(key) === agentId && this.#limits.has(key);
     this.#trials.delete(key);
@@ -738,6 +741,7 @@ export class UsageLimitGate {
       this.#readReleased.delete(key);
       this.#blindRechecks.delete(key);
       this.#refusals.delete(key);
+      this.#emptySavedKeys.delete(key);
       this.#notOfferedStreaks.delete(key);
       this.#moveUpHolds.delete(key);
       if (endsOwnHold) this.#moveUpHolds.delete(holdKey);
@@ -787,10 +791,11 @@ export class UsageLimitGate {
     for (const key of [...this.#blindRechecks.keys()]) if (key.startsWith(account)) this.#blindRechecks.delete(key);
     for (const [key, failure] of [...this.#failures])
       if (
-        (failure.refused || failure.notOffered || failure.unlicensed || failure.savedKeySpent) &&
+        (failure.refused || failure.notOffered || failure.unlicensed || this.#emptySavedKeys.has(key)) &&
         key.startsWith(account)
       )
         yield* this.#releaseFailure(key);
+    for (const key of [...this.#emptySavedKeys]) if (key.startsWith(account)) this.#emptySavedKeys.delete(key);
   }).bind(this);
 
   readonly signedIn = Effect.fn("UsageLimitGate.signedIn")(function* (
@@ -811,6 +816,7 @@ export class UsageLimitGate {
     for (const failure of this.#failures.values()) clearTimeout(failure.timer);
     this.#failures.clear();
     this.#refusals.clear();
+    this.#emptySavedKeys.clear();
     this.#notOfferedStreaks.clear();
     this.#tries.clear();
     this.#lastAttempts.clear();

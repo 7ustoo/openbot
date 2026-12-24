@@ -45,7 +45,7 @@ if (process.argv[2] === "--version") {
 }
 const log = (entry) => fs.appendFileSync(process.env.FAKE_AGY_LOG, JSON.stringify(entry) + NL);
 const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + NL);
-const MODELS = ["gemini-quota-a", "gemini-quota-b", "gemini-quota-c", "gemini-quota-d", "gemini-quota-e", "gemini-spent", "gemini-rate", "gemini-rate-b", "gemini-net", "gemini-gone", "gemini-gone-b", "gemini-gone-c", "gemini-gone-d", "gemini-license", "gemini-license-long", "gemini-credits-a", "gemini-credits-b", "gemini-lost", "gemini-lost-b", "gemini-lost-c", "gemini-reset", "gemini-locked-a", "gemini-locked-b", "gemini-parallel", "gemini-asker", "gemini-reply-a", "gemini-reply-b", "gemini-reply-c", "gemini-reply-q", "gemini-open-a", "gemini-open-b", "gemini-open-c", "gemini-open-d", "gemini-open-e", "gemini-open-f", "gemini-open-g", "gemini-open-h", "gemini-flash", "gemini-quota-held", "gemini-rate-held", "gemini-rate-act", "gemini-key", "gemini-key-b", "gemini-key-held"];
+const MODELS = ["gemini-quota-a", "gemini-quota-b", "gemini-quota-c", "gemini-quota-d", "gemini-quota-e", "gemini-spent", "gemini-rate", "gemini-rate-b", "gemini-net", "gemini-gone", "gemini-gone-b", "gemini-gone-c", "gemini-gone-d", "gemini-license", "gemini-license-long", "gemini-credits-a", "gemini-credits-b", "gemini-lost", "gemini-lost-b", "gemini-lost-c", "gemini-reset", "gemini-locked-a", "gemini-locked-b", "gemini-parallel", "gemini-asker", "gemini-reply-a", "gemini-reply-b", "gemini-reply-c", "gemini-reply-q", "gemini-open-a", "gemini-open-b", "gemini-open-c", "gemini-open-d", "gemini-open-e", "gemini-open-f", "gemini-open-g", "gemini-open-h", "gemini-flash", "gemini-quota-held", "gemini-rate-held", "gemini-rate-act", "gemini-key", "gemini-key-b", "gemini-key-c", "gemini-key-d", "gemini-key-held", "gemini-short-hold"];
 const servers = new Map();
 const models = { availableModels: MODELS.map((modelId) => ({ modelId, name: modelId })) };
 const current = new Map();
@@ -121,6 +121,10 @@ function handle(message) {
       const lock = "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 89h21m";
       const failure = model === "gemini-locked-a" ? "\u26A0 Usage Limit Reached" + NL + NL + lock : "\u26A0 Agent execution error: " + lock;
       update(params.sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: NL + failure } });
+      return write({ id: message.id, result: { stopReason: "end_turn" } });
+    }
+    if (model === "gemini-short-hold" && text.includes("HOLD-NOW")) {
+      update(params.sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: NL + "\u26A0 Agent execution error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 1s" } });
       return write({ id: message.id, result: { stopReason: "end_turn" } });
     }
     if (model.startsWith("gemini-key") && text.includes("KEY-RATE")) {
@@ -1333,13 +1337,14 @@ try {
       );
       return agent.id;
     };
-    const outcome = async (name: string, agentId: string, text: string) => {
+    const outcome = async (name: string, agentId: string, text: string, timeoutMs = 20_000) => {
       const receipt = await runCauseEffect(agents.sendMessage({ agentId, text }));
       const deliveryId = receipt.deliveries[0]?.id;
       assert.ok(deliveryId, `${name}: the message has a delivery`);
       await waitFor(
         `${name}: the message to complete`,
         () => mailbox.getDelivery(deliveryId)?.delivery.status === "completed",
+        timeoutMs,
       );
       const agent = store.list().find((candidate) => candidate.id === agentId);
       const notes = (await runCauseEffect(agents.readConversation(agentId))).messages
@@ -1407,6 +1412,38 @@ try {
     });
     assert.equal(heldErrors, 0, `${heldName}: no error shows`);
     await runCauseEffect(agents.cancelQueuedMessage(waiting, heldId));
+
+    const SHORT_HOLD = "gemini-short-hold";
+    const holder = await createKeyAgent("Agent that holds the backup", SHORT_HOLD, BACKUP);
+    const emptied = await createKeyAgent("Agent that empties the key", "gemini-key-c", BACKUP);
+    const limitedLater = await createKeyAgent("Agent with a later rate limit", "gemini-key-c", SHORT_HOLD);
+    const emptyWhileHeld = await createKeyAgent("Agent with an empty key", "gemini-key-d", SHORT_HOLD);
+    await outcome("saved key with no credits, before a rate limit of a different agent", emptied, "KEY-NOW");
+    pass();
+    await runCauseEffect(agents.sendMessage({ agentId: holder, text: "HOLD-NOW" }));
+    await waitFor("the short hold of the backup model", () =>
+      agents.getRuntimeSnapshot().usageLimitedModels?.some((entry) => entry.model === SHORT_HOLD),
+    );
+    const [lateLimit, lateEmpty] = await Promise.all([
+      outcome("rate limit of the saved key after its credits, backup model held", limitedLater, "KEY-RATE", 180_000),
+      outcome("saved key with no credits, after the hold of the backup model", emptyWhileHeld, "KEY-NOW", 180_000),
+    ]);
+    assert.equal(
+      lateLimit.notes[0],
+      sourceText("status.agent.modelSwitchedForError", { model: modelName(SHORT_HOLD) }),
+      "A rate limit after the wait does not say that the key has no credits.",
+    );
+    assert.deepEqual(lateEmpty, {
+      model: SHORT_HOLD,
+      returnTo: null,
+      notes: [
+        sourceText("status.agent.modelSwitchedForSpentKey", {
+          previous: modelName("gemini-key-d"),
+          model: modelName(SHORT_HOLD),
+        }),
+      ],
+    });
+    for (const heldCase of report.cases.slice(-2)) heldCase.passed = true;
 
     await saveKey(null);
     assert.deepEqual(await outcome("saved key removed, third agent on the model", third, "KEY-NOW"), {
