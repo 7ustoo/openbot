@@ -865,7 +865,9 @@ the host copies their visits with their read positions.
 A server transfer keeps this state in the `listed` field of each thread in the chat index. A routine
 thread that a member of the source opened, or that was never hidden, is in the list of every member
 after the import. Other routine threads stay hidden. A file from an older version has no `listed`
-field: the import then lists the routine threads that are not archived.
+field: the import then lists the routine threads that are not archived. The thread of
+a workflow step moves to the archive: the imported workflow has a new ID, so its next run starts a new
+thread. The same applies to the thread of a routine that the import could not create.
 
 The host archives the routine thread when the last run ends if no member has opened it.
 This also applies when the run fails, stops or returns no update. The host waits for active
@@ -1143,7 +1145,13 @@ changed, on this computer and on a joined host.
   input. A loop has no pass limit. It ends when a condition takes the other branch, a step fails or
   is rejected, or the user stops the run. The canvas marks a loop with no condition as endless.
 - An agent step is a routine handoff (`AgentService.enqueueRoutineHandoff`, with the workflow as the
-  routine) and ends when its delivery ends. Its tokens count under the agent. A model step and a
+  routine) and ends when its delivery ends. Its tokens count under the agent. It runs in the main chat
+  of the agent. With `runIn: "thread"` in its fields (`workflowStepRunsInThread`), it runs in a routine
+  thread that has the workflow ID as its `routine_id`: one thread for each workflow and agent, which
+  later runs use again. The thread is listed at once, because no card in the chat opens it, so the host
+  does not archive it to make room. It uses one of the 64 routine places of the agent. With no free
+  place the step fails; it never goes to the main chat. A deleted workflow archives its threads
+  (`archiveWorkflowStepThreads`). A model step and a
   condition run in a process without tools; a condition must answer yes or no, and only the edges of
   that branch stay active. That process (`warm-generations.ts`) stays for 5 idle minutes, so the
   next step does not start the provider again. Each step still starts a new ephemeral thread, so no
