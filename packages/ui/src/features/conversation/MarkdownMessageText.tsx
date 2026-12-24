@@ -379,7 +379,7 @@ export function MarkdownInlineText(
     mailLinks: props.mailLinks,
     fileDirectory: messageFileDirectory(tokens()),
   });
-  return <MarkdownInline tokens={isolateQuantities(tokens(), props.attachments)} content={contentProps()} />;
+  return <MarkdownBlockInline tokens={tokens()} content={contentProps()} />;
 }
 
 interface RenderedToken {
@@ -582,8 +582,8 @@ function MarkdownTextBlock(props: {
           data-level={level}
           dir={proseDirection(token.tokens)}
         >
-          <MarkdownInline
-            tokens={isolateQuantities(token.tokens, props.content.attachments)}
+          <MarkdownBlockInline
+            tokens={token.tokens}
             content={props.content}
             streaming={props.streaming}
             streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -595,8 +595,8 @@ function MarkdownTextBlock(props: {
       if (!tokenIs(token, "paragraph")) return token.raw;
       return (
         <p dir={proseDirection(token.tokens)}>
-          <MarkdownInline
-            tokens={isolateQuantities(token.tokens, props.content.attachments)}
+          <MarkdownBlockInline
+            tokens={token.tokens}
             content={props.content}
             streaming={props.streaming}
             streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -619,8 +619,8 @@ function MarkdownTextBlock(props: {
     case "text": {
       if (!tokenIs(token, "text")) return token.raw;
       return token.tokens ? (
-        <MarkdownInline
-          tokens={isolateQuantities(token.tokens, props.content.attachments)}
+        <MarkdownBlockInline
+          tokens={token.tokens}
           content={props.content}
           streaming={props.streaming}
           streamingTailAfter={tailInside(token, token.tokens, props.streamingTailAfter)}
@@ -732,8 +732,8 @@ function MarkdownTable(props: {
       rows().every((row) => row.slice(1).every((cell) => cell.text === "✓" || cell.text === "—")),
   );
   const renderCell = (cell: Tokens.TableCell) => (
-    <MarkdownInline
-      tokens={isolateQuantities(cell.tokens, props.content.attachments)}
+    <MarkdownBlockInline
+      tokens={cell.tokens}
       content={props.content}
       streaming={cell === rows().at(-1)?.[streamingCellIndex()]}
     />
@@ -765,6 +765,28 @@ function MarkdownTable(props: {
       </Match>
     </Switch>
   );
+}
+
+function MarkdownBlockInline(props: {
+  tokens: Token[];
+  content: MarkdownContentProps;
+  streaming?: boolean | undefined;
+  streamingTailAfter?: number | undefined;
+}) {
+  const attachments = createMemo(() => props.content.attachments, { equals: sameAttachmentNames });
+  const tokens = createMemo(() => isolateQuantities(props.tokens, attachments()));
+  return (
+    <MarkdownInline
+      tokens={tokens()}
+      content={props.content}
+      streaming={props.streaming}
+      streamingTailAfter={props.streamingTailAfter}
+    />
+  );
+}
+
+function sameAttachmentNames(left: AttachmentSummary[] | undefined, right: AttachmentSummary[] | undefined): boolean {
+  return left?.length === right?.length && (left ?? []).every(({ name }, index) => name === right?.[index]?.name);
 }
 
 function MarkdownInline(props: {
