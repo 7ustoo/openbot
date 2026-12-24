@@ -68,7 +68,8 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
   const loading = new Map<string, Promise<boolean>>();
   const [downloads, setDownloads] = createStore<Record<string, AttachmentDownloadState>>({});
   const saving = new Set<string>();
-  const waiting: (() => void)[] = [];
+  const waitingSaves: (() => void)[] = [];
+  const waitingPreviews: (() => void)[] = [];
   let active = 0;
   let total = 0;
   let disposed = false;
@@ -84,14 +85,14 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
     }
     setShown(new Map([...entries].map(([key, value]) => [key, value.url])));
   };
-  const slot = async () => {
+  const slot = async (waiting: (() => void)[]) => {
     while (active >= CONCURRENT_DOWNLOADS) await new Promise<void>((resolve) => waiting.push(resolve));
     active += 1;
   };
   const countsTowardReceiveLimit = (attachment: AttachmentSummary) => attachment.size <= MOBILE_ATTACHMENT_BYTES;
   const release = () => {
     active -= 1;
-    waiting.shift()?.();
+    (waitingSaves.shift() ?? waitingPreviews.shift())?.();
   };
   const limitFor = (type: string, size: "thumbnail" | "generated") =>
     playableMediaKind(type) ? MEDIA_BYTES : size === "generated" ? GENERATED_IMAGE_BYTES : THUMBNAIL_BYTES;
@@ -103,7 +104,7 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
     ATTACHMENT_PREVIEW_SOURCE_TYPES.has(mediaType(attachment) ?? "");
 
   async function fetchInto(attachment: AttachmentSummary, type: string, limit: number, copy: boolean) {
-    await slot();
+    await slot(waitingPreviews);
     try {
       if (disposed) return false;
       const file = await (copy ? files.downloadPreview(attachment.id) : files.download(attachment.id));
@@ -136,7 +137,7 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
       draft[id] = { phase: "downloading", received: 0, total: size };
     });
     const queued = countsTowardReceiveLimit(attachment);
-    if (queued) await slot();
+    if (queued) await slot(waitingSaves);
     try {
       if (disposed) return;
       const file = await files.download(id, {
