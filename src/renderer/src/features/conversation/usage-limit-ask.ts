@@ -103,7 +103,7 @@ export function usageLimitAskFrom(source: UsageLimitAskSource) {
               ? model.defaultReasoningEffort
               : reasoningEffort,
           leaveUsageLimit: true,
-          ...(remember ? { backupModels: rememberedBackupModels(option.choice, backupModels) } : {}),
+          ...(remember ? { backupModels: rememberedBackupModels(option.choice, backupModels, choices) } : {}),
         });
         desktopAnalytics.track("usage_limit_action", {
           action: "model_switched",

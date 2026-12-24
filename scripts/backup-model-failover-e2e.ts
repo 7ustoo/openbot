@@ -4858,6 +4858,15 @@ try {
       const ran = ranOn(before);
       assert.deepEqual(ran.at(-1), [BACKUP, "pool"], "The backup model answers on the pool account.");
       assert.ok(!ran.some(([, account]) => account === "left out"), "No turn runs on the left-out account.");
+      failing([PRIMARY, BACKUP]);
+      const backupFailed = await send(agent.id, "fail on the pool backup");
+      assert.equal(backupFailed.status, "failed", "The message fails on the backup.");
+      assert.ok(
+        service
+          .getRuntimeSnapshot()
+          .agentFailedModels?.some((failed) => failed.agentId === agent.id && failed.model === BACKUP),
+        "The backup's failure is held for the agent.",
+      );
       return { ran };
     }),
   );
@@ -5112,7 +5121,17 @@ try {
     });
   }
 
-  await check("a paused backup provider starts again once for each task that no backup can run", async () => {
+  const pausedBackupStartsAgain = async (leftOut: boolean) => {
+    const accounts = new ProviderAccountStore(
+      join(userData, "openbot-provider-accounts-v1.json"),
+      join(root, "provider-accounts"),
+    );
+    await runCauseEffect(accounts.load());
+    const added = leftOut ? (accounts.list("codex")[0] ?? (await runCauseEffect(accounts.create("codex")))) : undefined;
+    if (added) {
+      await runCauseEffect(accounts.setPool("codex", { leftOut: [added.id] }));
+      await restart(accounts);
+    }
     failing([]);
     const helper = await createCodex("Codex Helper");
     const lead = await create("PausedBackupLead");
@@ -5126,13 +5145,13 @@ try {
           automatic: true,
           order: [
             { provider: "kimi", model: "kimi-off" },
-            { provider: "codex", model: CODEX_MODEL },
+            { provider: "codex", model: CODEX_MODEL, ...(added ? { providerAccountId: added.id } : {}) },
           ],
         },
       }),
     );
     writeFileSync(codexStartFailsFile, "");
-    await restart();
+    await restart(added ? accounts : undefined);
     const codexRow = () => service.getStatus().providers?.find((row) => row.id === "codex");
     const paused = sourceText("error.provider.startPaused", { provider: "ChatGPT" });
     for (let request = 0; request < 3 && codexRow()?.message !== paused; request += 1)
@@ -5178,16 +5197,27 @@ try {
       return starts() - before;
     };
     const whileDown = await codexStarts("Codex is down");
-    assert.equal(whileDown, 1, "One task gives one start.");
+    if (!leftOut) assert.equal(whileDown, 1, "One task gives one start.");
     await rm(codexStartFailsFile);
     await codexStarts("Codex works again");
     await waitFor("Codex to be available", () => codexRow()?.state === "available");
     const recovered = await task("Runs on the backup");
     assert.equal(recovered.state, "completed", `The backup runs the task: ${recovered.error}`);
     assert.equal(agentOf(lead.id).provider, "codex", "The agent is on its backup.");
+    assert.equal(agentOf(lead.id).providerAccountId, undefined, "The backup runs on the default login.");
     refuseModelSwitch([]);
+    if (added) {
+      await runCauseEffect(accounts.setPool("codex", null));
+      await restart();
+    }
     return { whileDown, recovered: recovered.state };
-  });
+  };
+  await check("a paused backup provider starts again once for each task that no backup can run", () =>
+    pausedBackupStartsAgain(false),
+  );
+  await check("a paused backup provider starts again when the backup is on a left-out account", () =>
+    pausedBackupStartsAgain(true),
+  );
 
   const deleteAgentsWithWaitingWork = async () => {
     for (const { id } of service.listAgents())

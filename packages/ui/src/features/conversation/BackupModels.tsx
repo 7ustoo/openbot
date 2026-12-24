@@ -668,8 +668,11 @@ export function usageLimitAskOptions(
 export function rememberedBackupModels(
   choice: AgentModelChoice,
   backupModels: AgentBackupModels | undefined,
+  source: BackupModelSource,
 ): AgentBackupModels {
-  const rest = (backupModels?.order ?? []).filter((other) => !sameAgentModelChoice(other, choice));
+  const rest = (backupModels?.order ?? []).filter(
+    (other) => !sameAgentModelChoice(other, choice) && !sameAgentModelChoice(backupThatRuns(other, source), choice),
+  );
   return {
     ...backupModels,
     automatic: true,

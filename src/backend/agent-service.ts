@@ -6694,7 +6694,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!agent?.usageLimitReturn || !agent.backupModels || (turnModel !== null && turnModel !== agent.model))
       return false;
     const current = agentModelChoice(agent);
-    return agent.backupModels.order.some((choice) => sameAgentModelChoice(choice, current));
+    return this.#backups(agent).some((choice) => sameAgentModelChoice(choice, current));
   }
 
   #automaticBackupReady(agentId: string): boolean {
@@ -6835,21 +6835,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
-  #accountInPlaceOfLeftOut({ provider, model }: AgentModelChoice, agentId: string): string | null {
-    const ready = this.#poolPick(provider, model, null, false, null, agentId);
-    if (ready !== null) return ready;
-    const connected = this.#providers.poolMembers(provider, model).map(({ accountId }) => accountId);
-    const signedOut = (this.getStatus().providers?.find((row) => row.id === provider)?.accounts ?? [])
-      .filter(({ id, usesApiKey }) => !usesApiKey && id !== CLAUDE_API_KEY_ACCOUNT_ID)
-      .map(({ id }) => id);
+  #accountInPlaceOfLeftOut(choice: AgentModelChoice, agentId: string): string | null {
     return (
-      [...connected, ...signedOut].find((accountId) => {
-        const choice = { provider, model, providerAccountId: accountId };
-        return (
-          !this.#outsidePool(choice) &&
-          this.#agentModels(choice).some((option) => option.provider === provider && option.id === model)
-        );
-      }) ?? null
+      this.#poolPick(choice.provider, choice.model, null, false, null, agentId) ??
+      this.#poolAccountIds(choice).find((accountId) => this.#accountHasModel(choice, accountId)) ??
+      null
+    );
+  }
+
+  #poolAccountIds(choice: AgentModelChoice): string[] {
+    const { provider, model } = choice;
+    const connected = this.#providers
+      .poolMembers(provider, model)
+      .map(({ accountId }) => accountId)
+      .filter((accountId) => this.#accountHasModel(choice, accountId));
+    return connected.length > 0 ? connected : this.#providers.poolAccountIds(provider);
+  }
+
+  #accountHasModel({ provider, model }: AgentModelChoice, accountId: string): boolean {
+    return this.#agentModels({ provider, providerAccountId: accountId }).some(
+      (option) => option.provider === provider && option.id === model,
     );
   }
 
@@ -6861,8 +6866,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#outsidePool(choice)) return [choice];
     const { providerAccountId: _leftOut, ...backup } = choice;
     const best = this.#poolPick(choice.provider, choice.model, null, false, agentId);
-    const members = this.#providers.poolMembers(choice.provider, choice.model).map(({ accountId }) => accountId);
-    return [...new Set(best === null ? members : [best, ...members])].map((accountId) =>
+    const accountIds = this.#poolAccountIds(choice);
+    return [...new Set(best === null ? accountIds : [best, ...accountIds])].map((accountId) =>
       accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? backup : { ...backup, providerAccountId: accountId },
     );
   }
