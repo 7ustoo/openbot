@@ -4994,7 +4994,7 @@ async function runStagedUploadScenario(
         ),
     },
     isStopping: () => false,
-    hasTakeover: () => false,
+    takeoverBlockNote: () => null,
   });
   const upload = (target: unknown, paths: string[]) => {
     browserToolCall += 1;
@@ -5099,7 +5099,7 @@ async function runChatUploadQuotaScenario(browser: BrowserHost, origin: string, 
         ),
     },
     isStopping: () => false,
-    hasTakeover: () => false,
+    takeoverBlockNote: () => null,
   });
   const retained: Promise<void>[] = [];
   const stopRetaining = browser.onChanged((tabs) => {

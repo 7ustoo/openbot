@@ -1113,6 +1113,53 @@ try {
     return { answer, resolved: expiryEvents.filter((event) => event.type === "browser-takeover-resolved").length };
   });
 
+  await step("a card of a routine run waits past the hour, and the next run closes it", async () => {
+    const routineEvents: AgentEvent[] = [];
+    const routineCards = limitedRegistry(() => null, {
+      routineTakeoverTarget: () => ({ taskId: "routine-task" }),
+      releasedTakeoverLimitMs: 0,
+      emit: (event) => routineEvents.push(event),
+    });
+    const cards = () => routineCards.runtimeAttention().pendingBrowserTakeovers;
+    const closed = () => routineEvents.filter((event) => event.type === "browser-takeover-resolved").length;
+    const late = releasedAnswers.length;
+    const first = answerOf(await callOn(routineCards, "request_takeover", "routine-night-1"));
+    assert.equal(first.status, "waiting");
+    assert.match(first.next ?? "", /closes when this routine runs again/);
+    assert.doesNotMatch(first.next ?? "", /hour/);
+    routineCards.clearForTurn(THREAD, "routine-night-1", true);
+    await new Promise<void>((done) => setTimeout(done, 0));
+    assert.equal(cards().length, 1, "the hour of the chat closed the card of the routine");
+    assert.equal(closed(), 0, "the notification of the waiting card was withdrawn");
+    assert.equal(routineCards.hasAttentionFor(AGENT), false, "the waiting card holds the other chats of the agent");
+    assert.match(routineCards.browserTakeoverBlockNote(AGENT, "other-chat", TAB) ?? "", /open the page in a new tab/);
+    assert.equal(routineCards.browserTakeoverBlockNote(AGENT, "other-chat", "other-tab"), null);
+    routineCards.closeTakeoversOfEarlierRuns(AGENT, "other-chat");
+    assert.equal(cards().length, 1, "a run in a different thread closed the card");
+    routineCards.closeTakeoversOfEarlierRuns(AGENT, THREAD);
+    assert.equal(cards().length, 0, "the next run left the old card");
+    assert.equal(closed(), 1, "the old notification stayed");
+    assert.equal(releasedAnswers.length, late, "the next run started a turn for the old card");
+
+    for (const decision of ["complete", "cancel"] as const) {
+      const turnId = `routine-night-${decision}`;
+      assert.equal(answerOf(await callOn(routineCards, "request_takeover", turnId)).status, "waiting");
+      routineCards.clearForTurn(THREAD, turnId, true);
+      const requestId = cards()[0]?.requestId;
+      assert(requestId !== undefined);
+      await runCauseEffect(routineCards.respondToBrowserTakeover({ requestId, decision }));
+      assert.equal(cards().length, 0);
+    }
+    assert.equal(releasedAnswers.length, late + 2, "a late answer did not reach the agent once");
+
+    await callOn(limited, "request_takeover", "turn-chat-card");
+    limited.clearForTurn(THREAD, "turn-chat-card", true);
+    limited.closeTakeoversOfEarlierRuns(AGENT, THREAD);
+    assert.equal(limitedCards().length, 1, "a routine run closed the card of a chat");
+    limited.cancelReleasedTakeovers(AGENT, THREAD);
+    return { first, lateAnswers: releasedAnswers.slice(late) };
+  });
+
   await step("a message of a script closes a released card and leaves an open question", async () => {
     await callOn(limited, "request_takeover", "turn-limit-script");
     limited.clearForTurn(THREAD, "turn-limit-script", true);
