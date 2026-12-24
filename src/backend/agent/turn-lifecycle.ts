@@ -571,6 +571,7 @@ export interface TurnHooks {
   quietRoutineDelivery(deliveryId: string): boolean;
   routineRunCancelled(deliveryId: string): boolean;
   taskForThread(threadId: string): string | null;
+  waitsForSignIn(delivery: QueueDelivery): boolean;
   inMessagingLane(agentId: string, threadId: string): boolean;
   promptSuggestions?(): boolean;
   isRoutineThread(threadId: string): boolean;
@@ -4019,7 +4020,11 @@ export class TurnLifecycle {
           !isRefusedGeminiToken(source.provider, message) &&
           ((context.causeCode === "authentication" && this.#hooks.mayFailOver(agentId, errorTurnId)) ||
             this.#hooks.poolHasOtherAccount(agentId));
-        if (passedOver)
+        const signInRefused =
+          runningFailure &&
+          isSignInRefusal(params, message, source.provider) &&
+          !(threadId && this.#compaction.isCompactionTurn(threadId, errorTurnId));
+        if (passedOver || (signInRefused && this.#hooks.runsOnBackup(agentId, context.model)))
           yield* this.#markFailed(
             agentId,
             context.model,
@@ -4028,7 +4033,6 @@ export class TurnLifecycle {
             null,
             this.#runningTurns.get(errorTurnId),
           );
-        const signInRefused = runningFailure && isSignInRefusal(params, message, source.provider);
         const failoverCause =
           failsOver(context.causeCode, params, message) ||
           (context.causeCode === "stalled" && isRecord(params) && params.silentWithoutWork === true);
@@ -5015,7 +5019,7 @@ export class TurnLifecycle {
         sentMessages.length === 0 &&
         deliveries.length > 0 &&
         this.#conversation.channelForThread(snapshot.threadId) === null &&
-        !this.#hooks.inMessagingLane(agentId, publicThreadId);
+        deliveries.every(({ delivery }) => this.#hooks.waitsForSignIn(delivery));
       const continuedWork = Effect.gen({ self: this }, function* () {
         let workSteps: string | undefined;
         if (running) {
@@ -5158,7 +5162,7 @@ export class TurnLifecycle {
       if (waitsForSignIn) {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...failover.context });
         this.#usageLimits.signInRefused(agentId, run, running.startedAt);
-        if (this.#usageLimits.signInRefusedAgain(agentId, run) || this.#hooks.runsOnBackup(agentId, model))
+        if (this.#usageLimits.signInRefusedAgain(agentId, run))
           yield* this.#markFailed(agentId, model, run, failover, null, running);
         if (!taskTurn && this.#usageLimits.takeSignInNotice(agentId, run, publicThreadId)) {
           dropSignInWaitNotices(snapshot);

@@ -574,7 +574,7 @@ export class DrainScheduler {
       agent &&
       (this.#providers.signInRequired(providerForAgent(agent)) ||
         this.#usageLimits.holdsForSignIn(runAccountOf(agent))) &&
-      this.#waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery) &&
+      this.waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery) &&
       (ownRun !== null || !this.#leavesMoveUp(agentId, agent.model, undefined))
     )
       return "sign-in";
@@ -684,7 +684,7 @@ export class DrainScheduler {
     if (!signedOut && !this.#usageLimits.leavesRefusedSignIn(agentId)) return false;
     return [null, ...this.#mailbox.queuedTaskIds(agentId)].some((taskId) => {
       const next = this.#mailbox.nextQueued(agentId, taskId);
-      return next !== null && this.#waitsForSignIn(next.delivery) && this.#ownRun({ agentId, taskId }) === null;
+      return next !== null && this.waitsForSignIn(next.delivery) && this.#ownRun({ agentId, taskId }) === null;
     });
   }
 
@@ -1092,7 +1092,7 @@ export class DrainScheduler {
     this.#reportedHolds.delete(key);
     const next = this.#mailbox.nextQueued(agentId, taskId)?.delivery;
     const run = this.#runAgent(lane);
-    if (run && next && this.#waitsForSignIn(next)) this.#usageLimits.signInTryStarted(runAccountOf(run));
+    if (run && next && this.waitsForSignIn(next)) this.#usageLimits.signInTryStarted(runAccountOf(run));
     this.#drainingLanes.add(key);
     yield* Effect.gen({ self: this }, function* () {
       if (this.#laneTurnActive(lane)) return;
@@ -1867,7 +1867,7 @@ export class DrainScheduler {
           if (
             error instanceof ProviderTurnActiveError ||
             resumeTimedOut ||
-            (signInRequired && !leavesSignedOutMoveUp && this.#waitsForSignIn(delivery))
+            (signInRequired && !leavesSignedOutMoveUp && this.waitsForSignIn(delivery))
           ) {
             if (
               (error instanceof ProviderTurnActiveError || resumeTimedOut) &&
@@ -2721,7 +2721,7 @@ export class DrainScheduler {
     return null;
   }
 
-  #waitsForSignIn(delivery: DeliveryContext["delivery"] | undefined): boolean {
+  waitsForSignIn(delivery: DeliveryContext["delivery"] | undefined): boolean {
     if (!delivery) return true;
     return !(this.#channels?.store.assignmentForDelivery(delivery.id) || this.#messaging?.ownsDelivery(delivery.id));
   }

@@ -3155,6 +3155,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               ),
             ),
         taskForThread: (threadId) => this.#tasks.taskForThread(threadId),
+        waitsForSignIn: (delivery) => this.#drain.waitsForSignIn(delivery),
         inMessagingLane: (agentId, threadId) => this.messaging.inMessagingLane(agentId, threadId),
         promptSuggestions: () => options.promptSuggestions?.() ?? false,
         isRoutineThread: (threadId) => this.#tasks.isRoutineThreadId(threadId),

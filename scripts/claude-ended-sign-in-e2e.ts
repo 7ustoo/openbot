@@ -79,6 +79,7 @@ const { AgentStore } = await import("../src/backend/agent-store");
 const { ProviderAccountStore } = await import("../src/backend/agent/provider-account-store");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
+const { MessagingStore } = await import("../src/backend/messaging/messaging-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { NO_PROVIDER_CREDENTIALS } = await import("../src/backend/provider-drivers");
 const { routeProviders } = await import("../src/main/team-api/route-providers");
@@ -1097,6 +1098,113 @@ async function backupAddedWhileMessagesWait() {
   }
 }
 
+async function chatAppMessageFailsOnce(sharesOwnChat: boolean) {
+  const name = sharesOwnChat ? "shared-chat-app-thread" : "chat-app-thread";
+  writeSignIn("rt-chat-app");
+  let service = await openService(name, null);
+  await runCauseEffect(service.agents.initialize());
+  const agent = await service.create("ChatApp", `${name}-FIRST`);
+  await service.close();
+  const userData = join(root, name);
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, home, database);
+  await runCauseEffect(store.initialize());
+  const messaging = new MessagingStore(database);
+  const { connectionId } = messaging.ensureConnection("discord", "guild-1", "Guild");
+  const thread = {
+    connectionId,
+    agentId: agent,
+    platformChannelId: "channel-1",
+    threadKey: "thread-1",
+    isDirect: false,
+    title: "#general",
+  };
+  const link = messaging.ensureLink(thread);
+  if (sharesOwnChat)
+    database.replaceAgents(
+      "e2e:shared-thread",
+      store.list().map((saved) => (saved.id === agent ? { ...saved, threadId: link.threadId } : saved)),
+      "thread.reclaimed",
+    );
+  database.close();
+  service = await openService(name, null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const text = `${name}-MESSAGE`;
+    await runCauseEffect(
+      service.agents.messaging.receive({
+        ...thread,
+        text,
+        sourcePaths: [],
+        idempotencyKey: name,
+        origin: {
+          platformMessageId: "m-1",
+          authorId: "u-1",
+          authorName: "Ann",
+          mentioned: true,
+        },
+      }),
+    );
+    await waitFor("the chat-app message to fail", () => service.deliveries().at(-1)?.status === "failed");
+    await new Promise((done) => setTimeout(done, 1_000));
+    pass(
+      `A refused message from a chat app fails once${sharesOwnChat ? ", also in a thread that is the agent's own chat" : ""}`,
+      turnsWith(text).length === 1,
+      { turns: turnsWith(text).length, deliveries: service.deliveries() },
+    );
+  } finally {
+    await rm(refusalFile, { force: true });
+    await service.close();
+  }
+}
+
+async function refusedBackupIsPassedOver() {
+  writeSignIn("rt-marked-backup");
+  const models = [MODEL, OLDER_SONNET].map((value) => ({
+    value,
+    resolvedModel: value,
+    displayName: value,
+    description: "",
+  }));
+  writeFileSync(servedFile, JSON.stringify({ answer: { models } }));
+  const service = await openService("marked-backup", null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const agent = await service.create("Marked", "MARKED-FIRST");
+    const accountId = await service.addPlanAccount();
+    await runCauseEffect(service.agents.restartProvider("claude"));
+    await waitFor("the added account to connect", () => service.account(accountId)?.state === "connected");
+    await runCauseEffect(
+      service.agents.updateAgent({
+        agentId: agent,
+        provider: "claude",
+        model: MODEL,
+        providerAccountId: accountId,
+        backupModels: {
+          automatic: true,
+          order: [{ provider: "claude", model: MODEL, providerAccountId: DEFAULT_PROVIDER_ACCOUNT_ID }],
+        },
+      }),
+    );
+    writeFileSync(servedFile, JSON.stringify({ answer: { models }, limitedFolder: accountId }));
+    const moved = await service.send(agent, "MARKED-MOVES");
+    await waitFor("the backup to answer", () => service.deliveries().every(({ status }) => status === "completed"));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const acted = await service.send(agent, "ACTED-ON-BACKUP");
+    const marked = service.agents.getRuntimeSnapshot().failedModels ?? [];
+    pass(
+      "A backup that refuses the sign-in after work is marked, so that no other agent moves to it",
+      acted.status === "failed" && marked.some(({ model, providerAccountId }) => model === MODEL && !providerAccountId),
+      { moved, acted, marked },
+    );
+  } finally {
+    await rm(refusalFile, { force: true });
+    await rm(servedFile, { force: true });
+    await service.close();
+  }
+}
+
 async function accountPoolWaitsForSignIn() {
   writeSignIn("rt-pool");
   const service = await openService("pool-sign-in", null);
@@ -1900,6 +2008,9 @@ try {
   await backupOnTheRefusedAccount();
   await backupAddedWhileMessagesWait();
   await accountPoolWaitsForSignIn();
+  await refusedBackupIsPassedOver();
+  await chatAppMessageFailsOnce(false);
+  await chatAppMessageFailsOnce(true);
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();
