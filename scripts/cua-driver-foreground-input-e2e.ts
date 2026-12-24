@@ -35,6 +35,13 @@ app.whenReady().then(async () => {
 });
 `;
 
+interface MacosCall {
+  name: string;
+  sent: DynamicRecord;
+  reaches: DynamicRecord | null;
+  locked?: boolean;
+}
+
 interface Report {
   display: string;
   driver: string;
@@ -50,7 +57,7 @@ interface Report {
     answer: string;
   }[];
   masterDevices: string[];
-  macos: { name: string; sent: DynamicRecord; reached: unknown }[];
+  macos: (Pick<MacosCall, "name" | "sent" | "locked"> & { reached: unknown; code: unknown; picture: boolean })[];
   passed: boolean;
 }
 
@@ -67,7 +74,8 @@ const DESKTOP_STEPS = {
   steps: [{ tool: "click", args: DESKTOP_POINT }, { scroll: DESKTOP_POINT }, { click: DESKTOP_TARGET }],
 };
 const MIXED_STEPS = { steps: [{ tool: "click", args: MAC_WINDOW }, { click: DESKTOP_POINT }] };
-const MACOS_CALLS: { name: string; sent: DynamicRecord; reaches: DynamicRecord }[] = [
+const MAC_PICTURE = { type: "image", data: "", mimeType: "image/png" };
+const MACOS_CALLS: MacosCall[] = [
   { name: "click", sent: { element_token: "s:1" }, reaches: { element_token: "s:1", ...IN_FRONT } },
   { name: "click", sent: { ...MAC_WINDOW, ...BACKGROUND }, reaches: { ...MAC_WINDOW, ...IN_FRONT } },
   { name: "press_key", sent: { ...MAC_WINDOW, key: "tab" }, reaches: { ...MAC_WINDOW, key: "tab", ...IN_FRONT } },
@@ -197,38 +205,62 @@ function deliveryOf(answer: DynamicRecord): { mode: unknown; path: unknown } {
   return { mode: delivery.mode ?? content.delivery_mode ?? null, path: delivery.path ?? content.path ?? null };
 }
 
+const LOCKED_KEY = { ...MAC_WINDOW, key: "tab", locked_input: true };
+const LOCKED_STEPS = {
+  steps: [{ press_key: LOCKED_KEY }, { tool: "type_text", args: { text: "a", locked_input: true } }],
+};
+const SOME_LOCKED_STEPS = { steps: [{ press_key: LOCKED_KEY }, { tool: "click", args: MAC_WINDOW }] };
+const LOCKED_MACOS_CALLS = [
+  { name: "click", sent: MAC_WINDOW, reaches: null },
+  { name: "type_text", sent: { ...MAC_WINDOW, text: "a" }, reaches: null },
+  { name: "press_key", sent: { ...MAC_WINDOW, key: "s", modifiers: ["cmd"] }, reaches: null },
+  { name: "run_steps", sent: SOME_LOCKED_STEPS, reaches: null },
+  { name: "press_key", sent: LOCKED_KEY, reaches: LOCKED_KEY },
+  { name: "run_steps", sent: LOCKED_STEPS, reaches: LOCKED_STEPS },
+  { name: "click", sent: DESKTOP_POINT, reaches: DESKTOP_POINT },
+  { name: "get_window_state", sent: MAC_WINDOW, reaches: MAC_WINDOW },
+].map((call): MacosCall => ({ ...call, locked: true }));
+
 async function macosCalls(work: string): Promise<Report["macos"]> {
-  const reached: unknown[] = [];
-  const names = [...new Set(MACOS_CALLS.map((call) => call.name))];
-  const tools = names.map((name) => ({
+  const calls: Report["macos"] = [];
+  let reached: unknown = null;
+  let locked = false;
+  const tools = [...new Set(MACOS_CALLS.map((call) => call.name))].map((name) => ({
     name,
     input_schema: { properties: name === "set_value" ? { value: {} } : { delivery_mode: {} } },
   }));
   const driver = createServer((socket) => {
     onLines(socket, (line) => {
       const request = JSON.parse(line);
-      if (request.method === "call") reached.push(request.args);
-      socket.write(
-        `${JSON.stringify({ ok: true, result: request.method === "list" ? { tools } : { content: [] } })}\n`,
-      );
+      if (request.method === "call") reached = request.args;
+      const result = request.method === "list" ? { tools } : { content: [MAC_PICTURE] };
+      socket.write(`${JSON.stringify({ ok: true, result })}\n`);
     });
   });
   const upstream = join(work, "mac-driver.sock");
   const address = join(work, "mac-tap.sock");
-  const tap = new CuaDriverActionTap(Date.now, undefined, null, true, "darwin");
+  const tap = new CuaDriverActionTap(Date.now, undefined, null, true, "darwin", () => locked);
   let client: LineClient | null = null;
   try {
     await new Promise<void>((done) => driver.listen(upstream, done));
     await Effect.runPromise(tap.listen({ upstream, tap: address }));
     client = new LineClient(address);
     await client.request({ method: "list" });
-    for (const { name, sent } of MACOS_CALLS) await client.request({ method: "call", name, args: sent });
+    for (const { reaches: _, ...call } of [...MACOS_CALLS, ...LOCKED_MACOS_CALLS]) {
+      locked = call.locked === true;
+      reached = null;
+      const answer = await client.request({ method: "call", name: call.name, args: call.sent });
+      const content = isDynamicRecord(answer.result) ? answer.result.content : null;
+      const code = structured(answer).code ?? null;
+      const picture = Array.isArray(content) && content.some((item) => isDynamicRecord(item) && item.type === "image");
+      calls.push({ ...call, reached, code, picture });
+    }
   } finally {
     client?.close();
     await Effect.runPromise(tap.close());
     driver.close();
   }
-  return MACOS_CALLS.map(({ name, sent }, index) => ({ name, sent, reached: reached[index] }));
+  return calls;
 }
 
 async function probeWindow(client: LineClient): Promise<DynamicRecord> {
@@ -267,9 +299,13 @@ async function main(): Promise<void> {
   try {
     report.macos = await macosCalls(work);
     assert.deepEqual(
-      report.macos.map((call) => call.reached),
-      MACOS_CALLS.map((call) => call.reaches),
-      "On macOS, only window input goes to the foreground.",
+      report.macos.map(({ reached, code, picture }) => ({ reached, code, picture })),
+      [...MACOS_CALLS, ...LOCKED_MACOS_CALLS].map(({ reaches }) => ({
+        reached: reaches,
+        code: reaches ? null : "screen_locked",
+        picture: reaches !== null,
+      })),
+      "On macOS, only window input goes to the foreground, and a locked Mac gets no window input.",
     );
     const display = await startXvfb(children);
     report.display = display;

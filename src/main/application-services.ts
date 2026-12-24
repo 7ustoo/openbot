@@ -2673,7 +2673,7 @@ export async function createApplicationServices({
       compactScreenshot,
       computerUseForegroundInput,
       process.platform,
-      process.platform === "win32" ? screenLocked : undefined,
+      process.platform === "win32" || backgroundInputStopsDriver ? screenLocked : undefined,
     ),
     executable: await Effect.runPromise(resolveCuaDriverExecutable()),
     resolveExecutable: resolveCuaDriverExecutable,

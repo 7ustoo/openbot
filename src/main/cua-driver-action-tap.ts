@@ -27,7 +27,12 @@ import {
   snapshotKey,
   type WindowReadScope,
 } from "./cua-driver-element-cursor";
-import { takesWindowPicture, withoutLockedScreenPicture, writesPictureInScript } from "./cua-driver-locked-screen";
+import {
+  lockedMacInputAnswer,
+  takesWindowPicture,
+  withoutLockedScreenPicture,
+  writesPictureInScript,
+} from "./cua-driver-locked-screen";
 import { parseAnswerLine, rewriteCallAnswer } from "./cua-driver-structured-text";
 
 const MAX_REQUEST_LINE_BYTES = 1_048_576;
@@ -342,6 +347,7 @@ const SESSION_TOOLS: ReadonlySet<string> = new Set([
 const GET_CONFIG_TOOL = "get_config";
 const RUN_STEPS_TOOL = "run_steps";
 const TYPE_TEXT_TOOL = "type_text";
+const LOCKED_INPUT_TOOLS = new Set([TYPE_TEXT_TOOL, "press_key"]);
 const STEP_KEYS = new Set(["tool", "args", "wait_for", "expect", "timeout_ms"]);
 const WINDOW_KEYS = ["pid", "window_id", "app", "window"] as const;
 const TARGET_KEYS = [...WINDOW_KEYS, "element_token", "element_index"] as const;
@@ -431,18 +437,36 @@ function usesOnlyDesktop(name: string, args: DynamicRecord): boolean {
   });
 }
 
-function inForeground(line: string, tools: ReadonlySet<string>, keepsDesktopCalls: boolean): string {
-  if (!line.includes('"call"')) return line;
-  const parsed = parseAnswerLine(line);
-  if (parsed?.method !== "call" || typeof parsed.name !== "string") return line;
-  if (!tools.has(parsed.name)) return line;
-  const args: DynamicRecord = isDynamicRecord(parsed.args) ? parsed.args : {};
-  if (keepsDesktopCalls && usesOnlyDesktop(parsed.name, args)) return line;
+interface InputCall {
+  request: DynamicRecord;
+  name: string;
+  args: DynamicRecord;
+}
+
+function readInputCall(line: string, tools: ReadonlySet<string>, keepsDesktopCalls: boolean): InputCall | null {
+  if (!line.includes('"call"')) return null;
+  const request = parseAnswerLine(line);
+  if (request?.method !== "call" || typeof request.name !== "string" || !tools.has(request.name)) return null;
+  const args: DynamicRecord = isDynamicRecord(request.args) ? request.args : {};
+  if (keepsDesktopCalls && usesOnlyDesktop(request.name, args)) return null;
+  return { request, name: request.name, args };
+}
+
+function acceptsLockedScreen({ name, args }: Pick<InputCall, "name" | "args">): boolean {
+  if (name !== RUN_STEPS_TOOL) return LOCKED_INPUT_TOOLS.has(name) && args.locked_input === true;
+  if (!Array.isArray(args.steps) || args.steps.length === 0) return false;
+  return args.steps.every((raw) => {
+    const step = readStep(raw);
+    return step !== null && acceptsLockedScreen({ name: step.tool, args: step.args });
+  });
+}
+
+function inForeground({ request, name, args }: InputCall): string {
   const steps =
-    parsed.name === RUN_STEPS_TOOL && Array.isArray(args.steps)
+    name === RUN_STEPS_TOOL && Array.isArray(args.steps)
       ? { steps: args.steps.map((step) => (isDynamicRecord(step) ? stepInForeground(step) : step)) }
       : {};
-  return JSON.stringify({ ...parsed, args: { ...args, ...steps, delivery_mode: FOREGROUND } });
+  return JSON.stringify({ ...request, args: { ...args, ...steps, delivery_mode: FOREGROUND } });
 }
 
 function stepInForeground(step: DynamicRecord): DynamicRecord {
@@ -906,6 +930,7 @@ export class CuaDriverActionTap {
   readonly #foregroundInput: boolean;
   readonly #screenLocked: () => boolean;
   readonly #foregroundOnlyForWindowInput: boolean;
+  readonly #hidesLockedPictures: boolean;
   #deliveryModeTools = FOREGROUND_INPUT_TOOLS;
   #typing = false;
   readonly #typingWaiters: TypingWaiter[] = [];
@@ -934,6 +959,7 @@ export class CuaDriverActionTap {
     this.#compact = compact;
     this.#foregroundInput = foregroundInput;
     this.#foregroundOnlyForWindowInput = platform === "darwin";
+    this.#hidesLockedPictures = platform !== "darwin";
     this.#checksLaunches = platform === "win32";
     this.#screenLocked = screenLocked;
   }
@@ -1272,7 +1298,7 @@ export class CuaDriverActionTap {
       this.#now,
       this.#compact,
       (line) => this.#listed(line),
-      this.#screenLocked,
+      () => this.#picturesLocked(),
     );
     const queue: RequestPiece[] = [];
     let waitingToType: (() => void) | null = null;
@@ -1324,6 +1350,11 @@ export class CuaDriverActionTap {
         settle?.();
         return;
       }
+      if (request.tool !== null && this.#lockRefuses(line)) {
+        answers.reply(lockedMacInputAnswer());
+        settle?.();
+        return;
+      }
       if (request.connection === "begins") begunConnectionId = request.sessionId;
       else if (request.connection === "ends" && request.sessionId) this.#unnamedConnections.delete(request.sessionId);
       const settled = this.#keepConnectionSession(upstream, request, settle);
@@ -1354,7 +1385,7 @@ export class CuaDriverActionTap {
           : undefined;
       const sessionEnded =
         agent && session && tool === END_SESSION_TOOL ? () => this.#endedAgentSession(agent, session) : undefined;
-      const screenLocked = tool !== null && takesWindowPicture(tool) && this.#screenLocked();
+      const screenLocked = tool !== null && takesWindowPicture(tool) && this.#picturesLocked();
       const call: PendingCall | null =
         tool === null
           ? null
@@ -1643,8 +1674,27 @@ export class CuaDriverActionTap {
 
   #forwarded(line: string): string {
     const cleaned = withoutEmptyScreenshotFiles(line);
-    if (!this.#foregroundInput) return cleaned;
-    return inForeground(cleaned, this.#deliveryModeTools, this.#foregroundOnlyForWindowInput);
+    const call = this.#foregroundCall(cleaned);
+    if (call === null || (this.#macLocked() && acceptsLockedScreen(call))) return cleaned;
+    return inForeground(call);
+  }
+
+  #foregroundCall(line: string): InputCall | null {
+    if (!this.#foregroundInput) return null;
+    return readInputCall(line, this.#deliveryModeTools, this.#foregroundOnlyForWindowInput);
+  }
+
+  #macLocked(): boolean {
+    return this.#foregroundOnlyForWindowInput && this.#screenLocked();
+  }
+
+  #lockRefuses(line: string): boolean {
+    const call = this.#foregroundCall(line);
+    return call !== null && this.#macLocked() && !acceptsLockedScreen(call);
+  }
+
+  #picturesLocked(): boolean {
+    return this.#hidesLockedPictures && this.#screenLocked();
   }
 
   #listed(line: Buffer): Buffer {
