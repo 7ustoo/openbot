@@ -4940,7 +4940,7 @@ export class BrowserHost {
     tab: BrowserHostTab,
     navigation: Effect.Effect<void, BrowserOperationError>,
   ) {
-    const load = yield* Effect.forkIn(navigation, tab.scope, { startImmediately: true });
+    const load = yield* Effect.forkIn(navigation, this.#scope, { startImmediately: true });
     yield* Effect.raceFirst(Fiber.join(load), tab.engine.pageQuestionOpened()).pipe(
       Effect.onInterrupt(() => Fiber.interrupt(load)),
     );

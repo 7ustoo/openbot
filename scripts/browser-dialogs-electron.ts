@@ -100,6 +100,7 @@ const server = createServer((request, response) => {
     response.end(
       "<!doctype html><title>start</title><script>document.title = 'loaded:' + confirm('Use the saved layout?')</script><p id='late'>Ready</p><script src='/late.js'></script>",
     );
+  else if (request.url === "/never-loads") return;
   else if (request.url === "/late.js") {
     response.setHeader("Content-Type", "text/javascript");
     response.end("window.lateScript = true;");
@@ -494,6 +495,19 @@ async function main(): Promise<void> {
       );
       recordCases("open-returns-question-of-loading-page");
       await runCauseEffect(host.close(tab.id));
+    }
+
+    {
+      const slowUrl = `${origin}/never-loads`;
+      const opening = call("open", { url: slowUrl }, "turn-closed");
+      await waitUntil(async () => host.listTabs().some((item) => item.url === slowUrl));
+      const slow = host.listTabs().find((item) => item.url === slowUrl);
+      assert(slow, "The slow page has no tab.");
+      await runCauseEffect(host.close(slow.id));
+      const ended = await Promise.race([opening, new Promise<null>((resolve) => setTimeout(resolve, 5_000, null))]);
+      assert(ended, "The open call got no answer after its tab closed.");
+      assert.equal(ended.success, false);
+      recordCases("open-answers-when-its-tab-closes");
     }
 
     for (const showsDialogs of [true, false]) {
