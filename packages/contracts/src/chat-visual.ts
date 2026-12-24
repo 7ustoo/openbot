@@ -492,15 +492,21 @@ const pressEvents=["click","dblclick","mousedown","mouseup","pointerdown","point
 const pressTargets=new WeakSet(),listen=EventTarget.prototype.addEventListener;
 const handlesPress=(target)=>target!==window&&(pressTargets.has(target)||pressEvents.some((type)=>target["on"+type]));
 const within=(inner,outer)=>inner.left>=outer.left-1&&inner.top>=outer.top-1&&inner.right<=outer.right+1&&inner.bottom<=outer.bottom+1;
+const hides=(layer,image)=>{
+const {backgroundColor,opacity}=getComputedStyle(layer);
+return opacity==="1"&&!/^rgba|\\//.test(backgroundColor)&&within(image.getBoundingClientRect(),layer.getBoundingClientRect());
+};
 let pressed=null;
 addEventListener("pointerdown",(event)=>{if(event.isTrusted)pressed={x:event.clientX,y:event.clientY};},true);
 const dragged=(event)=>!pressed||Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)>4;
 const coveredImage=(event,target)=>{
 if(event.detail<1||dragged(event)||target.isContentEditable||target.closest(controls)||!plainCursors.has(getComputedStyle(target).cursor)||event.composedPath().some(handlesPress))return null;
-const image=document.elementsFromPoint(event.clientX,event.clientY).find((element)=>element instanceof HTMLImageElement&&!element.closest(imageHolders));
+const layers=document.elementsFromPoint(event.clientX,event.clientY);
+const image=layers.find((element)=>element instanceof HTMLImageElement&&!element.closest(imageHolders)&&element.checkVisibility({checkOpacity:true}));
 const holder=image&&[image.parentElement,image.parentElement?.parentElement].find((element)=>element&&element!==document.body&&element!==root&&element.contains(target));
-if(!holder)return null;
-return within(target.getBoundingClientRect(),image.getBoundingClientRect())?image:null;
+if(!holder||layers.slice(0,layers.indexOf(image)).some((layer)=>hides(layer,image)))return null;
+const photo=image.getBoundingClientRect(),card=holder.getBoundingClientRect(),overlay=target.getBoundingClientRect();
+return within(overlay,photo)||(photo.height>=card.height*0.75&&within(overlay,card))?image:null;
 };
 if(baseStyle)document.addEventListener("click",(event)=>{
 if(!event.isTrusted||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!(event.target instanceof Element))return;

@@ -39,6 +39,7 @@ const PAGE = `<!doctype html><html><body>
 <img id="chart" alt="Chart" width="240" height="120">
 <figure id="figure" style="display:inline-block;position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
 <figure id="board" style="display:inline-block;position:relative;margin:0;width:240px"><img id="map" alt="Map" width="240" height="120" style="display:block"><canvas id="draw" width="240" height="120" style="position:absolute;inset:0;cursor:crosshair"></canvas><div id="spot" style="position:absolute;top:4px;left:4px">Spot</div></figure>
+<div id="slides" style="display:inline-block;position:relative;width:70px"><img alt="Lake" width="70" height="60"><img alt="Hidden" width="70" height="60" style="position:absolute;left:0;top:0;opacity:0"><div id="shade" style="position:absolute;inset:0"></div></div>
 <p id="marks">Marks: 0</p>
 <button id="show-layer" type="button">Show layer</button>
 <div id="layer" style="position:fixed;inset:0;display:none">Layer</div>
@@ -62,6 +63,7 @@ draw.fillStyle = "gray"; draw.fillRect(20, 40, 60, 80); draw.fillRect(110, 10, 6
 document.getElementById("chart").src = canvas.toDataURL("image/png");
 document.getElementById("shot").src = canvas.toDataURL("image/png");
 document.getElementById("map").src = canvas.toDataURL("image/png");
+for (const slide of document.querySelectorAll("#slides img")) slide.src = canvas.toDataURL("image/png");
 let marks = 0;
 for (const id of ["draw", "spot"]) document.getElementById(id).addEventListener("click", () => { marks += 1; document.getElementById("marks").textContent = "Marks: " + marks; });
 document.getElementById("show-layer").onclick = () => { document.getElementById("layer").style.display = "block"; };
@@ -340,14 +342,18 @@ try {
   await page.locator("#layer").waitFor({ state: "hidden", timeout: UI_WAIT_MS });
   await dragOverText(frame, caption.locator("span"));
   await quoteButton.waitFor({ timeout: UI_WAIT_MS });
+  await clickInPage(frame, page.locator("#shade"));
+  await closeViewer.waitFor({ timeout: UI_WAIT_MS });
+  await closeViewer.click();
+  await closeViewer.waitFor({ state: "detached", timeout: UI_WAIT_MS });
   await clickInPage(frame, caption);
   await closeViewer.waitFor({ timeout: UI_WAIT_MS });
   const openedImages = await desktop.evaluate(() => window.openedImages ?? []);
   report.coveredImage = { openedImages };
   assert.deepEqual(
     openedImages,
-    ["Photo"],
-    "Only the click on the photo caption opens the viewer, not a drag or a click that the page handles.",
+    ["Lake", "Photo"],
+    "Only a click on a caption or a shade opens the photo that shows, not a drag or a click that the page handles.",
   );
   await shot("covered-image-viewer", desktop.locator("body"));
   await closeViewer.click();
