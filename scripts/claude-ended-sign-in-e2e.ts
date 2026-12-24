@@ -121,7 +121,7 @@ if (command === "auth status --json") {
     : [process.env, readJson(join(folder, "settings.json")).env ?? {}].some((env) => env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_AUTH_TOKEN)
       ? { loggedIn: true, authMethod: "oauth_token", apiProvider: "firstParty" }
     : plan
-      ? { loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: "owner@example.invalid", subscriptionType: "max" }
+      ? { loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: readJson(settingsPath).oauthAccount?.emailAddress ?? "owner@example.invalid", subscriptionType: "max" }
       : { loggedIn: false, authMethod: "none", apiProvider: "firstParty" }));
   process.exit(0);
 }
@@ -154,6 +154,15 @@ process.stdin.on("data", (chunk) => {
       const missing = served().refused === model ? "There's an issue with the selected model (" + model + "). It may not exist or you may not have access to it." : null;
       const local = JSON.stringify(message.message).includes("LOCAL-COMMAND");
       const refusal = local || (key && key === served().acceptedKey) || (served().refusedKey && key !== served().refusedKey) || (served().refusedFolder && !folder.includes(served().refusedFolder)) ? null : missing ?? (() => { try { return fs.readFileSync(${JSON.stringify(refusalFile)}, "utf8"); } catch { return null; } })();
+      if (!local && served().limitedFolder && folder.includes(served().limitedFolder)) {
+        const limit = "You've hit your session limit · resets 5pm (UTC)";
+        write({ type: "assistant", error: "rate_limit", parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID(),
+          message: { id: randomUUID(), type: "message", role: "assistant", model: "<synthetic>", content: [{ type: "text", text: limit }],
+            stop_reason: "stop_sequence", stop_sequence: "", usage: { input_tokens: 0, output_tokens: 0 } } });
+        write({ type: "result", subtype: "success", is_error: true, result: limit, session_id: sessionId, uuid: randomUUID(),
+          duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 }, permission_denials: [] });
+        return;
+      }
       if (refusal !== null) {
         write({ type: "assistant", error: missing ? "model_not_found" : served().refusalError ?? "authentication_failed", parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID(),
           message: { id: randomUUID(), type: "message", role: "assistant", model: "<synthetic>", content: [{ type: "text", text: refusal }],
@@ -262,11 +271,11 @@ function turnsWith(text: string): TurnLog[] {
     .filter((turn) => turn.text.includes(text));
 }
 
-function writeSignIn(refreshToken: string, folder = claudeHome) {
+function writeSignIn(refreshToken: string, folder = claudeHome, emailAddress = "owner@example.invalid") {
   mkdirSync(folder, { recursive: true });
   writeFileSync(
     join(folder, ".claude.json"),
-    JSON.stringify({ oauthAccount: { emailAddress: "owner@example.invalid", organizationUuid: "org-owner" } }),
+    JSON.stringify({ oauthAccount: { emailAddress, organizationUuid: "org-owner" } }),
   );
   writeFileSync(
     join(folder, ".credentials.json"),
@@ -451,7 +460,7 @@ async function openService(name: string, startKey: string | null, startVariables
     addPlanAccount: async () => {
       const added = await runCauseEffect(accounts.create("claude"));
       assert.ok(added, "No room for an added account.");
-      writeSignIn("rt-added", accounts.home(added));
+      writeSignIn("rt-added", accounts.home(added), "added@example.invalid");
       return added.id;
     },
     keyRoute: (path: string, body: { provider: string; key?: string }) =>
@@ -1081,6 +1090,45 @@ async function backupAddedWhileMessagesWait() {
     pass("All messages run once a backup account works", (await switches()) <= earlier + 2, {
       switches: await switches(),
     });
+  } finally {
+    await rm(refusalFile, { force: true });
+    await rm(servedFile, { force: true });
+    await service.close();
+  }
+}
+
+async function accountPoolWaitsForSignIn() {
+  writeSignIn("rt-pool");
+  const service = await openService("pool-sign-in", null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const first = await service.create("PoolOne", "POOL-FIRST");
+    const second = await service.create("PoolTwo", "POOL-SECOND");
+    const accountId = await service.addPlanAccount();
+    await runCauseEffect(service.agents.restartProvider("claude"));
+    await waitFor("the added account to connect", () => service.account(accountId)?.state === "connected");
+    await runCauseEffect(service.agents.setProviderAccountPool("claude", true, []));
+    writeFileSync(servedFile, JSON.stringify({ limitedFolder: "own-sign-in" }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    await runCauseEffect(service.agents.sendMessage({ agentId: first, text: "POOL-ONE" }));
+    await waitFor("both accounts to refuse the message", () => service.account(accountId)?.state === "signed-out");
+    await runCauseEffect(service.agents.sendMessage({ agentId: second, text: "POOL-TWO" }));
+    await new Promise((done) => setTimeout(done, 1_000));
+    const waiting = service.deliveries().filter(({ status }) => status === "queued").length;
+    const accountOfSecond = service.store.get(second)?.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
+    await rm(refusalFile);
+    await runCauseEffect(service.agents.connectProviderAccount("claude", accountId, async () => {}));
+    await waitFor("both messages to run on the pool account", () =>
+      service.deliveries().every(({ status }) => status === "completed"),
+    );
+    pass(
+      "A new sign-in of a pool account runs the messages that wait on it and on an account at its limit",
+      waiting === 2,
+      {
+        waiting,
+        accountOfSecond,
+      },
+    );
   } finally {
     await rm(refusalFile, { force: true });
     await rm(servedFile, { force: true });
@@ -1851,6 +1899,7 @@ try {
   await routineAccountKeepsItsOwnWait();
   await backupOnTheRefusedAccount();
   await backupAddedWhileMessagesWait();
+  await accountPoolWaitsForSignIn();
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();

@@ -160,7 +160,7 @@ export class UsageLimitGate {
   readonly #recovery: ModelRecovery;
   readonly #signInRefusals = new SignInRefusals((account) => {
     for (const agent of this.#store.list())
-      if (this.#queuedAccounts(agent).includes(account) || this.#movesTo(agent, account))
+      if (this.#reachableProviders(agent).some((provider) => account.startsWith(`${provider}\u0000`)))
         this.#hooks.scheduleDrain(agent.id);
   });
 
@@ -884,10 +884,13 @@ export class UsageLimitGate {
     return [runAccountOf(agent), ...(this.#hooks.queuedRuns?.(agent.id) ?? [])].map(accountKey);
   }
 
-  #movesTo({ usageLimitReturn, backupModels }: AgentSummary, account: string): boolean {
-    return [...(usageLimitReturn ? [usageLimitReturn] : []), ...(backupModels?.order ?? [])].some(
-      (choice) => accountKey(runAccountOf(choice)) === account,
-    );
+  #reachableProviders(agent: AgentSummary): AgentProvider[] {
+    return [
+      providerForAgent(agent),
+      ...(this.#hooks.queuedRuns?.(agent.id) ?? []).map(({ provider }) => provider),
+      ...(agent.usageLimitReturn ? [providerForAgent(agent.usageLimitReturn)] : []),
+      ...(agent.backupModels?.order ?? []).map(providerForAgent),
+    ];
   }
 
   #signInAccount(agentId: string, run?: RunAccount): string | null {
