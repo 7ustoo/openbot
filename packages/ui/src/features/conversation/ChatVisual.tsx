@@ -207,7 +207,8 @@ function VisualFrame(props: ChatVisualProps) {
   };
   const restoreHeight = () => {
     const key = pageKey();
-    if (frame && key !== undefined && !filled()) setReported(rememberedPreviewHeight(key, frame.clientWidth)?.height);
+    if (!frame || key === undefined || filled() || staticPage()) return;
+    setReported(rememberedPreviewHeight(key, frame.clientWidth)?.height);
   };
 
   const onMessage = (event: MessageEvent) => {
