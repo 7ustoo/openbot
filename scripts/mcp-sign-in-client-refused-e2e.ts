@@ -1315,6 +1315,11 @@ async function main(): Promise<void> {
       issuer: "https://identity.octoparse.com",
       scopesSupported: ["openid", "profile", "offline_access"],
     };
+    const canva = {
+      mcpUrl: "https://mcp.canva.com/mcp",
+      issuer: "https://mcp.canva.com",
+      scopesSupported: ["read"],
+    };
     const link = "openbot://mcp-auth";
     const tries = (...addresses: string[]) =>
       addresses.flatMap((address) => [`register ${address}`, `page ${address}`]).concat(`token ${addresses.at(-1)}`);
@@ -1367,14 +1372,65 @@ async function main(): Promise<void> {
       },
       {
         entry: await newRelicCase("canva-second-try-stays-on-localhost", {
-          mcpUrl: "https://mcp.canva.com/mcp",
-          issuer: "https://mcp.canva.com",
-          scopesSupported: ["read"],
+          ...canva,
           attempts: 2,
           offeredRedirect: link,
           openedHere: true,
         }),
         expected: tries(newRelicCallback, newRelicLocalhost),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-web-client-skips-hosted-return", {
+          ...canva,
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.web,
+        }),
+        expected: tries(ownListener),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-phone-skips-hosted-return", {
+          ...canva,
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.app,
+        }),
+        expected: tries(ownListener),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-phone-replaces-unfinished-hosted-client", {
+          ...canva,
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.app,
+          storedClientRedirects: [MCP_SIGN_IN_RETURN_URLS.app],
+        }),
+        expected: tries(ownListener),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-phone-later-tries-stay-on-loopback", {
+          ...canva,
+          attempts: 3,
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.app,
+        }),
+        expected: tries(ownListener, "http://localhost:28417/mcp-auth", ownListener),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-third-try-skips-the-link", {
+          ...canva,
+          attempts: 3,
+          offeredRedirect: link,
+          openedHere: true,
+        }),
+        expected: tries(newRelicCallback, newRelicLocalhost, newRelicCallback),
+        scope: null,
+      },
+      {
+        entry: await newRelicCase("canva-address-with-other-issuer-keeps-hosted-return", {
+          ...canva,
+          issuer: "https://login.example.com",
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.app,
+        }),
+        expected: tries(MCP_SIGN_IN_RETURN_URLS.app),
         scope: null,
       },
     ];

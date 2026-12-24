@@ -125,6 +125,10 @@ const CALLBACK_PATH_MCP_SERVERS: readonly McpSignInServer[] = [
   { resource: "https://mcp.eu.newrelic.com/mcp", issuer: "https://oauth2.service.newrelic.com" },
 ];
 
+const LOOPBACK_ONLY_MCP_SERVERS: readonly McpSignInServer[] = [
+  { resource: "https://mcp.canva.com/mcp", issuer: "https://mcp.canva.com" },
+];
+
 const LOCALHOST_FIRST_MCP_SERVERS: readonly McpSignInServer[] = [
   { resource: "https://api.typeform.com/mcp", issuer: "https://api.typeform.com" },
   { resource: "https://mcp.public-api.etoro.com/mcp", issuer: "https://www.etoro.com" },
@@ -1077,6 +1081,10 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     return this.#needsCallbackPath;
   }
 
+  get #loopbackOnly(): boolean {
+    return listsSignInServer(LOOPBACK_ONLY_MCP_SERVERS, this.#options.resource, this.#activeIssuer);
+  }
+
   get #returnsInHiddenFrame(): boolean {
     return listsSignInServer(HIDDEN_FRAME_RETURN_MCP_SERVERS, this.#options.resource, this.#activeIssuer);
   }
@@ -1086,7 +1094,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   }
 
   get #deepLinkRedirectUrl(): string | null {
-    if (this.#callbackPathOnly) return null;
+    if (this.#callbackPathOnly || this.#loopbackOnly) return null;
     if (this.#localhostFirst)
       return this.#offeredRedirectUrl && isMcpSignInReturnUrl(this.#offeredRedirectUrl)
         ? this.#offeredRedirectUrl
