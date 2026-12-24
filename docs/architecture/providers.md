@@ -2776,6 +2776,16 @@ OpenBot's own, so they replace a saved key or an inherited value of the same nam
 the provider when its turns end (`ProviderRuntime.spawnSettingsChanged`), and an agent's own process,
 such as one of an account after the first, before the agent's next turn.
 
+An agent's own process has two keys (`ProviderRuntime.#ownProcessKeys`). The settings key has the
+account, the folder access, the GitHub access and a count of changed variables, keys, endpoints and
+sign-ins. When it differs, new turns wait until the agent's other work ends (`agent-client-changing`).
+The process key has the CLI version and a count of new shared processes. When only that differs, such
+as after a CLI update or an exit of the shared process, new turns join the own process that runs. The
+first turn that starts with no other work of the agent replaces it (#38611). There is no time limit: an
+agent that always has work stays on the earlier version. A changed sign-in of the provider's first
+account holds only an own process that uses that sign-in. The version cleanup keeps
+the CLI folder that an own process runs from (`ProviderRuntimeManager.setRunningExecutables`).
+
 A proxy such as [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI), which signs in to many
 accounts and shares the requests between them, is one use:
 

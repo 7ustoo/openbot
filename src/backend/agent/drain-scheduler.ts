@@ -405,6 +405,10 @@ export class DrainScheduler {
     );
   }
 
+  #otherLaneRuns(lane: Lane): boolean {
+    return this.#lanesOf(lane.agentId).some((other) => other.taskId !== lane.taskId && this.#laneRunning(other));
+  }
+
   #laneTurnActive(lane: Lane): boolean {
     if (lane.taskId === null || lane.taskId === MESSAGING_LANE || laneChannelId(lane.taskId) !== null)
       return this.#heldTurnSnapshot(lane) !== undefined;
@@ -540,11 +544,7 @@ export class DrainScheduler {
     if (this.#settingsHolds.has(agentId)) return "session-settings";
     if (this.#laneTurnActive(lane)) return "active-turn";
     if (this.#providerTurnHolds.has(laneKey(lane))) return "provider-turn";
-    if (
-      this.#tasks.oneTurnAtATime(agentId) &&
-      this.#lanesOf(agentId).some((other) => other.taskId !== taskId && this.#laneRunning(other))
-    )
-      return "one-turn";
+    if (this.#tasks.oneTurnAtATime(agentId) && this.#otherLaneRuns(lane)) return "one-turn";
     const channelId = laneChannelId(taskId);
     if (channelId !== null && this.#runningChannelTurns(agentId, taskId) >= this.channelTurnLimit(agentId))
       return "channel-turn";
@@ -563,7 +563,7 @@ export class DrainScheduler {
     if (
       agent &&
       (!this.#providers.agentClientCurrent(agent) || this.#startsProcessBesideOwnRun(lane, agent, ownRun)) &&
-      this.#lanesOf(agentId).some((other) => other.taskId !== taskId && this.#laneRunning(other))
+      this.#otherLaneRuns(lane)
     )
       return "agent-client-changing";
     if (agent && this.#startRetry.agentWaits(agentId)) {
@@ -1304,9 +1304,10 @@ export class DrainScheduler {
         this.#mailboxSync.emitQueue(agent.id);
         return;
       }
-      const providerRunning = this.#providers.agentClientRunning(agent);
+      const runningClient = this.#providers.runningAgentClient(agent);
       const providerStartedAt = Date.now();
-      const client = yield* this.#providers.ensureAgentClient(agent).pipe(
+      const otherWorkRuns = () => this.#otherLaneRuns(lane) || !this.#compaction.mayDrain(agent.id);
+      const client = yield* this.#providers.ensureAgentClient(agent, otherWorkRuns).pipe(
         Effect.tapError(() =>
           Effect.sync(() => {
             providerStartFailed = true;
@@ -1316,7 +1317,7 @@ export class DrainScheduler {
       );
       const deliveryStart: DeliveryStart = {
         pickedAt,
-        providerStartMs: providerRunning ? null : Date.now() - providerStartedAt,
+        providerStartMs: client === runningClient ? null : Date.now() - providerStartedAt,
         session: null,
       };
       this.#hooks.deliveriesStarting(

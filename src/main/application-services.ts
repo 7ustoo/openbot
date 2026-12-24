@@ -3237,6 +3237,7 @@ export async function createApplicationServices({
       }),
     tables,
   });
+  providerRuntimes.setRunningExecutables(() => service.agentProcessExecutables());
   teardown.push(TEARDOWN_ORDER.meet, "the Meet call", () => Effect.runPromise(service.stopMeet()));
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
   const agentEventHandlers: Array<(event: AgentEvent) => void> = [];
