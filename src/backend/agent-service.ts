@@ -107,6 +107,7 @@ import type {
   McpTestResult,
   MeetModelRequest,
   MessagePinner,
+  OpenRequestTime,
   OpenWorkflowBuilderInput,
   PasswordManagerId,
   PinnedMessagesSnapshot,
@@ -3816,6 +3817,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       turnAttachments: (agentId, threadId, turnId, limit) =>
         database.readTurnMessagesOfItemType(agentId, threadId, turnId, AGENT_ATTACHMENT_ITEM_TYPE, limit),
     });
+  }
+
+  openRequestTimes(): OpenRequestTime[] {
+    return this.#attention.openRequestTimes();
   }
 
   getLocalAttention(agentId: string) {

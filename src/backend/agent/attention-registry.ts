@@ -19,6 +19,8 @@ import type {
   LocalBrowserSecretResponse,
   MediaApprovalChoice,
   MediaApprovalOffer,
+  OpenRequestKind,
+  OpenRequestTime,
   RespondToApprovalInput,
   RespondToBrowserTakeoverInput,
   RespondToCreditsHoldInput,
@@ -32,6 +34,7 @@ import {
   cardBrand,
   NEAR_PAYMENT_ITEM_TYPE,
   NEAR_WALLET_LIMITS,
+  openRequestId,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { normalizeTwoStepKey, twoStepKeySecret } from "@openbot/contracts/two-step-code";
@@ -1357,6 +1360,26 @@ export class AttentionRegistry {
       approvals: [...this.#approvals.values()].map((pending) => structuredClone(pending.approval)),
       takeovers: [...this.#takeovers.values()].map((pending) => structuredClone(pending.request)),
     };
+  }
+
+  openRequestTimes(): OpenRequestTime[] {
+    const { prompts, approvals, takeovers } = this.pendingAttention();
+    const time = (kind: OpenRequestKind) => (request: { agentId: string; requestId: RequestId }) => {
+      const askedAt = this.requestAskedAt(request.requestId);
+      return askedAt === null
+        ? []
+        : [
+            {
+              id: openRequestId(kind, request.agentId, request.requestId),
+              askedAt: new Date(askedAt).toISOString(),
+            },
+          ];
+    };
+    return [
+      ...prompts.flatMap(time("question")),
+      ...approvals.flatMap(time("approval")),
+      ...takeovers.flatMap(time("takeover")),
+    ];
   }
 
   requestWaits(requestId: RequestId): boolean {

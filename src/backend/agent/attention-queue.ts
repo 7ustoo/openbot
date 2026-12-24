@@ -1,10 +1,11 @@
-import type {
-  AgentApproval,
-  AgentRuntimePrompt,
-  AgentTask,
-  AttachmentSummary,
-  BrowserTakeoverRequest,
-  ConversationMessage,
+import {
+  type AgentApproval,
+  type AgentRuntimePrompt,
+  type AgentTask,
+  type AttachmentSummary,
+  type BrowserTakeoverRequest,
+  type ConversationMessage,
+  openRequestId,
 } from "@openbot/contracts/ipc";
 import { markdownPreviewSource, markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import {
@@ -161,7 +162,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
       contexts.has(prompt.agentId)
         ? [
             waitItem(contexts.get(prompt.agentId), {
-              id: `prompt:${prompt.agentId}:${prompt.requestId}`,
+              id: openRequestId("question", prompt.agentId, prompt.requestId),
               kind: "question",
               agentId: prompt.agentId,
               threadId: prompt.threadId,
@@ -175,7 +176,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
       contexts.has(approval.agentId)
         ? [
             waitItem(contexts.get(approval.agentId), {
-              id: `approval:${approval.agentId}:${approval.requestId}`,
+              id: openRequestId("approval", approval.agentId, approval.requestId),
               kind: "approval",
               agentId: approval.agentId,
               threadId: approval.threadId,
@@ -189,7 +190,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
       contexts.has(takeover.agentId)
         ? [
             waitItem(contexts.get(takeover.agentId), {
-              id: `takeover:${takeover.agentId}:${takeover.requestId}`,
+              id: openRequestId("takeover", takeover.agentId, takeover.requestId),
               kind: "takeover",
               agentId: takeover.agentId,
               threadId: takeover.threadId,

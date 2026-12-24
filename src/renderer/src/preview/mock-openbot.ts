@@ -195,6 +195,8 @@ import {
   type OpenBotDesktopApi,
   type OpenSharedFileInput,
   type OpenWorkspaceFileInput,
+  openRequestId,
+  openRequestTimes,
   type PinnedMessage,
   type PinnedMessagesSnapshot,
   PLAN_CONTINUATION_ITEM_TYPE,
@@ -4448,6 +4450,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       respondToCreditsHold: async () => null,
       setCreditsAskMuted: async () => undefined,
       readCreditsAskMuted: async () => ({ muted: false }),
+      listOpenRequestTimes: async () =>
+        openRequestTimes(
+          (runtimeSnapshot?.pendingPrompts ?? []).map((prompt) => ({
+            id: openRequestId("question", prompt.agentId, prompt.requestId),
+            kind: "question",
+            updatedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+          })),
+        ),
       listPendingPrompts: async () => (runtimeSnapshot ? clone(runtimeSnapshot.pendingPrompts) : []),
       respondToBrowserSecret: async (input) => {
         for (const listener of agentListeners)
