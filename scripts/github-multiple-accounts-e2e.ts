@@ -64,6 +64,7 @@ async function checkWriteAuthor(directory: string): Promise<void> {
   let issued = 0;
   let renewals = 0;
   let answerTokens: () => Response | Promise<Response> = () => new Response("{}", { status: 500 });
+  let holdToolList: Promise<void> = new Promise(() => undefined);
   let holdWrite: Promise<void> = Promise.resolve();
   let writeStarted = Promise.withResolvers<void>();
   const writes: string[] = [];
@@ -101,7 +102,10 @@ async function checkWriteAuthor(directory: string): Promise<void> {
         capabilities: { tools: {} },
         serverInfo: { name: "fake-github", version: "1.0.0" },
       });
-    if (message.method === "tools/list") return reply({ tools });
+    if (message.method === "tools/list") {
+      await holdToolList;
+      return reply({ tools });
+    }
     const token = (new Headers(init.headers).get("authorization") ?? "").replace(/^Bearer /u, "");
     writes.push(token);
     writeStarted.resolve();
@@ -145,7 +149,11 @@ async function checkWriteAuthor(directory: string): Promise<void> {
       return { token: writes.at(-1), renewed: renewals - before, note };
     };
 
+    const firstStarted = performance.now();
     const unknown = await call("add_comment", "acme");
+    const firstElapsed = performance.now() - firstStarted;
+    holdToolList = Promise.resolve();
+    check("a tool list that never answers holds a write for a short time", firstElapsed < 4_000);
     check("a write before the first successful renewal names the user", unknown.token === FIRST_TOKEN && unknown.note);
     const again = await call("add_comment", "acme");
     check("a second write in the same minute does not renew", again.renewed === 0 && again.note);
@@ -205,7 +213,7 @@ async function checkWriteAuthor(directory: string): Promise<void> {
     await Effect.runPromise(connector.repositoryTokens("globex/app"));
     heldWrite.resolve();
     const late = await slow;
-    check("a write waits at most about 10 seconds for a renewal", waited > 9_000 && waited < 15_000);
+    check("a write waits a short time for a slow renewal", waited > 3_000 && waited < 6_000);
     check(
       "a renewal that ends during the write keeps the note and sends the write once",
       late.token === FIRST_TOKEN && late.note && writes.length === sent + 1,

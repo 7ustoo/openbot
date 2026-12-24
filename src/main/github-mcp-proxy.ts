@@ -43,6 +43,7 @@ const UPSTREAM_TIMEOUT_MS = 5 * 60_000;
 const UPSTREAM_CONNECT_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_TOOL_LIST_PAGES = 10;
+const WRITE_TOOL_LIST_WAIT_MS = 2_000;
 const MISSING_PERMISSION = "Resource not accessible by integration";
 const REPOSITORY_CREATION_HINT =
   'OpenBot cannot create repositories for this owner. GitHub needs the "Administration: write" permission of the ' +
@@ -381,6 +382,7 @@ export class GitHubMcpProxy {
   ): Effect.fn.Return<boolean> {
     if (!this.#readOnlyTools.has(tool)) {
       const listed = yield* this.#listToolAnnotations(userToken, signal).pipe(
+        Effect.timeout(WRITE_TOOL_LIST_WAIT_MS),
         Effect.as(true),
         Effect.catch(() => Effect.succeed(false)),
       );

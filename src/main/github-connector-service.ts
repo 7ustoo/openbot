@@ -43,7 +43,7 @@ const logger = createOpenBotLogger("github-connector");
 
 const REFRESH_MARGIN_MS = 10 * 60_000;
 const REFRESH_CHECK_MS = 60_000;
-const WRITE_BOT_TOKEN_WAIT_MS = 10_000;
+const WRITE_BOT_TOKEN_WAIT_MS = 4_000;
 const GIT_CREDENTIAL_KEY = "credential.https://github.com.helper";
 const GIT_USE_HTTP_PATH_KEY = "credential.https://github.com.useHttpPath";
 const githubUserSchema = z.object({
