@@ -644,6 +644,19 @@ setup asks for a thinking level above minimal; the client then resumes the sessi
 that result and the results after it again without it. The locked instructions also say to say nothing for the mark, for clients that send it as a
 normal result.
 
+When a call ends, the client puts the words that it did not send with an `ask` in the message box of the
+agent, as unsent text after the text that is there (`keepSpokenWords` in `composer-store.ts`). It does this
+for each end: the End button, another chat, a lost connection and a session that the host ends. When the
+user speaks while they end the call, the client turns the microphone off, sends `audioStreamEnd` and waits up
+to 2 seconds for the last transcript, because Google sends the text of a sentence only when the sentence is
+complete. The client keeps all words that the agent did not get, also when the voice said something after
+them: it cannot know if "Sure, I'll do that" is an answer. It leaves out a goodbye. Words count as sent only
+when they are in the request, or in the newest user lines of an accepted `ask` that fit the prompt of the agent
+(`liveVoicePrompt` in `delivery-content.ts`: 1,000 characters a line and 4,000 in total). The client splits a
+long speech at the end of a sentence, so the agent gets all of it when it fits. When the host cannot give the request to the agent, it sends the
+reason as the answer event and then refuses the `ask`, so the client keeps the words. While the user edits a queued message, the words wait and go to the message box when the edit ends. After a lost connection,
+the voice bar says that the call ended until the user starts it again.
+
 Each member has at most one session; a new start ends the earlier one. The start needs an open event
 connection of the same logical session, or it answers 409. A missing key, a key that Google refuses,
 a rate limit and an unreachable Google answer 409 with a sentence for the member. The host stops the

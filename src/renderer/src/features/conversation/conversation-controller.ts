@@ -26,6 +26,7 @@ import {
   appendSkillExample,
   EMPTY_DRAFT,
   QUEUE_EDIT_STORAGE_KEY,
+  type QueueEditBackup,
   readStoredQueueEdit,
   readStoredThreadQueueEdit,
   type StoredQueueEdit,
@@ -153,7 +154,9 @@ export function createStableConversationState(
   const [editingServerId, setEditingServerId] = createSignal<string | null>(restoredEdit?.serverId ?? null);
   const [editingEditId, setEditingEditId] = createSignal<string | null>(restoredEdit?.editId ?? null);
   const [editingDeliveryId, setEditingDeliveryId] = createSignal<string | null>(restoredEdit?.deliveryId ?? null);
-  const [editingDraftBackup, setEditingDraftBackup] = createSignal<ComposerDraft | null>(restoredEdit?.backup ?? null);
+  const [editingDraftBackup, setEditingDraftBackup] = createSignal<QueueEditBackup | null>(
+    restoredEdit?.backup ?? null,
+  );
   const [editingOriginalAttachmentIds, setEditingOriginalAttachmentIds] = createSignal<string[]>(
     restoredEdit?.originalAttachmentIds ?? [],
   );
