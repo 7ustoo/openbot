@@ -64,8 +64,10 @@ interface FakeCall {
     | "await_event"
     | "interrupt_agent"
     | "dashboard_page"
-    | "list_routine_flows";
+    | "list_routine_flows"
+    | "attach_files_to_response";
   arguments: {
+    paths?: string[];
     reason?: string;
     routineId?: string;
     active?: boolean;
@@ -223,8 +225,8 @@ const answer = (message) => {
         limitsHit.add(limitName);
         if (limitName === "LIMIT-ONCE-HANDOFF") refusedThread = params.threadId;
         spent = true;
-        turnCalls.length = 0;
-      }
+        if (!limitName.startsWith("LIMIT-ONCE-FILES")) turnCalls.length = 0;
+      } else if (limitName === "LIMIT-ONCE-FILES") turnCalls.length = 0;
       if (limit && limitName === "LIMIT-ONCE-IMAGE") {
         const item = { type: "imageGeneration", id: "image-" + turnId, status: "completed", result: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
@@ -2359,6 +2361,46 @@ try {
     imagePastLimit.continued && imagePastLimit.run.status === "succeeded" && imagePastLimit.run.quiet === undefined,
     imagePastLimit,
   );
+  for (const [marker, name, sentAgain] of [
+    ["LIMIT-ONCE-FILES", "Files, then the limit, then the report", false],
+    ["LIMIT-ONCE-FILESAGAIN", "Files again after the limit", true],
+  ] as const) {
+    const paths = ["sales.jpg", "stock.jpg"].map((file) => join(checker.workspacePath, file));
+    for (const path of paths) await writeFile(path, `${marker} ${path}`);
+    const answer = `Daily report for ${marker}.`;
+    const filesAtLimit = createRoutine(
+      checker.id,
+      name,
+      `Attach the pictures and report. RUN-STEP ${marker} ${calls({ tool: "attach_files_to_response", arguments: { paths } })} ${finalAnswer(answer)}`,
+      "chat",
+    );
+    const filesPastLimit = await runPastLimit(name, filesAtLimit.id);
+    const reportId = routineReportMessageId(filesPastLimit.run.id);
+    const chatThreadId = store.list().find((agent) => agent.id === checker.id)?.threadId ?? null;
+    await waitFor(
+      `${name} report`,
+      () => database.readConversationMessages(checker.id, chatThreadId, [reportId]).length > 0,
+    );
+    const attachCalls = fakeEntries().filter(
+      (entry) =>
+        entry.method === "tool-result" && entry.tool === "attach_files_to_response" && entry.result?.success === true,
+    ).length;
+    const reported = (await runCauseEffect(agents.readConversation(checker.id))).messages
+      .filter((message) => message.id.startsWith(reportId))
+      .map((message) => ({ text: message.text, files: (message.attachments ?? []).map((file) => file.name) }));
+    pass(
+      `${name}: the chat shows each file once, above the report`,
+      filesPastLimit.continued &&
+        filesPastLimit.run.status === "succeeded" &&
+        attachCalls === (sentAgain ? 3 : 1) &&
+        JSON.stringify(reported) ===
+          JSON.stringify([
+            { text: "", files: ["sales.jpg", "stock.jpg"] },
+            { text: answer, files: [] },
+          ]),
+      { ...filesPastLimit, attachCalls, reported },
+    );
+  }
   const limitSender = await createAgent("Limitsender");
   const limitReceiver = await createAgent("Limitreceiver");
   const limitedHandoff = failedHandoff("limited", "RUN-STEP LIMIT-ONCE-HANDOFF", limitSender, limitReceiver);

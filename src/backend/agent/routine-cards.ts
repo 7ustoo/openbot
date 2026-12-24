@@ -340,23 +340,32 @@ export class RoutineCards {
   ) {
     const { agentId } = run;
     const threadId = route.sideThreadId ?? this.#store.ensureThreadIdNow(agentId);
-    const firstTurn = run.deliveryId && this.#mailbox.getDelivery(run.deliveryId)?.delivery.turnId;
+    const context = run.deliveryId ? this.#mailbox.getDelivery(run.deliveryId) : null;
+    const runTurn = context?.delivery.turnId;
     const reportId = routineReportMessageId(run.id);
-    const id =
-      firstTurn && answer.turnId && answer.turnId !== firstTurn ? `${reportId}:reply:${answer.turnId}` : reportId;
+    const id = runTurn && answer.turnId && answer.turnId !== runTurn ? `${reportId}:reply:${answer.turnId}` : reportId;
     const files = new Map<string, AttachmentSummary>();
     const staged: string[] = [];
-    const originals = worker.messages.filter(
+    const answerTurn = worker.messages.filter(
       (message) => message.turnId === answer.turnId && message.author === "assistant",
     );
+    const cutTurnIds =
+      answer.turnId === runTurn
+        ? (context?.resumeAfterUsageLimit?.previousTurnIds ?? []).filter((turnId) => turnId !== runTurn)
+        : [];
+    const originals = [...this.#filesOfCutTurns(agentId, cutTurnIds, answerTurn), ...answerTurn];
     const markReported = () => {
       worker.messages = worker.messages.map((message) => {
-        if (message.turnId !== answer.turnId || message.author !== "assistant") return message;
+        if (message.author !== "assistant" || message.turnId === undefined) return message;
+        const inAnswerTurn = message.turnId === answer.turnId;
+        if (!inAnswerTurn && !cutTurnIds.includes(message.turnId)) return message;
         const media =
           (message.imageGeneration || message.videoGeneration) &&
           message.attachments?.length &&
           message.attachments.every((file) => files.has(file.id));
-        return isAgentAnswer(message) || media ? { ...message, itemType: ROUTINE_REPORTED_ANSWER_ITEM_TYPE } : message;
+        return (inAnswerTurn && isAgentAnswer(message)) || media
+          ? { ...message, itemType: ROUTINE_REPORTED_ANSWER_ITEM_TYPE }
+          : message;
       });
       return threadId;
     };
@@ -412,6 +421,27 @@ export class RoutineCards {
       return markReported();
     }).pipe(Effect.onError(discard));
   });
+
+  #filesOfCutTurns(
+    agentId: string,
+    turnIds: readonly string[],
+    answerTurn: readonly ConversationMessage[],
+  ): ConversationMessage[] {
+    const shown = new Set(
+      answerTurn.flatMap((message) => message.attachments ?? []).map((file) => this.#mailbox.attachmentSha256(file.id)),
+    );
+    return turnIds
+      .flatMap((turnId) => this.#store.database.readTurnAssistantMessages(agentId, turnId))
+      .flatMap((message) => {
+        const attachments = (message.attachments ?? []).filter((file) => {
+          const digest = this.#mailbox.attachmentSha256(file.id);
+          if (digest === null || shown.has(digest)) return false;
+          shown.add(digest);
+          return true;
+        });
+        return attachments.length ? [{ ...message, attachments }] : [];
+      });
+  }
 
   #publish(
     snapshot: ConversationSnapshot,
