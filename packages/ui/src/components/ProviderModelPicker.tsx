@@ -1444,6 +1444,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                           <SelectContent
                             class={cx(
                               "provider-model-effort-content",
+                              props.portalClass,
                               effortLimit() && "provider-model-effort-limited",
                             )}
                             footer={
