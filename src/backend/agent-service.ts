@@ -2337,6 +2337,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               causeCode,
               message,
               failsOver: failsOver(causeCode, params, message),
+              refusedRequest: causeCode === "invalid_request" && params.refusedRequest === true,
               ...reportedRetryAfter(params),
             };
             certificateFailure = routingCertificateFailure(error, message);
@@ -2432,7 +2433,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 const connectionFailed =
                   certificateFailure && (cause === "provider_unavailable" || cause === "unknown");
                 const shown =
-                  background || selected !== lead
+                  background || selected !== lead || failed?.refusedRequest
                     ? null
                     : (channelLeadFailureText(connectionFailed ? "network" : cause) ??
                       (exited ? channelLeadFailureText("provider_exited") : null));
@@ -11906,6 +11907,7 @@ interface RoutingFailure {
   causeCode: CauseCode;
   message: string;
   failsOver: boolean;
+  refusedRequest?: boolean;
   retryAfterMs?: number;
 }
 
