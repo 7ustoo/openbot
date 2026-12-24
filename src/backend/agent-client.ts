@@ -59,6 +59,10 @@ export interface OwnMcpServerCopy extends RelayedMcpTools {
   sameSettings: boolean;
 }
 
+export interface QuietBackgroundRelease {
+  tellAgent?: boolean;
+}
+
 export interface AgentClient {
   readonly provider: AgentProvider;
   readonly cliVersion?: string;
@@ -143,7 +147,7 @@ export interface AgentClient {
   reloadMcpServers?(): Effect.Effect<void>;
   threadMcpTools?(externalThreadId: string, serverKey: string): Effect.Effect<ThreadMcpTools>;
   releaseFolderProcesses?(folder: string): Effect.Effect<boolean | null>;
-  releaseQuietBackgroundThreads?(): Effect.Effect<void, ProviderClientOperationError>;
+  releaseQuietBackgroundThreads?(options?: QuietBackgroundRelease): Effect.Effect<void, ProviderClientOperationError>;
   stopBackgroundWork?(externalThreadId: string): Effect.Effect<void, ProviderClientOperationError>;
   readSessionSettings?(
     externalThreadId: string,
