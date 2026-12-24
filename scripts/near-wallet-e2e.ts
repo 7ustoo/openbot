@@ -230,7 +230,7 @@ class PaymentChat {
     this.#registry.followNearPayments();
   }
 
-  pay(id: string, amount: string) {
+  pay(id: string, amount: string, signal = new AbortController().signal) {
     const params = {
       threadId: "thread-1",
       turnId: "turn-1",
@@ -240,7 +240,7 @@ class PaymentChat {
       arguments: { domain: DOMAIN, recipient: MERCHANT, asset: "USDC", amount, reason: "An API call for the e2e test" },
       ownerAgentId: AGENT_A,
     };
-    return this.#registry.requestNearPayment(this.#client, { method: "item/tool/call", id, params }, params);
+    return this.#registry.requestNearPayment(this.#client, { method: "item/tool/call", id, params, signal }, params);
   }
 
   card(requestId: string): string | undefined {
@@ -1079,14 +1079,14 @@ async function main(): Promise<void> {
         });
         api.latencyMs = (method, path) => (method === "GET" && path === "/v1/status" ? 500 : 0);
         const stored = cipher.nextWrite("the payment is stored before it is sent", (keys) => keys.length > 0);
-        const paying = Effect.runFork(chat.pay("pay-ended", "1"));
+        const paying = Effect.runFork(chat.pay("pay-ended", "0.5"));
         await stored;
         const exit = await Effect.runPromise(Fiber.interrupt(paying).pipe(Effect.andThen(Fiber.await(paying))));
         const cardAfterEnd = chat.card("pay-ended");
-        const repeatWhileOpen = await Effect.runPromise(chat.pay("pay-again-1", "1"));
+        const repeatWhileOpen = await Effect.runPromise(chat.pay("pay-again-1", "0.5"));
         const settlement = await withDeadline("the result arrives after the interrupt", settled);
         api.latencyMs = () => 0;
-        const repeatWhenPaid = await Effect.runPromise(chat.pay("pay-again-2", "1.00"));
+        const repeatWhenPaid = await Effect.runPromise(chat.pay("pay-again-2", "0.50"));
         details.set("settlement", settlement);
         details.set("cards", { afterEnd: cardAfterEnd, afterResult: chat.card("pay-ended") });
         details.set("repeats", { whileOpen: repeatWhileOpen, whenPaid: repeatWhenPaid });
@@ -1096,11 +1096,11 @@ async function main(): Promise<void> {
           { agentId: AGENT_A, threadId: "thread-1", turnId: "turn-1", requestId: "pay-ended", result: "paid" },
         );
         assert.deepEqual([cardAfterEnd, chat.card("pay-ended")], ["uncertain", "paid"]);
-        const values = { amount: "1", symbol: "USDC", recipient: MERCHANT };
+        const values = { amount: "0.5", symbol: "USDC", recipient: MERCHANT };
         assert.ok(refusalText(repeatWhileOpen).includes(sourceText("error.connector.nearRepeatOpen", values)));
         assert.ok(
           refusalText(repeatWhenPaid).includes(
-            sourceText("error.connector.nearRepeatPaid", { ...values, amount: "1.00" }),
+            sourceText("error.connector.nearRepeatPaid", { ...values, amount: "0.50" }),
           ),
         );
         assert.equal(api.requests.slice(mark).filter(isTransfer).length, 1, "paid once");
@@ -1124,6 +1124,45 @@ async function main(): Promise<void> {
       assert.deepEqual(heard, ["early-result paid"]);
       assert.equal(api.requests.slice(mark).filter(isTransfer).length, 0, "nothing is sent again");
     });
+
+    await scenario(
+      "a call that the provider ends pays at most once, before and after the payment is sent",
+      async (details) => {
+        const mark = api.requests.length;
+        const transfers = () => api.requests.slice(mark).filter(isTransfer).length;
+        await Effect.runPromise(wallet.service.dispose());
+        wallet = new Wallet(storePath, cipher, page, api.baseUrl);
+        api.latencyMs = (_method, path) => (path.includes("balances") ? 500 : 0);
+        await Effect.runPromise(wallet.service.load());
+        const chat = new PaymentChat(wallet.service);
+        const early = new AbortController();
+        const endedEarly = Effect.runPromise(chat.pay("ended-early", "0.1", early.signal));
+        early.abort();
+        const [notPaid, retried] = await Promise.all([endedEarly, Effect.runPromise(chat.pay("retry", "0.1"))]);
+        details.set("endedBeforeSending", { notPaid, retried, transfers: transfers() });
+        assert.equal(notPaid.success, false);
+        assert.equal(retried.success, true, "the retry pays, because the ended call paid nothing");
+        assert.deepEqual([chat.card("ended-early"), chat.card("retry")], [undefined, "paid"]);
+        assert.equal(transfers(), 1);
+
+        api.latencyMs = (method, path) => (method === "GET" && path === "/v1/status" ? 500 : 0);
+        const late = new AbortController();
+        const stored = cipher.nextWrite("the payment is stored before it is sent", (keys) => keys.length > 0);
+        const endedLate = Effect.runPromise(chat.pay("ended-late", "0.2", late.signal));
+        await stored;
+        late.abort();
+        const whileOpen = await Effect.runPromise(chat.pay("repeat-open", "0.2"));
+        await endedLate;
+        api.latencyMs = () => 0;
+        const whenPaid = await Effect.runPromise(chat.pay("repeat-paid", "0.2"));
+        details.set("endedAfterSending", { whileOpen, whenPaid, transfers: transfers() });
+        const values = { amount: "0.2", symbol: "USDC", recipient: MERCHANT };
+        assert.ok(refusalText(whileOpen).includes(sourceText("error.connector.nearRepeatOpen", values)));
+        assert.ok(refusalText(whenPaid).includes(sourceText("error.connector.nearRepeatPaid", values)));
+        assert.equal(chat.card("ended-late"), "paid");
+        assert.equal(transfers(), 2);
+      },
+    );
 
     await scenario("freeze stops payments; unfreeze starts them again", async (details) => {
       const visits = page.visits.length;

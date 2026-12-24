@@ -2873,6 +2873,11 @@ export class AttentionRegistry {
     );
     if (Result.isFailure(plan))
       return browserTakeoverError(`NEAR payment refused: ${plan.failure.message} Do not try again; tell the user.`);
+    const callEnded = () => request.signal?.aborted === true || !client.running;
+    if (callEnded()) {
+      wallet.drop(requestId);
+      return browserTakeoverError("The call ended before the NEAR payment started. Nothing was paid.");
+    }
     const record = (state: ConversationNearPayment["state"], transactionHash: string | null, detail: string | null) =>
       this.#recordNearPayment(agentId, params.threadId, params.turnId, requestId, {
         domain: call.args.domain,
@@ -2890,7 +2895,7 @@ export class AttentionRegistry {
       at: Date.now(),
       settled: false,
       interrupted: false,
-      lost: () => attempt.interrupted || request.signal?.aborted === true || !client.running,
+      lost: () => attempt.interrupted || callEnded(),
     };
     this.#nearAttempts.set(attemptKey, attempt);
     if (plan.success.kind === "ask") {
