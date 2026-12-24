@@ -292,6 +292,16 @@ export const messages = {
     "模型供應商的方案每分鐘只接受 {limit} 個 token。此訊息需要 {requested} 個 token，因為它還包含智慧體的指令和工具。等待或縮短訊息都無法解決。請改用其他模型，或在供應商帳號中選擇更大的方案。",
   "error.provider.opencodeFreeLimit":
     "OpenCode 免費模型已達到使用上限。所有免費模型共用這一上限。要繼續，請在 OpenCode 設定中貼上 OpenCode Go 金鑰，或選擇其他供應商的模型。",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    one: "OpenCode 免費模型已達到使用上限。所有免費模型共用這一上限，且該上限不與任何帳戶繫結。約 {count} 分鐘後重置。要立即繼續，請在 OpenCode 設定中貼上 OpenCode Go 金鑰，或選擇其他供應商的模型。",
+    other:
+      "OpenCode 免費模型已達到使用上限。所有免費模型共用這一上限，且該上限不與任何帳戶繫結。約 {count} 分鐘後重置。要立即繼續，請在 OpenCode 設定中貼上 OpenCode Go 金鑰，或選擇其他供應商的模型。",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    one: "OpenCode 免費模型已達到使用上限。所有免費模型共用這一上限，且該上限不與任何帳戶繫結。約 {count} 小時後重置。要立即繼續，請在 OpenCode 設定中貼上 OpenCode Go 金鑰，或選擇其他供應商的模型。",
+    other:
+      "OpenCode 免費模型已達到使用上限。所有免費模型共用這一上限，且該上限不與任何帳戶繫結。約 {count} 小時後重置。要立即繼續，請在 OpenCode 設定中貼上 OpenCode Go 金鑰，或選擇其他供應商的模型。",
+  },
   "error.provider.opencodeProviderFailed":
     "模型供應商自身出現故障，與你的連線無關。請稍後重試或選擇其他模型。\n{detail}",
   "error.provider.opencodeModelUnavailable": "你無法使用此模型。請為該助手改用其他模型。\n{detail}",
@@ -652,6 +662,8 @@ export const messages = {
   "error.provider.customAgentCheckStopped": "該助手在響應之前就停止了。",
   "error.provider.customAgentProtocolVersion": "該助手使用 ACP 版本 {version}。OpenBot 使用版本 1。",
   "error.provider.customAgentCheckFailed": "該助手沒有以 ACP 助手的方式響應。",
+  "error.provider.customAgentRequestRefused":
+    "{agent} 未接受 OpenBot 的會話請求。請更新 {agent}，或在「自定義智慧體」中更改它的命令。",
   "error.provider.customAgentRemoveBusy": "請等目前輪次和佇列完成後，再移除此自定義助手。",
   "error.provider.customAgentNone": "沒有已儲存的自定義助手。",
   "error.provider.customAgentMissing": "該自定義助手目前未儲存。請選擇其他模型。",

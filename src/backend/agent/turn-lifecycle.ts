@@ -331,6 +331,7 @@ export function failsOver(causeCode: CauseCode, params: unknown, message: string
 
 const CODEX_SAFETY_BLOCKS: ReadonlySet<string> = new Set(["cyberPolicy", "misalignmentPolicyViolation"]);
 const CODEX_USAGE_POLICY_REFUSAL = /\bflagged as potentially violating our usage policy\b/iu;
+const CONTENT_BLOCKED_REPLY = /\bcontent[_-]blocked\b/iu;
 const PROMPT_HOOK_PROVIDERS: ReadonlySet<AgentProviderId> = new Set(["codex", "claude"]);
 const PROMPT_BLOCK_TEXT = /^UserPromptSubmit operation blocked by hook(?::|$)/u;
 const PROMPT_BLOCK_ORIGINAL = "\n\nOriginal prompt: ";
@@ -888,6 +889,13 @@ export class TurnLifecycle {
   runsSubagents(agentId: string, turnId?: string): boolean {
     const turns = this.#subagentTurns.get(agentId);
     return turnId === undefined ? turns !== undefined : turns?.has(turnId) === true;
+  }
+
+  selfStartedTurn(turnId: string): boolean {
+    const running = this.#runningTurns.get(turnId);
+    return (
+      running !== undefined && selfStartedTurn(running, this.#mailbox.findDeliveriesByTurn(running.agentId, turnId))
+    );
   }
 
   hasThreadBackgroundWork(agentId: string, threadId: string): boolean {
@@ -2170,7 +2178,13 @@ export class TurnLifecycle {
     return true;
   }
 
-  #holdNoAnswer(agentId: string, threadId: string, turnId: string, source: AgentClient): boolean {
+  #holdNoAnswer(
+    agentId: string,
+    threadId: string,
+    turnId: string,
+    source: AgentClient,
+    compactionFailure: string | null,
+  ): boolean {
     const running = this.#runningTurns.get(turnId);
     if (
       running === undefined ||
@@ -2267,7 +2281,9 @@ export class TurnLifecycle {
       });
       return false;
     }
+    const fullSession = this.#runsAgainAfterFullSession(source, snapshot.threadId, deliveries, compactionFailure);
     if (running.acted) {
+      if (fullSession) return this.#failOnFullSession(agentId, turnId, source, compactionFailure);
       if (notesSteps)
         this.#noteNoAnswerAfterSteps(
           agentId,
@@ -2309,6 +2325,7 @@ export class TurnLifecycle {
       });
       return false;
     }
+    if (fullSession) return this.#failOnFullSession(agentId, turnId, source, compactionFailure);
     const message = sourceText(
       channelTask
         ? "error.provider.channelNoAnswer"
@@ -2328,6 +2345,31 @@ export class TurnLifecycle {
     this.#turnErrors.set(turnId, message);
     this.#turnCauses.set(turnId, context.causeCode);
     this.#failoverTurns.set(turnId, { message, context });
+    return true;
+  }
+
+  #runsAgainAfterFullSession(
+    source: AgentClient,
+    publicThreadId: string | null,
+    deliveries: readonly DeliveryContext[],
+    compactionFailure: string | null,
+  ): compactionFailure is string {
+    return (
+      compactionFailure !== null &&
+      continuesInNewSession(source.provider, refusedSessionFailure(source.provider, compactionFailure)) &&
+      (this.#conversation.isTaskThread(publicThreadId) || !this.#conversation.isExecutionThread(publicThreadId)) &&
+      deliveries.every(({ channelId, delivery }) => channelId === undefined && !this.#refusedRetries.has(delivery.id))
+    );
+  }
+
+  #failOnFullSession(agentId: string, turnId: string, source: AgentClient, compactionFailure: string): true {
+    logger.info("A turn with no answer runs again in a new session, because its session is full.", {
+      agentId,
+      turnId,
+      provider: source.provider,
+    });
+    this.#turnErrors.set(turnId, compactionFailure);
+    this.#turnCauses.set(turnId, "context_too_long");
     return true;
   }
 
@@ -3383,7 +3425,7 @@ export class TurnLifecycle {
           reported === "completed" &&
           turn?.handledCommand !== true &&
           ((turn?.modelAnswered !== true && this.#channelPromptBlocked(agentId, threadId, turnId, source)) ||
-            this.#holdNoAnswer(agentId, threadId, turnId, source));
+            this.#holdNoAnswer(agentId, threadId, turnId, source, getString(turn, "compactionFailure")));
         const status =
           ((reported === "failed" && this.#quietEmptyAnswers.has(turnId)) ||
             (reported === "interrupted" && this.#quietStops.has(turnId))) &&
@@ -5529,8 +5571,13 @@ export class TurnLifecycle {
             laneTaskId !== null &&
             this.#servesTeammateThread(agentId, laneTaskId) &&
             this.#hooks.userStoppedTask(laneTaskId, turnId);
+          const blocked =
+            !refused &&
+            (block
+              ? !block.stopsConversation
+              : failureCause === "content_blocked" || CONTENT_BLOCKED_REPLY.test(reportedError ?? ""));
           for (const { delivery } of deliveries)
-            yield* this.#answerFailedRequest(agentId, delivery.id, temporary, evidence, stoppedByUser);
+            yield* this.#answerFailedRequest(agentId, delivery.id, temporary, evidence, stoppedByUser, blocked);
           yield* this.#relayTaskResults(
             agentId,
             turnId,
@@ -6308,6 +6355,7 @@ export class TurnLifecycle {
     temporary: boolean,
     evidence: FailedTurnEvidence,
     stoppedByUser: boolean,
+    blocked: boolean,
   ): Effect.Effect<void> {
     return this.#mailbox
       .answerFailedRequest(
@@ -6318,6 +6366,7 @@ export class TurnLifecycle {
         temporary,
         evidence,
         stoppedByUser,
+        blocked,
       )
       .pipe(
         Effect.match({

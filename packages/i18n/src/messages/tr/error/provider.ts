@@ -330,6 +330,16 @@ export const messages = {
     "Model sağlayıcısının planı dakikada yalnızca {limit} token kabul ediyor. Bu mesaj, ajanın talimatlarını ve araçlarını da içerdiği için {requested} token gerektiriyor. Beklemek veya daha kısa bir mesaj bunu düzeltmez. Başka bir model ya da sağlayıcı hesabında daha büyük bir plan seçin.",
   "error.provider.opencodeFreeLimit":
     "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır. Devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    one: "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır ve sınır bir hesaba bağlı değildir. Sınır yaklaşık {count} dakika sonra sıfırlanır. Şimdi devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+    other:
+      "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır ve sınır bir hesaba bağlı değildir. Sınır yaklaşık {count} dakika sonra sıfırlanır. Şimdi devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    one: "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır ve sınır bir hesaba bağlı değildir. Sınır yaklaşık {count} saat sonra sıfırlanır. Şimdi devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+    other:
+      "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır ve sınır bir hesaba bağlı değildir. Sınır yaklaşık {count} saat sonra sıfırlanır. Şimdi devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+  },
   "error.provider.opencodeProviderFailed":
     "Model sağlayıcısında kendi tarafında bir hata oluştu. Sebep sizin bağlantınız değil. Daha sonra tekrar deneyin veya başka bir model seçin.\n{detail}",
   "error.provider.opencodeModelUnavailable":
@@ -731,6 +741,8 @@ export const messages = {
   "error.provider.customAgentCheckStopped": "Ajan yanıt vermeden durdu.",
   "error.provider.customAgentProtocolVersion": "Ajan ACP {version} sürümünü kullanıyor. OpenBot 1. sürümü kullanır.",
   "error.provider.customAgentCheckFailed": "Ajan, ACP ajanı gibi yanıt vermedi.",
+  "error.provider.customAgentRequestRefused":
+    "{agent}, OpenBot'un oturum isteğini kabul etmedi. {agent} uygulamasını güncelleyin veya Özel ajanlar bölümünde komutunu değiştirin.",
   "error.provider.customAgentRemoveBusy":
     "Bu özel ajanı kaldırmak için önce etkin turun ve kuyruğun bitmesini bekleyin.",
   "error.provider.customAgentNone": "Kayıtlı özel ajan yok.",

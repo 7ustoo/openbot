@@ -329,6 +329,14 @@ export const messages = {
     "모델 제공자의 요금제는 분당 {limit}개 토큰만 받아요. 이 메시지에는 에이전트의 지침과 도구도 들어 있어서 {requested}개 토큰이 필요해요. 기다리거나 메시지를 줄여도 해결되지 않아요. 다른 모델을 선택하거나 제공자 계정에서 더 큰 요금제를 선택하세요.",
   "error.provider.opencodeFreeLimit":
     "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용해요. 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    other:
+      "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용하며, 이 한도는 계정과 연결되어 있지 않아요. 약 {count}분 후에 초기화돼요. 지금 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    other:
+      "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용하며, 이 한도는 계정과 연결되어 있지 않아요. 약 {count}시간 후에 초기화돼요. 지금 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
+  },
   "error.provider.opencodeProviderFailed":
     "모델 제공자 쪽에서 오류가 났어요. 회원님의 연결 문제가 아니에요. 나중에 다시 시도하거나 다른 모델을 선택하세요.\n{detail}",
   "error.provider.opencodeModelUnavailable":
@@ -725,6 +733,8 @@ export const messages = {
   "error.provider.customAgentProtocolVersion":
     "에이전트가 ACP 버전 {version}을(를) 사용해요. OpenBot은 버전 1을 사용해요.",
   "error.provider.customAgentCheckFailed": "에이전트가 ACP 에이전트로 응답하지 않았어요.",
+  "error.provider.customAgentRequestRefused":
+    "{agent}이(가) OpenBot의 세션 요청을 받아들이지 않았어요. {agent}을(를) 업데이트하거나 사용자 지정 에이전트에서 명령을 바꾸세요.",
   "error.provider.customAgentRemoveBusy":
     "이 사용자 지정 에이전트를 제거하기 전에 진행 중인 턴과 대기열이 끝날 때까지 기다려 주세요.",
   "error.provider.customAgentNone": "저장된 사용자 지정 에이전트가 없어요.",

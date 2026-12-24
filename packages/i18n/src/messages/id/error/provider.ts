@@ -333,6 +333,14 @@ export const messages = {
     "Paket penyedia model hanya menerima {limit} token per menit. Pesan ini memerlukan {requested} token karena juga memuat instruksi dan alat agen. Menunggu atau mempersingkat pesan tidak akan membantu. Pilih model lain atau paket yang lebih besar di akun penyedia.",
   "error.provider.opencodeFreeLimit":
     "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini. Untuk melanjutkan, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    other:
+      "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini, dan batas ini tidak terkait dengan akun mana pun. Batas direset dalam sekitar {count} menit. Untuk melanjutkan sekarang, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    other:
+      "Model gratis OpenCode telah mencapai batas penggunaan. Semua model gratis berbagi batas ini, dan batas ini tidak terkait dengan akun mana pun. Batas direset dalam sekitar {count} jam. Untuk melanjutkan sekarang, tempelkan kunci OpenCode Go di pengaturan OpenCode atau pilih model dari penyedia lain.",
+  },
   "error.provider.opencodeProviderFailed":
     "Terjadi kegagalan di pihak penyedia model. Penyebabnya bukan koneksi Anda. Coba lagi nanti atau pilih model lain.\n{detail}",
   "error.provider.opencodeModelUnavailable":
@@ -732,6 +740,8 @@ export const messages = {
   "error.provider.customAgentCheckStopped": "Agen berhenti sebelum menjawab.",
   "error.provider.customAgentProtocolVersion": "Agen menggunakan ACP versi {version}. OpenBot menggunakan versi 1.",
   "error.provider.customAgentCheckFailed": "Agen tidak menjawab sebagai agen ACP.",
+  "error.provider.customAgentRequestRefused":
+    "{agent} tidak menerima permintaan sesi dari OpenBot. Perbarui {agent}, atau ubah perintahnya di Agen khusus.",
   "error.provider.customAgentRemoveBusy":
     "Tunggu hingga giliran aktif dan antrean selesai sebelum menghapus agen khusus ini.",
   "error.provider.customAgentNone": "Tidak ada agen khusus yang tersimpan.",

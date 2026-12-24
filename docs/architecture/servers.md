@@ -599,6 +599,21 @@ new capability. Without `model`, Codex uses its own default model. Each client s
 the device (Settings → Voice → Live voice → Model). It leaves out `model` when the user chose
 Automatic or the host does not advertise the capability.
 
+`live-voice-languages-v1` (protocol 10) adds an optional `languages` to `POST /v1/live-voice/start`: at
+most 9 language codes, the most used language first. Without a hint, OpenAI guesses the language of
+short or noisy speech, and Thai could show in the chat as Portuguese (#16958). The desktop and the
+phone send the dictation language, if the user chose one and the speech model uses it, and then the
+preferred languages of Settings → Voice. If the user saved no preferred languages, they send all app
+and system languages. The web client sends the app and browser languages. The host adds one sentence
+with the language names to the voice instructions (`spoken-languages.ts`), because Codex has no
+language field and OpenAI ends a call that has one. The user can still speak a different language.
+
+A list without the spoken language makes very short speech worse than no list. Thus the client sends
+an empty list when it knows only English from the app and the system (`liveVoiceLanguages`): that is
+the default of most computers and does not show what the user speaks. Gemini live voice gets no list.
+`gemini-4-live` has `inputAudioTranscription.languageCodes`, but Google describes automatic detection
+only for an empty list, and no test with a real call shows the effect of the codes.
+
 `live-voice-threads-v1` (protocol 10) adds an optional `taskId` to `POST /v1/live-voice/start` and
 `POST /v1/gemini-live-voice/start`. The call then belongs to that thread: the host checks that the
 thread is open and is a thread of the agent, sends each request to the thread, and says only the
@@ -1767,6 +1782,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `host-timezone-v1` | Read and set the server timezone | `hostAdmin` |
 | `host-signal-home-v1` | Read (any member) the Signal servers of the host with the latency that the host measures, and choose (owner or admin) one or automatic. Protocol 10 only | `hostAdmin` |
 | `host-voice-model-v1` | Read the speech recognition model of the host and its downloads, and select, download, stop or remove a model. Owner or admin. Only a server in server mode, a hosted server or a server on a computer advertises it: the desktop app of a person keeps the model in its own Settings > Voice. Protocol 10 only | `hostAdmin` |
+| `host-voice-language-v1` | Read and set the language of the speech recognition model of the host. Owner or admin. The same hosts as `host-voice-model-v1` advertise it. Protocol 10 only | `hostAdmin` |
 | `host-turn-limits-v1` | Read and set the turns at the same time on the host (1 to 128, unlimited, or automatic) and the default task limit of an agent (1 to 64). Owner or admin. Protocol 9 only | `hostAdmin` |
 | `host-agent-limit-v1` | Read and set the most agents on the host (1 to 500, or the default 100). Owner or admin. Protocol 10 | `hostAdmin` |
 | `large-agent-lists-v1` | The client decodes agent lists of up to 500 agents. Above 100 agents, the host refuses a client without it. Protocol 10 | none |
@@ -1793,6 +1809,7 @@ host advertises a capability only when its `TeamApiAdmin` member exists.
 | `live-voice-v1` | Start and stop Codex live voice with an agent through the host's Codex sign-in. The `live-voice` event goes to the member who started it. Protocol 9 and later | Each member who can chat with the agent |
 | `live-voice-model-v1` | Choose the OpenAI model of a Codex live voice conversation at its start. Protocol 10 and later | Each member who can chat with the agent |
 | `live-voice-threads-v1` | Start Codex or Gemini live voice in a thread of an agent. Protocol 10 only | Each member who can chat with the agent |
+| `live-voice-languages-v1` | Give the languages that the user speaks at the start of Codex live voice. Protocol 10 only | Each member who can chat with the agent |
 | `voice-agent-prepare-v1` | Load an idle Codex chat for a voice conversation. Protocol 10 and later | Each member who can chat with the agent |
 | `gemini-live-voice-v1` | Read if the host has a Gemini API key; start, ask and stop Gemini 4 Live voice with an agent; the `gemini-live-voice` event goes to the member who started it. Owner or admin set or remove the key. Protocol 10 only | none: each member who can chat with the agent; the key: owner or admin |
 | `machine-resources-v1` | Read the disk, memory and CPU use of the host machine; read and set the alert levels and the owner or admin who gets the `machine-alert` event | `storage`, `hostAdmin` |
@@ -1876,6 +1893,15 @@ downloads can be selected; a cloud model gets 400. The download route answers wh
 of the download arrives, and the download continues on the host; a client reads the route again each
 second while a model downloads. The desktop and web clients show it in Server settings > Agent
 defaults for a joined server; mobile shows it in Server settings > Agents.
+
+`host-voice-language-v1` adds the saved language to the answers of `host-voice-model-v1` and one route
+that changes it (`POST /v1/admin/host/voice-model/language`). A client without the capability gets the
+answers without the language, and its model changes keep the saved language. Cohere Transcribe does not
+find the language itself: without a saved language that it knows, it uses English, and the clients show
+that English. Each client shows a Language row for a model that takes a language, so a language that was
+set for one model stays visible for the next one. The language applies to member dictation and
+`read_video`. Google Meet does not use it, because a call can be in another language than the dictation:
+its models find the language, and Cohere Transcribe uses English there.
 
 `host-signal-home-v1` gives the Signal server (Signal home) of the host to an owner or an admin
 (`HostSignalHomeService`, `src/main/host-signal-home.ts`). The host asks the account service for the
@@ -2401,9 +2427,11 @@ tries again later; the recap does not run on the main thread. Another year gets 
 `serverRecapUnavailable`, and a client without the capability gets 400 `serverRecapUnsupported`. The
 recap goes only to the member's client. The share card is a PNG that the client draws and downloads,
 and Post on X opens an X draft with the card text in the browser; the person sends it. Download video
-records a 15-second 1080 × 1920 animation of the recap on a canvas with `MediaRecorder`, in real
-time, and downloads it as MP4, or as WebM when the browser cannot record MP4
-(`packages/ui/src/features/wrapped/wrapped-video.ts`). The button is hidden when the browser has no
+makes a 15-second 1080 × 1920 animation of the recap on a canvas and downloads it as MP4. It encodes
+each frame with WebCodecs at a fixed time, so the video is complete also when the window is hidden,
+and `wrapped-mp4.ts` writes the file. When the browser cannot encode H.264 with WebCodecs, or cannot
+record MP4, or the encoder fails, the client records the canvas with `MediaRecorder` in real time, as
+MP4 or as WebM (`packages/ui/src/features/wrapped/wrapped-video.ts`). The button is hidden when the browser has no
 `MediaRecorder`. A switch on the card removes the agent and Routine names from the card, the video
 and the text.
 

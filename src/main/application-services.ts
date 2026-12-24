@@ -36,6 +36,7 @@ import {
   defaultVoiceSettings,
   type EmailErrorCode,
   GITHUB_CONNECTOR_MCP_SERVER_ID,
+  type HostVoiceLanguageInput,
   type HostVoiceModelChange,
   IPC_ENDPOINTS,
   isAvatarColor,
@@ -125,7 +126,7 @@ import { diskRestoreEnded, diskRestoring } from "../backend/disk-restore";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { LIBRARY_FOLDERS_FILE, LibraryFoldersStore } from "../backend/library-folders-store";
 import { MailboxStore } from "../backend/mailbox-store";
-import { McpOAuth } from "../backend/mcp-oauth-provider";
+import { MCP_OAUTH_REDIRECT_PORT, McpOAuth } from "../backend/mcp-oauth-provider";
 import { DiscordConnectFailed, toDiscordConnectFailed } from "../backend/messaging/discord/discord-connect";
 import { discordDriver, downloadDiscordAttachment } from "../backend/messaging/discord/discord-driver";
 import { MessagingOperationFailed, MessagingService } from "../backend/messaging/messaging-service";
@@ -486,11 +487,7 @@ import {
 } from "./mcp-access-store";
 import { McpHostSignIns } from "./mcp-host-sign-ins";
 import { McpOAuthProxySettingsFile } from "./mcp-oauth-proxy-store";
-import {
-  MCP_OAUTH_REDIRECT_PATHS,
-  MCP_OAUTH_REDIRECT_PORT,
-  startMcpOAuthRedirectServer,
-} from "./mcp-oauth-redirect-server";
+import { MCP_OAUTH_REDIRECT_PATHS, startMcpOAuthRedirectServer } from "./mcp-oauth-redirect-server";
 import { McpOAuthStore } from "./mcp-oauth-store";
 import { MCP_SERVER_OWNERS_FILE, McpServerOwnersStore } from "./mcp-server-owners-store";
 import {
@@ -504,6 +501,7 @@ import {
 import { MemoryReviewPreferenceStore } from "./memory-review-preference-store";
 import { MessagingCredentialStore } from "./messaging-credential-store";
 import { MessagingInstallAttempts } from "./messaging-install-attempts";
+import { MissingLinkHosts } from "./missing-link-hosts";
 import { createModelReasoningSupport, MODEL_REASONING_RETRY_WAITS_MS } from "./model-reasoning-probe";
 import { ModelReleaseCatalog, ModelVisibility } from "./model-visibility";
 import { createNearIntentsGateway } from "./near-intents-gateway";
@@ -3345,15 +3343,28 @@ export async function createApplicationServices({
     finishRequestsBeforeExpiry: true,
   });
   const pinnedLinkHosts = new Set<string>();
+  const missingLinkHosts = new MissingLinkHosts();
+  const forgetMissingLinkHosts = () => missingLinkHosts.forgetAll();
+  centralAuth.on("hostCredentialChanged", forgetMissingLinkHosts);
+  centralAuth.on("changed", forgetMissingLinkHosts);
+  powerMonitor.on("resume", forgetMissingLinkHosts);
+  teardown.push(TEARDOWN_ORDER.teamWebRtcBridge, "the missing linked servers", () => {
+    centralAuth.off("hostCredentialChanged", forgetMissingLinkHosts);
+    centralAuth.off("changed", forgetMissingLinkHosts);
+    powerMonitor.off("resume", forgetMissingLinkHosts);
+  });
   linkTransport.on("error", (hostId, code, message) => {
     pinnedLinkHosts.delete(hostId);
     logger.warn("A server link connection failed.", { code, message: message.slice(0, 500) });
+  });
+  linkTransport.on("connectFailed", (hostId, cause) => {
+    if (authApiErrorCode(cause) === "host_not_found") pinnedLinkHosts.delete(hostId);
   });
   const pinLinkHostKey = (targetHostId: string) => {
     const own = linkHostId();
     if (pinnedLinkHosts.has(targetHostId)) return Effect.void;
     if (!own) return linkUnavailable();
-    return centralAuth.linkHostKey(own, targetHostId).pipe(
+    return missingLinkHosts.check(targetHostId, centralAuth.linkHostKey(own, targetHostId)).pipe(
       Effect.flatMap((key) => {
         if (!key) return linkUnavailable();
         linkTransport.pinHostKey(targetHostId, key);
@@ -3382,6 +3393,7 @@ export async function createApplicationServices({
     hostId: linkHostId,
     checkLink: (own, peer) =>
       centralAuth.linkHostKey(own, peer).pipe(
+        Effect.tap(() => Effect.sync(() => missingLinkHosts.forget(peer))),
         Effect.match({
           onSuccess: (key) => (key ? null : ("unverified" as const)),
           onFailure: ({ cause }) =>
@@ -4797,6 +4809,7 @@ export async function createApplicationServices({
             voiceModel: {
               snapshot: () => hostVoiceModel.snapshot(),
               change: (change: HostVoiceModelChange) => hostVoiceModel.change(change),
+              setLanguage: (input: HostVoiceLanguageInput) => hostVoiceModel.setLanguage(input),
             },
           }
         : {}),
@@ -5472,7 +5485,10 @@ export async function createApplicationServices({
     refused: (bearer) => centralAuth.liveSocketRefused(bearer),
     resolveProxy: resolveSessionProxy,
     changed: (topics) => {
-      if (topics.has("servers")) void Effect.runPromise(remoteServers.invalidateDirectory());
+      if (topics.has("servers")) {
+        forgetMissingLinkHosts();
+        void Effect.runPromise(remoteServers.invalidateDirectory());
+      }
       if (topics.has("profile")) void refreshAccountProfile();
       if (topics.has("credits")) forwardAccountCreditsChanged();
     },
