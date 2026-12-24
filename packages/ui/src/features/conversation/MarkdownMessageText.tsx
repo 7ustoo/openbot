@@ -27,13 +27,14 @@ import { createMemo, createSignal, For, Match, Show, Switch, untrack } from "sol
 import { ScrollEdges } from "../../components/ScrollEdges";
 import {
   blockDirectionOverride,
-  clearTextDirection,
   hasRightToLeftCharacter,
-  majorityDirection,
   plainTextDirectionOverride,
   surroundingDirectionOverride,
   type TextDirection,
   textDirection,
+  type VotedDirection,
+  voteDirection,
+  votedTextDirection,
 } from "../../content-direction";
 import type { ComposerAgent } from "../../data";
 import { useText } from "../../text";
@@ -491,20 +492,16 @@ function MarkdownBlocks(props: {
             </Match>
             <Match when={tokenOf("blockquote")}>
               {(token) => (
-                <blockquote
-                  dir={tokensDirection(token().tokens, props.surroundings, item().streaming)}
-                  data-holds-table={holdsTableAttribute(token().tokens)}
-                >
-                  <MarkdownBlocks
-                    tokens={token().tokens}
-                    surroundings={props.surroundings}
-                    messageStreaming={props.messageStreaming}
-                    content={content()}
-                    linkDefinitions={props.linkDefinitions}
-                    streaming={streamingContainer()}
-                    streamingTailAfter={tailInside(token(), token().tokens, after())}
-                  />
-                </blockquote>
+                <MarkdownQuote
+                  token={token()}
+                  surroundings={props.surroundings}
+                  messageStreaming={props.messageStreaming}
+                  content={content()}
+                  linkDefinitions={props.linkDefinitions}
+                  beingWritten={item().streaming}
+                  streaming={streamingContainer()}
+                  streamingTailAfter={after()}
+                />
               )}
             </Match>
             <Match when={tokenOf("chatPage")?.messageId} keyed>
@@ -653,6 +650,39 @@ function MarkdownTextBlock(props: {
   }
 }
 
+function MarkdownQuote(props: {
+  token: Tokens.Blockquote;
+  surroundings: TextDirection | undefined;
+  messageStreaming: boolean;
+  linkDefinitions: string;
+  content: MarkdownContentProps;
+  beingWritten: boolean;
+  streaming: boolean;
+  streamingTailAfter?: number | undefined;
+}) {
+  const tokens = createMemo(() => props.token.tokens);
+  const surroundings = createSteadyDirection(
+    () => surroundingDirection(tokens(), props.surroundings),
+    () => props.messageStreaming,
+  );
+  return (
+    <blockquote
+      dir={tokensDirection(tokens(), surroundings(), props.beingWritten)}
+      data-holds-table={holdsTableAttribute(tokens())}
+    >
+      <MarkdownBlocks
+        tokens={tokens()}
+        surroundings={surroundings()}
+        messageStreaming={props.messageStreaming}
+        content={props.content}
+        linkDefinitions={props.linkDefinitions}
+        streaming={props.streaming}
+        streamingTailAfter={tailInside(props.token, tokens(), props.streamingTailAfter)}
+      />
+    </blockquote>
+  );
+}
+
 function MarkdownList(props: {
   token: Tokens.List;
   surroundings: TextDirection | undefined;
@@ -742,7 +772,7 @@ function MarkdownTable(props: {
   );
   const cells = createMemo(() => [...headers(), ...rows().flat()]);
   const surroundings = createSteadyDirection(
-    () => firstClearDirection(cells()) ?? props.surroundings,
+    () => decidedDirection(tableVote(cells()), props.surroundings),
     () => props.messageStreaming,
   );
   const { t } = useText();
@@ -1092,36 +1122,41 @@ function createSteadyDirection(direction: () => TextDirection | undefined, strea
 }
 
 function surroundingDirection(tokens: readonly Token[], outer: TextDirection | undefined): TextDirection | undefined {
-  if (!tokens.some((token) => hasRightToLeftCharacter(token.raw))) return outer;
-  return majorityDirection(tokens.map(rememberedClearDirection)) ?? outer;
+  if (!tokens.some((token) => hasRightToLeftCharacter(token.raw))) return undefined;
+  return decidedDirection(voteDirection(tokens.map(rememberedVote)), outer);
 }
 
-const clearDirections = new WeakMap<Token, { direction: TextDirection | undefined }>();
-
-function rememberedClearDirection(token: Token): TextDirection | undefined {
-  const known = clearDirections.get(token);
-  if (known) return known.direction;
-  const direction = clearDirection(token);
-  clearDirections.set(token, { direction });
-  return direction;
+function decidedDirection(
+  vote: VotedDirection | undefined,
+  outer: TextDirection | undefined,
+): TextDirection | undefined {
+  return vote === undefined || vote === "unclear" ? outer : vote;
 }
 
-function clearDirection(token: Token): TextDirection | undefined {
+const votes = new WeakMap<Token, { vote: VotedDirection | undefined }>();
+
+function rememberedVote(token: Token): VotedDirection | undefined {
+  const known = votes.get(token);
+  if (known) return known.vote;
+  const vote = tokenVote(token);
+  votes.set(token, { vote });
+  return vote;
+}
+
+function tokenVote(token: Token): VotedDirection | undefined {
   if (!isProseToken(token)) return undefined;
-  if (tokenIs(token, "list")) return majorityDirection(token.items.map(clearDirection));
-  if (tokenIs(token, "blockquote")) return majorityDirection(token.tokens.map(clearDirection));
-  if (tokenIs(token, "table")) return firstClearDirection([...token.header, ...token.rows.flat()]);
-  if (token.type === "list_item" && "tokens" in token) return token.tokens?.map(clearDirection).find(Boolean);
+  if (tokenIs(token, "list")) return voteDirection(token.items.map(tokenVote));
+  if (tokenIs(token, "blockquote")) return voteDirection(token.tokens.map(tokenVote));
+  if (tokenIs(token, "table")) return tableVote([...token.header, ...token.rows.flat()]);
+  if (token.type === "list_item" && "tokens" in token) return token.tokens?.map(tokenVote).find(Boolean);
   if (!(tokenIs(token, "paragraph") || tokenIs(token, "heading") || tokenIs(token, "text"))) return undefined;
-  return clearTextDirection(token.tokens ? proseText(token.tokens) : token.text);
+  return votedTextDirection(token.tokens ? proseText(token.tokens) : token.text);
 }
 
-function firstClearDirection(cells: readonly Tokens.TableCell[]): TextDirection | undefined {
-  for (const cell of cells) {
-    const direction = clearTextDirection(proseText(cell.tokens));
-    if (direction) return direction;
-  }
-  return undefined;
+function tableVote(cells: readonly Tokens.TableCell[]): VotedDirection | undefined {
+  const cellVotes = cells.map((cell) => votedTextDirection(proseText(cell.tokens)));
+  const firstClear = cellVotes.find((vote) => vote === "ltr" || vote === "rtl");
+  return firstClear === "rtl" ? "rtl" : voteDirection(cellVotes);
 }
 
 function tokensDirection(
@@ -1148,9 +1183,11 @@ function tokenDirection(
   }
   if (tokenIs(token, "list"))
     return tokensDirection(token.items, surroundingDirection(token.items, surroundings), beingWritten);
+  if (tokenIs(token, "blockquote"))
+    return tokensDirection(token.tokens, surroundingDirection(token.tokens, surroundings), beingWritten);
   if (tokenIs(token, "table")) {
     const cells = [...token.header, ...token.rows.flat()];
-    return cellsDirection(cells, firstClearDirection(cells) ?? surroundings);
+    return cellsDirection(cells, decidedDirection(tableVote(cells), surroundings));
   }
   if ("tokens" in token && token.tokens) return tokensDirection(token.tokens, surroundings, beingWritten);
   return "text" in token && typeof token.text === "string" ? textDirection(token.text) : undefined;

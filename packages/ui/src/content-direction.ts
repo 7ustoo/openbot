@@ -45,42 +45,35 @@ export function blockDirectionOverride(text: string): "rtl" | undefined {
   return needsOverride ? "rtl" : undefined;
 }
 
+export type VotedDirection = TextDirection | "unclear";
+
 const LOWERCASE_START = /^\P{L}*\p{Ll}/u;
 const SENTENCE_LOWERCASE_WORDS = 2;
-const OPENING_MARK = /^["'([«“‘„]/u;
+const GREETING_END = /,\s*$/u;
 
-function splitAtRightToLeft(line: string): { lowercaseWordsBefore: number; rest: string[] } {
-  const words = line.split(/\s+/u).filter((word) => textDirection(word) !== undefined);
-  const firstRightToLeft = words.findIndex((word) => textDirection(word) === "rtl");
-  if (firstRightToLeft === -1) return { lowercaseWordsBefore: 0, rest: [] };
-  return {
-    lowercaseWordsBefore: words.slice(1, firstRightToLeft).filter((word) => LOWERCASE_START.test(word)).length,
-    rest: words.slice(firstRightToLeft),
-  };
+function countWords(words: readonly string[], direction: TextDirection): number {
+  return words.filter((word) => textDirection(word) === direction).length;
 }
 
 function readsAsLatinSentence(line: string): boolean {
-  const { lowercaseWordsBefore, rest } = splitAtRightToLeft(line);
-  const rightToLeftWords = rest.filter((word) => textDirection(word) === "rtl").length;
-  return lowercaseWordsBefore >= SENTENCE_LOWERCASE_WORDS || rest.length - rightToLeftWords >= rightToLeftWords;
+  const words = line.split(/\s+/u).filter((word) => textDirection(word) !== undefined);
+  const firstRightToLeft = words.findIndex((word) => textDirection(word) === "rtl");
+  if (firstRightToLeft === -1 || GREETING_END.test(line)) return true;
+  const lowercaseWordsBefore = words.slice(1, firstRightToLeft).filter((word) => LOWERCASE_START.test(word)).length;
+  const rest = words.slice(firstRightToLeft);
+  return lowercaseWordsBefore >= SENTENCE_LOWERCASE_WORDS || countWords(rest, "ltr") >= countWords(rest, "rtl");
 }
 
-function canBecomeLatinSentence(line: string): boolean {
-  const { lowercaseWordsBefore, rest } = splitAtRightToLeft(line);
-  return lowercaseWordsBefore > 0 || OPENING_MARK.test(rest[0] ?? "");
+function hasMoreRightToLeftWords(line: string): boolean {
+  const words = line.split(/\s+/u);
+  return countWords(words, "rtl") > countWords(words, "ltr");
 }
 
-function hasUnclearDirection(text: string): boolean {
-  return (
-    textDirection(text) === "ltr" &&
-    blockDirectionOverride(text) === undefined &&
-    text.split("\n").every((line) => textDirection(line) !== "ltr" || !readsAsLatinSentence(line))
-  );
-}
-
-export function clearTextDirection(text: string): TextDirection | undefined {
-  if (hasUnclearDirection(text)) return undefined;
-  return blockDirectionOverride(text) ?? textDirection(text);
+export function votedTextDirection(text: string): VotedDirection | undefined {
+  const direction = blockDirectionOverride(text) ?? textDirection(text);
+  if (direction !== "ltr") return direction;
+  const holdsSentence = text.split("\n").some((line) => textDirection(line) === "ltr" && readsAsLatinSentence(line));
+  return holdsSentence ? "ltr" : "unclear";
 }
 
 export function surroundingDirectionOverride(
@@ -88,18 +81,18 @@ export function surroundingDirectionOverride(
   surroundings: TextDirection | undefined,
   beingWritten: boolean,
 ): "rtl" | undefined {
-  if (surroundings !== "rtl" || !hasUnclearDirection(text)) return undefined;
-  return beingWritten && canBecomeLatinSentence(text.split("\n").at(-1) ?? "") ? undefined : "rtl";
+  if (surroundings !== "rtl" || votedTextDirection(text) !== "unclear") return undefined;
+  return beingWritten && !hasMoreRightToLeftWords(text.split("\n").at(-1) ?? "") ? undefined : "rtl";
 }
 
-export function majorityDirection(directions: Iterable<TextDirection | undefined>): TextDirection | undefined {
-  let balance = 0;
-  for (const direction of directions) {
-    if (direction === "rtl") balance += 1;
-    else if (direction === "ltr") balance -= 1;
-  }
-  if (balance === 0) return undefined;
-  return balance > 0 ? "rtl" : "ltr";
+export function voteDirection(votes: readonly (VotedDirection | undefined)[]): VotedDirection | undefined {
+  const count = (direction: VotedDirection) => votes.filter((vote) => vote === direction).length;
+  const rightToLeft = count("rtl");
+  const leftToRight = count("ltr");
+  const unclear = count("unclear");
+  if (rightToLeft > leftToRight) return "rtl";
+  if (leftToRight > rightToLeft + unclear) return "ltr";
+  return rightToLeft + unclear > 0 ? "unclear" : undefined;
 }
 
 function proseLine(line: string): string | undefined {
