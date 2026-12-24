@@ -1,4 +1,5 @@
 import type { ServerSummary } from "@openbot/contracts/ipc";
+import { plainTaskTitle } from "@openbot/team-client/agent-tasks";
 import type { AgentMessage } from "@openbot/ui/data";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
@@ -127,7 +128,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
     try {
       const { routine: created } = await source.save({
         routineId: null,
-        name: routineNameOf(task),
+        name: routineNameOf(plainTaskTitle(task) || task),
         instruction: t("onboarding.chat.morning.instruction", { task }),
         active: true,
         timezone: plan.timezone,
