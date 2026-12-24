@@ -215,6 +215,10 @@ import {
   AGENT_MEMORY_RESTORE_ROUTE,
 } from "@openbot/contracts/team-protocol/agent-memory-archive-v1";
 import {
+  AGENT_MODEL_FIXED_EFFORT_CAPABILITY,
+  AGENT_MODEL_FIXED_EFFORT_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-model-fixed-effort-v1";
+import {
   AGENT_MODEL_INPUTS_CAPABILITY,
   AGENT_MODEL_INPUTS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-model-inputs-v1";
@@ -1440,6 +1444,7 @@ const FAST_MODE_MODELS: AgentModelOption[] = [
     description: "",
     defaultReasoningEffort: "medium",
     supportedReasoningEfforts: ["medium"],
+    reasoningEffortConfigurable: false,
   },
   {
     provider: "opencode",
@@ -10844,6 +10849,28 @@ try {
         }) &&
         list(released.body).every((model) => field(model, "inputs") === undefined),
       [summary(inputs), summary(released)],
+    );
+    const fixedV10 = { capabilities: [AGENT_MODEL_FIXED_EFFORT_CAPABILITY], protocol: TEAM_PROTOCOL_V10 };
+    const fixed = await call("POST", AGENT_MODEL_FIXED_EFFORT_ROUTES.list, { token: bobToken, json: {}, ...fixedV10 });
+    const withoutFixed = await call("POST", AGENT_MODEL_FIXED_EFFORT_ROUTES.list, {
+      token: bobToken,
+      json: {},
+      protocol: TEAM_PROTOCOL_V10,
+    });
+    check(
+      "a member reads the models with no effort setting, and a client without the capability keeps the released list",
+      list(field(inputsCompatibility.body, "capabilities")).includes(AGENT_MODEL_FIXED_EFFORT_CAPABILITY) &&
+        !list(field(inputsOlder.body, "capabilities")).includes(AGENT_MODEL_FIXED_EFFORT_CAPABILITY) &&
+        fixed.status === 200 &&
+        isDeepStrictEqual(fixed.body, { models: [{ provider: "acp", id: "plain-agent/default" }] }) &&
+        errorIs(withoutFixed, 400, sourceText("error.team.modelVisibilityUnsupported")) &&
+        list(released.body).every((model) => field(model, "reasoningEffortConfigurable") === undefined) &&
+        list(released.body).some(
+          (model) =>
+            field(model, "id") === "plain-agent/default" &&
+            isDeepStrictEqual(field(model, "supportedReasoningEfforts"), ["medium"]),
+        ),
+      [summary(fixed), summary(withoutFixed), summary(released)],
     );
     check(
       "a member reads only the custom agent models that steer",

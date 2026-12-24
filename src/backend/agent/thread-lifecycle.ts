@@ -739,6 +739,10 @@ export class ThreadLifecycle {
       if (!(yield* this.#hasCurrentSessionTools(currentAgent, client, session.externalSessionId)))
         return yield* replaceSession("configuration-change");
       const turnContext = yield* this.#turnContextKey(currentAgent, client);
+      if (yield* this.#canDropEffort(client, session.externalSessionId, currentAgent.model)) {
+        this.#conversation.unloadThread(session.externalSessionId);
+        yield* this.#releaseProviderSession(session.externalSessionId, client, true);
+      }
       if (
         this.#conversation.loadedClientFor(session.externalSessionId) !== client ||
         this.#turnContextChanged(client, session.externalSessionId, turnContext)
@@ -770,6 +774,14 @@ export class ThreadLifecycle {
     }
     return yield* this.startProviderThread(currentAgent, client, publicThreadId);
   }, Effect.uninterruptible).bind(this);
+
+  #canDropEffort(client: AgentClient, externalThreadId: string, model: string): Effect.Effect<boolean> {
+    if (!client.keepsEffort?.(externalThreadId, model) || !client.archiveEndsWork) return Effect.succeed(false);
+    return client.archiveEndsWork(externalThreadId).pipe(
+      Effect.map((endsWork) => !endsWork),
+      Effect.orElseSucceed(() => false),
+    );
+  }
 
   takeSessionStart(externalThreadId: string): SessionStart | null {
     const start = this.#turnSessionStarts.get(externalThreadId) ?? null;
