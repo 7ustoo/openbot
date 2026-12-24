@@ -1,5 +1,11 @@
 import { INPUT_LIMITS } from "../input-limits";
-import { isRoutineCalendar, isRoutineSchedule, type RoutineCalendar, type RoutineCalendarRun } from "../ipc-routines";
+import {
+  isRoutineCalendar,
+  isRoutineEndTime,
+  isRoutineSchedule,
+  type RoutineCalendar,
+  type RoutineCalendarRun,
+} from "../ipc-routines";
 import { isDynamicRecord, isNumber, isString } from "../runtime-values";
 import {
   type AdminDecoder,
@@ -29,19 +35,27 @@ const schedule: AdminDecoder = (value) => {
   return decodeTeamProtocolV2Json(value);
 };
 
+const endTime: AdminDecoder = (value) => {
+  if (!isRoutineEndTime(value)) throw new Error("Invalid routine end time.");
+  return value;
+};
+
 const owner = variant({
   agent: fields({ kind: oneOf("agent"), agentId: identifier }),
   channel: fields({ kind: oneOf("channel"), channelId: identifier }),
 });
 
-export const calendarRoutine = fields({
-  id: identifier,
-  name: string(INPUT_LIMITS.routineName),
-  owner,
-  active: boolean,
-  timezone: string(128),
-  schedule,
-});
+export const calendarRoutine = fields(
+  {
+    id: identifier,
+    name: string(INPUT_LIMITS.routineName),
+    owner,
+    active: boolean,
+    timezone: string(128),
+    schedule,
+  },
+  { endsAt: endTime },
+);
 
 const RUN_STATUSES = [
   "scheduled",
