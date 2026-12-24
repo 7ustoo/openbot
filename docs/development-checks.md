@@ -274,8 +274,9 @@ translation files. `code` runs for a
 mobile-only pull request: the desktop test run holds a mobile test, and lint and knip cover every
 workspace. The API Worker bundles the
 renderer preview and web client and imports `apps/site-router/src`, so `api` reads them. A push to
-`main` and a manual run always run every lane, because a skipped need would skip
-`deploy-production`. When a lane reads another directory, add it to that lane's pattern in the
+`main` and a manual run always select every lane. On `main`, a job that
+[already passed](ci-runners.md#speed) with the same inputs is skipped, and `deploy-production` runs
+when no need failed or was cancelled. When a lane reads another directory, add it to that lane's pattern in the
 `detect` job. When in doubt, let the lane run.
 
 `All required checks pass` needs every other check job and fails when one of them failed or was
