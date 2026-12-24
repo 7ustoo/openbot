@@ -96,6 +96,10 @@ const server = createServer((request, response) => {
   } else if (request.url === "/done") response.end('<!doctype html><meta charset="utf-8"><title>done</title>');
   else if (request.url === "/greet")
     response.end("<!doctype html><title>start</title><script>alert('Welcome'); document.title = 'greeted'</script>");
+  else if (request.url?.startsWith("/asks-at-load"))
+    response.end(
+      "<!doctype html><title>start</title><script>document.title = 'loaded:' + confirm('Use the saved layout?')</script><p>Ready</p>",
+    );
   else if (request.url?.startsWith("/files")) response.end(FILES_PAGE);
   else response.end(PAGE);
 });
@@ -463,6 +467,56 @@ async function main(): Promise<void> {
       const read = await call("snapshot", { tabId, image: "never" }, "turn-person");
       assert.equal(read.success, true, text(read));
       recordCases("person-answer-frees-page-question");
+    }
+
+    {
+      const box = nextBox();
+      const openedAt = Date.now();
+      const opened = await call("open", { url: `${origin}/asks-at-load` }, "turn-open");
+      assert(Date.now() - openedAt < 5_000, "The open call waited for the stopped page.");
+      await box;
+      assert.match(text(opened), /Use the saved layout\?.*Answer it first with handle_dialog/);
+      const tab = host.listTabs().find((item) => item.url.endsWith("/asks-at-load"));
+      assert(tab, "The page that asks while it loads has no tab.");
+      const answered = await answer(tab.id, questionId(opened), true, "turn-open");
+      assert.equal(answered.success, true, text(answered));
+      const contents = webContents.getAllWebContents().find((item) => item.getURL() === tab.url);
+      assert(contents, "Missing contents of the page that asks while it loads.");
+      assert.equal(await title(contents), "loaded:true");
+      recordCases("open-returns-question-of-loading-page");
+      await runCauseEffect(host.close(tab.id));
+    }
+
+    for (const showsDialogs of [true, false]) {
+      const { tabId, contents } = await usedPage(`turn-view-${showsDialogs}`);
+      const box = nextBox();
+      await askLater(contents, "Keep watching?");
+      const shown = await box;
+      let frames = 0;
+      const dialogs: Array<BrowserViewDialog | null> = [];
+      const start = runCauseEffect(
+        host.startView(
+          tabId,
+          () => {
+            frames += 1;
+          },
+          () => undefined,
+          { showsDialogs, onDialog: (dialog) => dialogs.push(dialog) },
+        ),
+      );
+      await waitUntil(async () => dialogs.some((dialog) => dialog?.message === "Keep watching?"));
+      if (showsDialogs) {
+        const asked = dialogs.find((dialog) => dialog !== null);
+        assert(asked, "The view got no page question.");
+        await runCauseEffect(host.answerViewDialog(tabId, asked.id, true));
+      }
+      const stop = await start;
+      await waitUntil(async () => frames > 0);
+      assert.equal(shown.aborted, true, "Electron's box stayed open after the view started.");
+      assert.equal(await title(contents), showsDialogs ? "asked:true" : "start");
+      recordCases(showsDialogs ? "view-shows-page-question" : "older-view-reloads-page-with-question");
+      await runCauseEffect(stop());
+      await runCauseEffect(host.close(tabId));
     }
 
     {

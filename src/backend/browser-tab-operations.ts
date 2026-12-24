@@ -61,12 +61,12 @@ export interface DialogTabResult {
   note: string;
 }
 
-export function openDialogText(tabId: string, open: OpenBrowserDialog, answerable: boolean): string {
+export function openDialogText(tabId: string, open: OpenBrowserDialog, turn: BrowserDialogOwner | undefined): string {
   const { dialog } = open;
   const inThisTab = open.tabId === tabId;
   const place = inThisTab ? "in this tab" : `in tab ${open.tabId}, which stops this tab too`;
   const message = JSON.stringify(dialog.message);
-  if (answerable)
+  if (turn && open.answerableBy(turn))
     return `A ${dialog.type} dialog is open ${place}: ${message}. Answer it first with handle_dialog, ${inThisTab ? "" : `tabId ${open.tabId}, `}dialogId ${dialog.id}.`;
   const wayOut = open.reloadable
     ? " If nobody can answer, navigate with direction=reload loads the page again, but unsaved text is lost."
@@ -444,7 +444,7 @@ export const boundEngineOperation = Effect.fn("BrowserTab.boundOperation")(funct
         const open = tab.openDialog?.();
         if (open)
           return yield* browserFailure(
-            new Error(`${timeoutMessage} ${openDialogText(tab.id, open, open.dialog.agent)}`),
+            new Error(`${timeoutMessage} ${openDialogText(tab.id, open, yield* BrowserDialogTurn)}`),
           );
         const answers = yield* tab.engine.pageAnswers().pipe(Effect.orElseSucceed(() => true));
         if (!answers) return yield* browserFailure(new Error(`${timeoutMessage} ${SILENT_PAGE_ADVICE}`));

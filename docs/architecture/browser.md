@@ -1103,12 +1103,15 @@ wraps, so the native box shows as before and the engine knows when a person answ
 goes to the newest turn on the tab (for a popup with no turn, the turn on its opener), and to a person
 when the tab has no turn or a person used the page in the last 5 s. The agent's next call fails at once
 with the text and the id, and `handle_dialog` answers through the held reply. Before, the call waited for
-the stopped page and then blamed a page script (#37510). Three rules differ from a watched dialog:
+the stopped page and then blamed a page script (#37510). These rules differ from a watched dialog:
 
 - `navigate` stays allowed. It ends the renderer first, so the page gets no answer and its unsaved text
   is lost. This is the way out for an agent when only a person can answer.
 - A popup shares the renderer process of its opener, so its question stops both tabs. A call on one tab
   names the tab that has the question.
+- The agent's `open` returns at once with the text and the id, also when the question stops the load.
+- A live view of a client without `browser-view-dialog-v1` cannot show the question, so its start loads
+  the page again. A takeover, and a view of a newer client, keep the page and show the question.
 - A command that waits behind the question is cancelled at its time limit, so it does not block the tab.
 
 A fast CDP answer can come before `-run-dialog`. The engine then cancels the box when it arrives.
@@ -1126,8 +1129,8 @@ A fast CDP answer can come before `-run-dialog`. The engine then cancels the box
 | `prompt()` | Electron has no prompt box: its own `prompt` throws "prompt() is not supported.". The tab preload replaces `prompt` in each frame where it runs. After a trusted `pointerdown` or `keydown` in that document, the next 3 `prompt()` calls get `null` (Cancel) and write a fixed console marker; with no new input, it throws the same error as Electron's own `prompt`. So a page that asks again until it gets text stops, also when it shows an alert or waits for a request between the prompts, and a page that calls `prompt()` while it loads and then reloads itself loads once. In a child frame, Electron writes its own `prompt` again after the preload, so the preload puts its replacement back at `DOMContentLoaded` when the value is still Electron's native `prompt`. The host turns both into an error note in the agent's action result that says not to try again. After a Cancel, the page code goes on, so the note for the marker says to check the page before the agent reports the result. The note for Electron's error says that the action did not finish, and to tell the user to do the step in their own browser. A person sees no box. |
 | `beforeunload` | `will-prevent-unload` handles it. Not intercepted. |
 
-A `confirm` that an `evaluate`, `wait_for`, or `fill_fields` call opens has no watch: that call fails at
-its time limit with the text and the id. An `alert` there in an agent tab gets OK at once, as above, and
+A `confirm` that an `evaluate` or `wait_for` call opens has no watch: that call fails at its time limit
+with the text and the id. After `fill_fields`, the next call names the question. An `alert` there in an agent tab gets OK at once, as above, and
 the agent gets its text in the next snapshot.
 
 A member on a joined server cannot see the native box: it opens on the host's screen. While a dialog

@@ -2979,6 +2979,12 @@ export class BrowserCdpEngine {
     this.#claimsPageQuestion = claims;
   }
 
+  readonly pageQuestionOpened = Effect.fn("BrowserCdp.pageQuestionOpened")(function* (
+    this: BrowserCdpEngine,
+  ): Effect.fn.Return<void> {
+    while (!this.holdsPageQuestion) yield* Deferred.await(this.#dialogChanged);
+  });
+
   get holdsPageQuestion(): boolean {
     return this.#pageQuestionReply !== undefined;
   }

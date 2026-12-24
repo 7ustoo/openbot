@@ -69,6 +69,7 @@ import { writeJsonFileAtomically } from "./atomic-json-file";
 import type { BrowserCardFillResult } from "./browser-card-fill";
 import {
   BrowserCdpEngine,
+  type BrowserDialog,
   type BrowserDialogOwner,
   type BrowserFileChooserReport,
   type BrowserScreencastFrame,
@@ -313,12 +314,17 @@ interface BrowserDownloadNote {
   text: string;
 }
 
+function openDialogOf(tab: BrowserHostTab, dialog: BrowserDialog, reloadable: boolean): OpenBrowserDialog {
+  return { tabId: tab.id, dialog, answerableBy: (turn) => tab.engine.dialogOwnedBy(turn), reloadable };
+}
+
 export interface BrowserViewOptions {
   onCursor?: (cursor: BrowserViewCursor) => void;
   viewport?: BrowserViewViewport;
   frameSize?: BrowserViewViewport;
   onPageCopy?: (text: string) => void;
   onDialog?: (dialog: BrowserViewDialog | null) => void;
+  showsDialogs?: boolean;
 }
 
 function menuAddress(value: string): string | undefined {
@@ -1536,6 +1542,7 @@ export class BrowserHost {
     privateSession?: Session,
     firstLoadEnd: NavigationEnd = "load",
     kept = false,
+    agentCall?: DynamicToolCallParams,
   ): Effect.fn.Return<BrowserTab, BrowserOperationError> {
     if (this.#memoryLow()) {
       if (this.#ownedTabs(ownerThreadId, ownerAgentId).some((tab) => !tab.pendingRestore)) {
@@ -1567,6 +1574,7 @@ export class BrowserHost {
     if (kept) tab.kept = true;
     this.#tabs.set(tab.id, tab);
     this.#bindTabEvents(tab);
+    if (agentCall) this.#noteToolTurn(tab, agentCall);
     if (openedBy === "person" || (openedBy === "agent" && !this.#pageWatched())) this.#activeTabId = tab.id;
     tab.focusOnVisible = focus;
     tab.focusOnCommit = focus;
@@ -1579,13 +1587,14 @@ export class BrowserHost {
       const loadGeneration = tab.loadGeneration;
       yield* Effect.gen({ self: this }, function* () {
         tab.opening = true;
-        yield* navigateAndWait(
+        const load = navigateAndWait(
           tab.contents,
           () => tab.contents.loadURL(normalizedUrl, browserLoadOptions()),
           firstLoadTimeoutMs,
           "keep",
           firstLoadEnd,
-        ).pipe(
+        );
+        yield* (agentCall ? Effect.raceFirst(load, tab.engine.pageQuestionOpened()) : load).pipe(
           Effect.catchIf(isCommittedNavigationTimeout, () => Effect.void),
           Effect.ensuring(Effect.sync(() => (tab.opening = false))),
         );
@@ -3200,7 +3209,7 @@ export class BrowserHost {
     onEnded?: (reason: string) => void,
     options: BrowserViewOptions = {},
   ): Effect.fn.Return<() => Effect.Effect<void>, BrowserOperationError> {
-    const { onCursor, viewport, frameSize, onPageCopy, onDialog } = options;
+    const { onCursor, viewport, frameSize, onPageCopy, onDialog, showsDialogs = false } = options;
     const tab = yield* this.#requireTab(tabId);
     const protection = tab.secret;
     if (protection?.submitted && !protection.running && this.#takeoverTabIds.has(tabId))
@@ -3321,7 +3330,7 @@ export class BrowserHost {
     if (onCursor) tab.contents.on("cursor-changed", cursorChanged);
     reportDialog();
     return yield* Effect.gen({ self: this }, function* () {
-      stopStream = yield* this.#startViewStream(tab, () => openStream(generation));
+      stopStream = yield* this.#startViewStream(tab, showsDialogs, () => openStream(generation));
       const stopOnce = () =>
         Effect.gen({ self: this }, function* () {
           tab.viewInvalidations.delete(invalidate);
@@ -3421,10 +3430,13 @@ export class BrowserHost {
           undefined,
           "ready",
           args.keep === true,
+          params,
         );
         this.#controls.updateTab(params, tab.id);
-        yield* this.#enqueue(tab.id, (current) =>
-          current.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt).pipe(Effect.ignore),
+        yield* this.#enqueue(tab.id, ({ engine }) =>
+          Effect.raceFirst(engine.pageQuestionOpened(), engine.settle(AGENT_OPEN_SETTLE_MS, startedAt)).pipe(
+            Effect.ignore,
+          ),
         ).pipe(Effect.ignore);
         let read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
         for (
@@ -4929,14 +4941,14 @@ export class BrowserHost {
 
   #openDialog(tab: BrowserHostTab): OpenBrowserDialog | undefined {
     const own = tab.engine.dialog;
-    if (own) return { tabId: tab.id, dialog: own, reloadable: tab.engine.holdsPageQuestion };
+    if (own) return openDialogOf(tab, own, tab.engine.holdsPageQuestion);
     const processId = tab.contents.getOSProcessId();
     if (processId <= 0) return undefined;
     for (const other of this.#tabs.values()) {
       if (other === tab || other.closing || other.contents.isDestroyed()) continue;
       if (other.ownerAgentId !== tab.ownerAgentId || other.ownerThreadId !== tab.ownerThreadId) continue;
       const dialog = other.engine.dialog;
-      if (dialog && other.contents.getOSProcessId() === processId) return { tabId: other.id, dialog, reloadable: true };
+      if (dialog && other.contents.getOSProcessId() === processId) return openDialogOf(other, dialog, true);
     }
     return undefined;
   }
@@ -5827,9 +5839,7 @@ export class BrowserHost {
     this.#noteToolTurn(tab, params);
     const open = dialogTool ? undefined : this.#openDialog(tab);
     if (!open) return;
-    const owner = { threadId: params.threadId, turnId: params.turnId };
-    const answerable = this.#tabs.get(open.tabId)?.engine.dialogOwnedBy(owner) === true;
-    throw new Error(openDialogText(tabId, open, answerable));
+    throw new Error(openDialogText(tabId, open, { threadId: params.threadId, turnId: params.turnId }));
   }
 
   #canUseToolTab(
@@ -5902,6 +5912,7 @@ export class BrowserHost {
   readonly #startViewStream = Effect.fn("BrowserHost.startViewStream")(function* (
     this: BrowserHost,
     tab: BrowserHostTab,
+    showsDialogs: boolean,
     open: () => Effect.Effect<() => Effect.Effect<void>, BrowserOperationError>,
   ) {
     const start = yield* Effect.forkChild(open(), { startImmediately: true });
@@ -5910,7 +5921,7 @@ export class BrowserHost {
       if (Option.isSome(done) && Exit.isSuccess(done.value)) return done.value.value;
       const agentOperationRuns = tab.pendingOperations > (tab.previewCapture ? 1 : 0);
       if (agentOperationRuns && Option.isNone(done)) continue;
-      if (agentOperationRuns || !(yield* this.#pageStopped(tab))) return yield* Fiber.join(start);
+      if (agentOperationRuns || !(yield* this.#pageStopped(tab, showsDialogs))) return yield* Fiber.join(start);
       break;
     }
     yield* Fiber.interrupt(start);
@@ -5920,10 +5931,14 @@ export class BrowserHost {
     return yield* open();
   });
 
-  readonly #pageStopped = Effect.fn("BrowserHost.pageStopped")(function* (this: BrowserHost, tab: BrowserHostTab) {
+  readonly #pageStopped = Effect.fn("BrowserHost.pageStopped")(function* (
+    this: BrowserHost,
+    tab: BrowserHostTab,
+    showsDialogs: boolean,
+  ) {
     if (tab.secret) return false;
     if (tab.endingSilentPage || (!tab.contents.isDestroyed() && tab.contents.isCrashed())) return true;
-    if (tab.engine.dialog) return false;
+    if (showsDialogs && tab.engine.holdsPageQuestion) return false;
     return yield* this.#leaveSilentPage(tab.id);
   });
 
