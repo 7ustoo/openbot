@@ -92,6 +92,7 @@ import {
 } from "../model/composer-field";
 import { applyMarkdownListEdit, markdownListReturn } from "../model/composer-lists";
 import { largePastedText } from "../model/composer-paste";
+import { type InlinePrediction, withoutInlinePrediction } from "../model/composer-prediction";
 import { createComposerSendGate } from "../model/composer-send";
 import { type MentionSkill, suggestMentionSkills } from "../model/mention-skills";
 import { composerAction } from "../model/voice-dictation";
@@ -319,7 +320,13 @@ export const ChatComposer = memo(function ChatComposer({
           .slice(0, 8)
       : [];
   const tagSuggestions = [...referenceSuggestions, ...skillSuggestions];
-  const hasDraft = Boolean(draft.trim()) || files.length > 0;
+  const inlinePrediction = useRef<InlinePrediction | null>(null);
+  const [predictedDraft, setPredictedDraft] = useState("");
+  const keepInlinePrediction = (prediction: InlinePrediction | null) => {
+    inlinePrediction.current = prediction;
+    setPredictedDraft(prediction?.start === 0 ? prediction.text : "");
+  };
+  const hasDraft = Boolean(draft.trim() && draft !== predictedDraft) || files.length > 0;
   const inputRef = useRef<TextInputInstance>(null);
   const isFocused = useIsFocused();
   const latestTextRef = useRef(draft);
@@ -790,8 +797,9 @@ export const ChatComposer = memo(function ChatComposer({
     if (dictation?.busy) {
       void submitDictation(() => commitSpeech(dictation));
     } else {
-      const draft = latestTextRef.current;
-      void sendAndCloseField(fieldText === undefined ? draft : editMentionDraft(draft, fieldText));
+      const source = latestTextRef.current;
+      const draft = fieldText === undefined ? source : editMentionDraft(source, fieldText);
+      void sendAndCloseField(withoutInlinePrediction(draft, inlinePrediction.current));
     }
   }
 
@@ -1103,7 +1111,11 @@ export const ChatComposer = memo(function ChatComposer({
                 <Animated.View
                   style={[{ position: "absolute", left: FIELD_INSET, right: FIELD_INSET, bottom: 0 }, fieldSlideStyle]}
                 >
-                  <ComposerPasteTarget onPasteFiles={pasteFiles} onSubmitKey={submitKey}>
+                  <ComposerPasteTarget
+                    onPasteFiles={pasteFiles}
+                    onSubmitKey={submitKey}
+                    onInlinePrediction={keepInlinePrediction}
+                  >
                     <TextInput
                       ref={inputRef}
                       nativeID="chat-composer-input"
@@ -1135,11 +1147,12 @@ export const ChatComposer = memo(function ChatComposer({
                         textAlignVertical: "top",
                         ...fieldDirection,
                       }}
-                      onSelectionChange={({ nativeEvent }) =>
-                        setCursor(
-                          nativeEvent.selection.start === nativeEvent.selection.end ? nativeEvent.selection.end : -1,
-                        )
-                      }
+                      onSelectionChange={({ nativeEvent: { selection } }) => {
+                        const caret = selection.start === selection.end ? selection.end : -1;
+                        if (inlinePrediction.current && caret !== inlinePrediction.current.start)
+                          keepInlinePrediction(null);
+                        setCursor(caret);
+                      }}
                       onFocus={() => {
                         sendGate.focus();
                         setFocused(true);
