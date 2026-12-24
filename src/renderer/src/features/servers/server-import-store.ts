@@ -30,6 +30,7 @@ const runningImports = new Map<string, RunningImport>();
 export function createServerImportStore(
   serverId: string,
   calls: Pick<OpenBotDesktopApi["agentImport"], "choose" | "apply" | "discard">,
+  visible: () => boolean,
 ) {
   const restored = currentRun(runningImports, serverId);
   const [state, setState] = createStore<ImportState>({ ...(restored?.shown ?? IDLE) });
@@ -57,7 +58,7 @@ export function createServerImportStore(
       running.settledAt ??= Date.now();
       const latest = runningImports.get(serverId) ?? (outcome.phase === "review" ? running : null);
       if (disposed || latest !== running) return;
-      runningImports.delete(serverId);
+      if (visible()) runningImports.delete(serverId);
       show(outcome);
     });
   }
@@ -101,13 +102,17 @@ export function createServerImportStore(
     run({ source, shown, pending: importAgents(preview.token, keys, channelKeys), settledAt: null }, preview);
   }
 
+  function markSeen(): void {
+    if (runningImports.get(serverId)?.settledAt != null) runningImports.delete(serverId);
+  }
+
   function reset(): void {
     if (state.phase === "importing") return;
     discard(openPreview);
     show(IDLE);
   }
 
-  return { state, restoredSource: restored?.source ?? null, choose, apply, reset };
+  return { state, restoredSource: restored?.source ?? null, choose, apply, markSeen, reset };
 }
 
 function selected(preview: AgentImportPreview, keys: string[], channelKeys: string[]): AgentImportPreview {

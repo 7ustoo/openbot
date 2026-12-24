@@ -92,7 +92,7 @@ export function ServerImportPanel(
   const hermesCalls = props.hermes ? calls.hermes : undefined;
   const chooseHermes = props.hermes === "computer" ? hermesCalls?.chooseHermes : undefined;
 
-  const store = createServerImportStore(serverId, calls);
+  const store = createServerImportStore(serverId, calls, () => source() !== null && !folder());
   const [source, setSource] = createSignal<AgentImportSkillSource | null>(store.restoredSource);
 
   const [setups, setSetups] = createStore<Record<AgentImportSkillSource, AgentImportSetup>>({
@@ -209,6 +209,10 @@ export function ServerImportPanel(
     showHermes({ phase: "reading", error: null, preview: null, result: null });
     setFolder(false);
   };
+  const openSource = (next: AgentImportSkillSource) => {
+    setSource(next);
+    store.markSeen();
+  };
   const backToSources = () => {
     closeFolder();
     store.reset();
@@ -230,8 +234,8 @@ export function ServerImportPanel(
           transfer={Boolean(props.onOpenTransfer)}
           hermesFolder={props.hermes}
           onServer={props.onServer}
-          onHermes={() => setSource("hermes-agent")}
-          onGrok={() => setSource("grok-bot")}
+          onHermes={() => openSource("hermes-agent")}
+          onGrok={() => openSource("grok-bot")}
           onTransfer={() => props.onOpenTransfer?.()}
         />
       </Match>
