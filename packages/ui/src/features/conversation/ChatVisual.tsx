@@ -95,8 +95,28 @@ interface ChatVisualProps {
   remoteContent?: boolean | undefined;
 }
 
+function createHeldReply(shownPage: () => string | undefined) {
+  const [text, setText] = createSignal<string | null>(null);
+  let used = false;
+  createEffect(createMemo(shownPage), () => {
+    used = false;
+    setText(null);
+  });
+  return {
+    text,
+    clear: () => setText(null),
+    hold: (value: string) => {
+      if (used) setText(value);
+    },
+    markUsed: () => {
+      used = true;
+    },
+  };
+}
+
 export function ChatVisual(props: ChatVisualProps) {
   const { t } = useText();
+  const heldReply = createHeldReply(() => props.pageKey ?? props.html ?? props.src);
   return (
     <Show
       when={!props.failed && (props.html !== undefined || props.src !== undefined)}
@@ -109,12 +129,12 @@ export function ChatVisual(props: ChatVisualProps) {
         </div>
       }
     >
-      <VisualFrame {...props} />
+      <VisualFrame {...props} heldReply={heldReply} />
     </Show>
   );
 }
 
-function VisualFrame(props: ChatVisualProps) {
+function VisualFrame(props: ChatVisualProps & { heldReply: ReturnType<typeof createHeldReply> }) {
   const { t } = useText();
   const [theme, setTheme] = createSignal<ChatVisualTheme>();
   const [reported, setReported] = createSignal<number>();
@@ -122,9 +142,7 @@ function VisualFrame(props: ChatVisualProps) {
   const [image, setImage] = createSignal<ImageLightboxOpening | null>(null);
   const [selection, setSelection] = createSignal<{ text: string; rect: ChatVisualRect } | null>(null);
   const [running, setRunning] = createSignal(false);
-  const [heldReply, setHeldReply] = createSignal<string | null>(null);
   let frame: HTMLIFrameElement | undefined;
-  let pageUsed = false;
   let box: HTMLDivElement | undefined;
   let fullscreenOpener: Element | null = null;
   const staticPage = createMemo(() => props.remoteContent !== true && !running());
@@ -215,7 +233,7 @@ function VisualFrame(props: ChatVisualProps) {
         return;
       case "focused":
         if (document.activeElement !== frame) return;
-        pageUsed = true;
+        props.heldReply.markUsed();
         props.onUse?.();
         return;
       case "open-link": {
@@ -241,10 +259,10 @@ function VisualFrame(props: ChatVisualProps) {
       case "message":
         if (!props.onMessage) return reply(null);
         if (!userActed()) {
-          if (pageUsed) setHeldReply(message.text);
+          props.heldReply.hold(message.text);
           return reply(null);
         }
-        setHeldReply(null);
+        props.heldReply.clear();
         exitFullscreen();
         props.onMessage(message.text);
         return reply({});
@@ -286,7 +304,7 @@ function VisualFrame(props: ChatVisualProps) {
     }
   };
   const addHeldReply = (text: string) => {
-    setHeldReply(null);
+    props.heldReply.clear();
     exitFullscreen();
     props.onMessage?.(text);
   };
@@ -322,11 +340,6 @@ function VisualFrame(props: ChatVisualProps) {
       box?.removeEventListener("toggle", onToggle);
       box?.removeEventListener("click", onBoxClick);
     };
-  });
-  const shownPage = createMemo(() => props.pageKey ?? props.html ?? props.src);
-  createEffect(shownPage, () => {
-    pageUsed = false;
-    setHeldReply(null);
   });
   let shownScheme = untrack(documentColorScheme);
   createEffect(documentColorScheme, (scheme) => {
@@ -374,7 +387,7 @@ function VisualFrame(props: ChatVisualProps) {
               </Button>
             </div>
           </Show>
-          <Show when={heldReply()}>
+          <Show when={props.heldReply.text()}>
             {(text) => (
               <section class="chat-visual-held-reply" aria-label={t("chat.visual.heldReply")} aria-live="polite">
                 <div class="chat-visual-held-reply-body">
@@ -390,7 +403,7 @@ function VisualFrame(props: ChatVisualProps) {
                   type="button"
                   aria-label={t("chat.visual.dismissHeldReply")}
                   title={t("chat.visual.dismissHeldReply")}
-                  onClick={() => setHeldReply(null)}
+                  onClick={() => props.heldReply.clear()}
                 >
                   <CloseIcon />
                 </Button>
