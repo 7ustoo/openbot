@@ -1,11 +1,13 @@
+import { plainLatinLetters } from "@openbot/contracts/search-text";
 import { createMemo, Show } from "solid-js";
 
 const foldChar = (char: string) =>
-  char
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[\s_/-]/g, " ");
+  plainLatinLetters(
+    char
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase(),
+  ).replace(/[\s_/-]/g, " ");
 
 function foldName(text: string) {
   let folded = "";

@@ -25,7 +25,7 @@ import {
   requiredNumberColumn,
   requiredStringColumn,
 } from "./database-rows";
-import { COLLAPSE_WHITESPACE_FUNCTION } from "./text-functions";
+import { COLLAPSE_WHITESPACE_FUNCTION, LOWERCASE_FUNCTION } from "./text-functions";
 
 export interface MessageSearchPlan {
   readonly normalized: string;
@@ -73,8 +73,11 @@ function longestSearchTerm(normalized: string): string {
   return normalized.split(" ").reduce((longest, term) => (term.length > longest.length ? term : longest));
 }
 
+const LOWERCASE_DOTTED_CAPITAL_I = "i\u0307";
+
 export function searchTermCanUseIndex(normalized: string): boolean {
-  return [...longestSearchTerm(normalized)].length >= 3;
+  const term = longestSearchTerm(normalized);
+  return [...term].length >= 3 && !term.includes(LOWERCASE_DOTTED_CAPITAL_I);
 }
 
 export function runMessageSearch(
@@ -85,14 +88,15 @@ export function runMessageSearch(
   const { normalized, limit, offset } = plan;
   const pattern = `%${escapeLike(normalized)}%`;
   const storedText = "json_extract(message.message_json, '$.text')";
-  const textMatch = `LOWER(${storedText}) LIKE ? ESCAPE '\\'`;
+  const lowercase = /^\p{ASCII}*$/u.test(normalized) ? "LOWER" : LOWERCASE_FUNCTION;
+  const textMatch = `${lowercase}(${storedText}) LIKE ? ESCAPE '\\'`;
   const terms = normalized.split(" ");
   const longestTerm = longestSearchTerm(normalized);
   const ftsPhrase = plan.useIndex ? `"${longestTerm.replaceAll('"', '""')}"` : null;
   const ftsFilter = plan.useIndex ? `message.rowid IN (${INDEXED_OR_PENDING_CANDIDATES}) AND ` : "";
   const textFilter =
     terms.length > 1
-      ? `${ftsFilter}${textMatch} AND LOWER(${COLLAPSE_WHITESPACE_FUNCTION}(${storedText})) LIKE ? ESCAPE '\\'`
+      ? `${ftsFilter}${textMatch} AND ${lowercase}(${COLLAPSE_WHITESPACE_FUNCTION}(${storedText})) LIKE ? ESCAPE '\\'`
       : `${ftsFilter}${textMatch}`;
   const textParameters = [
     ...(ftsPhrase === null ? [] : [ftsPhrase]),
