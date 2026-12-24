@@ -55,6 +55,8 @@ import { useCustomProviders } from "../custom-providers/custom-providers-context
 import { serverHasDashboardPages } from "../dashboard/dashboard-access";
 import { requestDashboardPage } from "../dashboard/dashboard-pages-store";
 import { dashboardPort } from "../dashboard/dashboard-port";
+import { DesktopFirstMorningPrompt } from "../first-morning/DesktopFirstMorningPrompt";
+import { createFirstMorning } from "../first-morning/first-morning-controller";
 import { isSetupStarted } from "../onboarding/first-run-profile";
 import { specialistTasks } from "../onboarding/first-run-specialist-tasks";
 import { specialistRole } from "../onboarding/first-run-specialists";
@@ -483,7 +485,16 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
       else setup.setFirstChat(undefined);
     },
   );
+  const morning = createFirstMorning({
+    accountId: () => (platform.secondaryWindow || platform.landingPreview ? undefined : props.account().id),
+    server: activeServer,
+    agentId: () => activeAgent()?.id,
+    messages: activeMessages,
+    turnActive: () => Boolean(activeTurns()[activeAgent()?.id ?? ""]),
+    seen: () => platform.appFocused() && !windowPage.conversationCovered(),
+  });
   const firstChat = createMemo(() => {
+    if (morning.card()) return () => <DesktopFirstMorningPrompt morning={morning} />;
     const target = welcome();
     const agent = activeAgent();
     if (!target || target.agentId !== agent?.id || target.threadId !== agent.threadId) return;

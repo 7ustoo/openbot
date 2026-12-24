@@ -103,6 +103,21 @@ const GAME_STUDIO_PROBLEMS = [
   "space",
 ] as const;
 
+const FIRST_MORNING_ACTIONS = [
+  "eligible",
+  "offered",
+  "accepted",
+  "declined",
+  "changed_time",
+  "changed_weekly",
+  "keep_awake",
+  "phone",
+  "undone",
+  "run_finished",
+  "opened",
+] as const;
+const FIRST_MORNING_GROUPS = ["treatment", "control"] as const;
+
 interface DesktopAnalyticsEvents {
   desktop_app_opened: { setup_completed: boolean; signed_in: boolean };
   app_updated: { from_version: string; to_version: string };
@@ -185,6 +200,12 @@ interface DesktopAnalyticsEvents {
     server_kind: ServerKind;
     result: AnalyticsResult;
     problem?: (typeof GAME_STUDIO_PROBLEMS)[number] | undefined;
+  };
+  first_morning_action: {
+    action: (typeof FIRST_MORNING_ACTIONS)[number];
+    group: (typeof FIRST_MORNING_GROUPS)[number];
+    server_kind: ServerKind;
+    result: AnalyticsResult;
   };
   server_opened: {
     server_kind: ServerKind;
@@ -499,6 +520,7 @@ const EVENT_PROPERTY_ALLOWLIST = {
   routine_action: ["action", "trigger_type", "duration_ms", "result", "failure_code"],
   workflow_action: ["action", "node_kind", "duration_ms", "result", "failure_code"],
   game_studio_action: ["action", "server_kind", "result", "problem"],
+  first_morning_action: ["action", "group", "server_kind", "result"],
   team_action: ["action", "result", "server_kind", "role", "email_bound", "entry_point", "failure_code"],
   server_opened: ["server_kind", "connection_state", "result", "duration_ms", "saved_ms"],
   browser_action: ["action", "result", "failure_code"],
@@ -687,6 +709,7 @@ const EVENT_ACTIONS: Partial<Record<AnalyticsEventName, readonly string[]>> = {
   routine_action: ["create", "update", "delete", "test"],
   workflow_action: WORKFLOW_ACTIONS,
   game_studio_action: GAME_STUDIO_ACTIONS,
+  first_morning_action: FIRST_MORNING_ACTIONS,
   team_action: [
     "server_selected",
     "server_joined",
@@ -786,6 +809,7 @@ const EVENT_ENUMS: Partial<Record<AnalyticsEventName, Readonly<Record<string, re
   usage_viewed: { scope: ["agent", "server"] },
   workflow_action: { node_kind: WORKFLOW_NODE_KINDS },
   game_studio_action: { problem: GAME_STUDIO_PROBLEMS },
+  first_morning_action: { group: FIRST_MORNING_GROUPS },
   credits_card_action: { card: ["hold", "approval"], media_kind: ["image", "video"] },
 };
 

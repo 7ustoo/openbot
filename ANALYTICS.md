@@ -19,14 +19,14 @@ Every event has these low-cardinality properties:
 - `surface`: `desktop`, `desktop_host`, `landing`, `web`, `mobile`, `extension`, `account_api`, or `signal`;
 - `environment`: currently `production` only;
 - `event_schema_version`: the integer schema generation of that surface: currently `19` on `desktop`,
-  `32` on `desktop_host`, `10` on `landing`, `34` on `account_api`, `9` on `mobile`, `7` on `web`, `2` on `extension`, and `4` on
+  `33` on `desktop_host`, `10` on `landing`, `34` on `account_api`, `9` on `mobile`, `7` on `web`, `2` on `extension`, and `4` on
   `signal`;
 - `app_version` and `platform` on desktop surfaces, and on `extension` (`platform: chrome`);
 - `acquisition_source` on landing surfaces: `direct`, `search`, `social`, `github`, or `other`;
 - `source_platform` on landing surfaces: an allowlisted platform name, or `unknown`.
 
 Each surface counts its own generations, so a report filters by `surface` and that surface's current
-generation. Desktop generation 19 and web generation 7 add `default_interval` on `hosted_server_plans_action` and `license_action`, and `interval` on the reminder actions of `license_action`. Desktop generation 18 and web generation 6 add `game_studio_action`. Desktop generation 17 and web generation 5 add `onboarding_answers`, and `agent_action` `create` with `in_setup` for the agents that setup makes. Extension generation 2 adds `kind: approval` with `decision: accept` or `decline` on `agent_input_action`. Desktop generation 16 and web generation 4 add commercial license reminder actions,
+generation. Desktop generation 19 and web generation 7 add `default_interval` on `hosted_server_plans_action` and `license_action`, and `interval` on the reminder actions of `license_action`, and add `first_morning_action`. Desktop generation 18 and web generation 6 add `game_studio_action`. Desktop generation 17 and web generation 5 add `onboarding_answers`, and `agent_action` `create` with `in_setup` for the agents that setup makes. Extension generation 2 adds `kind: approval` with `decision: accept` or `decline` on `agent_input_action`. Desktop generation 16 and web generation 4 add commercial license reminder actions,
 their dismissal method, and the reminder as an entry point for license purchases and sales contact.
 Mobile generation 9 adds `failure_phase` and the `websocket` route to `mobile_connection_action`.
 Host generation 33 adds `before_main_ms`, `main_entry_ms`, `main_loaded_ms`, `system_certificates_ms` and `main_setup_ms` on `system_startup`. Host generation 32 adds `system_proactivity`. Host generation 31 adds `provider_local_server_*` and `provider_<id>_sample_pct` on `system_resources`. Host generation 30 adds `system_renderer_profile`. Host generation 29 adds `system_telemetry_disabled`. Host generation 28 adds `main_js_heap_mb_p95` and `main_js_heap_mb_max` on `system_resources`. Host generation 27 adds `session_start` on `system_turn_completed`. Host generation 26 does not send `workspace_ready_ms` on `system_startup` when the start showed sign-in, setup or a required update before the workspace. Host generation 25 adds `sync_ms` on `system_remote_connect`. Mobile generation 8 adds `transport` (`native` or `web_view`) on `mobile_connection_action`. Mobile generation 7 adds `mobile_app_started`. Desktop generation 15 and web generation 3 add `server_opened`. Mobile generation 6 adds `server_opened`, and `ticket_ms`, `bridge_ms`, `compatibility_ms` and `launch_ms` on `mobile_connection_action`. Host generation 24 adds `system_context_compaction`, and `context_tokens`, `context_window_tokens` and `context_compacted` on `system_turn_completed`. Host generation 23 adds `main_db_commit_ms_p95`, `main_db_commit_ms_max`, `main_db_commit_count` and `main_db_slow_commit_count` on `system_resources`. Host generation 22 adds `system_credit_media`. Desktop generation 14 adds `credits_card_action`. Signal generation 4 adds `webhook_answers_504` on `signal_capacity`. Signal generation 3 adds `network_in_bytes` and `network_out_bytes` on `signal_capacity`. Host generation 21 adds `signal_home` on `system_remote_connect`. Host generation 20 adds `window_gone_count` on `system_resources`. Host generation 19 adds `system_main_loop_profile`. Host generation 18 adds the app window heap figures (`window_js_heap_mb_p95`,
@@ -209,6 +209,7 @@ queue: an event that fails to send is dropped. Each extension event and property
 | `routine_action` | Are routines adopted and reliable? | Routine operation completed; `duration_ms` measures execution time. From desktop generation 13, a save that the host refused at the webhook route limit has `failure_code: webhook_route_limit` |
 | `credits_card_action` | Which buttons do people use on the credits and approval cards of agent images and videos? | From desktop generation 14, on desktop and on the web client (`surface: web`). `card`: `hold` (the card that asks for credits) or `approval` (the card that asks to allow a paid image or video). `action`: `buy`, `enable`, `continue`, `skip`, `mute` or `unmute` on `hold`; `allow` or `set_default` on `approval`. `server_kind`: `local`, `remote` (a joined server, and always on the web client) or `unknown`. `set_default` adds `media_kind`. `continue` and `enable` add `still_short` (the agent still does not have enough credits). `buy` is sent when the buy page opens. `result` is `succeeded` or `failed`, with `failure_code: response_failed`. A decline of the approval card is an `agent_input_action` with `decision: decline`; the host answer of each card is in `system_credit_media`. Model names, prompts and amounts are never sent; see `system_credit_media` and `credit_action` |
 | `game_studio_action` | Do people make, play and share games in App Studio, and what stops them? | From desktop generation 18 and web generation 6, an App Studio action that the user started completed. `action`: `create`, `play` (the user selected Play or Play new version), `restore_version` (also Undo), `share` (a new link or an update of the link), `stop_share`, `save_app` or `delete`. `server_kind`: `local`, `remote` (a joined server, and always on the web client) or `unknown`. `result`: `succeeded` or `failed`. A failure adds `problem`: `broken`, `busy`, `changed`, `empty`, `failed`, `large`, `limit`, `offline`, `secret`, `sign_in` or `space`. The separate game window sends nothing. Game names, ideas, files, links and IDs are never sent |
+| `first_morning_action` | Does a repeat of the first task on the next morning bring new users back? | From desktop generation 19 and web generation 7, a step of the first morning test. `action`: `eligible` (the first useful reply to a task in the first chat of a new workspace, or of the first agent on a joined server, once for each workspace on that computer or browser), `offered` (the card is on the screen), `accepted`, `declined`, `changed_time` (opened the routine settings from the card), `changed_weekly`, `keep_awake`, `phone` (opened the phone pairing from the card), `undone` (also a removal of the routine before its first scheduled run), `run_finished` (the first scheduled run ended) or `opened` (the user saw the chat after that run). `group`: `treatment` or `control`. The control group sends only `eligible`. `server_kind`: `local`, `remote` or `unknown`. `result` is `failed` on `accepted` when the routine was not saved, and on `run_finished` when the run failed. The task, its time and the routine ID are never sent. The app sends `run_finished` and `opened` when it is open; a result that the user reads on the phone does not send `opened` |
 | `workflow_action` | Are workflows adopted, and which canvas actions fail? | From desktop generation 12, a workflow operation that the user started completed. `action`: `create`, `rename`, `delete`, `run`, `run_step`, `stop_step`, `stop_run`, `retry_step`, `approve`, `reject`, `restore_version` or `rotate_webhook_secret`. `run_step` adds `node_kind` when the node is saved. `duration_ms` measures the call. Failures: `create_failed`, `update_failed`, `delete_failed`, `request_failed`, `cancel_failed`, `response_failed`, and from desktop generation 13 `webhook_route_limit` (the host refused a new webhook route at its limit). The workflow that the app makes when a server has none is not sent. Titles, texts, IDs and secrets are never sent |
 | `server_opened` | How long does a server take to show its workspace after the user picks it? | From desktop generation 15, web generation 3 and mobile generation 6, once for each switch from one server to another that the user starts. `server_kind`: `local` or `remote` (always `remote` on the web client and on mobile). `connection_state`: the state of the picked server at the pick: `online`, `connecting`, `offline`, `error` or `incompatible`; mobile also sends `unknown`. `duration_ms`: from the pick until the workspace of that server is loaded from the server (desktop and web), or until its agent list shows while the server is online (mobile). `saved_ms`: from the pick until the saved copy of that workspace shows (on mobile, the agent list while the server is not online yet), sent only when a saved copy showed first. `result`: `succeeded`, or `cancelled` when the user picked another server before the workspace loaded. Server names and IDs are never sent |
 | `team_action` | Does team setup and invitation convert? | Requested team operation completed. From desktop generation 10, `invite_link_copied` and `invite_qr_shown` show how an invitation is shared |
@@ -380,6 +381,9 @@ and only a loopback `http:` origin is accepted.
     `outcome` shows which agents use credits, on which models, and how often a card stops them;
     `credits_card_action` (`desktop` and `web` generation 14 and later) by `card` and `action` counts
     the card buttons.
+15. First morning test: the unique profiles of `first_morning_action` `eligible`
+    (`desktop` generation 19 and later, `web` generation 7 and later) by `group`. See
+    [how to read the first morning test](#first-morning-test).
 
 ### Default billing interval test
 
@@ -421,6 +425,25 @@ Every dashboard must filter by the intended `surface` and that surface's current
 `event_schema_version`. Website bounce
 uses OpenPanel's standard single-`screen_view` definition. Do not emit synthetic screen views to
 change it; use the engaged-session report for meaningful landing activity.
+
+### First morning test
+
+New workspaces get the group from a hash of the account ID, about half each, so one account has the
+same group on each computer. The control group keeps the earlier first chat prompts.
+
+1. Take the unique profiles of `eligible` by `group`. The day of the first `eligible` is day 0. Do
+   not start from `offered` or `accepted`: only the treatment group sends them.
+2. Day-1 return: the share of these profiles with a `message_send` or a `system_turn_completed` with
+   `origin = user` on day 1. Week-1 return: the same on one of the days 7 to 13. Do not count
+   routine turns: the treatment group has them without a user.
+3. Compare the two shares with a two-proportion test, after each profile had its full 13 days. Set
+   the number of profiles before you read the result.
+4. The treatment funnel is `offered`, `accepted`, `run_finished`, `opened`. A high `undone` or
+   `declined` share shows a bad offer.
+
+To end the test, change `FIRST_MORNING_TEST` in
+`src/renderer/src/features/first-morning/first-morning-plan.ts`: `everyone` gives the offer to all new
+workspaces, and `off` removes it. Routines that users already made stay.
 
 ## Campaign attribution and processing delay
 
@@ -485,6 +508,7 @@ the OpenBot account ID. Filter each row by its `surface` and that surface's curr
 | Sign in | `account_sign_in_completed`, `result = succeeded` | Desktop, and mobile from generation 3. The web app does not send it |
 | `onboarding_completed` | `onboarding_completed`, `surface = desktop` or `mobile` | `preferred_provider` and `path` on desktop; `skipped` on both. `onboarding_step` gives the steps, and `onboarding_answers` the answers on desktop and web |
 | First value action | First `system_turn_completed` with `origin = user` and `status = completed` for a `profileId` | The product metric |
+| First morning test | `first_morning_action`, `action = eligible`, by `group` | Unique profiles. See [First morning test](#first-morning-test) |
 | Engagement work | `system_turn_completed`, `origin = user` | `status` gives success or failure |
 | `agent_action` | `agent_action` | `result` is `succeeded` or `failed`; `failure_code` on failure |
 | Trial started | None | OpenBot has no trial period |

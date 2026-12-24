@@ -265,6 +265,7 @@ import {
   defaultAssistanceSettings,
 } from "@openbot/contracts/team-protocol/proactive-assistance-v1";
 import { sourceText } from "@openbot/i18n/source";
+import { nextRoutineOccurrence } from "@openbot/team-client/routine-schedule";
 import {
   AGENT_IMPORT_PREVIEW,
   AGENT_IMPORT_SKILL,
@@ -1615,6 +1616,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   }): Routine {
     const now = new Date().toISOString();
     const routineId = crypto.randomUUID();
+    const nextRunAt = nextRoutineOccurrence(input.schedule, input.timezone, new Date()).toISOString();
     return {
       id: routineId,
       agentId: input.agentId,
@@ -1631,7 +1633,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         id: crypto.randomUUID(),
         routineId,
         schedule: input.schedule,
-        nextRunAt: new Date(Date.now() + 3_600_000).toISOString(),
+        nextRunAt,
         createdAt: now,
         updatedAt: now,
       },

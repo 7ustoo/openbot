@@ -1,0 +1,269 @@
+import type { ServerSummary } from "@openbot/contracts/ipc";
+import type { AgentMessage } from "@openbot/ui/data";
+import { useText } from "@openbot/ui/text";
+import { createEffect, createMemo, createSignal, untrack } from "solid-js";
+import { desktopAnalytics } from "../../analytics";
+import type { ConversationRuntime } from "../conversation/conversation-runtime";
+import { trackRoutineAction } from "../conversation/routine-analytics";
+import { localTimeZone, routineActiveSaveInput, routineScheduleOf } from "../conversation/routine-summary";
+import type { RoutineEditorRecord, RoutinesPort } from "../conversation/routines-port";
+import { routineNameOf } from "../onboarding/first-run-weekly";
+import { scheduleRoutinePorts } from "../schedule/schedule-routine-create";
+import { trackFirstMorning } from "./first-morning-analytics";
+import {
+  type FirstMorningPlan,
+  firstMorningPlan,
+  firstMorningTask,
+  lastMorning,
+  nextMorning,
+  weeklyMorningPlan,
+} from "./first-morning-plan";
+import { type AcceptedFirstMorning, firstMorningRecord, saveFirstMorning } from "./first-morning-store";
+
+const TRACKED_RUNS = 20;
+
+export interface FirstMorningChat {
+  accountId: () => string | undefined;
+  server: () => ServerSummary | undefined;
+  agentId: () => string | undefined;
+  messages: () => readonly AgentMessage[];
+  turnActive: () => boolean;
+  seen: () => boolean;
+  runtime?: ConversationRuntime | undefined;
+}
+
+export type FirstMorningController = ReturnType<typeof createFirstMorning>;
+
+export function createFirstMorning(chat: FirstMorningChat) {
+  const { t } = useText();
+  const [routine, setRoutine] = createSignal<RoutineEditorRecord>();
+
+  const record = createMemo(() => {
+    const saved = firstMorningRecord();
+    return saved && saved.accountId === chat.accountId() && saved.serverId === chat.server()?.id ? saved : undefined;
+  });
+  const accepted = createMemo((): AcceptedFirstMorning | undefined => {
+    const saved = record();
+    return saved && "routineId" in saved ? saved : undefined;
+  });
+  const agentId = createMemo(() => record()?.agentId);
+  const inChat = createMemo(() => agentId() !== undefined && agentId() === chat.agentId());
+  const port = createMemo((): RoutinesPort | undefined => {
+    const id = agentId();
+    return id === undefined ? undefined : scheduleRoutinePorts(chat.server(), chat.runtime)?.(id);
+  });
+  const serverKind = () => untrack(chat.server)?.kind;
+
+  createEffect(
+    () => {
+      const saved = record();
+      if (saved?.stage !== "waiting" || !inChat() || chat.turnActive() || !port()?.endTimes) return undefined;
+      return firstMorningTask({
+        messages: chat.messages(),
+        setupTask: saved.setupTask,
+        ignored: [t("onboarding.chat.tour")],
+      });
+    },
+    (task) => {
+      const saved = untrack(record);
+      if (task === undefined || saved?.stage !== "waiting") return;
+      trackFirstMorning("eligible", saved.group, serverKind());
+      saveFirstMorning(saved.group === "treatment" ? { ...saved, stage: "offered", task } : undefined);
+    },
+  );
+
+  async function refresh(source: RoutinesPort, routineId: string): Promise<void> {
+    const routines = await source.list();
+    const saved = untrack(accepted);
+    if (saved?.routineId !== routineId) return;
+    const current = routines.find(({ id }) => id === routineId);
+    if (!current) {
+      if (!saved.firstRunDone) trackFirstMorning("undone", saved.group, serverKind());
+      saveFirstMorning(undefined);
+      return;
+    }
+    setRoutine(current);
+    if (saved.firstRunDone) return;
+    const runs = await source.listRuns(routineId, TRACKED_RUNS);
+    const latest = untrack(accepted);
+    if (latest?.routineId !== routineId || latest.firstRunDone) return;
+    const done = runs.find(
+      ({ kind, status }) => kind === "scheduled" && (status === "succeeded" || status === "failed"),
+    );
+    if (!done) return;
+    trackFirstMorning("run_finished", latest.group, serverKind(), done.status === "succeeded" ? "succeeded" : "failed");
+    saveFirstMorning({ ...latest, firstRunDone: true });
+  }
+
+  const routineId = createMemo(() => accepted()?.routineId);
+  createEffect(
+    () => {
+      const source = port();
+      const id = routineId();
+      return source && id !== undefined ? { source, id } : undefined;
+    },
+    (tracked) => {
+      if (!tracked) return;
+      const reload = () => void refresh(tracked.source, tracked.id).catch(() => undefined);
+      reload();
+      return tracked.source.subscribe(reload);
+    },
+  );
+
+  createEffect(
+    () => accepted()?.firstRunDone === true && inChat() && chat.seen(),
+    (opened) => {
+      const saved = untrack(accepted);
+      if (!opened || !saved) return;
+      trackFirstMorning("opened", saved.group, serverKind());
+      saveFirstMorning(undefined);
+    },
+  );
+
+  async function create(source: RoutinesPort, task: string, plan: FirstMorningPlan): Promise<RoutineEditorRecord> {
+    const startedAt = performance.now();
+    const analytics = desktopAnalytics.scope();
+    const tracked = { triggerKind: "schedule", schedule: plan.schedule } as const;
+    try {
+      const { routine: created } = await source.save({
+        routineId: null,
+        name: routineNameOf(task),
+        instruction: t("onboarding.chat.morning.instruction", { task }),
+        active: true,
+        timezone: plan.timezone,
+        schedule: plan.schedule,
+        trigger: { kind: "schedule", schedule: plan.schedule },
+        ...(source.missedPolicy ? { missedPolicy: "run-once" } : {}),
+        ...(source.runIn ? { runIn: "chat" } : {}),
+        ...(source.endTimeInSave ? { endsAt: plan.endsAt } : {}),
+      });
+      if (!source.endTimeInSave)
+        try {
+          await source.setEndTime?.(created.id, plan.endsAt);
+        } catch (caught) {
+          const removed = await source.remove(created.id).then(
+            () => true,
+            () => false,
+          );
+          if (removed) throw caught;
+        }
+      trackRoutineAction(analytics, "create", tracked, startedAt, "succeeded");
+      return created;
+    } catch (caught) {
+      trackRoutineAction(analytics, "create", tracked, startedAt, "failed", caught);
+      throw caught;
+    }
+  }
+
+  async function accept(): Promise<void> {
+    const saved = untrack(record);
+    const source = untrack(port);
+    if (saved?.stage !== "offered" || !source) return;
+    const { accountId, serverId, agentId, group, startedAt, task } = saved;
+    const plan = firstMorningPlan(new Date(), localTimeZone());
+    try {
+      const created = await create(source, task, plan);
+      trackFirstMorning("accepted", saved.group, serverKind());
+      setRoutine(created);
+      saveFirstMorning({
+        accountId,
+        serverId,
+        agentId,
+        group,
+        startedAt,
+        stage: "confirming",
+        routineId: created.id,
+        acceptedAt: new Date().toISOString(),
+      });
+    } catch (caught) {
+      trackFirstMorning("accepted", saved.group, serverKind(), "failed");
+      throw caught;
+    }
+  }
+
+  function decline(): void {
+    const saved = untrack(record);
+    if (saved?.stage !== "offered") return;
+    trackFirstMorning("declined", saved.group, serverKind());
+    saveFirstMorning(undefined);
+  }
+
+  function shown(): void {
+    const saved = untrack(record);
+    if (saved?.stage !== "offered" || saved.seen) return;
+    trackFirstMorning("offered", saved.group, serverKind());
+    saveFirstMorning({ ...saved, seen: true });
+  }
+
+  function confirm(): void {
+    const saved = untrack(accepted);
+    if (saved) saveFirstMorning({ ...saved, stage: "running" });
+  }
+
+  async function undo(): Promise<void> {
+    const saved = untrack(accepted);
+    const source = untrack(port);
+    if (!saved || !source) return;
+    await source.remove(saved.routineId);
+    if (untrack(accepted)?.routineId !== saved.routineId) return;
+    trackFirstMorning("undone", saved.group, serverKind());
+    saveFirstMorning(undefined);
+  }
+
+  async function changeToWeekly(): Promise<void> {
+    const saved = untrack(accepted);
+    const source = untrack(port);
+    if (!saved || !source) return;
+    const current = (await source.list()).find(({ id }) => id === saved.routineId);
+    if (!current) return;
+    const { schedule, endsAt } = weeklyMorningPlan(routineScheduleOf(current), current.timezone, new Date());
+    if (!source.endTimeInSave) await source.setEndTime?.(current.id, endsAt);
+    const { routine: changed } = await source.save({
+      ...routineActiveSaveInput(current, true),
+      schedule,
+      trigger: { kind: "schedule", schedule },
+      ...(source.endTimeInSave ? { endsAt } : {}),
+    });
+    trackFirstMorning("changed_weekly", saved.group, serverKind());
+    setRoutine(changed);
+  }
+
+  function trackChoice(action: "changed_time" | "phone" | "keep_awake"): void {
+    const saved = untrack(accepted);
+    if (saved) trackFirstMorning(action, saved.group, serverKind());
+  }
+
+  const card = createMemo(() => {
+    const stage = record()?.stage;
+    if (!inChat() || !port()) return undefined;
+    return stage === "offered" || stage === "confirming" ? stage : undefined;
+  });
+  const planned = createMemo(() => {
+    const current = routine();
+    if (!current || current.id !== routineId()) return undefined;
+    const { id, name, timezone, active } = current;
+    const schedule = routineScheduleOf(current);
+    const now = new Date();
+    return {
+      id,
+      name,
+      timezone,
+      weekly: schedule.kind === "weekly",
+      next: active ? nextMorning(schedule, timezone, now) : undefined,
+      last: lastMorning(schedule, timezone, now, current.endsAt),
+    };
+  });
+
+  return {
+    card,
+    planned,
+    server: chat.server,
+    accept,
+    decline,
+    shown,
+    confirm,
+    undo,
+    changeToWeekly,
+    trackChoice,
+  };
+}
