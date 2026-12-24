@@ -208,6 +208,12 @@ export function redactPostText(value: string): string {
   return maskWholeRegisteredSecrets(applyKeyFormatRules(value));
 }
 
+export function redactSourceFile(value: string): string {
+  const marked = markRegisteredSecrets(value);
+  const redacted = applyKeyFormatRules(marked);
+  return marked === value ? redacted : redacted.replace(MARKERS, "[redacted]");
+}
+
 const POST_TOKEN_CHARACTER = /[\p{L}\p{N}._~+@%-]/u;
 const POST_TOKEN_TAIL = /^[\p{L}\p{N}._~+@-]*/u;
 const PERCENT_ESCAPE_BEFORE = /%[0-9A-Fa-f]{2}$/u;

@@ -1,0 +1,78 @@
+import { randomBytes } from "node:crypto";
+import { redactText, registerSecretValue, toLogValue } from "@openbot/logging";
+import { describe, expect, it } from "vitest";
+import { safeGitHubResult } from "./github-mcp-results";
+
+const KNOWN_KEY = `ghp_${randomBytes(18).toString("hex")}`;
+const SAVED_SECRET = `Saved${randomBytes(12).toString("hex")}`;
+const PRIVATE_KEY = `-----BEGIN PRIVATE KEY-----\n${randomBytes(48).toString("base64")}\n-----END PRIVATE KEY-----`;
+const DOWNLOADED = { type: "text", text: "successfully downloaded text file (SHA: 1f2e3d)" } as const;
+
+function readFile(path: string, text: string, scheme = "repo") {
+  const uri = `${scheme}://openbot-e2e/app/refs/heads/main/contents/${path}`;
+  const { content } = safeGitHubResult({
+    content: [DOWNLOADED, { type: "resource", resource: { uri, mimeType: "text/plain", text } }],
+  });
+  const file = content.at(-1);
+  if (file?.type !== "resource" || !("text" in file.resource)) throw new Error("The reply has no file text.");
+  return { content, text: file.resource.text };
+}
+
+const KUBERNETES_JSON = JSON.stringify(
+  {
+    automountServiceAccountToken: false,
+    imagePullSecrets: [{ name: "registry" }],
+    env: [{ name: "DB_PASSWORD", valueFrom: { secretKeyRef: { name: "db", key: "password" } } }],
+    volumes: [
+      { name: "tls", secret: { secretName: "tls-cert" } },
+      { name: "identity", projected: { sources: [{ serviceAccountToken: { path: "token" } }] } },
+    ],
+  },
+  null,
+  2,
+);
+
+describe("repository files in GitHub replies", () => {
+  it.each([
+    ["deploy/app.json", KUBERNETES_JSON],
+    ["deploy/app.yaml", "volumes:\n  - secret:\n      secretName: tls-cert\n"],
+    ["src/limits.ts", "export const limits = { max_tokens: 4096, apiKey: process.env.API_KEY };\n"],
+    ["package.json", '{\n  "dependencies": { "js-tokens": "^4.0.0", "cookie": "^1.0.0" }\n}\n'],
+  ])("keeps %s exact", (path, text) => {
+    const reply = readFile(path, text);
+    expect(reply.text).toBe(text);
+    expect(reply.content).toHaveLength(2);
+  });
+
+  it("masks saved secrets, known key formats and private keys, and says that the file changed", () => {
+    registerSecretValue(SAVED_SECRET);
+    const file = `label: x${SAVED_SECRET}y\nsaved: ${SAVED_SECRET}\nvalue: ${KNOWN_KEY}\n${PRIVATE_KEY}\nmax_tokens: 4096\n`;
+    const reply = readFile("config/app.yaml", file);
+    expect(reply.text).toBe("label: [redacted]\nsaved: [redacted]\nvalue: [redacted]\n[redacted]\nmax_tokens: 4096\n");
+    expect(reply.content).toHaveLength(3);
+    expect(reply.content[1]).toMatchObject({ type: "text", text: expect.stringContaining("not the exact file") });
+  });
+
+  it.each([".env", ".env.production", "deploy/server.env"])("masks each labeled value in %s", (path) => {
+    const reply = readFile(path, "DB_PASSWORD=hunter2hunter2\n");
+    expect(reply.text).toBe("DB_PASSWORD=[redacted]\n");
+    expect(reply.content).toHaveLength(3);
+  });
+
+  it("masks labeled values in each reply that is not a repository file", () => {
+    expect(readFile("notes.txt", "password: hunter2hunter2", "ui").text).toBe("password: [redacted]");
+    const { content, structuredContent } = safeGitHubResult({
+      content: [{ type: "text", text: "password: hunter2hunter2" }],
+      structuredContent: { password: "hunter2hunter2" },
+    });
+    expect(content).toEqual([{ type: "text", text: "password: [redacted]" }]);
+    expect(structuredContent).toEqual({ password: "[redacted]" });
+  });
+
+  it("masks the same file fully in a log", () => {
+    registerSecretValue(SAVED_SECRET);
+    const text = `password: hunter2hunter2\nsaved: ${SAVED_SECRET}\nvalue: ${KNOWN_KEY}`;
+    for (const logged of [redactText(text), JSON.stringify(toLogValue({ text }))])
+      for (const secret of ["hunter2hunter2", SAVED_SECRET, KNOWN_KEY]) expect(logged).not.toContain(secret);
+  });
+});
