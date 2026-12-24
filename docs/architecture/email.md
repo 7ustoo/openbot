@@ -777,7 +777,8 @@ and no capability or client change is needed. `application-services.ts` gives th
   original with `> […]`, so the text always fits on the card and the card shows all that goes out. The
   Email page and workflows do not add the original. `splitEmailQuote` finds this block at the end of a
   text, so the designs and the composers of the desktop, the web client and the phone keep it apart
-  from the signature. `template` uses the design of a template, and
+  from the signature, also with answers that a person typed between its lines. A signature line below
+  the block ends this: the text is then all own text. `template` uses the design of a template, and
   its subject and text when the agent gives none. With `draft` the mail goes to Drafts.
   Otherwise the agent gets no answer until a person presses Send on the confirm card in the chat.
   The send runs only on that press. The mailbox is a shared team inbox, so a member may press Send

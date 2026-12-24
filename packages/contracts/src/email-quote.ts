@@ -3,7 +3,7 @@ import type { EmailMessage, EmailPerson } from "./ipc-email";
 const MARKER = "-----Original Message-----";
 const BLOCK_START = `${MARKER}\nFrom: `;
 const CUT_MARK = "\n> […]";
-const HEADER_LINE = /^[A-Z][a-z]+: /u;
+const SIGNATURE_LINE = /^--[ \t]*$/mu;
 const PEOPLE_LENGTH = 300;
 
 export type QuotedEmail = Pick<EmailMessage, "from" | "to" | "cc" | "subject" | "at" | "text" | "truncated">;
@@ -56,16 +56,10 @@ export function emailQuoteWithin(quote: string, room: number): string | null {
   return kept.includes("\n\n>") ? `${kept}${CUT_MARK}` : null;
 }
 
-function isQuoteBlock(block: string): boolean {
-  const lines = block.split("\n").slice(1);
-  const headerEnd = lines.findIndex((line) => !HEADER_LINE.test(line));
-  return headerEnd === -1 || lines.slice(headerEnd).every((line) => line.trim() === "" || line.startsWith(">"));
-}
-
 export function splitEmailQuote(text: string): { own: string; quote: string } {
   const start = text.lastIndexOf(BLOCK_START);
   const startsLine = start === 0 || text[start - 1] === "\n";
-  if (start === -1 || !startsLine || !isQuoteBlock(text.slice(start))) return { own: text, quote: "" };
+  if (start === -1 || !startsLine || SIGNATURE_LINE.test(text.slice(start))) return { own: text, quote: "" };
   const own = text.slice(0, start).replace(/\n+$/u, "");
   return { own, quote: text.slice(own.length) };
 }

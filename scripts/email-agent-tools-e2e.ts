@@ -1122,6 +1122,17 @@ try {
     );
     assert.equal(desktopText.restoredDraftText(text, "Hello,\n\nIt ships today."), `Hello,\n\nIt ships today.${quote}`);
     assert.equal(desktopText.restoredDraftText("Old", `New${quote}`), `Old\n\nNew${quote}`);
+    const answered = `${quote.replace("\n>\n", "\n>\nIt left at noon.\n\n>\n")}\nSee you then.`;
+    assert.notEqual(answered, `${quote}\nSee you then.`);
+    for (const model of [desktopText, mobileText]) {
+      const inline = `Hello,\n\n-- \n${signature}${answered}`;
+      assert.equal(model.replacedSignature(inline, "New"), `Hello,\n\n-- \nNew${answered}`);
+      assert.equal(model.resignedText(inline, signature, "New", false), `Hello,\n\n-- \nNew${answered}`);
+      const signedBelow = `Hello,${answered}\n\n-- \nMe`;
+      assert.equal(model.replacedSignature(signedBelow, "New"), `Hello,${answered}\n\n-- \nNew`);
+    }
+    const inlineHtml = (await build({ text: `Hello,\n\n-- \n${signature}${answered}`, card })).html ?? "";
+    assert.ok(inlineHtml.indexOf("Dana Lee") < inlineHtml.indexOf("It left at noon."), "the typed answer is lost");
     const pasted = `See below\n\n${MARKER}\nFrom: a@b.test\n\nNot quoted\n\n-- \nMe`;
     assert.deepEqual(splitEmailQuote(pasted), { own: pasted, quote: "" });
     return { quote: quote.length };
