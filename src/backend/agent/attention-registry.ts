@@ -1208,11 +1208,15 @@ export class AttentionRegistry {
     }
   }
 
-  hasAttentionFor(agentId: string): boolean {
+  hasAttentionFor(agentId: string, laneTaskId: string | null = null): boolean {
     return (
       [...this.#prompts.values()].some((pending) => pending.agentId === agentId && !pending.keptAfterMessage) ||
       [...this.#approvals.values()].some((pending) => pending.approval.agentId === agentId) ||
-      [...this.#takeovers.values()].some((pending) => pending.request.agentId === agentId && !pending.untilNextRun)
+      [...this.#takeovers.values()].some(
+        (pending) =>
+          pending.request.agentId === agentId &&
+          (!pending.untilNextRun || (laneTaskId !== null && pending.released?.taskId === laneTaskId)),
+      )
     );
   }
 
@@ -1819,10 +1823,6 @@ export class AttentionRegistry {
         ),
       );
     }
-  }
-
-  browserTakeoverBlocks(agentId: string, threadId: string, tabId: string | undefined): boolean {
-    return this.browserTakeoverBlockNote(agentId, threadId, tabId) !== null;
   }
 
   browserTakeoverBlockNote(agentId: string, threadId: string, tabId: string | undefined): string | null {

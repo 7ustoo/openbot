@@ -1098,7 +1098,11 @@ try {
     const answer = answerOf(await callOn(expiring, "request_takeover", "turn-expiry-1"));
     assert.equal(answer.status, "waiting");
     expiring.clearForTurn(THREAD, "turn-expiry-1", true);
-    assert.equal(expiring.browserTakeoverBlocks(AGENT, THREAD, "tab-new"), true, "the released card did not lock");
+    assert.notEqual(
+      expiring.browserTakeoverBlockNote(AGENT, THREAD, "tab-new"),
+      null,
+      "the released card did not lock",
+    );
     await withinFiveSeconds(inputChecked, "the released card was never checked for expiry");
     await Promise.resolve();
     assert.equal(expiring.runtimeAttention().pendingBrowserTakeovers.length, 1, "the card closed on a user at work");
@@ -1106,8 +1110,8 @@ try {
     assert(inputAt !== undefined);
     assert(Date.now() - inputAt >= USER_ANSWER_LIMIT_MS, "the card closed before the limit after the last input");
     assert.equal(expiring.runtimeAttention().pendingBrowserTakeovers.length, 0, "the card stayed open");
-    assert.equal(expiring.browserTakeoverBlocks(AGENT, THREAD, "tab-new"), false, "the chat stayed locked");
-    assert.equal(expiring.browserTakeoverBlocks(AGENT, THREAD, TAB), false, "the tab stayed locked");
+    assert.equal(expiring.browserTakeoverBlockNote(AGENT, THREAD, "tab-new"), null, "the chat stayed locked");
+    assert.equal(expiring.browserTakeoverBlockNote(AGENT, THREAD, TAB), null, "the tab stayed locked");
     assert.equal(releasedAnswers.length, late, "the expiry started a new turn for the agent");
     assert(limitedLog.includes(`expired-end:${TAB}`), "the takeover of the tab did not end");
     return { answer, resolved: expiryEvents.filter((event) => event.type === "browser-takeover-resolved").length };
@@ -1132,6 +1136,8 @@ try {
     assert.equal(cards().length, 1, "the hour of the chat closed the card of the routine");
     assert.equal(closed(), 0, "the notification of the waiting card was withdrawn");
     assert.equal(routineCards.hasAttentionFor(AGENT), false, "the waiting card holds the other chats of the agent");
+    assert.equal(routineCards.hasAttentionFor(AGENT, "other-task"), false, "the card holds a different thread");
+    assert.equal(routineCards.hasAttentionFor(AGENT, "routine-task"), true, "the routine goes on past its own card");
     assert.match(routineCards.browserTakeoverBlockNote(AGENT, "other-chat", TAB) ?? "", /open the page in a new tab/);
     assert.equal(routineCards.browserTakeoverBlockNote(AGENT, "other-chat", "other-tab"), null);
     routineCards.closeTakeoversOfEarlierRuns(AGENT, "other-chat");

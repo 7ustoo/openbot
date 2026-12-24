@@ -1555,7 +1555,7 @@ export class TurnLifecycle {
         agentId,
         deliveries.map(({ delivery }) => delivery.id),
       ) &&
-      !this.#attention.hasAttentionFor(agentId)
+      !this.#attention.hasAttentionFor(agentId, taskId)
     );
   }
 
