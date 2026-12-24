@@ -1073,6 +1073,7 @@ export function ConversationComposer() {
               onConnectApp={props.onOpenMarketplaceApp ? connectApp : undefined}
               attachments={currentDraft().attachments}
               value={currentDraft().text}
+              draftSaved
               disabled={submitting() || voicePhase() === "transcribing" || editorLocked() || savePending()}
               placeholder={
                 !agentReady()

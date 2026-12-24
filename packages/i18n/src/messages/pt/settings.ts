@@ -810,7 +810,7 @@ export const messages = {
   "settings.updates.actionFailed": "Falha ao atualizar o OpenBot.",
   "settings.updates.autoInstall.title": "Instalação automática de atualizações",
   "settings.updates.autoInstall.description":
-    "O OpenBot reinicia com uma atualização baixada quando os agentes estão ociosos. Os membros dos seus servidores são desconectados por pouco tempo.",
+    "O OpenBot reinicia com uma atualização baixada quando você não está no computador e os agentes estão ociosos. Ele espera enquanto houver texto não salvo e nunca pede uma senha. Os membros dos seus servidores são desconectados por pouco tempo.",
   "settings.updates.idleRestart.title": "Reiniciar o OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "O OpenBot reinicia quando nenhum agente está trabalhando. As rotinas continuam sendo executadas até lá.",

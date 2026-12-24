@@ -775,7 +775,7 @@ export const messages = {
   "settings.updates.actionFailed": "Gagal memperbarui OpenBot.",
   "settings.updates.autoInstall.title": "Instal pembaruan otomatis",
   "settings.updates.autoInstall.description":
-    "OpenBot memulai ulang untuk menerapkan pembaruan yang sudah diunduh saat semua agen menganggur. Koneksi anggota server Anda akan terputus sebentar.",
+    "OpenBot memulai ulang untuk menerapkan pembaruan yang sudah diunduh saat Anda tidak di komputer dan semua agen menganggur. OpenBot menunggu selama ada teks yang belum disimpan dan tidak pernah meminta kata sandi. Koneksi anggota server Anda akan terputus sebentar.",
   "settings.updates.idleRestart.title": "Mulai ulang OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot memulai ulang saat tidak ada agen yang bekerja. Rutinitas tetap berjalan hingga saat itu.",

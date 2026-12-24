@@ -756,7 +756,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot을 업데이트할 수 없어요.",
   "settings.updates.autoInstall.title": "업데이트 자동 설치",
   "settings.updates.autoInstall.description":
-    "에이전트가 유휴 상태일 때 OpenBot이 다운로드한 업데이트로 다시 시작해요. 서버 멤버의 연결이 잠시 끊겨요.",
+    "컴퓨터 앞에 없고 에이전트가 유휴 상태일 때 OpenBot이 다운로드한 업데이트로 다시 시작해요. 저장되지 않은 텍스트가 있으면 기다리고, 비밀번호를 묻지 않아요. 서버 멤버의 연결이 잠시 끊겨요.",
   "settings.updates.idleRestart.title": "OpenBot 다시 시작",
   "settings.updates.idleRestart.relaunchDescription":
     "에이전트가 작업하지 않을 때 OpenBot이 다시 시작돼요. 그때까지 루틴은 계속 실행돼요.",

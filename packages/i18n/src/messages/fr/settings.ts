@@ -821,7 +821,7 @@ export const messages = {
   "settings.updates.actionFailed": "Impossible de mettre à jour OpenBot.",
   "settings.updates.autoInstall.title": "Installer les mises à jour automatiquement",
   "settings.updates.autoInstall.description":
-    "OpenBot redémarre sur une mise à jour téléchargée quand les agents sont inactifs. Les membres de vos serveurs sont déconnectés brièvement.",
+    "OpenBot redémarre sur une mise à jour téléchargée quand vous n’êtes pas devant l’ordinateur et que les agents sont inactifs. Il attend tant que du texte n’est pas enregistré et ne demande jamais de mot de passe. Les membres de vos serveurs sont déconnectés brièvement.",
   "settings.updates.idleRestart.title": "Redémarrer OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot redémarre dès qu’aucun agent ne travaille. Les routines continuent de s’exécuter jusque-là.",

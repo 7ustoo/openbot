@@ -202,6 +202,7 @@ export interface AgentDockProps {
   availableChannels: readonly AgentDockChannel[];
   chat: (seat: AgentDockSeatRef) => AgentDockChatModel;
   onOpenChange?: ((seat: AgentDockSeatRef | null) => void) | undefined;
+  onUnsavedDraftChange?: ((unsaved: boolean) => void) | undefined;
   onAdd: (seat: AgentDockSeatRef) => void;
   onRemove: (seat: AgentDockSeatRef) => void;
   onSend: (seat: AgentDockSeatRef, text: string, attachmentDraftIds: string[]) => Promise<AgentDockSendResult>;
@@ -1109,6 +1110,13 @@ export function AgentDock(props: AgentDockProps) {
     (request) => {
       if (request) untrack(() => openChat(agentDockSeatKey(request)));
     },
+  );
+
+  createEffect(
+    () =>
+      Object.values(state.drafts).some((text) => text.trim() !== "") ||
+      Object.values(state.attachments).some((attachments) => attachments.length > 0),
+    (unsaved) => props.onUnsavedDraftChange?.(unsaved),
   );
 
   const imports = new Map<string, Set<Promise<unknown>>>();

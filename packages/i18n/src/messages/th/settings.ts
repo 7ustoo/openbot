@@ -726,7 +726,7 @@ export const messages = {
   "settings.updates.actionFailed": "ไม่สามารถอัปเดต OpenBot",
   "settings.updates.autoInstall.title": "ติดตั้งอัปเดตอัตโนมัติ",
   "settings.updates.autoInstall.description":
-    "OpenBot จะรีสตาร์ตเพื่อใช้อัปเดตที่ดาวน์โหลดแล้วเมื่อเอเจนต์ว่าง สมาชิกในเซิร์ฟเวอร์ของคุณจะถูกตัดการเชื่อมต่อชั่วครู่",
+    "OpenBot จะรีสตาร์ตเพื่อใช้อัปเดตที่ดาวน์โหลดแล้วเมื่อคุณไม่ได้อยู่ที่คอมพิวเตอร์และเอเจนต์ว่าง ระบบจะรอหากมีข้อความที่ยังไม่ได้บันทึก และจะไม่ขอรหัสผ่าน สมาชิกในเซิร์ฟเวอร์ของคุณจะถูกตัดการเชื่อมต่อชั่วครู่",
   "settings.updates.idleRestart.title": "รีสตาร์ต OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot จะรีสตาร์ตเมื่อไม่มีเอเจนต์ทำงาน งานประจำยังคงทำงานตามปกติจนถึงตอนนั้น",

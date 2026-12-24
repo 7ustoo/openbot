@@ -834,7 +834,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot обновить не удалось.",
   "settings.updates.autoInstall.title": "Автоматическая установка обновлений",
   "settings.updates.autoInstall.description":
-    "OpenBot перезапускается в скачанное обновление, когда агенты простаивают. Участники ваших серверов ненадолго отключаются.",
+    "OpenBot перезапускается в скачанное обновление, когда вас нет за компьютером, а агенты простаивают. Он ждёт, пока есть несохранённый текст, и никогда не запрашивает пароль. Участники ваших серверов ненадолго отключаются.",
   "settings.updates.idleRestart.title": "Перезапуск OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot перезапустится, когда ни один агент не работает. До этого регулярные задачи продолжают выполняться.",

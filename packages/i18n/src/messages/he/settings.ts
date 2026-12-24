@@ -784,7 +784,7 @@ export const messages = {
   "settings.updates.actionFailed": "לא ניתן לעדכן את OpenBot.",
   "settings.updates.autoInstall.title": "התקנת עדכונים אוטומטית",
   "settings.updates.autoInstall.description":
-    "OpenBot מופעל מחדש לתוך עדכון שהורד כשהסוכנים אינם פעילים. חברים בשרתים שלך מנותקים לזמן קצר.",
+    "OpenBot מופעל מחדש לתוך עדכון שהורד כשאינך ליד המחשב והסוכנים אינם פעילים. הוא ממתין כל עוד יש טקסט שלא נשמר, ואף פעם לא מבקש סיסמה. חברים בשרתים שלך מנותקים לזמן קצר.",
   "settings.updates.idleRestart.title": "הפעלה מחדש של OpenBot",
   "settings.updates.idleRestart.relaunchDescription": "OpenBot מופעל מחדש כשאף סוכן לא עובד. שגרות ממשיכות לרוץ עד אז.",
   "settings.updates.idleRestart.updateDescription":

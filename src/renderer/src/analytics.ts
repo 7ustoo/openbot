@@ -15,6 +15,7 @@ import {
   type AgentProviderId,
   type AgentReasoningEffort,
   type AppInfo,
+  AUTOMATIC_UPDATE_REFUSALS,
   type CentralAuthUser,
   isAgentModel,
   type ServerConnectionState,
@@ -105,7 +106,7 @@ const GAME_STUDIO_PROBLEMS = [
 
 interface DesktopAnalyticsEvents {
   desktop_app_opened: { setup_completed: boolean; signed_in: boolean };
-  app_updated: { from_version: string; to_version: string };
+  app_updated: { from_version: string; to_version: string; trigger?: "automatic" | "user" };
   account_sign_in_started: { result: "code_sent" | "company_sign_in" | "failed"; failure_code?: string };
   account_sign_in_completed: { result: AnalyticsResult; failure_code?: string };
   account_sign_out: { result: AnalyticsResult; failure_code?: string };
@@ -237,7 +238,7 @@ interface DesktopAnalyticsEvents {
     failure_code?: string;
   };
   update_action: {
-    action: "check" | "download" | "install";
+    action: "check" | "download" | "install" | "automatic_install";
     result: AnalyticsResult;
     phase?: string;
     failure_code?: string;
@@ -459,7 +460,7 @@ export interface DesktopAnalyticsScope {
 
 const EVENT_PROPERTY_ALLOWLIST = {
   desktop_app_opened: ["setup_completed", "signed_in"],
-  app_updated: ["from_version", "to_version"],
+  app_updated: ["from_version", "to_version", "trigger"],
   account_sign_in_started: ["result", "failure_code"],
   account_sign_in_completed: ["result", "failure_code"],
   account_sign_out: ["result", "failure_code"],
@@ -558,7 +559,8 @@ type PendingEvent = {
   timestamp: string;
 };
 
-const SAFE_FAILURE_CODES = new Set([
+const SAFE_FAILURE_CODES = new Set<string>([
+  ...AUTOMATIC_UPDATE_REFUSALS,
   "auth_api_error",
   "avatar_update_failed",
   "browser_activate_failed",
@@ -688,7 +690,7 @@ const EVENT_ACTIONS: Partial<Record<AnalyticsEventName, readonly string[]>> = {
   ],
   browser_action: ["open", "activate", "reload", "close"],
   remote_desktop_action: ["connect", "disconnect", "disconnect_unseen", "select_display"],
-  update_action: ["check", "download", "install"],
+  update_action: ["check", "download", "install", "automatic_install"],
   marketplace_action: ["view", "install", "update", "uninstall", "publish", "enable", "disable"],
   memory_action: ["create", "update", "delete", "clear"],
   provider_action: [
@@ -750,6 +752,7 @@ const EVENT_ACTIONS: Partial<Record<AnalyticsEventName, readonly string[]>> = {
 const EVENT_ENUMS: Partial<Record<AnalyticsEventName, Readonly<Record<string, readonly string[]>>>> = {
   account_sign_in_started: { result: ["code_sent", "company_sign_in", "failed"] },
   agent_input_action: { kind: ["prompt", "approval"] },
+  app_updated: { trigger: ["automatic", "user"] },
   search_action: { scope: ["global", "agent"] },
   team_action: { entry_point: ["in_app", "invite_deep_link"] },
   server_opened: { connection_state: ["online", "connecting", "offline", "error", "incompatible"] },

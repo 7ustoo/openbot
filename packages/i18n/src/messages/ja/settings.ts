@@ -773,7 +773,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot をアップデートできませんでした。",
   "settings.updates.autoInstall.title": "アップデートを自動的にインストールする",
   "settings.updates.autoInstall.description":
-    "エージェントがアイドル状態のときに、OpenBot はダウンロード済みのアップデートで再起動します。サーバーのメンバーは短時間切断されます。",
+    "離席中でエージェントがアイドル状態のときに、OpenBot はダウンロード済みのアップデートで再起動します。未保存のテキストがある間は待機し、パスワードを求めることはありません。サーバーのメンバーは短時間切断されます。",
   "settings.updates.idleRestart.title": "OpenBot を再起動",
   "settings.updates.idleRestart.relaunchDescription":
     "どのエージェントも作業していないときに OpenBot を再起動します。それまでルーティンは実行され続けます。",
