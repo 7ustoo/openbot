@@ -66,7 +66,6 @@ interface CaseResult {
   message?: string;
   earlierCopyOpened?: boolean;
   missingAppFiles?: string[];
-  missingAppFilesWithEarlierInstaller?: string[];
 }
 
 const cases: {
@@ -345,9 +344,9 @@ async function installedFileSizes(): Promise<Map<string, number>> {
   );
 }
 
-async function updateWhileDriverFolderIsHeld(installer: string): Promise<{ exitCode: number; missing: string[] }> {
+async function updateWithHeldDriverFolder(): Promise<void> {
   await removeEverything();
-  check((await runInstaller(installer, "/S")) === 0, "The clean installation failed.");
+  check((await runInstaller(newInstaller, "/S")) === 0, "The clean installation failed.");
   const expected = await installedFileSizes();
   await removeEverything();
   check((await runInstaller(earlierInstaller, "/S")) === 0, "The earlier installer failed.");
@@ -355,10 +354,14 @@ async function updateWhileDriverFolderIsHeld(installer: string): Promise<{ exitC
   const holder = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: driverFolder, stdio: "ignore" });
   try {
     await once(holder, "spawn");
-    const exitCode = await runInstaller(installer, "--updated /S");
-    check(holder.exitCode === null, "The program that holds the driver folder stopped during the update.");
+    const exitCode = await runInstaller(newInstaller, "--updated /S");
+    const held = holder.exitCode === null;
     const installed = await installedFileSizes();
-    return { exitCode, missing: [...expected].flatMap(([file, size]) => (installed.get(file) === size ? [] : [file])) };
+    const missing = [...expected].flatMap(([file, size]) => (installed.get(file) === size ? [] : [file]));
+    cases.updateWithHeldDriverFolder = { exitCode, missingWorkspaceFiles: [], missingAppFiles: missing };
+    check(held, "The program that holds the driver folder stopped during the update.");
+    check(exitCode === 0, `The update with a held driver folder exited with ${exitCode}.`);
+    check(missing.length === 0, `The update with a held driver folder left out ${missing.length} files.`);
   } finally {
     if (holder.exitCode === null) {
       const stopped = once(holder, "exit");
@@ -366,19 +369,6 @@ async function updateWhileDriverFolderIsHeld(installer: string): Promise<{ exitC
       await stopped;
     }
   }
-}
-
-async function updateWithHeldDriverFolder(): Promise<void> {
-  const earlier = await updateWhileDriverFolderIsHeld(earlierInstaller);
-  const { exitCode, missing } = await updateWhileDriverFolderIsHeld(newInstaller);
-  cases.updateWithHeldDriverFolder = {
-    exitCode,
-    missingWorkspaceFiles: [],
-    missingAppFiles: missing,
-    missingAppFilesWithEarlierInstaller: earlier.missing,
-  };
-  check(exitCode === 0, `The update with a held driver folder exited with ${exitCode}.`);
-  check(missing.length === 0, `The update with a held driver folder left out ${missing.length} files.`);
 }
 
 async function fullTemporaryDrive(silent = false): Promise<void> {
