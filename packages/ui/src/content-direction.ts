@@ -2,18 +2,12 @@ const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-ﻼ\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]
 const LETTER = /\p{L}/u;
 const NON_PROSE = /@\[[^\]\r\n]*\]\([^)\r\n]*\)|`[^`\n]*`|https?:\/\/\S+/gu;
 
-export function textDirection(text: string): "ltr" | "rtl" | undefined {
+export type TextDirection = "ltr" | "rtl";
+
+export function textDirection(text: string): TextDirection | undefined {
   const letter = LETTER.exec(text)?.[0];
   if (!letter) return undefined;
   return RTL_LETTER.test(letter) ? "rtl" : "ltr";
-}
-
-export function firstTextDirection(texts: Iterable<string>): "ltr" | "rtl" | undefined {
-  for (const text of texts) {
-    const direction = plainTextDirectionOverride(text) ?? textDirection(text);
-    if (direction) return direction;
-  }
-  return undefined;
 }
 
 const LABEL_END = /[:：]$/u;
@@ -51,6 +45,33 @@ export function blockDirectionOverride(text: string): "rtl" | undefined {
   return needsOverride ? "rtl" : undefined;
 }
 
+function hasUnclearDirection(text: string): boolean {
+  return (
+    textDirection(text) === "ltr" &&
+    blockDirectionOverride(text) === undefined &&
+    text.split("\n").every((line) => textDirection(line) !== "ltr" || hasRightToLeftLetter(line))
+  );
+}
+
+export function clearTextDirection(text: string): TextDirection | undefined {
+  if (hasUnclearDirection(text)) return undefined;
+  return blockDirectionOverride(text) ?? textDirection(text);
+}
+
+export function surroundingDirectionOverride(text: string, surroundings: TextDirection | undefined): "rtl" | undefined {
+  return surroundings === "rtl" && hasUnclearDirection(text) ? "rtl" : undefined;
+}
+
+export function majorityDirection(directions: Iterable<TextDirection | undefined>): TextDirection | undefined {
+  let balance = 0;
+  for (const direction of directions) {
+    if (direction === "rtl") balance += 1;
+    else if (direction === "ltr") balance -= 1;
+  }
+  if (balance === 0) return undefined;
+  return balance > 0 ? "rtl" : "ltr";
+}
+
 function proseLine(line: string): string | undefined {
   const prose = line.replace(NON_PROSE, " ");
   return textDirection(prose) || !textDirection(line) ? prose : undefined;
@@ -60,6 +81,10 @@ export function plainTextDirectionOverride(text: string): "rtl" | undefined {
   const lines = text.split("\n").map(proseLine);
   if (!lines.every((line): line is string => line !== undefined)) return undefined;
   return blockDirectionOverride(lines.join("\n"));
+}
+
+export function hasRightToLeftCharacter(text: string): boolean {
+  return RTL_LETTER.test(text);
 }
 
 export function hasRightToLeftLetter(text: string): boolean {
