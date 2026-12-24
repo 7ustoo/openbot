@@ -898,10 +898,13 @@ that thread. Channel routines have a separate delivery path.
 
 When a run waits for the answer to one question, a text message that a person types in the chat of that
 run is the answer. The host gives the text to the running turn and cancels the queued copy, so no new
-turn starts and the low-memory hold does not apply. The question card shows the answer. A message with a
-file, a tag, a reply or a slash command, a message that is spoken or that a script or an MCP client
-sends, and a card that is not one plain question keep the usual path: the message closes the question
-and waits as a new turn. The host does not know if a person started the text before the question came.
+turn starts and the low-memory hold does not apply. The question card shows the answer. This applies
+only to a question that takes free text (`takesFreeText`): the OpenBot question tool and the question of
+Claude. A dialog of a Pi extension, an ACP form and the own question of another provider keep the usual
+path, because some of them read each unknown text as "no". A message with a file, a tag, a reply or a
+slash command, and a message that is spoken or that a script or an MCP client sends, also keep the usual
+path: the message closes the question and waits as a new turn. The host does not know if a person
+started the text before the question came.
 
 The host marks a new routine thread as hidden in its creation receipt. Older threads keep
 their visibility. The host records the first chat visit for each member and thread. A preview,

@@ -15,7 +15,7 @@ import { keepWholePrompts, withWholePromptText } from "@openbot/team-client/runt
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
-import type { ClaudeCliInfo } from "../src/backend/cli";
+import type { AgentCliInfo, ClaudeCliInfo } from "../src/backend/cli";
 import type { HostMemory, HostMemoryLevel } from "../src/backend/host-memory";
 import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
 import { providerSync } from "../src/backend/provider-client-effects";
@@ -27,6 +27,7 @@ import {
 } from "../src/renderer/src/features/agents/agent-runtime-snapshot";
 import { messagePromptRequestKey, promptRequestKey } from "../src/renderer/src/features/conversation/conversation-keys";
 import { completeLines } from "./complete-lines";
+import { installFakeAgent } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/question-steer-order-e2e");
 const root = await mkdtemp(join(tmpdir(), "openbot-question-steer-order-"));
@@ -37,6 +38,11 @@ const askTrigger = join(root, "ask");
 const asking = join(root, "asking");
 const standInLog = join(root, "stand-in.jsonl");
 const claudeExecutable = join(root, "claude");
+const piExecutable = join(root, "bin", "pi");
+const piLog = join(root, "pi.jsonl");
+const PI_PROVIDER = "openrouter";
+const PI_MODEL = "fake/confirm";
+const PI_YES = "Yes, go ahead.";
 const CLAUDE_MODEL = defaultProviderModel("claude");
 const QUESTION = [
   "I found three pets that fit the flat, and I can bring home only one of them this week.",
@@ -55,10 +61,13 @@ const SCRIPT_MESSAGE = "The nightly build finished.";
 const SCRIPT_ANSWER = "I read the build result.";
 const LATE_ANSWER = "I read the late answer.";
 const ROUTINE_MARK = "ASK-WHICH-PET";
+const OPEN_STATUSES = new Set(["queued", "starting", "running"]);
 const SHOWN_ORDER = [`Question: ${QUESTION}`, MESSAGE, ANSWER];
 
 process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
+process.env.OPENBOT_PI_PATH = piExecutable;
+process.env.PI_CODING_AGENT_DIR = join(root, "pi-agent");
 process.env.CLAUDE_CONFIG_DIR = claudeConfig;
 mkdirSync(claudeConfig, { recursive: true });
 
@@ -69,6 +78,7 @@ const { ClaudeAgentClient } = await import("../src/backend/claude-client");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+const { requireProviderDriver } = await import("../src/backend/provider-drivers");
 
 const STAND_IN_CLAUDE = `#!${process.execPath}
 const fs = require("node:fs");
@@ -242,6 +252,61 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   }
 }
 
+class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
+  readonly provider = PI_PROVIDER;
+  readonly contextCompaction = "request";
+  readonly #real: AgentClient;
+
+  constructor(cli: AgentCliInfo) {
+    super();
+    this.#real = requireProviderDriver(PI_PROVIDER).createClient(cli, 10_000, {
+      apiKey: () => "fake-key",
+      customProviders: () => [],
+      mcpServers: () => [],
+    });
+    this.#real.on("notification", (notification) => this.emit("notification", notification));
+    this.#real.on("request", (request) => this.emit("request", request));
+    this.#real.on("diagnostic", (message) => this.emit("diagnostic", message));
+  }
+
+  get running(): boolean {
+    return this.#real.running;
+  }
+
+  start(): void {
+    this.#real.start();
+  }
+
+  stop() {
+    return this.#real.stop();
+  }
+
+  request<T>(method: string, params: unknown, decoder: ResponseDecoder<T>, timeoutMs?: number) {
+    switch (method) {
+      case "account/read":
+        return providerSync(() => decoder({ account: { type: PI_PROVIDER, email: null } }));
+      case "account/rateLimits/read":
+        return providerSync(() => decoder({ rateLimits: null, rateLimitsByLimitId: null }));
+      case "model/list":
+        return providerSync(() => decoder({ data: [{ model: PI_MODEL, displayName: "Fake confirm" }] }));
+      default:
+        return this.#real.request(method, params, decoder, timeoutMs);
+    }
+  }
+
+  notify(method: string, params?: unknown): void {
+    this.#real.notify(method, params);
+  }
+
+  respond(id: RequestId, result: unknown): void {
+    this.#real.respond(id, result);
+  }
+
+  respondError(id: RequestId, error: Parameters<AgentClient["respondError"]>[1]): void {
+    this.#real.respondError(id, error);
+  }
+}
+
 type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
 
 interface ShownText {
@@ -275,6 +340,7 @@ const report: {
   shownStored?: string[];
   scriptMessages?: Record<string, ScriptMessageResult>;
   routineAnswers?: Record<string, TypedAnswerResult>;
+  piConfirm?: { delivery: string | null; dialog: string | null; agentReadText: boolean };
   passed: boolean;
   error?: string;
 } = { passed: false };
@@ -337,6 +403,7 @@ const setMemory = (level: HostMemoryLevel) => {
 };
 
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
+await installFakeAgent(piExecutable, "pi-confirm", { FAKE_LOG: piLog, FAKE_DIR: root, FAKE_ASK_MARK: ROUTINE_MARK });
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
@@ -346,9 +413,9 @@ const agents = new AgentService({
   mailbox,
   browser,
   preferredProvider: "claude",
-  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude"),
+  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude" && provider !== PI_PROVIDER),
   busyMessageMode: () => "steer",
-  clientFactory: (_provider, cli) => new ClaudeStandIn(cli),
+  clientFactory: (provider, cli) => (provider === "claude" ? new ClaudeStandIn(cli) : new PiStandIn(cli)),
 });
 const shownText = (questions: readonly AgentPromptQuestion[]): ShownText => {
   const question = questions[0];
@@ -603,7 +670,7 @@ try {
       lowMemoryNotice: lowMemoryNotices > noticesBefore,
     };
     setMemory("ok");
-    await waitFor("the queue to be empty", () => !["queued", "starting", "running"].includes(statusOf(id) ?? ""));
+    await waitFor("the queue to be empty", () => !OPEN_STATUSES.has(statusOf(id) ?? ""));
     return found;
   };
   const answered: TypedAnswerResult = {
@@ -635,6 +702,53 @@ try {
       { ...answered, delivery: "queued", agentGotAnswer: false, answerOnCard: false, lowMemoryNotice: true },
       `The message closes the question and waits: ${name}.`,
     );
+
+  const piLines = () => (existsSync(piLog) ? completeLines(readFileSync(piLog, "utf8")) : []);
+  const piAgent = await runCauseEffect(
+    agents.createAgent({
+      name: "Pi confirm",
+      description: "Checks typed text while a Pi dialog with two choices waits.",
+      avatarSeed: "pi-confirm",
+      avatarHue: null,
+      initialMessage: "Start.",
+      provider: PI_PROVIDER,
+      model: PI_MODEL,
+    }),
+  );
+  await waitFor("the first Pi turn", () =>
+    agents.listQueue(piAgent.id).deliveries.every((delivery) => !OPEN_STATUSES.has(delivery.status)),
+  );
+  const piRoutine = agents.createRoutine({
+    agentId: piAgent.id,
+    name: "Pi check",
+    instruction: ROUTINE_MARK,
+    active: false,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "09:00" },
+  });
+  const piRun = await runCauseEffect(agents.testRoutine({ agentId: piAgent.id, routineId: piRoutine.id }));
+  const piTaskId = mailbox.taskIdForDelivery(piRun.deliveryId ?? "");
+  assert.ok(piTaskId, "The Pi run has its own thread.");
+  await waitFor("the Pi dialog", () => agents.pendingPrompts()[0]);
+  agents.readTask(piAgent.id, piTaskId, "chat", "local-reader");
+  const typed = await runCauseEffect(agents.sendMessage({ agentId: piAgent.id, taskId: piTaskId, text: PI_YES }));
+  const typedId = typed.deliveries[0]?.id;
+  assert.ok(typedId, "The typed text has a delivery.");
+  await waitFor("the end of the typed message", () => !OPEN_STATUSES.has(statusOf(typedId) ?? ""));
+  report.piConfirm = {
+    delivery: statusOf(typedId),
+    dialog: piLines().find((line) => line.includes('"event":"dialog"')) ?? null,
+    agentReadText: piLines().some((line) => line.includes('"event":"prompt"') && line.includes(PI_YES)),
+  };
+  assert.deepEqual(
+    report.piConfirm,
+    {
+      delivery: "completed",
+      dialog: JSON.stringify({ event: "dialog", confirmed: null, cancelled: true }),
+      agentReadText: true,
+    },
+    "Typed text is not a refusal of a dialog with fixed choices: the agent reads it as a message.",
+  );
   report.passed = true;
 } catch (error) {
   report.standInEvents ??= standInEvents();
