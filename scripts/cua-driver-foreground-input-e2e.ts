@@ -53,7 +53,7 @@ interface Report {
     mode: unknown;
     path: unknown;
     ok: unknown;
-    typed: string;
+    typed: string | null;
     answer: string;
   }[];
   masterDevices: string[];
@@ -209,6 +209,9 @@ const LOCKED_KEY = { ...MAC_WINDOW, key: "tab", locked_input: true };
 const LOCKED_STEPS = {
   steps: [{ press_key: LOCKED_KEY }, { tool: "type_text", args: { text: "a", locked_input: true } }],
 };
+const LOCKED_SHORTCUT = { ...LOCKED_KEY, key: "s", modifiers: ["cmd"] };
+const READ_STEP = { get_window_state: MAC_WINDOW };
+const LOCKED_STEP_AND_READ = { steps: [{ press_key: LOCKED_KEY }, READ_STEP] };
 const SOME_LOCKED_STEPS = { steps: [{ press_key: LOCKED_KEY }, { tool: "click", args: MAC_WINDOW }] };
 const LOCKED_MACOS_CALLS = [
   { name: "click", sent: MAC_WINDOW, reaches: null },
@@ -216,7 +219,11 @@ const LOCKED_MACOS_CALLS = [
   { name: "press_key", sent: { ...MAC_WINDOW, key: "s", modifiers: ["cmd"] }, reaches: null },
   { name: "run_steps", sent: SOME_LOCKED_STEPS, reaches: null },
   { name: "press_key", sent: LOCKED_KEY, reaches: LOCKED_KEY },
+  { name: "press_key", sent: LOCKED_SHORTCUT, reaches: LOCKED_SHORTCUT },
   { name: "run_steps", sent: LOCKED_STEPS, reaches: LOCKED_STEPS },
+  { name: "run_steps", sent: LOCKED_STEP_AND_READ, reaches: LOCKED_STEP_AND_READ },
+  { name: "run_steps", sent: { steps: [READ_STEP] }, reaches: { steps: [READ_STEP] } },
+  { name: "run_steps", sent: { steps: [{ press: MAC_WINDOW }, READ_STEP] }, reaches: null },
   { name: "click", sent: DESKTOP_POINT, reaches: DESKTOP_POINT },
   { name: "get_window_state", sent: MAC_WINDOW, reaches: MAC_WINDOW },
 ].map((call): MacosCall => ({ ...call, locked: true }));
@@ -326,7 +333,7 @@ async function main(): Promise<void> {
       stdio: ["ignore", "pipe", "ignore"],
     });
     children.push(probe);
-    let typed = "";
+    let typed: string | null = null;
     onLines(probe.stdout, (line) => {
       if (line.startsWith("TEXT ")) typed = JSON.parse(line.slice(5));
     });
@@ -355,6 +362,7 @@ async function main(): Promise<void> {
     assert.ok(report.deliveryModeTools.includes("type_text"), "type_text advertises delivery_mode.");
 
     const window = await probeWindow(client);
+    await waitFor(() => typed, "the page of the probe window");
     const pid = window.pid;
     const windowId = window.window_id ?? window.id;
 

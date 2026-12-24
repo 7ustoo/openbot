@@ -348,6 +348,16 @@ const GET_CONFIG_TOOL = "get_config";
 const RUN_STEPS_TOOL = "run_steps";
 const TYPE_TEXT_TOOL = "type_text";
 const LOCKED_INPUT_TOOLS = new Set([TYPE_TEXT_TOOL, "press_key"]);
+const BATCH_READ_TOOLS = new Set([
+  "get_window_state",
+  "get_desktop_state",
+  "get_accessibility_tree",
+  "get_browser_state",
+  "list_windows",
+  "verify_state",
+  "screenshot",
+  "zoom",
+]);
 const STEP_KEYS = new Set(["tool", "args", "wait_for", "expect", "timeout_ms"]);
 const WINDOW_KEYS = ["pid", "window_id", "app", "window"] as const;
 const TARGET_KEYS = [...WINDOW_KEYS, "element_token", "element_index"] as const;
@@ -454,10 +464,11 @@ function readInputCall(line: string, tools: ReadonlySet<string>, keepsDesktopCal
 
 function acceptsLockedScreen({ name, args }: Pick<InputCall, "name" | "args">): boolean {
   if (name !== RUN_STEPS_TOOL) return LOCKED_INPUT_TOOLS.has(name) && args.locked_input === true;
-  if (!Array.isArray(args.steps) || args.steps.length === 0) return false;
+  if (!Array.isArray(args.steps)) return true;
   return args.steps.every((raw) => {
     const step = readStep(raw);
-    return step !== null && acceptsLockedScreen({ name: step.tool, args: step.args });
+    if (step === null || BATCH_READ_TOOLS.has(step.tool)) return true;
+    return acceptsLockedScreen({ name: step.tool, args: step.args });
   });
 }
 
