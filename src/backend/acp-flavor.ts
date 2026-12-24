@@ -162,6 +162,7 @@ export interface AcpFlavor {
   unloadableOnBareRestoreError?: true;
   partialModelsAtStart?: true;
   noModelsAfterRetry?(argv: readonly string[], process: { pid: number | null; startedAt: number }): string;
+  accountWithoutModels?(reason: string): boolean;
   processWideModel?: true;
   setsConfigOnlyOnChange?: true;
   modelSetUnsaved?(error: RequestError): boolean;
@@ -664,6 +665,15 @@ const HERMES_INTERRUPTED_NOTICE = /^\s*(?:⚠[^\n]*\/stop|Operation interrupted(
 
 const HERMES_REPLY_REASONING_BLOCK =
   /^(?:💭 \*\*[^\n]*\*\*\n```\n[\s\S]*?\n```|> 💭 \*\*[^\n]*\*\*(?:\n>(?: [^\n]*)?)*|-# 💭 [^\n]*(?:\n-#(?: [^\n]*)?)*)\n\n(?=[ \t]*\S)/u;
+
+export const HERMES_AGENT_NAME = "hermes-agent";
+
+const HERMES_BACKGROUND_START =
+  /^\{"status": "dispatched", "mode": "background"|^- \*\*notify_on_complete:\*\* True$/mu;
+
+export function startsHermesBackgroundWork(resultText: string): boolean {
+  return HERMES_BACKGROUND_START.test(resultText);
+}
 
 const HERMES_MCP_SERVER_LIMIT = 16;
 
