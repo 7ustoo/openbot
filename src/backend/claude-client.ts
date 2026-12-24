@@ -379,12 +379,12 @@ const CLAUDE_TERMINAL_CHANNEL_TOOLS: readonly string[] = [
   "mcp__openbot__channel_result",
   "mcp__openbot__channel_reply",
 ];
-const CLAUDE_TERMINAL_NO_UPDATE_TOOL = `mcp__openbot__${ROUTINE_NO_UPDATE_TOOL}`;
+const REACTION_TOOL = "react_to_user_message";
+const CLAUDE_REACTION_TOOL = `mcp__openbot__${REACTION_TOOL}`;
+const CLAUDE_TERMINAL_TOOLS: readonly string[] = [`mcp__openbot__${ROUTINE_NO_UPDATE_TOOL}`, CLAUDE_REACTION_TOOL];
 
 function claudeTerminalTools(channelTools: boolean): readonly string[] {
-  return channelTools
-    ? [CLAUDE_TERMINAL_NO_UPDATE_TOOL, ...CLAUDE_TERMINAL_CHANNEL_TOOLS]
-    : [CLAUDE_TERMINAL_NO_UPDATE_TOOL];
+  return channelTools ? [...CLAUDE_TERMINAL_TOOLS, ...CLAUDE_TERMINAL_CHANNEL_TOOLS] : CLAUDE_TERMINAL_TOOLS;
 }
 
 function terminalToolRefusal(namespace: string, name: string, content: CallToolResult["content"]): boolean {
@@ -464,6 +464,10 @@ interface ActiveTurn {
   writesFileChange: boolean;
   heldSteers: SDKUserMessage[];
   stopHookBlocked: boolean;
+  reacted: boolean;
+  endsQuiet: boolean;
+  stepNeedsAnswer: boolean;
+  askedForAnswer: boolean;
   replyEnded: boolean;
   joinedReply: string | null;
   thinking: string;
@@ -846,6 +850,20 @@ function backgroundTaskLanguage(channel: boolean): HookCallbackMatcher {
           : {},
     ],
   };
+}
+
+const MISSING_ANSWER_NOTE =
+  "OpenBot note, not a message from the user. You reacted to the message and did other steps, but you wrote no answer after them. Write your answer to the user now. Do not mention this note.";
+
+function missesAnswerAfterReaction(turn: ActiveTurn): boolean {
+  return (
+    turn.reacted &&
+    turn.stepNeedsAnswer &&
+    !turn.endsQuiet &&
+    !turn.askedForAnswer &&
+    !turn.stopRequested &&
+    turn.usageLimit === null
+  );
 }
 
 const RELOADED_SKILL_NOTE =
@@ -3606,6 +3624,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       writesFileChange: false,
       heldSteers: [],
       stopHookBlocked: false,
+      reacted: false,
+      endsQuiet: false,
+      stepNeedsAnswer: false,
+      askedForAnswer: false,
       replyEnded: false,
       joinedReply: null,
       thinking: "",
@@ -4291,6 +4313,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         }
       }
       if (text) {
+        turn.stepNeedsAnswer = false;
         turn.assistantMessages.set(message.uuid, text);
         this.#reconcileText(runtime, [...turn.assistantMessages.values()].join(""));
       }
@@ -4304,6 +4327,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         if (turn.toolCalls.has(toolCall.id)) continue;
         const name = claudeBridgedToolName(toolCall.name, toolCall.input);
         turn.toolCalls.set(toolCall.id, { name, input: completedToolInput(toolCall.input) });
+        if (name !== CLAUDE_REACTION_TOOL) turn.stepNeedsAnswer = true;
         this.#emitToolCall(runtime, toolCall.id, name, false, toolCall.input);
         const plan = foldClaudePlanCall(runtime.plan, toolCall);
         if (plan === UNTRACKED_CLAUDE_PLAN) this.#emitUntrackedPlan(runtime);
@@ -4469,6 +4493,14 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       queryLogger.info("Claude stopped a model step to take a steered message.", { threadId: runtime.id });
       return;
     }
+    if (
+      turn &&
+      completed &&
+      runtime.unreadSteers.size === 0 &&
+      missesAnswerAfterReaction(turn) &&
+      this.#askForAnswer(runtime, turn)
+    )
+      return;
     if (turn?.stopRequested || (!turn?.unprompted && takenMessageIds(message).length === 0))
       runtime.unreadSteers.clear();
     if (turn) {
@@ -4845,6 +4877,27 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     turn.joinedReply = turn.text;
     turn.assistantMessages.set(randomUUID(), CLAUDE_JOINED_REPLY_SEPARATOR);
     this.#bufferText(runtime, CLAUDE_JOINED_REPLY_SEPARATOR);
+  }
+
+  #askForAnswer(runtime: ThreadRuntime, turn: ActiveTurn): boolean {
+    turn.askedForAnswer = true;
+    const uuid = randomUUID();
+    try {
+      runtime.input.push({
+        type: "user",
+        uuid,
+        isSynthetic: true,
+        message: { role: "user", content: MISSING_ANSWER_NOTE },
+        parent_tool_use_id: null,
+      });
+    } catch {
+      return false;
+    }
+    turn.messageIds.add(uuid);
+    queryLogger.info("A Claude turn ended with no answer after a reaction and other steps; OpenBot asks for it.", {
+      threadId: runtime.id,
+    });
+    return true;
   }
 
   #closeBlockedReply(runtime: ThreadRuntime): void {
@@ -5227,7 +5280,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (Array.isArray(result.contentItems)) {
       for (const item of result.contentItems) content.push(...dynamicContent(item));
     }
-    return { content, isError: result.success === false || terminalToolRefusal(namespace, name, content) };
+    const isError = result.success === false || terminalToolRefusal(namespace, name, content);
+    if (turn && !isError && namespace === "openbot") {
+      const direct = `mcp__openbot__${name}`;
+      if (direct === CLAUDE_REACTION_TOOL) turn.reacted = true;
+      else if (claudeTerminalTools(true).includes(direct)) turn.endsQuiet = true;
+    }
+    return { content, isError };
   });
 
   readonly #requestUserInputEffect = Effect.fn("ClaudeAgentClient.requestUserInput")(function* (
@@ -5521,6 +5580,7 @@ const writeClaudeFlagSettings = Effect.fn("ClaudeAgentClient.writeFlagSettings")
 
 const CLAUDE_ALWAYS_LOADED_OPENBOT_TOOLS: ReadonlySet<string> = new Set([
   ROUTINE_NO_UPDATE_TOOL,
+  REACTION_TOOL,
   "acknowledge_request",
   "start_task",
   "message_task",
