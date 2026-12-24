@@ -1484,6 +1484,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               if (reasoningEffort !== undefined) choice.reasoningEffort = reasoningEffort;
               return choice;
             }),
+            ...(backupModels.switchAtPercentLeft === undefined
+              ? {}
+              : { switchAtPercentLeft: backupModels.switchAtPercentLeft }),
           },
         }),
       getAgentNewChat: (agentId, serverId) =>
