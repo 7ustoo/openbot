@@ -863,7 +863,7 @@ export class ProviderRuntimeManager extends EventEmitter<ProviderRuntimeManagerE
 
   mcpForwarder(script: string): Effect.Effect<McpForwarder | null> {
     const ready = Effect.suspend(() =>
-      this.#statuses.bun.phase === "ready" ? Effect.void : this.downloadAndWait("bun"),
+      this.#statuses.bun.version === null ? this.downloadAndWait("bun") : Effect.void,
     );
     return ready.pipe(
       Effect.timeout(MCP_FORWARDER_WAIT_MS),

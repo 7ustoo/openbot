@@ -1,13 +1,11 @@
 // @ts-check
 const url = new URL(process.env.OPENBOT_MCP_URL ?? "");
-/** @type {Record<string, string>} */
-const headers = {
-  ...JSON.parse(process.env.OPENBOT_MCP_HEADERS ?? "{}"),
-  accept: "application/json, text/event-stream",
-  "content-type": "application/json",
-};
+const headers = new Headers(JSON.parse(process.env.OPENBOT_MCP_HEADERS ?? "{}"));
+headers.set("accept", "application/json, text/event-stream");
+headers.set("content-type", "application/json");
 const BUN_FETCH_WITHOUT_TIME_LIMIT = { timeout: false };
 const SESSION_CLOSE_MS = 2_000;
+const NOTIFICATION_WAIT_MS = 5_000;
 const FAILURE_TEXT_LIMIT = 500;
 
 if (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
@@ -68,10 +66,10 @@ async function forward(message) {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
     const session = response.headers.get("mcp-session-id");
-    if (session) headers["mcp-session-id"] = session;
+    if (session) headers.set("mcp-session-id", session);
     for await (const answer of answers(response)) {
       if (message.method === "initialize" && answer.result?.protocolVersion)
-        headers["mcp-protocol-version"] = answer.result.protocolVersion;
+        headers.set("mcp-protocol-version", answer.result.protocolVersion);
       if (answer.id === message.id && answer.method === undefined) answered = true;
       write(answer);
     }
@@ -85,9 +83,10 @@ for await (const line of parts(/** @type {any} */ (process.stdin), /\n/u)) {
   if (!line.trim()) continue;
   const message = JSON.parse(line);
   const forwarded = forward(message);
-  if (message.id === undefined) await forwarded;
+  if (message.id === undefined)
+    await Promise.race([forwarded, new Promise((resume) => setTimeout(resume, NOTIFICATION_WAIT_MS))]);
 }
 
-if (headers["mcp-session-id"])
+if (headers.has("mcp-session-id"))
   await fetch(url, { method: "DELETE", headers, signal: AbortSignal.timeout(SESSION_CLOSE_MS) }).catch(() => undefined);
 process.exit();

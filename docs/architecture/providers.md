@@ -2709,7 +2709,7 @@ the next time it saves the file. An instance transfer does not carry it, because
 saves a custom agent.
 
 A custom agent can refuse the HTTP MCP servers of `session/new`, for example the Doubao CLI, which
-reports `mcpCapabilities: {}` and takes only stdio (#16513). When the refusal names a transport, OpenBot
+reports `mcpCapabilities: {}` and takes only stdio (#16513). When the refusal says so, OpenBot
 opens the session again with the same servers as stdio entries. Each entry runs
 `resources/agent-runtime/mcp-http-forwarder.mjs` with the managed Bun, and the script sends each message to
 the HTTP server. The first refusal downloads Bun when it is missing, and waits up to 60 s. Without Bun, or

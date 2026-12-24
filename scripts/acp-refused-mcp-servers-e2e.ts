@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { McpServerConfig } from "@openbot/contracts/ipc";
 import { sourceTextValues } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -56,7 +57,8 @@ interface AgentOptions {
   http: "false" | "omit" | "empty";
   error?: "refusal" | "other" | "stdio";
   sessions?: "kept" | "lost";
-  takesStdio?: boolean;
+  accepts?: "none" | "stdio" | "all";
+  startFailureAt?: number;
   forwarder?: McpForwarder | null;
   servers?: McpServerConfig[];
 }
@@ -91,6 +93,17 @@ const clients: AgentClient[] = [];
 const drops: McpServerDrop[] = [];
 const workspace = join(root, "workspace");
 
+function asTransport(inner: StreamableHTTPServerTransport): Transport {
+  const transport: Transport = {
+    start: () => inner.start(),
+    send: (message, options) => inner.send(message, options),
+    close: () => inner.close(),
+  };
+  inner.onmessage = (message, extra) => transport.onmessage?.(message, extra);
+  inner.onclose = () => transport.onclose?.();
+  return transport;
+}
+
 async function startUserHttpServer(): Promise<{ config: McpServerConfig; closedSessions: string[]; stop: () => void }> {
   const transports = new Map<string, StreamableHTTPServerTransport>();
   const closedSessions: string[] = [];
@@ -115,7 +128,7 @@ async function startUserHttpServer(): Promise<{ config: McpServerConfig; closedS
     });
     const mcp = new McpServer({ name: "user-http", version: "1.0.0" });
     mcp.registerTool("look_up", {}, () => ({ content: [{ type: "text", text: "from the user server" }] }));
-    void mcp.connect(transport).then(() => transport.handleRequest(request, response));
+    void mcp.connect(asTransport(transport)).then(() => transport.handleRequest(request, response));
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   const address = server.address();
@@ -139,7 +152,8 @@ async function agentClient(
     http,
     error = "refusal",
     sessions = "kept",
-    takesStdio = false,
+    accepts = "none",
+    startFailureAt = 0,
     forwarder = null,
     servers = [USER_SERVER],
   }: AgentOptions,
@@ -150,7 +164,8 @@ async function agentClient(
     FAKE_HTTP: http,
     FAKE_ERROR: error,
     FAKE_SESSIONS: sessions,
-    FAKE_TAKES_STDIO: takesStdio ? "yes" : "no",
+    FAKE_ACCEPTS: accepts,
+    FAKE_START_FAILURE_AT: String(startFailureAt),
     FAKE_WORKSPACE: workspace,
     HTTP_PROXY: UNREACHABLE_PROXY,
     http_proxy: UNREACHABLE_PROXY,
@@ -339,7 +354,7 @@ try {
     const { client, log } = await agentClient(name, {
       http,
       error: "stdio",
-      takesStdio: true,
+      accepts: "stdio",
       forwarder: FORWARDER,
       servers: [USER_SERVER, userHttp.config],
     });
@@ -399,6 +414,34 @@ try {
     assert.equal(result.opens.at(-1)?.servers, 0, "The session opens without servers.");
     assert.equal(result.reply, "OK", "The agent answers without the tools.");
     assert.equal(result.prompts[0]?.toolsNote, true);
+  }
+  for (const [name, accepts, startFailureAt, expected] of [
+    ["http-start-failure", "all", 1, [true, false, false]],
+    ["stdio-start-failure", "stdio", 3, [true, false, true, false]],
+  ] as const) {
+    const { client, log } = await agentClient(name, {
+      http: "empty",
+      error: "stdio",
+      accepts,
+      startFailureAt,
+      forwarder: FORWARDER,
+    });
+    const [result] = await phase(log, 0, async () => {
+      const failures: string[] = [];
+      for (let chat = 0; chat < 3; chat += 1)
+        await openThread(client, "thread/start", { model: `${name}/default` }).catch((error: unknown) =>
+          failures.push(String(error)),
+        );
+      return { startError: failures.join() };
+    });
+    report.phases[name] = result;
+    assert.match(result.startError ?? "", /docs/u, "A server that did not start is an error of that chat only.");
+    assert.deepEqual(
+      result.opens.filter((line) => line.servers !== 0).map((line) => line.refused),
+      expected,
+      "The next chat gets the servers again, in the same way as before the failure.",
+    );
+    assert.deepEqual(result.opens.at(-1)?.servers !== 0, true, "No chat after the failure opens without servers.");
   }
   assert.ok(drops.length > dropsBefore, "The user is told when the agent works without the tools.");
 

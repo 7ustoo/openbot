@@ -252,7 +252,9 @@ const ACP_FIRST_UPDATE_MS = 3 * 60_000;
 const ACP_STEER_FIRST_UPDATE_WAIT_MS = 10_000;
 
 const SESSION_MCP_REFUSAL = /\bMCP\b|\bmcpServers\b/iu;
-const SESSION_MCP_TRANSPORT_REFUSAL = /\b(?:stdio|https?|sse|transports?)\b/iu;
+const SESSION_MCP_TRANSPORT_REFUSAL =
+  /\bonly\b[^.]*\bstdio\b|\bstdio\b[^.]*\bonly\b|\b(?:http|sse|transports?)\b[^.]*\b(?:not support(?:ed)?|unsupported)\b|\bunsupported\b[^.]*\b(?:http|sse|transports?)\b/iu;
+const URL_TEXT = /\bhttps?:\/\/\S+/giu;
 
 const OPENBOT_TOOLS_REFUSED_NOTE =
   "This agent refused OpenBot's MCP servers, so no openbot.* tool and no MCP server above is available in this session. Do not call them. When a request needs one, tell the user that this agent cannot do it in OpenBot.";
@@ -2592,14 +2594,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #refusesSessionMcp(servers: readonly unknown[], failure: ProviderClientOperationError): boolean {
-    const capabilities = this.#initialization?.agentCapabilities?.mcpCapabilities;
+    const http = this.#initialization?.agentCapabilities?.mcpCapabilities?.http;
     return (
       this.#flavor.opensWithoutRefusedMcp === true &&
       servers.length > 0 &&
       failure.cause instanceof RequestError &&
       failure.cause.code !== -32000 &&
       SESSION_MCP_REFUSAL.test(failureText(failure.cause)) &&
-      (capabilities ? capabilities.http !== true : refusesMcpTransport(failure))
+      (http === false || (http !== true && refusesMcpTransport(failure)))
     );
   }
 
@@ -2995,7 +2997,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             let opened = yield* Effect.result(openSession(mcpServers));
             let openedWithoutMcp = refusedBefore !== null && !forwarder;
             if (Result.isFailure(opened) && this.#refusesSessionMcp(mcpServers, opened.failure)) {
-              const secrets = mcpSecretValues(this.options.mcpServers?.(agentId) ?? []);
+              const secrets = mcpSecretValues(this.options.mcpServers?.(agentId) ?? []).flatMap((value) => [
+                value,
+                JSON.stringify(value).slice(1, -1),
+              ]);
               const shown = (failure: ProviderClientOperationError) =>
                 redactMcpValues(this.#redact(failureText(failure.cause)), secrets);
               const reason = shown(opened.failure);
@@ -3006,7 +3011,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                 sentAt = Date.now();
                 opened = yield* Effect.result(openSession(mcpServers));
               }
-              const forwarded = Result.isSuccess(opened);
+              const refusesStdio =
+                forwarder !== null && Result.isFailure(opened) && this.#refusesSessionMcp(mcpServers, opened.failure);
               if (Result.isFailure(opened)) {
                 const { failure } = opened;
                 opened = yield* Effect.result(openSession([]));
@@ -3029,7 +3035,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               if (Result.isSuccess(opened))
                 this.#sessionMcpRefusal = {
                   by: this.#initialization,
-                  takesStdio: forwarded || (asksForStdio && !forwarder),
+                  takesStdio: refusedBefore?.takesStdio === true || (asksForStdio && !refusesStdio),
                 };
             }
             const { id, response } = providerResult(opened);
@@ -8394,7 +8400,7 @@ function dataHttpStatus(data: unknown): number | null {
 }
 
 function refusesMcpTransport({ cause }: ProviderClientOperationError): boolean {
-  return SESSION_MCP_TRANSPORT_REFUSAL.test(failureText(cause));
+  return SESSION_MCP_TRANSPORT_REFUSAL.test(failureText(cause).replace(URL_TEXT, ""));
 }
 
 function failureText(error: unknown): string {

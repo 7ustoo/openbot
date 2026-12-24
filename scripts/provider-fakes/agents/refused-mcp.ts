@@ -16,7 +16,12 @@ const OTHER_FAILURE = { code: -32603, message: "Internal error", data: { details
 const ONLY_STDIO = { code: -32602, message: "Invalid params: Only stdio MCP servers are supported." };
 
 const http = process.env.FAKE_HTTP;
-const takesStdio = process.env.FAKE_TAKES_STDIO === "yes";
+const accepts = process.env.FAKE_ACCEPTS;
+const failsAt = Number(process.env.FAKE_START_FAILURE_AT);
+const START_FAILURE = {
+  code: -32603,
+  message: "Failed to connect to MCP server docs (https://docs.example/mcp): timed out",
+};
 const failure = { other: OTHER_FAILURE, stdio: ONLY_STDIO }[process.env.FAKE_ERROR ?? ""] ?? REFUSAL;
 const mcpCapabilities = http === "empty" ? {} : { http: http === "true", sse: false };
 const reported = http === "omit" ? {} : { mcpCapabilities };
@@ -41,14 +46,21 @@ async function callEachTool(sessionId: string, cwd: string): Promise<string[]> {
 }
 
 let sessions = 0;
+let opensWithServers = 0;
 
 const session: AcpHandler = (request, peer) => {
   const servers = request.params.mcpServers ?? [];
   const sessionId = request.params.sessionId ?? null;
-  const refused = takesStdio ? servers.some((server) => server.type === "http") : servers.length > 0;
+  if (servers.length > 0) opensWithServers += 1;
+  const fails = servers.length > 0 && opensWithServers === failsAt;
+  const refused =
+    fails ||
+    { all: false, stdio: servers.some((server) => server.type === "http"), none: servers.length > 0 }[
+      accepts ?? "none"
+    ];
   logEntry({ event: "open", method: request.method, servers: servers.length, sessionId, refused });
   if (refused) {
-    peer.fail(request, failure);
+    peer.fail(request, fails ? START_FAILURE : failure);
     return;
   }
   if (request.method !== "session/new" && process.env.FAKE_SESSIONS === "lost") {
