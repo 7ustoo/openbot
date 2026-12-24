@@ -2168,6 +2168,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#signInHold(agentId),
         channelRequests: (agentId) => this.#channelRequestReturns.openRequests(agentId),
         threadRequestsChanged: (agentId) => this.#tasks.requestsChanged(agentId),
+        waitWakesChanged: (agentId) => this.#waits.wakesChanged(agentId),
       },
     });
     this.#reader = new ConversationReader({
