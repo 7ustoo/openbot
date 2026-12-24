@@ -208,6 +208,12 @@ export const messages = {
     "Die Arbeit an deiner Nachricht hat noch nicht begonnen. Sende sie jetzt an ein anderes Modell oder warte bis {reset}.",
   "chat.usageLimit.body":
     "Die Arbeit an deiner Nachricht hat noch nicht begonnen. Sende sie jetzt an ein anderes Modell oder warte, bis das Limit endet.",
+  "chat.usageLimit.connectBodyReset":
+    "Die Arbeit an deiner Nachricht hat noch nicht begonnen. Sie beginnt automatisch: {reset}. Um sie jetzt zu senden, melde dich bei einem anderen Anbieter an.",
+  "chat.usageLimit.connectBody":
+    "Die Arbeit an deiner Nachricht hat noch nicht begonnen. Sie beginnt automatisch, wenn das Limit endet. Um sie jetzt zu senden, melde dich bei einem anderen Anbieter an.",
+  "chat.usageLimit.connect": "Bei anderem Anbieter anmelden",
+  "chat.usageLimit.continued": "Nachricht an {model} gesendet",
   "chat.usageLimit.channelBodyReset":
     "{name} hat mit dieser Arbeit noch nicht begonnen. Wechsle {name} jetzt zu einem anderen Modell oder warte bis {reset}.",
   "chat.usageLimit.channelBody":

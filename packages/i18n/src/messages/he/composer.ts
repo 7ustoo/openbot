@@ -9,6 +9,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "אין חיבור לאינטרנט",
   "composer.providerWait.offline": "{provider} לא יכול להשיב עד שהמחשב הזה יחזור להיות מחובר.",
   "composer.providerWait.silent": "{provider} לא שלח עדכון במשך {duration}.",
+  "composer.providerWait.noAnswerTitle": "אין עדיין תשובה",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} לא שלח דבר במשך כמה דקות. ניסיון חוזר עוצר את התור הזה ושולח שוב את ההודעה שלך.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} לא שלח דבר במשך כמה דקות. אי אפשר לנסות שוב כי ייתכן שהסוכן כבר ביצע חלק מהעבודה. אפשר להמתין או לעצור אותו.",
+  "composer.providerWait.stop": "עצירה",
   "composer.notice.dismiss": "סגירת השגיאה",
   "composer.signIn.title": "נדרשת התחברות",
   "composer.signIn.body": "יש להתחבר אל {provider} כדי לשלוח הודעות.",

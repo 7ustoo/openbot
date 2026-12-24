@@ -203,6 +203,12 @@ export const messages = {
   "chat.usageLimit.onHold": "ההודעה בהמתנה",
   "chat.usageLimit.bodyReset": "ההודעה שלך עדיין לא התחילה. אפשר לשלוח אותה עכשיו למודל אחר, או להמתין עד {reset}.",
   "chat.usageLimit.body": "ההודעה שלך עדיין לא התחילה. אפשר לשלוח אותה עכשיו למודל אחר, או להמתין עד שהמגבלה תסתיים.",
+  "chat.usageLimit.connectBodyReset":
+    "ההודעה שלך עדיין לא התחילה. היא תתחיל מעצמה: {reset}. כדי לשלוח אותה עכשיו, יש להתחבר לספק אחר.",
+  "chat.usageLimit.connectBody":
+    "ההודעה שלך עדיין לא התחילה. היא תתחיל מעצמה כשהמגבלה תסתיים. כדי לשלוח אותה עכשיו, יש להתחבר לספק אחר.",
+  "chat.usageLimit.connect": "התחברות לספק אחר",
+  "chat.usageLimit.continued": "ההודעה נשלחה אל {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} עדיין לא התחיל את העבודה הזו. אפשר להעביר את {name} עכשיו למודל אחר, או להמתין עד {reset}.",
   "chat.usageLimit.channelBody":

@@ -8,6 +8,12 @@ export const messages = defineMessages("composer", {
   "composer.providerWait.offlineTitle": "No internet connection",
   "composer.providerWait.offline": "{provider} cannot reply until this computer is online again.",
   "composer.providerWait.silent": "{provider} has sent no update for {duration}.",
+  "composer.providerWait.noAnswerTitle": "No answer yet",
+  "composer.providerWait.noAnswerRetry":
+    "{provider} sent nothing for some minutes. Retry stops this turn and sends your message again.",
+  "composer.providerWait.noAnswerWorked":
+    "{provider} sent nothing for some minutes. Retry is not possible because the agent may have already done some work. Wait, or stop it.",
+  "composer.providerWait.stop": "Stop",
   "composer.notice.dismiss": "Dismiss error",
   "composer.signIn.title": "Sign in required",
   "composer.signIn.body": "Sign in to {provider} to send messages.",

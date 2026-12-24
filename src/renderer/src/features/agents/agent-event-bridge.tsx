@@ -78,6 +78,7 @@ import {
   reconcileAttentionApprovals,
   reconcileAttentionPrompts,
   sameData,
+  silentTurnsById,
   withListedPrompts,
   withoutAttention,
 } from "./agent-runtime-snapshot";
@@ -151,6 +152,7 @@ export function AgentEventBridge() {
     setTurnStepLines,
     setFailedTurns,
     setUsageLimits,
+    setSilentTurns,
     setSubagentTurns,
     setBackgroundWork,
     setUsageLimitedModels,
@@ -689,6 +691,8 @@ export function AgentEventBridge() {
     setFailedModels((current) => keepEqualList(current, [...(snapshot.failedModels ?? [])]));
     setAgentFailedModels((current) => keepEqualList(current, [...(snapshot.agentFailedModels ?? [])]));
     setAgentsWithPoolRoom((current) => keepEqualList(current, [...(snapshot.agentsWithPoolRoom ?? [])]));
+    const silentTurns = snapshot.silentTurns && silentTurnsById(snapshot.silentTurns);
+    setSilentTurns((current) => (current && silentTurns ? keepEqualRecord(current, silentTurns) : silentTurns));
     setSubagentTurns((current) =>
       keepEqualRecord(
         current,

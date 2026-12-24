@@ -9,6 +9,12 @@ export const messages = {
   "composer.providerWait.offlineTitle": "لا يوجد اتصال بالإنترنت",
   "composer.providerWait.offline": "لا يمكن لـ {provider} الرد حتى يعود هذا الحاسوب إلى الاتصال.",
   "composer.providerWait.silent": "لم يرسل {provider} أي تحديث منذ {duration}.",
+  "composer.providerWait.noAnswerTitle": "لا توجد إجابة بعد",
+  "composer.providerWait.noAnswerRetry":
+    "لم يرسل {provider} أي شيء منذ عدة دقائق. تؤدي إعادة المحاولة إلى إيقاف هذا الدور وإرسال رسالتك مرة أخرى.",
+  "composer.providerWait.noAnswerWorked":
+    "لم يرسل {provider} أي شيء منذ عدة دقائق. لا يمكن إعادة المحاولة لأن الوكيل ربما أنجز بعض العمل بالفعل. انتظر، أو أوقفه.",
+  "composer.providerWait.stop": "إيقاف",
   "composer.notice.dismiss": "إغلاق الخطأ",
   "composer.signIn.title": "يلزم تسجيل الدخول",
   "composer.signIn.body": "سجّل الدخول إلى {provider} لإرسال الرسائل.",

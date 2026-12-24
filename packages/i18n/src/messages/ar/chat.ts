@@ -303,6 +303,12 @@ export const messages = {
   "chat.usageLimit.onHold": "الرسالة معلّقة",
   "chat.usageLimit.bodyReset": "لم تبدأ رسالتك بعد. أرسلها إلى نموذج آخر الآن، أو انتظر حتى {reset}.",
   "chat.usageLimit.body": "لم تبدأ رسالتك بعد. أرسلها إلى نموذج آخر الآن، أو انتظر حتى ينتهي الحد.",
+  "chat.usageLimit.connectBodyReset":
+    "لم تبدأ رسالتك بعد. ستبدأ تلقائيًا في {reset}. لإرسالها الآن، سجّل الدخول إلى مزوّد آخر.",
+  "chat.usageLimit.connectBody":
+    "لم تبدأ رسالتك بعد. ستبدأ تلقائيًا عندما ينتهي الحد. لإرسالها الآن، سجّل الدخول إلى مزوّد آخر.",
+  "chat.usageLimit.connect": "تسجيل الدخول إلى مزوّد آخر",
+  "chat.usageLimit.continued": "تم إرسال الرسالة إلى {model}",
   "chat.usageLimit.channelBodyReset":
     "لم يبدأ {name} هذا العمل بعد. انقل {name} إلى نموذج آخر الآن، أو انتظر حتى {reset}.",
   "chat.usageLimit.channelBody":

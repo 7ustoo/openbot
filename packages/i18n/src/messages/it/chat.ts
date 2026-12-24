@@ -217,6 +217,12 @@ export const messages = {
     "Il tuo messaggio non è partito. Invialo subito a un altro modello oppure attendi fino a {reset}.",
   "chat.usageLimit.body":
     "Il tuo messaggio non è partito. Invialo subito a un altro modello oppure attendi la fine del limite.",
+  "chat.usageLimit.connectBodyReset":
+    "Il tuo messaggio non è partito. Partirà da solo: {reset}. Per inviarlo subito, accedi a un altro provider.",
+  "chat.usageLimit.connectBody":
+    "Il tuo messaggio non è partito. Partirà da solo alla fine del limite. Per inviarlo subito, accedi a un altro provider.",
+  "chat.usageLimit.connect": "Accedi a un altro provider",
+  "chat.usageLimit.continued": "Messaggio inviato a {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} non ha ancora iniziato questo lavoro. Passa {name} a un altro modello ora oppure attendi fino a {reset}.",
   "chat.usageLimit.channelBody":

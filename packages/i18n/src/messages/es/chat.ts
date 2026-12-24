@@ -205,6 +205,12 @@ export const messages = {
   "chat.usageLimit.onHold": "Mensaje en espera",
   "chat.usageLimit.bodyReset": "Tu mensaje no ha empezado. Envíalo ahora a otro modelo o espera hasta {reset}.",
   "chat.usageLimit.body": "Tu mensaje no ha empezado. Envíalo ahora a otro modelo o espera a que termine el límite.",
+  "chat.usageLimit.connectBodyReset":
+    "Tu mensaje no ha empezado. Empezará solo: {reset}. Para enviarlo ahora, inicia sesión en otro proveedor.",
+  "chat.usageLimit.connectBody":
+    "Tu mensaje no ha empezado. Empezará solo cuando termine el límite. Para enviarlo ahora, inicia sesión en otro proveedor.",
+  "chat.usageLimit.connect": "Iniciar sesión en otro proveedor",
+  "chat.usageLimit.continued": "Mensaje enviado a {model}",
   "chat.usageLimit.channelBodyReset":
     "{name} no ha empezado este trabajo. Pasa {name} a otro modelo ahora o espera hasta {reset}.",
   "chat.usageLimit.channelBody":
