@@ -1,6 +1,6 @@
 import type { OpenBotMigration } from "./migration";
 
-export const V88_MESSAGING_RECEIVING_PERIODS_SQL = `
+export const V89_MESSAGING_RECEIVING_PERIODS_SQL = `
   CREATE TABLE IF NOT EXISTS projection_messaging_receiving_periods (
     connection_id TEXT NOT NULL REFERENCES projection_messaging_connections(connection_id),
     started_at TEXT NOT NULL,
@@ -10,7 +10,7 @@ export const V88_MESSAGING_RECEIVING_PERIODS_SQL = `
 `;
 
 export const migration: OpenBotMigration = {
-  version: 88,
+  version: 89,
   name: "messaging-receiving-periods",
-  up: (db) => db.exec(V88_MESSAGING_RECEIVING_PERIODS_SQL),
+  up: (db) => db.exec(V89_MESSAGING_RECEIVING_PERIODS_SQL),
 };

@@ -1048,7 +1048,7 @@ must not reach any host. Only Signal has it (`TELEGRAM_BOT_TOKENS`), and the con
   mention starts or continues a conversation; a reply without a mention continues only a linked one.
   Telegram has no history API, so `TelegramChatState` saves the messages that it receives in
   `projection_messaging_history`. Once a minute, and when it connects, `MessagingService` also extends
-  the current row of `projection_messaging_receiving_periods` (migration 88) while the chat can receive
+  the current row of `projection_messaging_receiving_periods` (migration 89) while the chat can receive
   (connected, linked and with a Telegram route). A pause of more than 2 minutes starts a new row, so
   the time between two rows is a gap, whatever its cause: a quit, a crash, sleep, a pause or a lost
   route. `messaging_history` names the gaps in the range of the read, also a short one: the host cannot
