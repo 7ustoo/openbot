@@ -572,7 +572,10 @@ export class DrainScheduler {
 
   #reportHold(lane: Lane, reason: string): void {
     const key = laneKey(lane);
-    const reported = reason === "machine" ? `machine:${this.#memory.mayDrain(lane.agentId)}` : reason;
+    const reported =
+      reason === "machine"
+        ? `machine:${this.#memory.mayDrain(lane.agentId)}:${this.#memory.turnLimitChosen()}`
+        : reason;
     const previous = this.#reportedHolds.get(key);
     if (previous === reported || !this.#mailbox.nextQueued(lane.agentId, lane.taskId)) return;
     this.#reportedHolds.set(key, reported);
