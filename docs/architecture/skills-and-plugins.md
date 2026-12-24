@@ -291,9 +291,10 @@ agent can give to the user. With no key it answers 503, and the desktop keeps th
   token waits up to 10 seconds for the renewal of each connected account when that renewal is due or
   running. For a repository that had a bot token in the last successful renewal, it also renews inside
   the 15-minute retry interval, at most once a minute. A failed renewal of this kind keeps the planned
-  retry time. When the write still runs with a user token on
+  retry time and the bot tokens that have not expired. When the write still runs with a user token on
   such a repository, the result tells the agent that GitHub shows that user as the author, so the
-  agent tells the user. A write is never sent again under another token.
+  agent tells the user. A write is never sent again under another token. A tool that is not in the
+  cached list makes the proxy read the tool list once; when that read fails, the tool counts as a write.
   The proxy masks secrets in text, metadata and structured data before it splits or stores a reply.
   It limits each tool result to 40,000 bytes of UTF-8 JSON, including the cursor notice.
   `openbot_read_result_page` reads the next part from host memory. It checks the current account

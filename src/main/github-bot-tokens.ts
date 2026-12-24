@@ -110,6 +110,7 @@ export class GitHubBotTokens {
   ): Effect.fn.Return<boolean, GitHubOperationError> {
     const epoch = this.#epoch;
     const invalidations = this.#invalidations;
+    const early = !this.due();
     let refused = false;
     yield* Effect.gen({ self: this }, function* () {
       const response = yield* githubCall((fiberSignal) =>
@@ -123,7 +124,7 @@ export class GitHubBotTokens {
       );
       if (epoch !== this.#epoch) return;
       if (response.status === 503) {
-        this.#byRepository = new Map();
+        this.#byRepository = early ? this.#unexpired() : new Map();
         this.#nextAt = Math.min(this.#plannedRetry(), this.#now() + RETRY_MS);
         return;
       }
@@ -169,6 +170,11 @@ export class GitHubBotTokens {
     if (invalidations !== this.#invalidations) this.#nextAt = 0;
     return refused;
   });
+
+  #unexpired(): Map<string, GitHubBotToken> {
+    const now = this.#now();
+    return new Map([...this.#byRepository].filter(([, entry]) => entry.expiresAt > now));
+  }
 
   #plannedRetry(): number {
     return this.#nextAt > this.#now() ? this.#nextAt : Number.POSITIVE_INFINITY;
