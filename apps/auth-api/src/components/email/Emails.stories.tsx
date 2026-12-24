@@ -4,6 +4,7 @@ import {
   type LicenseEmailInput,
   type PaymentFailedEmailInput,
   type RenderedEmail,
+  renderComputerLinkEmail,
   renderLicenseEmail,
   renderPaymentFailedEmail,
   renderServerReadyEmail,
@@ -196,6 +197,10 @@ export const WelcomeDark: Story = {
 
 export const WelcomeMobile: Story = {
   args: { width: 375, email: renderWelcomeEmail({ plan: "starter", serverName: "Design & <Research> Mac mini" }) },
+};
+
+export const ComputerLink: Story = {
+  args: { email: renderComputerLinkEmail() },
 };
 
 export const ServerReady: Story = {

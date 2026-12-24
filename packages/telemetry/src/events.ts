@@ -90,7 +90,7 @@ export const ANALYTICS_GENERATIONS = {
   desktop_host: 33,
   desktop: 19,
   web: 7,
-  mobile: 9,
+  mobile: 10,
 } as const satisfies Record<Report["surface"], number>;
 
 const FAILURE_CODES = new Set([

@@ -314,6 +314,36 @@ export function renderServerReadyEmail(serverName: string): RenderedEmail {
   };
 }
 
+export function renderComputerLinkEmail(): RenderedEmail {
+  const subject = sourceText("status.host.computerLinkEmailSubject");
+  const intro = sourceText("status.host.computerLinkEmailIntro");
+  const steps = [
+    sourceText("status.host.computerLinkEmailStepInstall"),
+    sourceText("status.host.computerLinkEmailStepSignIn"),
+    sourceText("status.host.computerLinkEmailStepPhone"),
+  ];
+  const download = sourceText("status.host.computerLinkEmailDownload");
+  const footer = sourceText("status.host.computerLinkEmailFooter");
+  return {
+    subject,
+    preheader: intro,
+    text: textBody([intro, "", ...steps.map((step, index) => `${index + 1}. ${step}`), "", DOWNLOAD_URL], footer),
+    html: renderLayout({
+      title: subject,
+      preheader: intro,
+      body: [
+        heading(escapeHtml(subject)),
+        paragraph(escapeHtml(intro)),
+        ...steps.map((step, index) => paragraph(`${index + 1}. ${escapeHtml(step)}`, { gap: 8 })),
+        `<div style="height:12px;line-height:12px;">&nbsp;</div>`,
+        button(download, DOWNLOAD_URL),
+        linkFallback(DOWNLOAD_URL),
+      ].join(""),
+      footer,
+    }),
+  };
+}
+
 export function renderWelcomeEmail(input: WelcomeEmailInput): RenderedEmail {
   const serverName = input.serverName.trim();
   const planName = PLAN_NAMES[input.plan];

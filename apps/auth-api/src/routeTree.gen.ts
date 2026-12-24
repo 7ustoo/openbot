@@ -170,6 +170,7 @@ import { Route as V1MeActivityRouteImport } from './routes/v1/me/activity'
 import { Route as V1MeAnalyticsRouteImport } from './routes/v1/me/analytics'
 import { Route as V1MeAvatarRouteImport } from './routes/v1/me/avatar'
 import { Route as V1MeChatColorRouteImport } from './routes/v1/me/chat-color'
+import { Route as V1MeComputerLinkRouteImport } from './routes/v1/me/computer-link'
 import { Route as V1MeDeletionRouteImport } from './routes/v1/me/deletion'
 import { Route as V1MeFollowUpsRouteImport } from './routes/v1/me/follow-ups'
 import { Route as V1MeProfileRouteImport } from './routes/v1/me/profile'
@@ -1155,6 +1156,11 @@ const V1MeAvatarRoute = V1MeAvatarRouteImport.update({
 const V1MeChatColorRoute = V1MeChatColorRouteImport.update({
   id: '/chat-color',
   path: '/chat-color',
+  getParentRoute: () => V1MeRoute,
+} as any)
+const V1MeComputerLinkRoute = V1MeComputerLinkRouteImport.update({
+  id: '/computer-link',
+  path: '/computer-link',
   getParentRoute: () => V1MeRoute,
 } as any)
 const V1MeDeletionRoute = V1MeDeletionRouteImport.update({
@@ -2285,6 +2291,7 @@ export interface FileRoutesByFullPath {
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/computer-link': typeof V1MeComputerLinkRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
@@ -2621,6 +2628,7 @@ export interface FileRoutesByTo {
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/computer-link': typeof V1MeComputerLinkRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
@@ -2962,6 +2970,7 @@ export interface FileRoutesById {
   '/v1/me/analytics': typeof V1MeAnalyticsRoute
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
+  '/v1/me/computer-link': typeof V1MeComputerLinkRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
   '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
@@ -3300,6 +3309,7 @@ export interface FileRouteTypes {
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/computer-link'
     | '/v1/me/deletion'
     | '/v1/me/follow-ups'
     | '/v1/me/profile'
@@ -3636,6 +3646,7 @@ export interface FileRouteTypes {
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/computer-link'
     | '/v1/me/deletion'
     | '/v1/me/follow-ups'
     | '/v1/me/profile'
@@ -3976,6 +3987,7 @@ export interface FileRouteTypes {
     | '/v1/me/analytics'
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
+    | '/v1/me/computer-link'
     | '/v1/me/deletion'
     | '/v1/me/follow-ups'
     | '/v1/me/profile'
@@ -5513,6 +5525,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof V1MeChatColorRouteImport
       parentRoute: typeof V1MeRoute
     }
+    '/v1/me/computer-link': {
+      id: '/v1/me/computer-link'
+      path: '/computer-link'
+      fullPath: '/v1/me/computer-link'
+      preLoaderRoute: typeof V1MeComputerLinkRouteImport
+      parentRoute: typeof V1MeRoute
+    }
     '/v1/me/deletion': {
       id: '/v1/me/deletion'
       path: '/deletion'
@@ -6946,6 +6965,7 @@ interface V1MeRouteChildren {
   V1MeAnalyticsRoute: typeof V1MeAnalyticsRoute
   V1MeAvatarRoute: typeof V1MeAvatarRoute
   V1MeChatColorRoute: typeof V1MeChatColorRoute
+  V1MeComputerLinkRoute: typeof V1MeComputerLinkRoute
   V1MeDeletionRoute: typeof V1MeDeletionRoute
   V1MeFollowUpsRoute: typeof V1MeFollowUpsRoute
   V1MeProfileRoute: typeof V1MeProfileRoute
@@ -6977,6 +6997,7 @@ const V1MeRouteChildren: V1MeRouteChildren = {
   V1MeAnalyticsRoute: V1MeAnalyticsRoute,
   V1MeAvatarRoute: V1MeAvatarRoute,
   V1MeChatColorRoute: V1MeChatColorRoute,
+  V1MeComputerLinkRoute: V1MeComputerLinkRoute,
   V1MeDeletionRoute: V1MeDeletionRoute,
   V1MeFollowUpsRoute: V1MeFollowUpsRoute,
   V1MeProfileRoute: V1MeProfileRoute,

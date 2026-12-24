@@ -320,6 +320,10 @@ export interface TeamInviteEmailDelivery {
   }): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
 }
 
+export interface ComputerLinkEmailDelivery {
+  send(email: string): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
+}
+
 export interface WelcomeEmailDelivery {
   send(message: SmtpWelcomeMessage): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
 }

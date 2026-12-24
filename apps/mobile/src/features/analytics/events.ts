@@ -104,8 +104,12 @@ export const MOBILE_EVENTS = {
     entry_point: ["drawer", "onboarding"],
   },
   onboarding_step: {
-    step: ["hello", "server", "agent", "look", "name", "role", "task", "ready"],
+    step: ["hello", "server", "computer", "agent", "look", "name", "role", "task", "ready"],
     action: ["viewed", "next", "back", "skipped"],
+  },
+  computer_setup_action: {
+    action: ["link_shared", "link_copied", "link_emailed", "checked", "connected", "other_account", "resumed"],
+    result: ["succeeded", "failed", "cancelled", "rate_limited", "not_found", "offline"],
   },
   onboarding_completed: { skipped: isBoolean },
   notification_settings_action: {

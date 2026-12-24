@@ -154,7 +154,7 @@ copied into the events.
 
 For each email that the account service sends from its mailbox (a sign-in code, an invitation, an
 ownership transfer, a contact message, a welcome email for a server plan, a custom server notice,
-a failed payment notice, or a license email), it sends OpenPanel one event with the kind of email and the result of the send. This
+a failed payment notice, a download link that you asked for on your phone, or a license email), it sends OpenPanel one event with the kind of email and the result of the send. This
 event has no account ID, email address, name or message content.
 
 Every 5 minutes, each Signal host sends OpenPanel one event with the number of TURN relay allocations
@@ -465,7 +465,8 @@ and camera-permission outcomes, host connection attempts and losses, conversatio
 message and prompt-answer submissions, attachment operations, agent/routine/memory actions,
 server selection/join/leave, search result counts, pin/unpin, hide/unhide, Usage views and sign-out.
 It also records email sign-in steps, whether pairing started from a QR code or a link, hosted
-server plans views, setup steps, notification settings and the notification permission result,
+server plans views, setup steps, the actions on the computer setup step (link shared, copied or
+emailed, and whether a computer connected), notification settings and the notification permission result,
 Live Activity starts and ends, voice conversation and spoken turn outcomes, agent template
 installs, and Marketplace installs (agent, skill or app, and the result; no listing name).
 
