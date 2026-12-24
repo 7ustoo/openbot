@@ -159,6 +159,7 @@ export interface LicenseServiceOptions {
   stripe: StripeClient;
   secretKey: string;
   trialEnd?: number | null;
+  defaultInterval: (userId: string) => BillingInterval;
   checkoutTax: (customerId: string) => Effect.Effect<CheckoutTax | null, BillingError | BillingOperationError>;
   now: () => number;
   ensureCustomer: (user: { id: string; email: string }) => Effect.Effect<string, BillingError | BillingOperationError>;
@@ -185,6 +186,7 @@ export class LicenseService {
   readonly #analytics: AccountAnalytics;
   readonly #sales: BillingSales | null;
   readonly #trialEnd: number | null;
+  readonly #defaultInterval: LicenseServiceOptions["defaultInterval"];
   readonly #checkoutTax: LicenseServiceOptions["checkoutTax"];
   readonly #now: () => number;
   readonly #onLicenseChanged: LicenseServiceOptions["onLicenseChanged"] | null;
@@ -195,6 +197,7 @@ export class LicenseService {
   constructor(options: LicenseServiceOptions) {
     this.#secretKey = options.secretKey;
     this.#trialEnd = options.trialEnd ?? null;
+    this.#defaultInterval = options.defaultInterval;
     this.#checkoutTax = options.checkoutTax;
     this.#now = options.now;
     this.#ensureCustomer = options.ensureCustomer;
@@ -257,6 +260,7 @@ export class LicenseService {
         ),
         bundle,
         ...(trialEnd === null ? {} : { trialEnd }),
+        defaultInterval: this.#defaultInterval(userId),
       };
     },
     (operation) => operation.pipe(Effect.provide(this.#layer)),
@@ -1049,6 +1053,7 @@ export class LicenseService {
   ): Effect.fn.Return<void, never, LicenseDependencies> {
     const dependencies = yield* LicenseDependencies;
     const amount = licensePeriodAmount(plan, users, currency);
+    const defaultInterval = this.#defaultInterval(userId);
     if (!this.#sales) {
       this.#analytics.track(userId, {
         name: "billing_action",
@@ -1056,6 +1061,7 @@ export class LicenseService {
         product: "license",
         users,
         interval: plan.interval,
+        defaultInterval,
         currency,
         amount,
       });
@@ -1067,6 +1073,7 @@ export class LicenseService {
         userId,
         users,
         interval: plan.interval,
+        defaultInterval,
         currency,
         amount,
         createdAt: dependencies.now(),

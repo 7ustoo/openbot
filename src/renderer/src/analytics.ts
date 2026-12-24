@@ -348,6 +348,7 @@ interface DesktopAnalyticsEvents {
     entry_point?: HostedServerEntryPoint;
     plan?: BillingPlanId;
     interval?: BillingInterval;
+    default_interval?: BillingInterval;
     currency?: BillingCurrency;
     failure_code?: string;
   };
@@ -374,6 +375,8 @@ interface DesktopAnalyticsEvents {
       | "over_limit_shown";
     result?: AnalyticsOutcome;
     direction?: "up" | "down";
+    interval?: BillingInterval;
+    default_interval?: BillingInterval;
     failure_code?: string;
   };
   sales_contact_clicked: { entry_point: "add_server" | "license" | "license_reminder" | "members" };
@@ -531,9 +534,26 @@ const EVENT_PROPERTY_ALLOWLIST = {
   reaction_action: ["action", "result", "failure_code"],
   hosted_site_action: ["action", "entry_point", "result", "failure_code"],
   hosted_server_upsell: ["action", "entry_point"],
-  hosted_server_plans_action: ["action", "entry_point", "plan", "interval", "currency", "failure_code"],
+  hosted_server_plans_action: [
+    "action",
+    "entry_point",
+    "plan",
+    "interval",
+    "default_interval",
+    "currency",
+    "failure_code",
+  ],
   limit_reached: ["kind", "action", "role"],
-  license_action: ["action", "entry_point", "dismiss_method", "result", "direction", "failure_code"],
+  license_action: [
+    "action",
+    "entry_point",
+    "dismiss_method",
+    "result",
+    "direction",
+    "interval",
+    "default_interval",
+    "failure_code",
+  ],
   sales_contact_clicked: ["entry_point"],
   billing_return_viewed: ["outcome", "kind"],
   usage_limit_action: ["action", "from_provider", "to_provider", "to_model"],
@@ -782,6 +802,7 @@ const PROPERTY_ENUMS: Readonly<Record<string, readonly string[]>> = {
   voice: SPEECH_VOICES,
   plan: BILLING_PLAN_IDS,
   interval: BILLING_INTERVALS,
+  default_interval: BILLING_INTERVALS,
   currency: BILLING_CURRENCIES,
   direction: ["up", "down"],
   outcome: ["completed", "cancelled"],

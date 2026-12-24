@@ -100,6 +100,7 @@ import {
   setCustomerBillingDetails,
   stripeVatCheckOf,
 } from "./billing-tax";
+import { type CheckoutIntervalMode, defaultCheckoutInterval } from "./checkout-interval";
 import { CreditGrants } from "./credit-grants";
 import { CreditService, isCreditCheckoutEvent, isCreditInvoiceEvent } from "./credit-service";
 import type { HostedFailure } from "./hosted-server-service";
@@ -338,6 +339,7 @@ export interface BillingServiceOptions {
   secretKey: string;
   webhookSecret: string | null;
   licenseTrialEnd?: number | null;
+  checkoutInterval?: CheckoutIntervalMode;
   countryRequired?: boolean;
   fetch: StripeFetch;
   now?: () => number;
@@ -451,6 +453,7 @@ export class BillingService {
   readonly #oss: BillingOss | null;
   readonly #referral: BillingReferral;
   readonly #countryRequired: boolean;
+  readonly #checkoutInterval: CheckoutIntervalMode;
   readonly license: LicenseService;
   readonly credits: CreditService;
   readonly #billing: D1Database;
@@ -473,6 +476,7 @@ export class BillingService {
     this.#onVatMismatch = options.onVatMismatch ?? null;
     this.#oss = options.oss ?? null;
     this.#countryRequired = options.countryRequired ?? false;
+    this.#checkoutInterval = options.checkoutInterval ?? "split";
     this.#layer = Layer.succeed(BillingDependencies, {
       database,
       hosts: options.hostTruth ?? options.hosts ?? database,
@@ -514,6 +518,7 @@ export class BillingService {
       stripe,
       secretKey: options.secretKey,
       trialEnd: options.licenseTrialEnd ?? null,
+      defaultInterval: (userId) => this.defaultInterval(userId),
       checkoutTax: (customerId) => this.#checkoutTax(customerId).pipe(Effect.provide(this.#layer)),
       now,
       ensureCustomer: (user) => this.ensureCustomer(user),
@@ -525,6 +530,10 @@ export class BillingService {
       ...(options.onLicenseEmail ? { onLicenseEmail: options.onLicenseEmail } : {}),
       ...(options.onPurchase ? { onPurchase: options.onPurchase } : {}),
     });
+  }
+
+  defaultInterval(subject: string): BillingInterval {
+    return defaultCheckoutInterval(this.#checkoutInterval, subject);
   }
 
   readonly catalog = Effect.fn("BillingService.catalog")(
@@ -757,6 +766,7 @@ export class BillingService {
         }),
       );
       if (order) yield* this.license.keepOrderPage(customerId, session.id);
+      const defaultInterval = this.defaultInterval(request.user.id);
       if (this.#sales && returnToken) {
         const destination = new URL(returnUrl);
         destination.searchParams.set("cancelled", "1");
@@ -772,6 +782,7 @@ export class BillingService {
             amount,
             returnUrl: `${destination.pathname}${destination.search}`,
             createdAt: dependencies.now(),
+            defaultInterval,
             ...(request.entryPoint ? { entryPoint: request.entryPoint } : {}),
           })
           .pipe(Effect.mapError(() => new BillingOperationError({})));
@@ -782,6 +793,7 @@ export class BillingService {
           product: "server",
           plan: request.plan,
           interval: request.interval,
+          defaultInterval,
           currency: request.currency,
           amount,
           ...(request.entryPoint ? { entryPoint: request.entryPoint } : {}),
@@ -795,6 +807,7 @@ export class BillingService {
               userId: request.user.id,
               users: order.users,
               interval: request.interval,
+              defaultInterval,
               currency: request.currency,
               amount: licenseAmount,
               createdAt: dependencies.now(),
@@ -808,6 +821,7 @@ export class BillingService {
             product: "license",
             users: order.users,
             interval: request.interval,
+            defaultInterval,
             currency: request.currency,
             amount: licenseAmount,
           });
