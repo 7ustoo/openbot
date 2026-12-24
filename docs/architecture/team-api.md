@@ -261,7 +261,12 @@ Its Legend List (`KeyboardAwareLegendList` from `@legendapp/list/keyboard`) rend
 the viewport, gets every loaded message, and retains the visible position when older pages are added.
 A row renders again only when its message changes; other row state comes from a React context.
 Reply references travel with each page. A page with no overlap replaces the cached window so a
-reconnect cannot leave an invisible gap. Older-page responses do not advance the live revision.
+reconnect cannot leave an invisible gap. When the open chat already showed its newest page, the phone
+first reads up to 4 pages of 50 messages before the new page, for at most 3 seconds, until they reach
+the loaded messages. Then the loaded messages stay, and the reader keeps the place. A larger gap, a
+failed read or the time limit replaces the window. If the connection ends during these reads, the
+loaded messages stay and the read counts as failed. Older-page responses do not advance the live
+revision.
 The in-memory conversation store notifies subscribers per agent and combines streamed text once
 per animation frame. Windows above 50 messages are released when their last subscriber leaves;
 the complete history remains in the host database. Connection recovery prioritizes observed chats.

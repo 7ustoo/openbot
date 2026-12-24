@@ -356,7 +356,8 @@ import {
 } from "@/features/workspace/model/connection-waits";
 import { NO_CONTEXT_STATES, reduceContextStates } from "@/features/workspace/model/context-states";
 import { conversationMessageId, decodeConversationPage } from "@/features/workspace/model/conversation";
-import { MobileConversationStore } from "@/features/workspace/model/conversation-store";
+import { gapPageReader } from "@/features/workspace/model/conversation-gap";
+import { GAP_PAGE_SIZE, MobileConversationStore } from "@/features/workspace/model/conversation-store";
 import { keepDirectoryAgents } from "@/features/workspace/model/directory-agents";
 import {
   drawerSnapshot,
@@ -486,6 +487,8 @@ const LATEST_PAGE_SIZE = 50;
 const CACHE_WRITE_IDLE_MS = 1_500;
 const CACHE_WRITE_MAX_WAIT_MS = 10_000;
 const READ_LATEST_PAGE_SIZE = 24;
+const conversationPageBefore = (agentId: string, cursor: string) =>
+  `${TEAM_API_ROUTES.agent.conversationPage(agentId)}?limit=${GAP_PAGE_SIZE}&before=${encodeURIComponent(cursor)}`;
 const UNMETERED_WARM_CHATS = { agents: 30, changed: 12, channels: 12 };
 const METERED_WARM_CHATS = { agents: 10, changed: 6, channels: 4 };
 const WARM_GAP_MS = 150;
@@ -1703,6 +1706,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         refresh,
         attach,
         readLive,
+        gapPageReader((cursor) =>
+          request("GET", conversationPageBefore(agentId, cursor), decodeConversationPage, undefined, serverId),
+        ),
       );
       refreshUnsettledRows(agentId, serverId);
       if (serverId && generation === loadGeneration.current) persistServer(serverId);
@@ -1741,13 +1747,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       await conversationStore.loadOlder(
         agentId,
         (cursor) =>
-          request(
-            "GET",
-            `${TEAM_API_ROUTES.agent.conversationPage(agentId)}?limit=50&before=${encodeURIComponent(cursor ?? "")}`,
-            decodeConversationPage,
-            undefined,
-            serverId,
-          ),
+          request("GET", conversationPageBefore(agentId, cursor ?? ""), decodeConversationPage, undefined, serverId),
         () => generation === loadGeneration.current && Boolean(serverId) && !removedServers.current.has(serverId ?? ""),
       );
     },
@@ -1804,8 +1804,11 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         const path = TEAM_API_ROUTES.agent.conversationPage(id);
         const fetchPage = () => client.request("GET", `${path}?limit=${latestPageSize(id)}`, decodeConversationPage);
         const readLive = () => syncCollections.conversationLogs.read(serverId, id);
+        const readGap = gapPageReader((cursor) =>
+          client.request("GET", conversationPageBefore(id, cursor), decodeConversationPage),
+        );
         return conversationStore
-          .loadLatest(id, fetchPage, context.isCurrent, refresh, false, readLive)
+          .loadLatest(id, fetchPage, context.isCurrent, refresh, false, readLive, readGap)
           .catch(() => null);
       };
 

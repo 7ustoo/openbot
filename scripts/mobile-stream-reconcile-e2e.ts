@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { AgentEvent, ConversationMessage, ConversationPage } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { projectChatMessages } from "../apps/mobile/src/features/chat/model/chat-messages";
 import { replyCatchUpStep } from "../apps/mobile/src/features/chat/model/reply-catch-up";
@@ -8,6 +9,7 @@ import { savedChatWorks } from "../apps/mobile/src/features/chat/model/reply-rev
 import { createStreamRevealPool } from "../apps/mobile/src/features/chat/model/stream-reveal-pool";
 import { runningTurnProof } from "../apps/mobile/src/features/chat/model/turn-thinking";
 import { decodeConversationPage } from "../apps/mobile/src/features/workspace/model/conversation";
+import { gapPageReader } from "../apps/mobile/src/features/workspace/model/conversation-gap";
 import { MobileConversationStore } from "../apps/mobile/src/features/workspace/model/conversation-store";
 
 type Delta = Extract<AgentEvent, { type: "conversation-delta" }>;
@@ -670,6 +672,177 @@ async function failedLoadOfAnEndedConnection() {
   unsubscribe();
 }
 
+async function reconnectWithAGap() {
+  const row = (index: number): ConversationMessage => ({ ...userMessage, id: `row-${index}`, text: `Row ${index}` });
+  const rows = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => row(from + index));
+  const hostPage = (revision: number, from: number, to: number, counted = true): ConversationPage => ({
+    ...page(revision, rows(from, to)),
+    pageInfo: {
+      hasOlder: from > 0,
+      olderCursor: from > 0 ? String(from) : null,
+      ...(counted && from > 0 ? { olderCount: from } : {}),
+    },
+  });
+  const seen: { name: string; first: string | undefined; count: number; reads: number; publishes: number }[] = [];
+  const reconnect = async (
+    name: string,
+    end: number,
+    options: {
+      counted?: boolean;
+      opened?: boolean;
+      attach?: boolean;
+      timeLimit?: () => Promise<void>;
+      older?: (from: number, to: number, store: MobileConversationStore) => Promise<ConversationPage>;
+      before?: (store: MobileConversationStore) => void;
+    } = {},
+  ) => {
+    const { counted = true, opened = true, attach = false, timeLimit = () => new Promise<void>(() => {}) } = options;
+    const frames = createFrames();
+    const store = new MobileConversationStore(frames.schedule);
+    let publishes = 0;
+    const leave = store.subscribe(AGENT, () => {});
+    const latest = hostPage(100, 76, 100, counted);
+    if (opened) {
+      await store.loadLatest(
+        AGENT,
+        async () => latest,
+        () => true,
+      );
+    } else store.restore(latest);
+    await store.loadOlder(
+      AGENT,
+      async () => hostPage(100, 26, 76, counted),
+      () => true,
+    );
+    store.markStale();
+    options.before?.(store);
+    frames.run();
+    let shown = store.get(AGENT)?.messages;
+    const stopWatching = store.subscribe(AGENT, () => {
+      const next = store.get(AGENT)?.messages;
+      if (next !== shown) publishes += 1;
+      shown = next;
+    });
+    let reads = 0;
+    const loaded = await store
+      .loadLatest(
+        AGENT,
+        async () => hostPage(200, end - 24, end, counted),
+        () => true,
+        true,
+        attach,
+        undefined,
+        gapPageReader(async (cursor) => {
+          reads += 1;
+          const to = Number(cursor);
+          const from = Math.max(to - 50, 0);
+          return options.older ? options.older(from, to, store) : hostPage(200, from, to, counted);
+        }, timeLimit),
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    frames.run();
+    const messages = store.get(AGENT)?.messages ?? [];
+    const ids = messages.map((message) => message.id);
+    const kept = ids.includes("row-30");
+    const whole = ids.every((id, index) => id === `row-${26 + index}`) && ids.length === end - 26;
+    seen.push({ name, first: ids[0], count: ids.length, reads, publishes });
+    return { store, ids, kept, whole, reads, publishes, loaded, leave, stopWatching };
+  };
+
+  for (const counted of [true, false]) {
+    const filled = await reconnect("filled", 200, { counted });
+    check(
+      `gap: the reader keeps the place and gets each message once (message counts ${counted})`,
+      filled.whole && filled.reads === 2 && filled.publishes === 1 && filled.loaded,
+      seen.at(-1),
+    );
+    check(
+      "gap: the chat has the revision and the turn of the newest page",
+      filled.store.get(AGENT)?.revision === 200 && filled.store.get(AGENT)?.activeTurnId === TURN,
+    );
+    filled.stopWatching();
+    filled.leave();
+    const closed = filled.store.get(AGENT)?.messages ?? [];
+    check(
+      "gap: a closed chat keeps only the newest page",
+      closed.length === 24 && closed[0]?.id === "row-176",
+      closed.length,
+    );
+  }
+  const touching = await reconnect("no gap", 110);
+  check("gap: a page that touches the loaded messages needs no more reads", touching.whole && touching.reads === 0);
+
+  const liveRow = (store: MobileConversationStore) =>
+    store.enqueue({ ...delta(150, "live"), messageId: "row-199", turnId: TURN });
+  const live = await reconnect("live message first", 200, { before: liveRow });
+  check("gap: a live message is not the place where the pages meet", live.whole && live.reads === 2, seen.at(-1));
+
+  const streaming = await reconnect("live text during the reads", 200, {
+    older: async (from, to, store) => {
+      if (to === 176) {
+        store.enqueue({ ...delta(201, "!"), messageId: "row-150" });
+        store.enqueue({ ...delta(202, " more"), messageId: "row-199" });
+        store.enqueue({ ...delta(203, " later"), messageId: "row-150" });
+      }
+      const older = hostPage(201, from, to);
+      return {
+        ...older,
+        messages: older.messages.map((message) =>
+          message.id === "row-150" ? { ...message, text: "Row 150!" } : message,
+        ),
+      };
+    },
+  });
+  const textOf = (id: string) => streaming.store.get(AGENT)?.messages.find((message) => message.id === id)?.text;
+  check(
+    "gap: live text shows once",
+    streaming.kept && textOf("row-150") === "Row 150! later" && textOf("row-199") === "Row 199 more",
+    { gapRow: textOf("row-150"), newestRow: textOf("row-199") },
+  );
+
+  const far = await reconnect("too far, counted", 1_000);
+  check("gap: a known large gap shows the newest page with no more reads", !far.kept && far.reads === 0, seen.at(-1));
+  const farUncounted = await reconnect("too far, not counted", 1_000, { counted: false });
+  check(
+    "gap: the reads stop at the page limit and the newest page shows",
+    !farUncounted.kept && farUncounted.reads === 4 && farUncounted.ids.length === 24,
+    seen.at(-1),
+  );
+  const refused = await reconnect("failed read", 200, {
+    older: async () => {
+      throw new Error("The host could not read the page.");
+    },
+  });
+  check("gap: a failed read shows the newest page", refused.loaded && refused.ids[0] === "row-176", seen.at(-1));
+  const slow = await reconnect("time limit", 200, {
+    older: () => new Promise<ConversationPage>(() => {}),
+    timeLimit: () => Promise.resolve(),
+  });
+  check("gap: the time limit shows the newest page", slow.loaded && slow.ids[0] === "row-176", seen.at(-1));
+  const dropped = await reconnect("connection ended", 200, {
+    older: async () => {
+      throw new Error(sourceText("error.remote.serverDisconnected"));
+    },
+  });
+  check(
+    "gap: an ended connection keeps the loaded messages and the read counts as failed",
+    !dropped.loaded && dropped.kept && dropped.ids.at(-1) === "row-99" && dropped.store.missedLatest(AGENT),
+    seen.at(-1),
+  );
+  const moved = await reconnect("other thread", 200, {
+    older: async (from, to) => ({ ...hostPage(200, from, to), threadId: NEW_THREAD }),
+  });
+  check("gap: a page of another thread is not joined", !moved.kept && moved.ids[0] === "row-176", seen.at(-1));
+  const opening = await reconnect("opening a saved chat", 200, { opened: false });
+  check("gap: a chat that opens from a saved copy shows the newest page at once", opening.reads === 0, seen.at(-1));
+  const arrow = await reconnect("down arrow", 200, { attach: true });
+  check("gap: the down arrow shows the newest page at once", arrow.reads === 0 && !arrow.kept, seen.at(-1));
+  return seen;
+}
+
 function notificationCopies() {
   const reply: ConversationMessage = {
     id: REPLY,
@@ -834,6 +1007,7 @@ async function run() {
   await failedLoadReadsLiveAfterAJoin();
   await failedLoadKeepsDeltas();
   await failedLoadOfAnEndedConnection();
+  const gap = await reconnectWithAGap();
   await oldCopyIsNotLive();
   const stream = await streamWithInvalidation();
   const commentary = await commentaryDeltaDuringLoad();
@@ -846,6 +1020,7 @@ async function run() {
   const report = {
     status: passed ? "passed" : "failed",
     failed,
+    gap,
     stream,
     commentary,
     newerPage,
