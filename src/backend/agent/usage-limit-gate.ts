@@ -458,11 +458,11 @@ export class UsageLimitGate {
       noAnswer: false,
       failedAt: Date.now(),
       endsAt,
-      spent: spent || previous?.spent === true,
+      spent: spent || (previous?.spent === true && !previous.savedKeySpent),
       refused: refused || previous?.refused === true,
       notOffered: notOffered || previous?.notOffered === true,
       unlicensed: unlicensed || previous?.unlicensed === true,
-      savedKeySpent: isGeminiKeyCreditsDepleted(provider, reason ?? "") || previous?.savedKeySpent === true,
+      savedKeySpent: isGeminiKeyCreditsDepleted(provider, reason ?? ""),
       reason: reason ? { agentId, text: reason } : null,
       usageLimit,
       fixedHold:

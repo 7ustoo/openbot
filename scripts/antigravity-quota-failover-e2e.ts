@@ -45,7 +45,7 @@ if (process.argv[2] === "--version") {
 }
 const log = (entry) => fs.appendFileSync(process.env.FAKE_AGY_LOG, JSON.stringify(entry) + NL);
 const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + NL);
-const MODELS = ["gemini-quota-a", "gemini-quota-b", "gemini-quota-c", "gemini-quota-d", "gemini-quota-e", "gemini-spent", "gemini-rate", "gemini-rate-b", "gemini-net", "gemini-gone", "gemini-gone-b", "gemini-gone-c", "gemini-gone-d", "gemini-license", "gemini-license-long", "gemini-credits-a", "gemini-credits-b", "gemini-lost", "gemini-lost-b", "gemini-lost-c", "gemini-reset", "gemini-locked-a", "gemini-locked-b", "gemini-parallel", "gemini-asker", "gemini-reply-a", "gemini-reply-b", "gemini-reply-c", "gemini-reply-q", "gemini-open-a", "gemini-open-b", "gemini-open-c", "gemini-open-d", "gemini-open-e", "gemini-open-f", "gemini-open-g", "gemini-open-h", "gemini-flash", "gemini-quota-held", "gemini-rate-held", "gemini-rate-act", "gemini-key", "gemini-key-held"];
+const MODELS = ["gemini-quota-a", "gemini-quota-b", "gemini-quota-c", "gemini-quota-d", "gemini-quota-e", "gemini-spent", "gemini-rate", "gemini-rate-b", "gemini-net", "gemini-gone", "gemini-gone-b", "gemini-gone-c", "gemini-gone-d", "gemini-license", "gemini-license-long", "gemini-credits-a", "gemini-credits-b", "gemini-lost", "gemini-lost-b", "gemini-lost-c", "gemini-reset", "gemini-locked-a", "gemini-locked-b", "gemini-parallel", "gemini-asker", "gemini-reply-a", "gemini-reply-b", "gemini-reply-c", "gemini-reply-q", "gemini-open-a", "gemini-open-b", "gemini-open-c", "gemini-open-d", "gemini-open-e", "gemini-open-f", "gemini-open-g", "gemini-open-h", "gemini-flash", "gemini-quota-held", "gemini-rate-held", "gemini-rate-act", "gemini-key", "gemini-key-b", "gemini-key-held"];
 const servers = new Map();
 const models = { availableModels: MODELS.map((modelId) => ({ modelId, name: modelId })) };
 const current = new Map();
@@ -121,6 +121,10 @@ function handle(message) {
       const lock = "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 89h21m";
       const failure = model === "gemini-locked-a" ? "\u26A0 Usage Limit Reached" + NL + NL + lock : "\u26A0 Agent execution error: " + lock;
       update(params.sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: NL + failure } });
+      return write({ id: message.id, result: { stopReason: "end_turn" } });
+    }
+    if (model.startsWith("gemini-key") && text.includes("KEY-RATE")) {
+      update(params.sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: NL + "\u26A0 Agent execution error: agent executor error: Error 429, Message: Resource has been exhausted (e.g. check quota)., Status: RESOURCE_EXHAUSTED, Details: []" } });
       return write({ id: message.id, result: { stopReason: "end_turn" } });
     }
     if (model.startsWith("gemini-key") && text.includes("KEY-NOW") && process.env.GEMINI_API_KEY) {
@@ -316,14 +320,24 @@ const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
 let savedKey: string | null = null;
-const saveKey = (key: string | null) =>
-  runCauseEffect(
-    agents.changeProviderCredential("antigravity", () =>
-      Effect.sync(() => {
-        savedKey = key;
-      }),
-    ),
+const saveKey = async (key: string | null) => {
+  const change = agents.changeProviderCredential("antigravity", () =>
+    Effect.sync(() => {
+      savedKey = key;
+    }),
   );
+  const busy = sourceText("error.provider.cliBusyRetry", { provider: "Gemini" });
+  const deadline = Date.now() + 20_000;
+  for (;;) {
+    const failure = await runCauseEffect(change).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    if (failure === null) return;
+    if (!(failure instanceof Error && failure.message === busy) || Date.now() > deadline) throw failure;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+};
 const agents = new AgentService({
   store,
   mailbox,
@@ -1358,6 +1372,15 @@ try {
     );
     pass();
 
+    const toppedUp = await createKeyAgent("Key agent with new credits", "gemini-key-b", BACKUP);
+    await outcome("saved key with no credits, before the user adds credits", toppedUp, "KEY-NOW");
+    pass();
+    await runCauseEffect(agents.updateAgent({ agentId: toppedUp, model: "gemini-key-b" }));
+    const keyLimit = await outcome("rate limit of the saved key after the user added credits", toppedUp, "KEY-RATE");
+    assert.equal(keyLimit.notes.at(-1), sourceText("status.agent.modelSwitchedForError", { model: modelName(BACKUP) }));
+    assert.equal(keyLimit.returnTo?.model, "gemini-key-b", "The agent goes back by itself after a rate limit.");
+    pass();
+
     const heldName = "saved key with no credits while the backup model is held";
     const heldBefore = prompts().length;
     const since = events.length;
@@ -1391,6 +1414,10 @@ try {
       returnTo: null,
       notes: [],
     });
+    pass();
+    const planLimit = await outcome("rate limit of the Google plan after the key is removed", third, "KEY-RATE");
+    assert.deepEqual(planLimit.notes, [sourceText("status.agent.modelSwitchedForError", { model: modelName(BACKUP) })]);
+    assert.equal(planLimit.returnTo?.model, "gemini-key", "The agent goes back by itself after a plan rate limit.");
     pass();
   }
   report.passed = true;
