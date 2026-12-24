@@ -192,6 +192,7 @@ export class ContextCompaction {
   readonly #graceMs: number;
   readonly #display = new Map<string, Omit<AgentContextState, "agentId" | "threadId">>();
   readonly #unsavedUsage = new Set<string>();
+  readonly #usageBeforeCompaction = new Set<string>();
   readonly #awaitingPostCompaction = new Set<string>();
   readonly #usageWhileCompacting = new Map<string, NonNullable<AgentContextState["usage"]>>();
   readonly #unknownAfterCompaction = new Set<string>();
@@ -259,14 +260,15 @@ export class ContextCompaction {
 
   #saveChangedUsage(): void {
     for (const threadId of this.#unsavedUsage) {
-      const usage = this.#display.get(threadId)?.usage;
+      const outdated = this.#usageBeforeCompaction.has(threadId) || this.#unknownAfterCompaction.has(threadId);
+      const usage = outdated ? null : this.#display.get(threadId)?.usage;
       try {
         this.#saveUsage(threadId, usage ? { usage, providerLimit: this.#providerLimits.get(threadId) ?? null } : null);
+        this.#unsavedUsage.delete(threadId);
       } catch (error) {
         logger.warn("OpenBot could not save a context size.", toLogValue(error));
       }
     }
-    this.#unsavedUsage.clear();
   }
 
   snapshot(): AgentContextState[] {
@@ -348,6 +350,7 @@ export class ContextCompaction {
   ): void {
     if (!Number.isFinite(usedTokens) || usedTokens < 0 || !Number.isFinite(windowTokens) || windowTokens <= 0) return;
     this.#unknownAfterCompaction.delete(threadId);
+    const outdated = this.#usageBeforeCompaction.delete(threadId);
     const display = this.#display.get(threadId) ?? { usage: null, compaction: null };
     const previous = display.usage;
     display.usage = {
@@ -363,7 +366,7 @@ export class ContextCompaction {
     if (after && display.compaction) display.compaction.afterTokens = usedTokens;
     if (after) this.#sendPendingReport(threadId, usedTokens);
     this.#display.set(threadId, display);
-    if (after || JSON.stringify(previous) !== JSON.stringify(display.usage)) this.#usageChanged(threadId);
+    if (after || outdated || JSON.stringify(previous) !== JSON.stringify(display.usage)) this.#usageChanged(threadId);
   }
 
   forgetUsage(threadId: string): void {
@@ -372,6 +375,7 @@ export class ContextCompaction {
     this.#usageWhileCompacting.delete(threadId);
     if (display.compaction?.status === "running") {
       this.#unknownAfterCompaction.add(threadId);
+      this.#usageChanged(threadId);
       return;
     }
     if (!this.#awaitingPostCompaction.has(threadId)) {
@@ -445,6 +449,11 @@ export class ContextCompaction {
     if (status !== "running") this.#finishReport(threadId, compaction, display.usage?.windowTokens ?? null);
     if (status !== "running" && this.#unknownAfterCompaction.delete(threadId)) {
       display.usage = null;
+      this.#unsavedUsage.add(threadId);
+    }
+    if (status === "completed") {
+      const shrunk = before !== undefined && display.usage !== null && display.usage.usedTokens < before;
+      if (!shrunk) this.#usageBeforeCompaction.add(threadId);
       this.#unsavedUsage.add(threadId);
     }
     this.#display.set(threadId, display);
@@ -984,6 +993,7 @@ export class ContextCompaction {
   forgetThread(threadId: string): void {
     this.#budgets.delete(threadId);
     const displayed = this.#display.delete(threadId);
+    this.#usageBeforeCompaction.delete(threadId);
     this.#durations.delete(threadId);
     this.#awaitingPostCompaction.delete(threadId);
     this.#usageWhileCompacting.delete(threadId);
@@ -1052,6 +1062,8 @@ export class ContextCompaction {
     this.#refusals.clear();
     this.#budgets.clear();
     this.#display.clear();
+    this.#unsavedUsage.clear();
+    this.#usageBeforeCompaction.clear();
     this.#durations.clear();
     this.#awaitingPostCompaction.clear();
     this.#usageWhileCompacting.clear();

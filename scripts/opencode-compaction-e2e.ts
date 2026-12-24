@@ -48,6 +48,7 @@ interface UnmarkedResult {
 interface RestartResult {
   before: AgentContextState["usage"];
   after: AgentContextState["usage"] | undefined;
+  uncountedAfter: AgentContextState["usage"] | undefined;
   afterIdleStop: AgentContextState["usage"] | undefined;
   afterNewChat: AgentContextState["usage"] | undefined;
   afterNewChatAndRestart: AgentContextState["usage"] | undefined;
@@ -169,11 +170,32 @@ async function unmarkedCompactions(message: string): Promise<UnmarkedResult> {
     showsSummary: JSON.stringify(conversation).includes("Unmarked summary text"),
   };
 }
-async function contextAcrossRestarts(agentId: string): Promise<RestartResult> {
+async function contextAcrossRestarts(): Promise<RestartResult> {
+  const { id: agentId } = await runCauseEffect(
+    agents.createAgent({
+      name: "Compacted before a restart",
+      description: "Checks that the size after a compaction stays after a restart.",
+      avatarSeed: "opencode-compaction-restart",
+      avatarHue: null,
+      initialMessage: "Fill first.",
+    }),
+  );
+  await waitFor("the compaction before a restart", () => idle(agentId) && finished(agentId));
   const usage = () => contextState(agentId)?.usage;
   const before = usage() ?? null;
+  const uncounted = await runCauseEffect(
+    agents.createAgent({
+      name: "Uncounted compaction",
+      description: "Checks a compaction that reports no size after it, before a restart.",
+      avatarSeed: "opencode-compaction-uncounted",
+      avatarHue: null,
+      initialMessage: "Unmarked summary.",
+    }),
+  );
+  await waitFor("the uncounted compaction", () => idle(uncounted.id) && finished(uncounted.id));
   await restartService({ afterMs: 500, checkMs: 100, unassignedAfterMs: 500 });
   const after = usage();
+  const uncountedAfter = contextState(uncounted.id)?.usage;
   const started = (await fake()).findLast((line) => line.event === "start")?.pid;
   if (started === undefined) throw new Error("OpenCode did not start after the restart.");
   await waitFor("OpenCode to stop when idle", () => providerExited(started));
@@ -181,7 +203,7 @@ async function contextAcrossRestarts(agentId: string): Promise<RestartResult> {
   await runCauseEffect(agents.clearAgentContext(agentId));
   const afterNewChat = usage();
   await restartService();
-  return { before, after, afterIdleStop, afterNewChat, afterNewChatAndRestart: usage() };
+  return { before, after, uncountedAfter, afterIdleStop, afterNewChat, afterNewChatAndRestart: usage() };
 }
 const fake = () => readJsonl<FakeLine>(logPath);
 
@@ -259,11 +281,12 @@ try {
     if (result.showsSummary) report.failures.push(`${message} showed the summary as a message.`);
   }
 
-  const restart = await contextAcrossRestarts(full.id);
+  const restart = await contextAcrossRestarts();
   report.restart = restart;
   if (restart.before?.usedTokens !== COMPACTED_TOKENS) report.failures.push("There was no context size to keep.");
   if (!isDeepStrictEqual(restart.after, restart.before))
     report.failures.push("The context size changed after a restart.");
+  if (restart.uncountedAfter) report.failures.push("The size from before a compaction shows after a restart.");
   if (!isDeepStrictEqual(restart.afterIdleStop, restart.before))
     report.failures.push("The context size changed when the idle OpenCode stopped after a restart.");
   if (restart.afterNewChat || restart.afterNewChatAndRestart)

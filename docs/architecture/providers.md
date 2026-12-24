@@ -797,7 +797,8 @@ providers support.
 most providers report it only when a turn runs. `ContextCompaction` saves the size with each change
 and reads all sizes at start, so the context ring shows the last size after a restart or an update.
 A row counts only for the active provider session that reported it. After New chat, a session rotate
-or a provider switch, the old size does not show. The saved size is for display only: it does not
+or a provider switch, the old size does not show. A compaction that ends with no lower size deletes the
+row until the next report, so a restart does not show the size from before it. The saved size is for display only: it does not
 start a compaction.
 
 ### Background compaction
