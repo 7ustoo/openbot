@@ -86,6 +86,7 @@ export const TURN_END_REASONS = [
   "ran_again",
   "session_refused",
   "silent_retry",
+  "sign_in",
 ] as const;
 export type TurnEndReason = (typeof TURN_END_REASONS)[number];
 

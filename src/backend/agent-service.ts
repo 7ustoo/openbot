@@ -3115,6 +3115,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           );
         },
         turnAccount: (agentId, turnId) => this.#drain.accountForTurn(agentId, turnId),
+        signInMissing: (agentId) => {
+          const agent = this.#store.get(agentId);
+          return (
+            agent !== undefined &&
+            (this.#providers.signInRequired(providerForAgent(agent)) || this.#drain.ownSignInRefused(agent))
+          );
+        },
+        holdForSignIn: (agentId, provider, deliveryIds) => this.#drain.holdForSignIn(agentId, provider, deliveryIds),
         threadAgent: (agent, threadId) => this.#threadAgent(agent, threadId),
         mayFailOver: (agentId, turnId) => this.#turnFailsOver(agentId, turnId) ?? this.#mayFailOver(agentId),
         runsOnBackup: (agentId, model) => this.#runsOnBackup(agentId, model),
@@ -3897,7 +3905,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #queueWaitsForSignIn(agentId: string): boolean {
     const agent = this.#store.get(agentId);
-    return agent ? this.#providers.signInRequired(providerForAgent(agent)) : false;
+    if (!agent) return false;
+    return this.#providers.signInRequired(providerForAgent(agent)) || this.#drain.ownChatHold(agentId) === "sign-in";
   }
 
   #activeWork(queuedWorkWaits: (agentId: string) => boolean): string[] {
@@ -9927,6 +9936,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #providerStatusChanged(status: AgentStatus): void {
     this.signInWaits.statusChanged(status);
+    queueMicrotask(() => this.#drain.releaseEndedSignInRefusals());
     const listed = [...this.#queuedModelDeadlines.keys()].filter((agentId) => !this.#queuedModelWaits(agentId));
     if (listed.length > 0)
       queueMicrotask(() => {
@@ -10944,6 +10954,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     this.#mailboxSync.emitQueue(agent.id);
     this.#usageLimits.retry(agent.id);
+    this.#drain.trySignInAgain(agent.id);
     this.#drain.scheduleDrain(agent.id);
     return receipt;
   }, Effect.uninterruptible).bind(this);

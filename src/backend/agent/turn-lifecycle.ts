@@ -526,6 +526,8 @@ export interface TurnHooks {
   turnModel(agentId: string, turnId: string): string | null;
   followProviderModel(agentId: string, from: string, to: string): void;
   turnAccount(agentId: string, turnId: string): RunAccount | undefined;
+  signInMissing(agentId: string): boolean;
+  holdForSignIn(agentId: string, provider: AgentClient["provider"], deliveryIds: readonly string[]): void;
   mayFailOver(agentId: string, turnId: string | null): boolean;
   threadAgent(agent: AgentSummary, threadId: string): AgentSummary;
   runsOnBackup(agentId: string, model: string | null): boolean;
@@ -5049,6 +5051,20 @@ export class TurnLifecycle {
         !channelTurn &&
         !transientRoutine &&
         deliveries.length > 0;
+      const waitsForSignIn =
+        status === "failed" &&
+        failureCause === "authentication" &&
+        !limited &&
+        !failedOver &&
+        !runsAgainHere &&
+        running?.acted === false &&
+        !channelTurn &&
+        !taskTurn &&
+        !transientRoutine &&
+        !this.#hooks.inMessagingLane(agentId, publicThreadId) &&
+        deliveries.length > 0 &&
+        deliveries.every(({ delivery }) => delivery.sender.kind === "user") &&
+        this.#hooks.signInMissing(agentId);
       const continuedWork = Effect.gen({ self: this }, function* () {
         let workSteps: string | undefined;
         if (running) {
@@ -5101,6 +5117,7 @@ export class TurnLifecycle {
             failedOver ||
             runsAgainHere ||
             runsSilentAgain ||
+            waitsForSignIn ||
             compactionContinuation ||
             continuesAfterRefusal
             ? "interrupted"
@@ -5162,6 +5179,33 @@ export class TurnLifecycle {
         );
         if (!running?.credentialReplaced)
           yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused, heldText);
+        this.#hooks.scheduleDrain(agentId);
+        return;
+      }
+      if (waitsForSignIn) {
+        if (failover) this.#showFailoverError(agentId, threadId, failover, true);
+        const { provider } = running.client;
+        const failure = reportedError ?? failover?.message;
+        snapshot.messages.push(
+          signInHasExpired(provider, failure)
+            ? signInFailureNotice(turnId, provider, failure)
+            : turnFailureNotice(turnId, this.#hooks.redactMcp(failure ?? ""), provider),
+        );
+        this.#hooks.holdForSignIn(
+          agentId,
+          provider,
+          deliveries.map(({ delivery }) => delivery.id),
+        );
+        yield* this.#requeueTurn(
+          agentId,
+          threadId,
+          turnId,
+          snapshot,
+          deliveries,
+          "sign_in",
+          undefined,
+          running.failureReports,
+        );
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -5747,9 +5791,7 @@ export class TurnLifecycle {
       ) {
         snapshot.messages.push(turnStoppedNotice(turnId));
       }
-      const signInExpired =
-        provider !== undefined &&
-        failure === sourceText("error.provider.signInExpired", { provider: agentProviderName(provider) });
+      const signInExpired = provider !== undefined && signInHasExpired(provider, failure);
       const needsFailureNotice =
         outcome === "failed" &&
         (ownLane || (taskTurn && !this.#hooks.isRoutineThread(publicThreadId))) &&
@@ -5775,15 +5817,7 @@ export class TurnLifecycle {
         snapshot.messages.push(turnFailureNotice(turnId, reason, failedProvider));
       }
       if (ownLane && outcome === "failed" && !this.#hooks.inMessagingLane(agentId, publicThreadId) && signInExpired)
-        snapshot.messages.push({
-          id: `${turnId}:sign-in-failure`,
-          author: "system",
-          source: "system",
-          status: "completed",
-          createdAt: new Date().toISOString(),
-          itemType: `${SIGN_IN_FAILURE_ITEM_TYPE_PREFIX}${provider}`,
-          text: failure,
-        });
+        snapshot.messages.push(signInFailureNotice(turnId, provider, failure));
       this.#dropSkippedWelcomeReply(snapshot.messages, turnId);
       this.#skippedWelcomes.delete(turnId);
       let reportedTo: string | null = null;
@@ -7288,6 +7322,22 @@ export function turnStoppedNotice(turnId: string): ConversationMessage {
     createdAt: new Date().toISOString(),
     itemType: NO_ANSWER_NOTICE_ITEM_TYPE,
     text: sourceText("status.agent.turnStopped"),
+  };
+}
+
+function signInHasExpired(provider: AgentProviderId, failure: string | undefined): failure is string {
+  return failure === sourceText("error.provider.signInExpired", { provider: agentProviderName(provider) });
+}
+
+function signInFailureNotice(turnId: string, provider: AgentProviderId, failure: string): ConversationMessage {
+  return {
+    id: `${turnId}:sign-in-failure`,
+    author: "system",
+    source: "system",
+    status: "completed",
+    createdAt: new Date().toISOString(),
+    itemType: `${SIGN_IN_FAILURE_ITEM_TYPE_PREFIX}${provider}`,
+    text: failure,
   };
 }
 
