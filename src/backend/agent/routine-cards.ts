@@ -342,15 +342,20 @@ export class RoutineCards {
     const threadId = route.sideThreadId ?? this.#store.ensureThreadIdNow(agentId);
     const firstTurn = run.deliveryId && this.#mailbox.getDelivery(run.deliveryId)?.delivery.turnId;
     const reportId = routineReportMessageId(run.id);
-    const id =
-      firstTurn && answer.turnId && answer.turnId !== firstTurn ? `${reportId}:reply:${answer.turnId}` : reportId;
+    const replyId = (turnId: string) => `${reportId}:reply:${turnId}`;
+    const id = firstTurn && answer.turnId && answer.turnId !== firstTurn ? replyId(answer.turnId) : reportId;
+    const inChat = (messageId: string) =>
+      this.#store.database.readConversationMessages(agentId, threadId, [messageId]).length > 0;
     const files = new Map<string, AttachmentSummary>();
     const staged: string[] = [];
     const answerTurn = worker.messages.filter(
       (message) => message.turnId === answer.turnId && message.author === "assistant",
     );
     const answered = answer.turnId ? this.#mailbox.deliveryForProviderMessage(agentId, answer.turnId) : null;
-    const cutTurnIds = (answered?.resumeAfterUsageLimit?.previousTurnIds ?? []).filter((id) => id !== answer.turnId);
+    const earlierTurnIds = (answered?.resumeAfterUsageLimit?.previousTurnIds ?? []).filter(
+      (turnId) => turnId !== answer.turnId,
+    );
+    const cutTurnIds = earlierTurnIds.slice(earlierTurnIds.findLastIndex((turnId) => inChat(replyId(turnId))) + 1);
     const originals = [...this.#filesOfCutTurns(agentId, cutTurnIds, answerTurn), ...answerTurn];
     const markReported = () => {
       worker.messages = worker.messages.map((message) => {
@@ -367,7 +372,7 @@ export class RoutineCards {
       });
       return threadId;
     };
-    if (this.#store.database.readConversationMessages(agentId, threadId, [id]).length) return markReported();
+    if (inChat(id)) return markReported();
     const discard = () => this.#mailbox.discardStagedGeneratedAttachments(staged).pipe(Effect.ignore);
     return yield* Effect.gen({ self: this }, function* () {
       for (const original of originals) {
@@ -429,9 +434,7 @@ export class RoutineCards {
       messages.flatMap((message) => message.attachments ?? []).map((file) => this.#mailbox.attachmentSha256(file.id));
     const shown = new Set(digestsOf(answerTurn));
     return turnIds.flatMap((turnId) => {
-      const messages = this.#store.database.readTurnAssistantMessages(agentId, turnId);
-      if (messages.some((message) => message.itemType === ROUTINE_REPORTED_ANSWER_ITEM_TYPE)) return [];
-      const added = messages.flatMap((message) => {
+      const added = this.#store.database.readTurnAssistantMessages(agentId, turnId).flatMap((message) => {
         const attachments = (message.attachments ?? []).filter(
           (file) => !shown.has(this.#mailbox.attachmentSha256(file.id)),
         );
