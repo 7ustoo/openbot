@@ -111,7 +111,7 @@ export function ownApiKeyNotice(account: AccountReadResult["account"] | undefine
 type ProviderKeyCheck = (
   key: string,
   providerVariables: Readonly<Record<string, string>>,
-) => Effect.Effect<boolean, { readonly cause: unknown }>;
+) => Effect.Effect<boolean, { readonly cause: unknown; readonly refusal?: string | undefined }>;
 
 interface AccountLogin {
   email: string | null;
@@ -1137,7 +1137,9 @@ export class ProviderAccounts {
             provider,
             message: this.#message(provider, error.cause),
           });
-          return accountFailure(sourceText("error.provider.accountKeyUnreachable", { provider: name }));
+          return accountFailure(
+            error.refusal ?? sourceText("error.provider.accountKeyUnreachable", { provider: name }),
+          );
         }),
       );
       if (!accepted)
