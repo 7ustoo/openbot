@@ -622,6 +622,8 @@ export const messages = {
     "El ordenador que usa este perfil solo abre sitios públicos. No abre direcciones de una red local, por eso la página no se abrió.",
   "error.backend.browserCertificateUntrusted":
     "El certificado de seguridad de este sitio no es de confianza, así que la página no se abrió.",
+  "error.backend.browserPageKeptOpen":
+    "La página sigue abierta: tiene cambios sin guardar. Guárdalos o cierra la pestaña para descartarlos.",
   "error.backend.browserLowMemory":
     "Este servidor tiene poca memoria disponible, por lo que el navegador no puede abrir otra pestaña. Cierra una pestaña o espera a que terminen otros agentes.",
   "error.backend.browserNoMemory":

@@ -607,6 +607,8 @@ export const messages = {
     "Komputer używany przez ten profil otwiera tylko publiczne witryny. Nie otwiera adresów w sieci lokalnej, więc strona się nie otworzyła.",
   "error.backend.browserCertificateUntrusted":
     "Certyfikat bezpieczeństwa tej witryny nie jest zaufany, więc strona się nie otworzyła.",
+  "error.backend.browserPageKeptOpen":
+    "Strona pozostała otwarta: ma niezapisane zmiany. Zapisz je albo zamknij kartę, aby je odrzucić.",
   "error.backend.browserLowMemory":
     "Na tym serwerze brakuje pamięci, więc przeglądarka nie może otworzyć kolejnej karty. Zamknij kartę lub poczekaj, aż inni agenci skończą.",
   "error.backend.browserNoMemory":

@@ -624,6 +624,8 @@ export const messages = {
     "Il computer usato da questo profilo apre solo siti pubblici. Non apre indirizzi di una rete locale, quindi la pagina non si è aperta.",
   "error.backend.browserCertificateUntrusted":
     "Il certificato di sicurezza di questo sito non è attendibile, quindi la pagina non si è aperta.",
+  "error.backend.browserPageKeptOpen":
+    "La pagina è rimasta aperta: ci sono modifiche non salvate. Salvale o chiudi la scheda per eliminarle.",
   "error.backend.browserLowMemory":
     "Questo server ha poca memoria, quindi il browser non può aprire un’altra scheda. Chiudi una scheda oppure attendi che gli altri agenti finiscano.",
   "error.backend.browserNoMemory":

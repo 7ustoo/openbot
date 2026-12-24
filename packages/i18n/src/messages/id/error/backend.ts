@@ -634,6 +634,8 @@ export const messages = {
     "Komputer yang digunakan profil ini hanya membuka situs publik. Halaman tidak terbuka karena komputer tidak membuka alamat di jaringan lokal.",
   "error.backend.browserCertificateUntrusted":
     "Sertifikat keamanan situs ini tidak tepercaya sehingga halaman tidak terbuka.",
+  "error.backend.browserPageKeptOpen":
+    "Halaman tetap terbuka: ada perubahan yang belum disimpan. Simpan, atau tutup tab untuk membuangnya.",
   "error.backend.browserLowMemory":
     "Memori server ini hampir habis sehingga browser tidak dapat membuka tab lain. Tutup satu tab atau tunggu hingga agen lain selesai.",
   "error.backend.browserNoMemory":
