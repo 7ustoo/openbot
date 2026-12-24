@@ -375,6 +375,33 @@ async function checkDiagramPermission(page: Page) {
     }
   }
   report.checks.push("A different diagram needs a new click when remote content is off.");
+
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith("https://diagram.invalid/hidden")) requests.push(request.url());
+  });
+  for (const tag of ["<video", "<%%{init: {}}%%video"]) {
+    const bytes = new TextEncoder().encode(
+      [
+        `# Hidden ${tag.length}`,
+        "",
+        "```mermaid",
+        "flowchart LR",
+        `  A["$$x$$"] --> B["${tag} poster=h#116;tps:#47;#47;diagram.invalid/hidden-${tag.length}>"]`,
+        "```",
+      ].join("\n"),
+    );
+    await updateStoryArgs(page, story, {
+      preview: { name: "Hidden.md", mimeType: "text/markdown", size: bytes.length, previewKind: "markdown", bytes },
+      remoteContent: false,
+    });
+    await page.getByRole("heading", { name: `Hidden ${tag.length}`, exact: true }).waitFor();
+    const image = page.getByRole("img", { name: "Mermaid diagram" });
+    await image.waitFor();
+    assert.ok(!(await image.getAttribute("src"))?.includes(encodeURIComponent("<foreignObject")));
+  }
+  assert.deepEqual(requests, []);
+  report.checks.push("A formula in a diagram does not let a hidden address load remote content.");
 }
 
 async function checkDiagramMath(page: Page) {
