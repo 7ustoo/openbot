@@ -5188,7 +5188,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (retry.rateLimitFailure !== undefined)
         this.emit("notification", {
           method: RATE_LIMIT_RETRY_METHOD,
-          params: { threadId: thread.id, turnId: turn.id, message: retry.rateLimitFailure },
+          params: {
+            threadId: thread.id,
+            turnId: turn.id,
+            message: retry.rateLimitFailure,
+            ...(retry.retryAfterMs === undefined ? {} : { retryAfterMs: retry.retryAfterMs }),
+          },
         });
     }
     if (turn.retrying && !SESSION_STATE_UPDATES.has(update.sessionUpdate)) {
@@ -6999,6 +7004,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                 )
               : message,
           causeCode,
+          ...this.#flavor.limitRetryAfter?.(error),
           ...(turn.stoppedByOpenBot ? { stoppedBy: "openbot" } : {}),
           ...(this.#stalledWithoutWork(turn) ? { silentWithoutWork: true } : {}),
           ...(turn.accountLink ? { link: turn.accountLink } : {}),
