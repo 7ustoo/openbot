@@ -1,8 +1,8 @@
 {
-  "slug": "customerio",
-  "name": "Customer.io",
+  "slug": "customerio-eu",
+  "name": "Customer.io EU",
   "tagline": "Customer messaging data",
-  "description": "Customer.io lets agents read people, segments, campaigns, broadcasts and message metrics in the workspaces the user chooses. Each user signs in to their own Customer.io account through the browser, and an admin must turn on MCP for the account first.",
+  "description": "Customer.io EU lets agents read people, segments, campaigns, broadcasts and message metrics in the workspaces the user chooses. Each user signs in to their own Customer.io account in the EU region through the browser, and an admin must turn on MCP for the account first. For an account in the US region, use the Customer.io app.",
   "category": "automation",
   "creatorName": "Customer.io",
   "iconUrl": "https://customer.io/favicon-96x96.png",
@@ -14,15 +14,15 @@
   ],
   "apps": [
     {
-      "id": "app-customerio-mcp",
-      "name": "Customer.io",
-      "description": "People, segments, campaigns, and message metrics, over Customer.io's MCP server with browser sign-in.",
+      "id": "app-customerio-eu-mcp",
+      "name": "Customer.io EU",
+      "description": "People, segments, campaigns, and message metrics, over Customer.io's EU MCP server with browser sign-in.",
       "iconUrl": "https://customer.io/favicon-96x96.png",
       "server": {
-        "name": "customerio",
+        "name": "customerio-eu",
         "transport": "http",
-        "url": "https://mcp.customer.io/mcp",
-        "auth": [{ "id": "customerio-oauth", "kind": "link", "label": "Sign in" }]
+        "url": "https://mcp-eu.customer.io/mcp",
+        "auth": [{ "id": "customerio-eu-oauth", "kind": "link", "label": "Sign in" }]
       }
     }
   ],
