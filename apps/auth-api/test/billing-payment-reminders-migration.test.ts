@@ -47,8 +47,8 @@ describe("billing payment reminders migration", () => {
     database.exec(`
       INSERT INTO users(id, identity_key, email, created_at, updated_at)
       VALUES ('other', 'email:other@example.test', 'other@example.test', 1, 1);
-      INSERT INTO billing_payment_reminders(subscription_id, user_id, invoice_id, product, stage, failed_at)
-      VALUES ('sub', 'owner', 'in_1', 'server', 'first', 1), ('sub_other', 'other', 'in_2', 'license', 'middle', 1);
+      INSERT INTO billing_payment_reminders(subscription_id, user_id, invoice_id, product, stage, failed_at, read_at)
+      VALUES ('sub', 'owner', 'in_1', 'server', 'first', 1, 1), ('sub_other', 'other', 'in_2', 'license', 'middle', 1, 1);
       UPDATE users SET deleted_at = 5 WHERE id = 'owner';
     `);
     expect(database.prepare("SELECT subscription_id FROM billing_payment_reminders").all()).toEqual([

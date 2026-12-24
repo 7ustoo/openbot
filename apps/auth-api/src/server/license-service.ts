@@ -119,6 +119,7 @@ export interface LicenseSync {
   interval: BillingInterval;
   currency: BillingCurrency;
   status: BillingSubscriptionStatus;
+  readAt: number;
 }
 
 interface StoredLicense {
@@ -949,6 +950,7 @@ export class LicenseService {
         interval: plan.interval,
         currency,
         status,
+        readAt,
       };
     },
     (operation) => operation.pipe(Effect.provide(this.#layer)),

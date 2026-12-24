@@ -5,6 +5,7 @@ CREATE TABLE billing_payment_reminders (
   product TEXT NOT NULL CHECK (product IN ('server', 'license', 'custom_server')),
   stage TEXT NOT NULL CHECK (stage IN ('first', 'middle', 'last', 'done')),
   failed_at INTEGER NOT NULL,
+  read_at INTEGER NOT NULL,
   next_attempt_at INTEGER,
   attempts INTEGER NOT NULL DEFAULT 0,
   open INTEGER NOT NULL DEFAULT 1 CHECK (open IN (0, 1))

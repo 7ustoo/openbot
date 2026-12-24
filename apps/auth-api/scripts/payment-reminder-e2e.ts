@@ -164,7 +164,12 @@ function start(id: SubscriptionId) {
   if (id === "sub_custom") addOffer(database);
   else if (id !== "sub_license") addServer(database, id === "sub_configured" ? CONFIGURATION : null);
   const clock = { now: START };
-  const live = { value: subscription(id), failure: 0, reads: 0 };
+  const live: { value: FakeSubscription; failure: number; reads: number; slowRead: Promise<void> | null } = {
+    value: subscription(id),
+    failure: 0,
+    reads: 0,
+    slowRead: null,
+  };
   const messages: Mail[] = [];
   const events: AccountAnalyticsEvent[] = [];
   const relay: { failure: string | null; calls: number } = { failure: null, calls: 0 };
@@ -177,7 +182,10 @@ function start(id: SubscriptionId) {
       return Response.json({ error: { type: "api_error" } }, { status: 500 });
     live.reads += 1;
     if (live.failure) return Response.json({ error: { type: "api_error" } }, { status: live.failure });
-    return Response.json(live.value);
+    const { value, slowRead } = live;
+    live.slowRead = null;
+    if (slowRead) await slowRead;
+    return Response.json(value);
   };
   const bindings = {
     DB: d1,
@@ -434,6 +442,56 @@ async function lateFailureEvent() {
   );
 }
 
+async function readsInTheWrongOrder() {
+  for (const id of ["sub_server", "sub_custom"] as const) {
+    const flow = start(id);
+    const during = async (slow: () => Promise<void>, meanwhile: () => Promise<void>) => {
+      const read = Promise.withResolvers<void>();
+      const reads = flow.live.reads;
+      flow.live.slowRead = read.promise;
+      const waiting = slow();
+      while (flow.live.reads === reads) await new Promise((resolve) => setImmediate(resolve));
+      flow.clock.now += MINUTE;
+      await meanwhile();
+      read.resolve();
+      await waiting;
+    };
+    await flow.synced();
+    await during(flow.synced, () => flow.failRenewal());
+    await flow.tick();
+    check(
+      `${id}: an old read of a paid plan does not hide a newer failure`,
+      flow.row()?.open === 1 && flow.messages.length === 1 && (await flow.due(OWNER.id)) === "server",
+      flow.row(),
+    );
+    await flow.pay();
+    flow.clock.now += 30 * DAY;
+    await during(() => flow.failRenewal("in_next", "evt_next"), flow.pay);
+    check(
+      `${id}: an old read of a failure does not open a newer paid plan`,
+      flow.row()?.open === 0 && (await flow.due(OWNER.id)) === "",
+      flow.row(),
+    );
+  }
+}
+
+async function unpaidCustomServer() {
+  const flow = start("sub_custom");
+  await flow.synced();
+  await flow.failRenewal();
+  await flow.tick();
+  flow.change({ status: "unpaid" });
+  await flow.synced();
+  await flow.dailyTicksUntil(40);
+  check(
+    "a custom server that stays unpaid keeps the banner and gets no more emails",
+    (await flow.due(OWNER.id)) === "server" && flow.messages.length === 1,
+    { row: flow.row(), subjects: flow.subjects() },
+  );
+  await flow.pay();
+  check("the banner of an unpaid custom server goes away after the payment", (await flow.due(OWNER.id)) === "");
+}
+
 async function firstPaymentFails() {
   for (const id of ["sub_server", "sub_license"] as const) {
     const flow = start(id);
@@ -602,6 +660,8 @@ try {
   await nothingAfterTheEnd();
   await successBeforeTheFirstTick();
   await lateFailureEvent();
+  await readsInTheWrongOrder();
+  await unpaidCustomServer();
   await firstPaymentFails();
   await cancelUndoAndNextRenewal();
   await twoWorkers();

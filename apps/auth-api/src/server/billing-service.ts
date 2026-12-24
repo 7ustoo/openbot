@@ -145,6 +145,7 @@ import {
   subscriptionStartedAt,
   subscriptionStorageItem,
   subscriptionStorageTier,
+  subscriptionUnpaid,
   verifyStripeSignature,
 } from "./stripe-client";
 import { ViesClient } from "./vies-client";
@@ -398,12 +399,15 @@ interface SyncedSubscription {
   serverId: string | null;
   ended: boolean;
   startedAt: number | null;
+  readAt: number;
 }
 
 interface CustomServerSync {
   kind: "custom_server";
   userId: string | null;
   failedRenewalInvoiceId: string | null;
+  unpaid: boolean;
+  readAt: number;
 }
 
 export interface CustomServerCheckoutRequest {
@@ -1556,13 +1560,14 @@ export class BillingService {
       }
       const failedInvoice = synced?.kind === "license" ? failedRenewalInvoice(event, synced.currency) : null;
       if (synced?.kind === "license" && failedInvoice) yield* this.license.paymentFailed(synced, failedInvoice);
-      if (subscriptionId && synced)
+      if (subscriptionId && synced && !(synced.kind === "custom_server" && synced.unpaid))
         yield* billingCall(() =>
           trackPaymentReminder(dependencies.database, now, {
             subscriptionId,
             userId: synced.userId,
             product: synced.kind === "plan" ? "server" : synced.kind,
             invoiceId: synced.failedRenewalInvoiceId,
+            readAt: synced.readAt,
           }),
         );
       const sold: BillingSalesSynced | null =
@@ -1662,7 +1667,13 @@ export class BillingService {
       const userId = failedRenewalInvoiceId
         ? yield* this.#subscriptionOwner(subscription, subscriptionCustomerId(subscription))
         : null;
-      return { kind: "custom_server", userId, failedRenewalInvoiceId };
+      return {
+        kind: "custom_server",
+        userId,
+        failedRenewalInvoiceId,
+        unpaid: subscriptionUnpaid(subscription),
+        readAt,
+      };
     }
     const customerId = subscriptionCustomerId(subscription);
     const price = subscriptionServerItem(subscription)?.price;
@@ -1777,6 +1788,7 @@ export class BillingService {
       serverId,
       ended: subscription.status === "canceled",
       startedAt: subscriptionStartedAt(subscription),
+      readAt,
     };
     const finish = Effect.andThen(
       ordersLicense(subscription) ? this.license.splitOrder(subscription, ownerId) : Effect.void,

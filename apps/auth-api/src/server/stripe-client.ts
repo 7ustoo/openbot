@@ -1312,14 +1312,27 @@ export interface FailedRenewal {
 
 export function subscriptionFailedRenewal(subscription: StripeSubscription): FailedRenewal | null {
   const invoice = subscription.latest_invoice;
-  const cancelling = subscription.cancel_at_period_end || typeof subscription.cancel_at === "number";
-  if (subscription.status !== "past_due" || cancelling || !invoice || typeof invoice === "string") return null;
+  if (
+    subscription.status !== "past_due" ||
+    subscriptionCancelling(subscription) ||
+    !invoice ||
+    typeof invoice === "string"
+  )
+    return null;
   if (subscriptionLatestCycleInvoiceStatus(subscription) !== "open") return null;
   return {
     invoiceId: invoice.id,
     amountDue: invoice.amount_due ?? null,
     nextAttemptAt: typeof invoice.next_payment_attempt === "number" ? invoice.next_payment_attempt * 1_000 : null,
   };
+}
+
+export function subscriptionUnpaid(subscription: StripeSubscription): boolean {
+  return subscription.status === "unpaid" && !subscriptionCancelling(subscription);
+}
+
+function subscriptionCancelling(subscription: StripeSubscription): boolean {
+  return subscription.cancel_at_period_end || typeof subscription.cancel_at === "number";
 }
 
 export function subscriptionCustomerId(subscription: StripeSubscription): string {

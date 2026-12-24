@@ -7,6 +7,7 @@ import {
   emailDeliveryFailure,
   isEmailDeliveryFailure,
 } from "./auth-service";
+import { AMBIGUOUS_DELIVERY_ERRORS } from "./smtp-email-delivery";
 import type { AuthUser, ComputerLinkEmailDelivery } from "./types";
 
 export interface ComputerLinkEmailServices {
@@ -32,7 +33,11 @@ export const sendComputerLinkEmail = Effect.fn("ComputerLinkEmail.send")(functio
     .admitComputerLinkEmail(user, sourceIp)
     .pipe(Effect.mapError((error) => (error instanceof AuthServiceError ? error : failed())));
   yield* delivery.send(user.email).pipe(
-    Effect.tapError(() => services.auth.releaseComputerLinkEmail(user.email).pipe(Effect.ignore)),
+    Effect.tapError((error) =>
+      isEmailDeliveryFailure(error) && AMBIGUOUS_DELIVERY_ERRORS.has(error.message)
+        ? Effect.void
+        : services.auth.releaseComputerLinkEmail(user.email).pipe(Effect.ignore),
+    ),
     Effect.mapError((error) =>
       isEmailDeliveryFailure(error)
         ? emailDeliveryFailure(error.message, sourceText("error.auth.computerLinkFailed"))

@@ -26,6 +26,7 @@ import {
   subscriptionLicenseItem,
   subscriptionServerItem,
   subscriptionStorageTier,
+  subscriptionUnpaid,
 } from "./stripe-client";
 import type { WorkerBindings } from "./types";
 
@@ -42,6 +43,7 @@ interface PaymentReminder {
   userId: string | null;
   product: ReminderProduct;
   invoiceId: string | null;
+  readAt: number;
 }
 
 interface DueReminder {
@@ -68,8 +70,8 @@ const STRIPE_RETRY_MS = 15 * MINUTE;
 export const NO_PAYMENT_DUE: BillingPaymentDue = { products: [] };
 
 const OPEN_REMINDER_SQL = `INSERT INTO billing_payment_reminders(
-    subscription_id, user_id, invoice_id, product, stage, failed_at, next_attempt_at
-  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+    subscription_id, user_id, invoice_id, product, stage, failed_at, next_attempt_at, read_at
+  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
   ON CONFLICT(subscription_id) DO UPDATE SET
     user_id = excluded.user_id,
     product = excluded.product,
@@ -80,18 +82,22 @@ const OPEN_REMINDER_SQL = `INSERT INTO billing_payment_reminders(
       THEN billing_payment_reminders.failed_at ELSE excluded.failed_at END,
     next_attempt_at = CASE
       WHEN billing_payment_reminders.invoice_id <> excluded.invoice_id THEN excluded.next_attempt_at
+      WHEN billing_payment_reminders.open = 1 THEN billing_payment_reminders.next_attempt_at
       WHEN billing_payment_reminders.stage = 'done' THEN NULL
       WHEN billing_payment_reminders.stage = 'middle'
         THEN max(excluded.failed_at, billing_payment_reminders.failed_at + ${MIDDLE_AFTER_MS})
       WHEN billing_payment_reminders.stage = 'last'
         THEN max(excluded.failed_at, billing_payment_reminders.failed_at + ${LAST_AFTER_MS})
       ELSE excluded.failed_at END,
-    attempts = 0,
-    open = 1
-  WHERE billing_payment_reminders.open = 0 OR billing_payment_reminders.invoice_id <> excluded.invoice_id`;
+    attempts = CASE
+      WHEN billing_payment_reminders.open = 1 AND billing_payment_reminders.invoice_id = excluded.invoice_id
+        THEN billing_payment_reminders.attempts ELSE 0 END,
+    open = 1,
+    read_at = excluded.read_at
+  WHERE excluded.read_at >= billing_payment_reminders.read_at`;
 
-const CLOSE_REMINDER_SQL =
-  "UPDATE billing_payment_reminders SET open = 0, next_attempt_at = NULL WHERE subscription_id = ? AND open = 1";
+const CLOSE_REMINDER_SQL = `UPDATE billing_payment_reminders SET open = 0, next_attempt_at = NULL, read_at = ?2
+  WHERE subscription_id = ?1 AND read_at <= ?2`;
 
 const PAYMENT_DUE_SQL = `SELECT 'server' AS product FROM billing_subscriptions
     WHERE user_id = ?1 AND status IN ('past_due', 'unpaid') AND cancel_at_period_end = 0
@@ -102,7 +108,7 @@ const PAYMENT_DUE_SQL = `SELECT 'server' AS product FROM billing_subscriptions
 
 export function trackPaymentReminder(database: D1Database, now: number, reminder: PaymentReminder) {
   if (!reminder.invoiceId || !reminder.userId)
-    return database.prepare(CLOSE_REMINDER_SQL).bind(reminder.subscriptionId).run();
+    return database.prepare(CLOSE_REMINDER_SQL).bind(reminder.subscriptionId, reminder.readAt).run();
   const license = reminder.product === "license";
   return database
     .prepare(OPEN_REMINDER_SQL)
@@ -114,6 +120,7 @@ export function trackPaymentReminder(database: D1Database, now: number, reminder
       license ? "middle" : "first",
       now,
       license ? now + MIDDLE_AFTER_MS : now,
+      reminder.readAt,
     )
     .run();
 }
@@ -164,7 +171,7 @@ const deliver = Effect.fn("PaymentReminders.deliver")(function* (
   now: number,
 ) {
   const database = bindings.DB;
-  const close = query(() => database.prepare(CLOSE_REMINDER_SQL).bind(reminder.subscription_id).run());
+  const close = query(() => database.prepare(CLOSE_REMINDER_SQL).bind(reminder.subscription_id, now).run());
   const { email } = reminder;
   if (!email) return yield* close;
   const live = yield* Effect.result(stripeRequest(() => stripe.getSubscription(reminder.subscription_id)));
@@ -174,6 +181,8 @@ const deliver = Effect.fn("PaymentReminders.deliver")(function* (
   }
   const subscription = live.success;
   const renewal = subscriptionFailedRenewal(subscription);
+  if (!renewal && reminder.product === "custom_server" && subscriptionUnpaid(subscription))
+    return yield* moveReminder(database, reminder, "done", null);
   if (renewal?.invoiceId !== reminder.invoice_id) return yield* close;
   const product = yield* query(() => failedProduct(bindings, reminder.product, subscription));
   if (!product) return yield* close;
