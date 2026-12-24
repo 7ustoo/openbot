@@ -10,6 +10,7 @@ import {
   isKnownAgentProvider,
   providerRunsToolless,
 } from "@openbot/contracts/agent-providers";
+import { chatTagReferences } from "@openbot/contracts/chat-tag-references";
 import { sortConversationMessages } from "@openbot/contracts/conversation-order";
 import { CREDIT_MEDIA_PREFERRED_MODELS } from "@openbot/contracts/credit-media";
 import { developmentStartingModel } from "@openbot/contracts/development-defaults";
@@ -296,6 +297,7 @@ import {
   type LateAnswerKind,
   type LocalAttentionResponse,
   type PromptResponder,
+  type TypedAnswerTarget,
 } from "./agent/attention-registry";
 import type { AvatarImageDecoder } from "./agent/avatar-file";
 import { backgroundModel, checkModel, withBackgroundEffort } from "./agent/background-model";
@@ -608,7 +610,7 @@ import {
 } from "./routine-store";
 import { type RoutineDueSource, RoutineTimer } from "./routine-timer";
 import type { SidebarLayoutStore } from "./sidebar-layout-store";
-import { isCompactCommand } from "./slash-command";
+import { isCompactCommand, isSlashCommand } from "./slash-command";
 import { shortenDiagnostic } from "./stderr-diagnostics";
 import { storedSync } from "./stored-state-effects";
 import { extractJsonObject } from "./structured-output";
@@ -10908,6 +10910,32 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (timezone !== undefined) this.#routines.noteDeliveryTimezone(delivery.delivery.id, timezone);
     const targetThreadId = task?.threadId ?? agent.threadId;
     const snapshot = this.#conversation.ensureSnapshot(agent.id, targetThreadId);
+    const fromTeammate = sender !== undefined && "agentId" in sender;
+    const person = fromTeammate ? undefined : sender;
+    const typedByPerson =
+      !welcome && !agentSetup && !lateAnswer && !reaction && !fromScript && !relayed && !fromTeammate;
+    const routineQuestion = typedByPerson ? this.#routineQuestionFor(agent, task, snapshot, input) : null;
+    if (routineQuestion) {
+      const answered = yield* this.#answerRoutineQuestion(agent.id, routineQuestion, input.text.trim(), {
+        ...(person ? { sender: person } : {}),
+        privileged,
+      });
+      const settled =
+        answered &&
+        (yield* this.cancelQueuedMessage(agent.id, delivery.delivery.id).pipe(
+          Effect.as(true),
+          Effect.catch((failure) =>
+            Effect.sync(() => {
+              logger.warn("A typed routine answer also stays in the queue.", {
+                agentId: agent.id,
+                error: failure.cause,
+              });
+              return false;
+            }),
+          ),
+        ));
+      if (settled) return receipt;
+    }
     if (!task) this.#mailboxSync.syncMailboxMessages(snapshot);
     if (!welcome && !agentSetup && !takeoverAnswer && delivery.delivery.sender.kind === "user")
       this.#checkFeedback(snapshot);
@@ -11706,6 +11734,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       yield* this.#turn.settleOrphanedTurn(agentId, threadId, turnId, "interrupted");
     }
   });
+
+  #routineQuestionFor(
+    agent: AgentSummary,
+    task: Pick<AgentThreadRecord, "taskId" | "threadId"> | null,
+    snapshot: ConversationSnapshot,
+    input: SendMessageInput,
+  ): TypedAnswerTarget | null {
+    const text = input.text.trim();
+    const threadId = task?.threadId ?? agent.threadId;
+    if (!text || text.length > INPUT_LIMITS.promptAnswerText || isSlashCommand(text) || !threadId) return null;
+    if (input.spoken || input.attachmentDraftIds?.length || input.voiceRecordingDraftId || input.replyToMessageId)
+      return null;
+    if (chatTagReferences(text).length > 0) return null;
+    const turnId = this.#turnToSteer(agent.id, task?.taskId ?? null, snapshot);
+    if (!turnId || !this.#routineRunsTurn(agent, task?.threadId ?? null, turnId)) return null;
+    return this.#attention.typedAnswerTarget(agent.id, threadId, turnId);
+  }
+
+  #answerRoutineQuestion(
+    agentId: string,
+    { requestId, questionId }: TypedAnswerTarget,
+    text: string,
+    responder: PromptResponder,
+  ): Effect.Effect<boolean> {
+    return this.#attention.respondToPrompt({ requestId, answers: { [questionId]: [text] } }, responder).pipe(
+      Effect.as(true),
+      Effect.catch((failure) =>
+        Effect.sync(() => {
+          logger.warn("A typed answer to a routine question waits in the queue.", { agentId, error: failure.cause });
+          return false;
+        }),
+      ),
+    );
+  }
 
   #routineRunsTurn(agent: AgentSummary, threadId: string | null, turnId: string): boolean {
     const publicThreadId = threadId ?? agent.threadId;

@@ -316,11 +316,10 @@ function answeredByTeammate(resolution: AgentPromptResolution, teammate: string 
   return resolution.status === "answered" && teammate ? { ...resolution, answeredBy: teammate } : resolution;
 }
 
-function teammateMayAnswer(pending: PendingPrompt): boolean {
+function takesTypedAnswer(pending: PendingPrompt): boolean {
   const asksForText =
     pending.responseKind === "dynamic-tool" ||
     (pending.responseKind === "user-input" &&
-      pending.client.userInputNote === true &&
       !isPlanApprovalRequest(pending.params) &&
       getArray(pending.params, "onlyChoices").length === 0);
   return (
@@ -329,6 +328,14 @@ function teammateMayAnswer(pending: PendingPrompt): boolean {
     !pending.saving &&
     !pending.detached &&
     !pending.subagent &&
+    !pending.questions.some((question) => question.isSecret)
+  );
+}
+
+function teammateMayAnswer(pending: PendingPrompt): boolean {
+  return (
+    takesTypedAnswer(pending) &&
+    (pending.responseKind === "dynamic-tool" || pending.client.userInputNote === true) &&
     !pending.questions.some(localQuestionNeedsOpenBot)
   );
 }
@@ -372,6 +379,11 @@ export interface TeammateQuestion {
   publicThreadId: string;
   turnId: string;
   questions: readonly AgentPromptQuestion[];
+}
+
+export interface TypedAnswerTarget {
+  requestId: RequestId;
+  questionId: string;
 }
 
 export interface PromptResponder {
@@ -3567,6 +3579,30 @@ export class AttentionRegistry {
     for (const [key, held] of this.#heldOwnerAnswers) {
       if (held.threadId === threadId && held.turnId === turnId) this.#heldOwnerAnswers.delete(key);
     }
+  }
+
+  typedAnswerTarget(agentId: string, publicThreadId: string, turnId: string): TypedAnswerTarget | null {
+    const waitingApproval = [...this.#approvals.values()].some(
+      ({ approval, executionThreadId }) =>
+        approval.agentId === agentId && executionThreadId === publicThreadId && approval.turnId === turnId,
+    );
+    const waitingTakeover = [...this.#takeovers.values()].some(
+      ({ request, released }) =>
+        !released && request.agentId === agentId && request.threadId === publicThreadId && request.turnId === turnId,
+    );
+    const waiting = [...this.#prompts].filter(
+      ([, pending]) =>
+        pending.agentId === agentId &&
+        pending.publicThreadId === publicThreadId &&
+        pending.turnId === turnId &&
+        !pending.detached,
+    );
+    const [only] = waiting;
+    if (waitingApproval || waitingTakeover || !only || waiting.length > 1) return null;
+    const [requestId, pending] = only;
+    const [question] = pending.questions;
+    if (!question || pending.questions.length > 1 || !takesTypedAnswer(pending)) return null;
+    return { requestId, questionId: question.id };
   }
 
   asksUserInTurn(agentId: string, publicThreadId: string, turnId: string, fromOwner = false): boolean {

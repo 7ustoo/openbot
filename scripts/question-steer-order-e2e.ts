@@ -8,6 +8,7 @@ import {
   AGENT_PROVIDERS,
   type AgentEvent,
   type AgentPromptQuestion,
+  type ConversationMessageSender,
   defaultProviderModel,
 } from "@openbot/contracts/ipc";
 import { keepWholePrompts, withWholePromptText } from "@openbot/team-client/runtime-attention";
@@ -15,6 +16,7 @@ import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type { ClaudeCliInfo } from "../src/backend/cli";
+import type { HostMemory, HostMemoryLevel } from "../src/backend/host-memory";
 import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
 import { providerSync } from "../src/backend/provider-client-effects";
 import type { ReadProviderHistory } from "../src/backend/provider-history";
@@ -52,6 +54,7 @@ const NO_MESSAGE_ANSWER = "You did not pick a pet. I wait for your new message."
 const SCRIPT_MESSAGE = "The nightly build finished.";
 const SCRIPT_ANSWER = "I read the build result.";
 const LATE_ANSWER = "I read the late answer.";
+const ROUTINE_MARK = "ASK-WHICH-PET";
 const SHOWN_ORDER = [`Question: ${QUESTION}`, MESSAGE, ANSWER];
 
 process.env.HOME = home;
@@ -81,7 +84,8 @@ const option = (name) => {
 };
 const sessionId = option("--resume") ?? option("--session-id") ?? randomUUID();
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-const log = (event) => fs.appendFileSync(${JSON.stringify(standInLog)}, JSON.stringify({ event }) + "\\n");
+const log = (event, detail) =>
+  fs.appendFileSync(${JSON.stringify(standInLog)}, JSON.stringify({ event, detail }) + "\\n");
 const frame = (message) => ({ ...message, parent_tool_use_id: null, session_id: sessionId });
 const assistant = (content, extra = {}) =>
   write(frame({ type: "assistant", uuid: randomUUID(), ...extra, message: { id: "msg_" + randomUUID(), type: "message",
@@ -91,17 +95,18 @@ const result = (text) =>
   write(frame({ type: "result", subtype: "success", is_error: false, result: text, uuid: randomUUID(),
     duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 1, output_tokens: 1 },
     permission_denials: [] }));
-const answerMessage = (message, text) => {
+const beginAnswer = (message, text) => {
   write(frame({ type: "stream_event", uuid: randomUUID(), user_message_uuid: message.uuid, user_message_uuids: [message.uuid],
     event: { type: "message_start", message: { id: "msg_" + message.uuid, type: "message", role: "assistant", content: [] } } }));
   assistant([{ type: "text", text }], { user_message_uuid: message.uuid });
+};
+const answerMessage = (message, text) => {
+  beginAnswer(message, text);
   result(text);
 };
 let question = null;
 let queued = [];
-setInterval(() => {
-  if (question || !fs.existsSync(${JSON.stringify(askTrigger)})) return;
-  fs.rmSync(${JSON.stringify(askTrigger)});
+const ask = () => {
   const toolUseId = "toolu_" + randomUUID().replaceAll("-", "");
   const input = { questions: [{ question: ${JSON.stringify(QUESTION)}, header: "Pet", multiSelect: false,
     options: [{ label: "Cat", description: "Choose Cat" }, { label: "Dog", description: ${JSON.stringify(DOG_DESCRIPTION)} }] }] };
@@ -110,6 +115,11 @@ setInterval(() => {
   write({ type: "control_request", request_id: question,
     request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input, tool_use_id: toolUseId } });
   fs.writeFileSync(${JSON.stringify(asking)}, question);
+};
+setInterval(() => {
+  if (question || !fs.existsSync(${JSON.stringify(askTrigger)})) return;
+  fs.rmSync(${JSON.stringify(askTrigger)});
+  ask();
 }, 25).unref();
 let buffer = "";
 process.stdin.setEncoding("utf8");
@@ -125,7 +135,7 @@ process.stdin.on("data", (chunk) => {
     if (message.type === "control_request") {
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
     } else if (message.type === "control_response" && question && message.response?.request_id === question) {
-      log("question-result");
+      log("question-result", JSON.stringify(message.response));
       question = null;
       const text = queued.length > 0 ? ${JSON.stringify(ANSWER)} : ${JSON.stringify(NO_MESSAGE_ANSWER)};
       assistant([{ type: "text", text }]);
@@ -135,6 +145,9 @@ process.stdin.on("data", (chunk) => {
       if (question) {
         log(message.priority === "now" ? "message-during-question-stops-it" : "message-during-question");
         queued.push(message);
+      } else if (JSON.stringify(message.message).includes(${JSON.stringify(ROUTINE_MARK)})) {
+        beginAnswer(message, "Checking the pets.");
+        ask();
       } else if (JSON.stringify(message.message).includes(${JSON.stringify(MESSAGE)})) {
         log("message-after-question");
         answerMessage(message, ${JSON.stringify(ANSWER)});
@@ -242,6 +255,16 @@ interface ScriptMessageResult {
   standInEvents: string[];
 }
 
+interface TypedAnswerResult {
+  delivery: string | null;
+  runStatus: string | null;
+  questionOpen: boolean;
+  agentGotAnswer: boolean;
+  answerOnCard: boolean;
+  shownAsMessage: boolean;
+  lowMemoryNotice: boolean;
+}
+
 const report: {
   fullText?: Record<string, ShownText>;
   standInEvents?: string[];
@@ -250,6 +273,7 @@ const report: {
   shownLive?: string[];
   shownStored?: string[];
   scriptMessages?: Record<string, ScriptMessageResult>;
+  routineAnswers?: Record<string, TypedAnswerResult>;
   passed: boolean;
   error?: string;
 } = { passed: false };
@@ -290,16 +314,33 @@ async function waitFor<T>(
   }
 }
 
-const standInEvents = () =>
-  existsSync(standInLog)
-    ? completeLines(readFileSync(standInLog, "utf8")).map((line) => String(JSON.parse(line).event))
-    : [];
+const standInLines = () => (existsSync(standInLog) ? completeLines(readFileSync(standInLog, "utf8")) : []);
+const standInEvents = () => standInLines().map((line) => String(JSON.parse(line).event));
+
+let memoryLevel: HostMemoryLevel = "ok";
+const memoryListeners = new Set<() => void>();
+const hostMemory: HostMemory = {
+  host: "server",
+  level: () => memoryLevel,
+  recentShortage: () => false,
+  turnLimit: () => null,
+  reserveTurn: () => () => {},
+  subscribe: (listener) => {
+    memoryListeners.add(listener);
+    return () => memoryListeners.delete(listener);
+  },
+};
+const setMemory = (level: HostMemoryLevel) => {
+  memoryLevel = level;
+  for (const listener of memoryListeners) listener();
+};
 
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
 const agents = new AgentService({
+  hostMemory,
   store,
   mailbox,
   browser,
@@ -319,7 +360,9 @@ const shownText = (questions: readonly AgentPromptQuestion[]): ShownText => {
 };
 const whole: ShownText = { question: QUESTION.length, description: DOG_DESCRIPTION.length, hasThirdItem: true };
 let liveEvent: PromptEvent | undefined;
+let lowMemoryNotices = 0;
 agents.on("event", (event) => {
+  if (event.type === "error" && event.code === "host_memory_low") lowMemoryNotices += 1;
   if (event.type === "prompt") liveEvent = event;
 });
 const checked = (text: string) => SHOWN_ORDER.find((shown) => text.startsWith(shown));
@@ -493,6 +536,98 @@ try {
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: MESSAGE }));
   assert.equal(openPrompts().length, 0, "A message that the person writes closes the older card.");
   await finishedWith(ANSWER, 2);
+
+  answerWindowMs = undefined;
+  const member: ConversationMessageSender = { id: "member-typed-answer", name: "Member" };
+  const typeDuringRoutine = async (
+    text: string,
+    options: { legacyChat?: true; sender?: ConversationMessageSender; spoken?: true; waits?: true } = {},
+  ): Promise<TypedAnswerResult> => {
+    const routine = agents.createRoutine(
+      {
+        agentId: agent.id,
+        name: "Pet check",
+        instruction: ROUTINE_MARK,
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "daily", time: "09:00" },
+      },
+      options.legacyChat ? { legacyChat: true } : {},
+    );
+    const run = await runCauseEffect(agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+    assert.ok(run.deliveryId, "The routine run has a delivery.");
+    const taskId = mailbox.taskIdForDelivery(run.deliveryId);
+    assert.equal(taskId === null, options.legacyChat === true, "The run is in the expected chat.");
+    const readChat = async () =>
+      taskId === null ? live() : agents.readTask(agent.id, taskId, "chat", options.sender?.id ?? "local-reader");
+    const prompt = await waitFor("the routine question", () => agents.pendingPrompts()[0]);
+    await readChat();
+    setMemory("low");
+    const noticesBefore = lowMemoryNotices;
+    const send = async () =>
+      (
+        await runCauseEffect(
+          agents.sendMessage(
+            {
+              agentId: agent.id,
+              text,
+              clientMessageId: `typed-${routine.id}`,
+              ...(taskId === null ? {} : { taskId }),
+              ...(options.spoken ? { spoken: true } : {}),
+            },
+            options.sender,
+          ),
+        )
+      ).deliveries[0]?.id;
+    const id = await send();
+    assert.ok(id, "The typed text has a receipt.");
+    assert.equal(await send(), id, "A second try of the same send gives the same receipt.");
+    const runStatus = () => agents.listRoutineRuns({ agentId: agent.id, routineId: routine.id })[0]?.status ?? null;
+    await waitFor("the end of the routine run", () => runStatus() === "succeeded");
+    if (options.waits) await waitFor("the low-memory notice", () => lowMemoryNotices > noticesBefore);
+    const { messages } = await readChat();
+    const found: TypedAnswerResult = {
+      delivery: statusOf(id),
+      runStatus: runStatus(),
+      questionOpen: agents.pendingPrompts().length > 0,
+      agentGotAnswer: standInLines().some((line) => line.includes("question-result") && line.includes(text)),
+      answerOnCard: messages.some(
+        (message) => message.turnId === prompt.turnId && JSON.stringify(message.questionPrompt ?? null).includes(text),
+      ),
+      shownAsMessage: messages.some(
+        (message) =>
+          message.text === text && message.delivery?.status !== "cancelled" && message.delivery?.status !== "queued",
+      ),
+      lowMemoryNotice: lowMemoryNotices > noticesBefore,
+    };
+    setMemory("ok");
+    await waitFor("the queue to be empty", () => !["queued", "starting", "running"].includes(statusOf(id) ?? ""));
+    return found;
+  };
+  const answered: TypedAnswerResult = {
+    delivery: "cancelled",
+    runStatus: "succeeded",
+    questionOpen: false,
+    agentGotAnswer: true,
+    answerOnCard: true,
+    shownAsMessage: false,
+    lowMemoryNotice: false,
+  };
+  report.routineAnswers = {
+    localUser: await typeDuringRoutine("The fish, please."),
+    member: await typeDuringRoutine("A small dog from the member.", { sender: member }),
+    olderClientChat: await typeDuringRoutine("The old cat.", { legacyChat: true }),
+    spoken: await typeDuringRoutine("I said a parrot.", { spoken: true, waits: true }),
+    tagged: await typeDuringRoutine("Read @[Pet list](tab:pet-list) first.", { waits: true }),
+  };
+  for (const name of ["localUser", "member", "olderClientChat"])
+    assert.deepEqual(report.routineAnswers[name], answered, `Typed text answers the waiting routine run: ${name}.`);
+  for (const name of ["spoken", "tagged"])
+    assert.deepEqual(
+      report.routineAnswers[name],
+      { ...answered, delivery: "queued", agentGotAnswer: false, answerOnCard: false, lowMemoryNotice: true },
+      `The message closes the question and waits: ${name}.`,
+    );
   report.passed = true;
 } catch (error) {
   report.standInEvents ??= standInEvents();
