@@ -96,7 +96,8 @@ Macs.
   their lane, so a change to other files does not run them again. Pull requests from forks cannot save or use these
   entries. The key does not use the merge
   commit: `main` changes many times each hour, so a merge-commit key almost never repeats. Thus a
-  skipped job does not test the newest `main` again; the push to `main` does. A job that
+  skipped job does not test the newest `main` again; the push to `main` does, except for the three
+  jobs below, which `main` can skip until the next UTC day. A job that
   passes saves an empty cache entry `ci-pass-<job>-<hash>-<shard>` (`.github/actions/ci-pass`).
   On the next push, `detect` lists these entries and skips each job that has an entry for each
   shard. A push to `main` runs all jobs except `released-schemas`, `browser` and `signal-e2e` when

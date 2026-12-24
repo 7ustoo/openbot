@@ -269,7 +269,8 @@ A path every workspace reads (`package.json`, `bun.lock`, `bunfig.toml`, `.nvmrc
 files to the pattern. The step has `continue-on-error`, because an import that merged before can make the
 check fail on a pull request that did not change it, and on `main` it would stop the Cloudflare deployment.
 Until the pattern has the file, a pull request that changes only that file skips the test, and the push to
-`main` runs it. The check does not see files that a test reads by path, so add those by hand. It ignores
+`main` runs it. For `browser`, `signal-e2e` and `released-schemas`, `main` can also skip the test until the next
+UTC day, so add a missing file to their patterns at once. The check does not see files that a test reads by path, so add those by hand. It ignores
 translation files. `code` runs for a
 mobile-only pull request: the desktop test run holds a mobile test, and lint and knip cover every
 workspace. The API Worker bundles the
