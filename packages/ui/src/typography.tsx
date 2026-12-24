@@ -96,24 +96,31 @@ function cutFileNameText(cut: FileNameCut): string {
   return `${cut.start}${FILE_NAME_ELLIPSIS}${cut.end}`;
 }
 
-function fitFileName(name: string, fits: (cut: FileNameCut) => boolean): FileNameCut {
-  const characters = fileNameCharacters(name);
-  const dot = characters.lastIndexOf(".");
-  const extensionLength =
-    dot > 0 && characters.length - dot <= FILE_NAME_LONGEST_EXTENSION ? characters.length - dot : 0;
-  let fitting = 1;
-  let low = 2;
-  let high = characters.length - 1;
+function mostCharactersKept(least: number, length: number, fits: (kept: number) => boolean): number {
+  let fitting = least;
+  let low = least + 1;
+  let high = length - 1;
   while (low <= high) {
     const kept = Math.floor((low + high) / 2);
-    if (fits(cutFileName(characters, extensionLength, kept))) {
+    if (fits(kept)) {
       fitting = kept;
       low = kept + 1;
     } else {
       high = kept - 1;
     }
   }
-  return cutFileName(characters, extensionLength, fitting);
+  return fitting;
+}
+
+function fitFileName(name: string, fits: (cut: FileNameCut) => boolean): FileNameCut {
+  const characters = fileNameCharacters(name);
+  const dot = characters.lastIndexOf(".");
+  const extensionLength =
+    dot > 0 && characters.length - dot <= FILE_NAME_LONGEST_EXTENSION ? characters.length - dot : 0;
+  const kept = mostCharactersKept(1, characters.length, (count) =>
+    fits(cutFileName(characters, extensionLength, count)),
+  );
+  return cutFileName(characters, extensionLength, kept);
 }
 
 function fitFileNameText(name: string, width: number, measure: (text: string) => number): string {
@@ -214,19 +221,7 @@ export function FileNameText(props: { name: string }): JSX.Element {
 function longestTextStart(line: string, fits: (shown: string) => boolean): string {
   const characters = fileNameCharacters(line);
   const cutAfter = (kept: number) => `${characters.slice(0, kept).join("").trimEnd()}${FILE_NAME_ELLIPSIS}`;
-  let fitting = 0;
-  let low = 1;
-  let high = characters.length - 1;
-  while (low <= high) {
-    const kept = Math.floor((low + high) / 2);
-    if (fits(cutAfter(kept))) {
-      fitting = kept;
-      low = kept + 1;
-    } else {
-      high = kept - 1;
-    }
-  }
-  return cutAfter(fitting);
+  return cutAfter(mostCharactersKept(0, characters.length, (kept) => fits(cutAfter(kept))));
 }
 
 function fitTextStart(element: Element, text: string): string {
