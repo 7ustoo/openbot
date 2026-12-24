@@ -73,6 +73,7 @@ function visualTheme(element: Element): ChatVisualTheme {
 interface ChatVisualProps {
   src?: string | undefined;
   html?: string | undefined;
+  pageKey?: string | undefined;
   title: string;
   height?: number | undefined;
   failed?: boolean;
@@ -322,8 +323,8 @@ function VisualFrame(props: ChatVisualProps) {
       box?.removeEventListener("click", onBoxClick);
     };
   });
-  const pageSource = createMemo(() => props.html ?? props.src);
-  createEffect(pageSource, () => {
+  const shownPage = createMemo(() => props.pageKey ?? props.html ?? props.src);
+  createEffect(shownPage, () => {
     pageUsed = false;
     setHeldReply(null);
   });
