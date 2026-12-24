@@ -39,10 +39,12 @@ export function UpdateRequiredScreen(props: UpdateRequiredScreenProps) {
   const failure = () => actionError() ?? statusError();
   async function update(): Promise<void> {
     setActionError(null);
+    const installing = !needsManualDownload(props.status);
     try {
       await props.onUpdate();
     } catch (cause) {
-      if (!needsManualDownload(props.status)) setActionError(errorMessage(cause, t("update.required.failed")));
+      if (installing && needsManualDownload(props.status)) return;
+      setActionError(errorMessage(cause, t("update.required.failed")));
     }
   }
 
@@ -83,7 +85,7 @@ export function UpdateRequiredScreen(props: UpdateRequiredScreenProps) {
                   variant="default"
                   type="button"
                   class="account-login-primary"
-                  onClick={props.onOpenDownloadPage}
+                  onClick={() => (needsManualDownload(props.status) ? void update() : props.onOpenDownloadPage())}
                 >
                   {t("update.required.download")}
                 </Button>
