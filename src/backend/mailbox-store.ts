@@ -234,6 +234,7 @@ interface StoredDelivery extends UsageLimitState {
   error: string | null;
   createdAt: string;
   steeredAt?: string;
+  joinedAt?: string;
   takenAt?: string;
   steerFallback?: QueueSteerFallback;
   planContinuation?: PlanContinuationMarker;
@@ -2528,7 +2529,7 @@ export class MailboxStore {
                 }
               : undefined,
           createdAt: deliveryShownAt(storedDelivery) ?? message.createdAt,
-          ...(storedDelivery.steeredAt === undefined ? {} : { steered: true as const }),
+          ...((storedDelivery.joinedAt ?? storedDelivery.steeredAt) ? { steered: true as const } : {}),
           status: delivery.status === "failed" ? "failed" : "completed",
           itemType:
             message.sender.kind === "agent"
@@ -3426,7 +3427,7 @@ export class MailboxStore {
       const message = messages.get(delivery.messageId);
       if (!message || (message.taskId ?? null) !== taskId || message.channelId) return [];
       const shownAt = deliveryShownAt(delivery);
-      if (delivery.status === "queued" && shownAt === undefined) return [];
+      if (delivery.status === "queued" && shownAt === undefined && !deliveryRan(delivery)) return [];
       return delivery.turnId !== null && exceptTurnIds.includes(delivery.turnId) ? [] : [shownAt ?? message.createdAt];
     });
     return sentAt.sort()[0] ?? null;
@@ -5399,6 +5400,12 @@ export class MailboxStore {
     );
   }
 
+  #staysInEarlierTurn(delivery: StoredDelivery): boolean {
+    if (delivery.planContinuation ?? delivery.resumeAfterUsageLimit) return true;
+    const sender = this.#messageById(delivery.messageId)?.sender.kind;
+    return sender === "user" && this.#restartedTurnId(delivery) !== undefined;
+  }
+
   #restartedTurnId(delivery: StoredDelivery): string | undefined {
     if (!this.#restarted(delivery)) return undefined;
     const turnKeyPrefix = `${RESTARTED_TURN_KEY_PREFIX}${delivery.id}:`;
@@ -5453,6 +5460,7 @@ export class MailboxStore {
       editId: _editId,
       finishedEditOutcomes: _finishedEditOutcomes,
       steeredAt: _steeredAt,
+      joinedAt: _joinedAt,
       takenAt: _takenAt,
       steerFallback,
       resumeAfterUsageLimit: _resumeAfterUsageLimit,
@@ -5543,8 +5551,13 @@ export class MailboxStore {
       if (!allowed.includes(delivery.status)) return;
       const previous = structuredClone(delivery);
       Object.assign(delivery, patch);
-      if (patch.status === "queued") delete delivery.steeredAt;
-      if (patch.status === "queued" && !deliveryRan(delivery)) delete delivery.takenAt;
+      if (patch.status === "queued") {
+        const joinedAt = delivery.joinedAt ?? delivery.steeredAt;
+        const staysInEarlierTurn = this.#staysInEarlierTurn(delivery);
+        if (joinedAt && staysInEarlierTurn) delivery.joinedAt = joinedAt;
+        delete delivery.steeredAt;
+        if (!staysInEarlierTurn && !deliveryRan(delivery)) delete delivery.takenAt;
+      }
       this.#changes.deliveryIds.add(delivery.id);
       try {
         this.#persist("delivery.updated");
@@ -6116,7 +6129,7 @@ function conversationTimeOf(entry: ConversationIndexEntry): string {
 }
 
 function deliveryShownAt(delivery: StoredDelivery): string | undefined {
-  return delivery.steeredAt ?? delivery.takenAt;
+  return delivery.joinedAt ?? delivery.steeredAt ?? delivery.takenAt;
 }
 
 function deliveryRan(delivery: StoredDelivery): boolean {
@@ -6216,6 +6229,7 @@ function isStoredDelivery(value: unknown): value is StoredDelivery {
     (isString(value.error) || value.error === null) &&
     isString(value.createdAt) &&
     (value.steeredAt === undefined || (isString(value.steeredAt) && Number.isFinite(Date.parse(value.steeredAt)))) &&
+    (value.joinedAt === undefined || (isString(value.joinedAt) && Number.isFinite(Date.parse(value.joinedAt)))) &&
     (value.takenAt === undefined || (isString(value.takenAt) && Number.isFinite(Date.parse(value.takenAt)))) &&
     (value.waitReminders === undefined ||
       (Array.isArray(value.waitReminders) && value.waitReminders.every(isString))) &&

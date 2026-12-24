@@ -139,6 +139,16 @@ class Chat {
     this.host.sync.emitQueue(this.agentId);
   }
 
+  async pauseForPlan(id: string, turnId: string): Promise<void> {
+    await runCauseEffect(this.host.mailbox.requeueForPlan(id, turnId));
+    this.host.sync.emitQueue(this.agentId);
+  }
+
+  async pauseForRestart(id: string): Promise<void> {
+    assert.equal(await runCauseEffect(this.host.mailbox.requeueAfterRestart(id, false, true)), true);
+    this.host.sync.emitQueue(this.agentId);
+  }
+
   readThrough(messageId: string): string | undefined {
     const state = new ConversationReadStore(this.host.database).markReadForThread(READER, this.threadId, messageId);
     const { messages } = this.host.database.readLatestConversation(this.agentId, this.threadId);
@@ -222,6 +232,27 @@ async function chatAfterCorrection(chat: Chat): Promise<void> {
   await chat.turn("fast clock");
   clockOffsetMs = 0;
   await chat.turn("corrected");
+}
+
+async function joinedTurnContinues(chat: Chat, pause: (id: string, turnId: string) => Promise<void>): Promise<void> {
+  const task = await chat.send("task");
+  await chat.start(task, "turn-task");
+  await chat.say("turn-task", "working");
+  await chat.turn("update");
+  const joined = await chat.send("joined");
+  await chat.steer(joined, "turn-task");
+  await chat.start(joined, "turn-task");
+  await chat.say("turn-task", "partial answer");
+  const expected = ["task", "working", ...turns("update"), "joined", "partial answer"];
+  chat.expectOrder(expected, "before the pause");
+  for (const id of [task, joined]) await pause(id, "turn-task");
+  chat.expectOrder(expected, "after the pause");
+  for (const id of [task, joined]) await chat.start(id, "turn-rest");
+  await chat.say("turn-rest", "rest");
+  await chat.finish(task, joined);
+  chat.expectOrder([...expected, "rest"], "after the rest of the work");
+  await chat.restart();
+  chat.expectOrder([...expected, "rest"], "after the restart");
 }
 
 const CASES: Record<string, (chat: Chat) => Promise<void>> = {
@@ -324,6 +355,12 @@ const CASES: Record<string, (chat: Chat) => Promise<void>> = {
     await chat.pauseForUsageLimit(task, "turn-task");
     chat.expectOrder([...turns("before", "fast clock", "corrected"), "task", "working"], "after the pause");
   },
+  "a joined message keeps its place when its turn continues after a usage limit": (chat) =>
+    joinedTurnContinues(chat, (id, turnId) => chat.pauseForUsageLimit(id, turnId)),
+  "a joined message keeps its place when its turn continues its plan": (chat) =>
+    joinedTurnContinues(chat, (id, turnId) => chat.pauseForPlan(id, turnId)),
+  "a joined message keeps its place when its turn continues after an app restart": (chat) =>
+    joinedTurnContinues(chat, (id) => chat.pauseForRestart(id)),
   "normal clock keeps the real times": async (chat) => {
     const startedAt = new Date().toISOString();
     await chat.turn("first");
