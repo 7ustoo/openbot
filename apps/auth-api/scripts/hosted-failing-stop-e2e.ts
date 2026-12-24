@@ -240,7 +240,7 @@ async function workerFailsLostStarts() {
     leaseUntil: lostAt + leaseMs,
     reason: "schedule",
   });
-  for (const serverId of ["late-running", "late-archived"])
+  for (const serverId of ["late-running", "late-archived", "late-retried"])
     insert(serverId, { observed: "starting", requestedAt: lostAt });
   insert("late-archived-schedule", { observed: "starting", requestedAt: lostAt, reason: "schedule" });
   insert("recent-resume", { observed: "waking", requestedAt: lostAt, leaseUntil: NOW - 10 * MINUTE + leaseMs });
@@ -262,6 +262,7 @@ async function workerFailsLostStarts() {
   const alerts: string[] = [];
   const machines = new Map<string, "running" | "archived">();
   const reads: string[] = [];
+  let duringRead: ((id: string) => Promise<void>) | null = null;
   const boatFetch = async (input: string, init: RequestInit) => {
     if (input === ALERT_URL) {
       alerts.push(String(JSON.parse(String(init.body)).content));
@@ -276,6 +277,7 @@ async function workerFailsLostStarts() {
     if ((init.method ?? "GET") === "GET") {
       const id = path.split("/").at(-1) ?? "";
       reads.push(id);
+      await duringRead?.(id);
       return Response.json({ ok: true, sandbox: { id, state: machines.get(id) ?? "provisioning" } });
     }
     return Response.json({ ok: true });
@@ -323,6 +325,7 @@ async function workerFailsLostStarts() {
     "late-running",
     "late-archived",
     "late-archived-schedule",
+    "late-retried",
   ];
   check(
     "a start that stays in creating, starting or waking for 30 minutes becomes a start failure, also with no lease",
@@ -409,6 +412,13 @@ async function workerFailsLostStarts() {
   machines.set("bx_late-running", "running");
   machines.set("bx_late-archived", "archived");
   machines.set("bx_late-archived-schedule", "archived");
+  machines.set("bx_late-retried", "archived");
+  duringRead = async (id) => {
+    if (id !== "bx_late-running") return;
+    duringRead = null;
+    await Effect.runPromise(service.wake(OWNER, "late-retried"));
+    clock.now += 1_000;
+  };
   reads.length = 0;
   for (const minutes of [25, 30]) {
     clock.now = NOW + minutes * MINUTE;
@@ -423,6 +433,11 @@ async function workerFailsLostStarts() {
       late[1].observed_state === "stopped" &&
       late[2]?.observed_state === "waking",
     late,
+  );
+  check(
+    "a Retry while the cron reads the machine of a failed start is kept",
+    row("late-retried")?.desired_state === "running" && row("late-retried")?.observed_state === "waking",
+    row("late-retried"),
   );
   check(
     "the cron reads a machine that still does not start once in 10 minutes and keeps the failure",

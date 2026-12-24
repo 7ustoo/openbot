@@ -4119,9 +4119,10 @@ export class HostedServerService {
           `UPDATE hosted_servers SET observed_state = ?, observed_error = ?, provider_event_at = ?, updated_at = ?,
            desired_state = CASE WHEN ? = 1 AND desired_state = 'running' THEN 'idle' ELSE desired_state END
          WHERE server_id = ? AND desired_state != 'deleted' AND (provider_event_at IS NULL OR provider_event_at <= ?)
-           AND operator_host IS NULL`,
+           AND operator_host IS NULL
+           AND (? = 0 OR (observed_state = 'error' AND observed_error = 'start_failed'))`,
         )
-        .bind(observed, error, eventAt, dependencies.now(), sleeps ? 1 : 0, row.server_id, eventAt)
+        .bind(observed, error, eventAt, dependencies.now(), sleeps ? 1 : 0, row.server_id, eventAt, lostStart ? 1 : 0)
         .run(),
     );
     if (!d1Wrote(updated)) return false;
