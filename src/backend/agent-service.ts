@@ -6845,6 +6845,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #poolAccountIds(choice: AgentModelChoice): string[] {
     const { provider, model } = choice;
+    if (this.#providers.startPausedAfterFailures(provider)) return this.#providers.poolAccountIds(provider);
     const connected = this.#providers
       .poolMembers(provider, model)
       .map(({ accountId }) => accountId)
