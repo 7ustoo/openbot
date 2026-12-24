@@ -2351,7 +2351,12 @@ default on) and can cancel a restart that waits. The host still advertises the c
 setting is off, so the client can show why. A Host Manager tenant refuses the routes. The client
 reads the status again every second while a check, a download or a restart runs. An admin can also
 set the host's automatic download and automatic install when idle through the settings route; an
-automatic install is a schedule with no requester.
+automatic install is a schedule with no requester. It is on by default in the desktop app and off by
+default on a self-installed server. In the desktop app it also waits for the person at the computer and
+checks the release again before the install (`src/main/unattended-update-policy.ts`, see
+[Automatic installs](../RELEASING.md#automatic-installs)). Members get no `waiting` notice for it,
+because it can wait for days; they get the `restarting` notice. `waitingFor` in `host-update-v1` shows
+the added reasons as other work.
 
 `server-update-flow.tsx` reads the update status once on each connection of a member with update access.
 The sidebar header then shows an update button next to the server name. Each time the user enters a server

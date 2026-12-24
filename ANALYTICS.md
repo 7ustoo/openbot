@@ -171,7 +171,7 @@ queue: an event that fails to send is dropped. Each extension event and property
 | Event | Product question | Success definition |
 |---|---|---|
 | `desktop_app_opened` | How many accounts/devices open OpenBot? | App state and identity have loaded |
-| `app_updated` | Did an update actually take effect? | A new version is observed on the next launch |
+| `app_updated` | Did an update actually take effect? | A new version is observed on the next launch. `trigger` is `automatic` when OpenBot installed it by itself, or `user` |
 | `account_sign_in_started` | Can visitors start authentication? | A code was sent. Mobile from generation 3 adds `method: email`, `duration_ms` and `cause_code`; a resend sends it again. `result: company_sign_in` (desktop and mobile) is an email that signs in at its company provider |
 | `account_sign_in_completed` | Can visitors become verified accounts? | Verified signed-in state returned. Mobile from generation 3 adds `method: email`; `method: company` is a company sign-in, and `cancelled` a closed browser |
 | `account_sign_out` | Does sign-out complete? | Logout IPC returned successfully |
@@ -214,7 +214,7 @@ queue: an event that fails to send is dropped. Each extension event and property
 | `browser_action` | Are embedded browser controls reliable? | Browser IPC completed |
 | `search_action` | Is search useful and healthy? | Search returned a safe result count |
 | `remote_desktop_action` | Is Remote Desktop usable? | Session/display operation completed |
-| `update_action` | Do update checks and downloads work? | Returned status is not an error; actual installs use `app_updated` |
+| `update_action` | Do update checks and downloads work? | Returned status is not an error; actual installs use `app_updated`. The `automatic_install` action is sent only when OpenBot refuses an automatic install, one time for each version and reason in a run, with a fixed code: `check_failed`, `not_offered`, `outside_rollout`, `superseded`, `too_new`, `low_disk`, `needs_permission`, `install_location` or `not_ready` |
 | `marketplace_action` | Do marketplace views convert to installs/updates? | Marketplace operation completed. `entity` is `skill`, `agent`, or `plugin`; `listing_slug` names only a curated skill or agent or a catalog plugin. Mobile from generation 4 sends `install` and `update` with no `listing_slug` |
 | `memory_action` | Are manual memories used? | Memory persistence operation completed |
 | `voice_transcription` | Is local voice input reliable and fast? | Transcription returned text without sending it to analytics |
