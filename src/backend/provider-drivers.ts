@@ -145,6 +145,7 @@ import {
   readOpenCodeRefusal,
   readOpenCodeStoredKey,
   readOpenCodeTruncatedReplyTokens,
+  readOpenCodeTurnUsage,
 } from "./opencode-usage";
 import { openCodeWindowsShellEnv } from "./opencode-windows-shell";
 import { openRouterServiceTiers } from "./openrouter-service-tiers";
@@ -1203,6 +1204,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         truncatedReplyTokens: (sessionId) =>
           Effect.runSync(
             readOpenCodeTruncatedReplyTokens(sessionId, { ...process.env, ...context.agentEnvironment?.() }),
+          ),
+        storedTurnUsage: (sessionId, sinceMs) =>
+          Effect.runSync(
+            readOpenCodeTurnUsage(sessionId, sinceMs, { ...process.env, ...context.agentEnvironment?.() }),
           ),
         savedKeyShadowed: () => {
           if (!openCodeLoadsPlugins(cli.version) || savedGoKeyPlugin(cli, context)) return false;
