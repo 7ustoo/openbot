@@ -6,7 +6,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import { isNewerRelease } from "@openbot/contracts/release-version";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { fetchLatestLinuxRelease } from "./host-release-service";
-import type { UpdateAdapter, UpdateCancellationToken, UpdateCheckOutcome } from "./update-service";
+import {
+  type UpdateAdapter,
+  type UpdateCancellationToken,
+  type UpdateCheckOutcome,
+  UpdateDiskSpaceError,
+} from "./update-service";
 
 export const HOSTED_UPDATE_TRIGGER = "/etc/systemd/system/openbot-update-request.path";
 
@@ -14,6 +19,7 @@ export interface HostedUpdatePaths {
   readonly requests: string;
   readonly state: string;
   readonly stagedReady: string;
+  readonly failure?: string;
 }
 
 export const HOSTED_RUNTIME_DIRECTORY = "/run/openbot";
@@ -22,6 +28,7 @@ const HOSTED_UPDATE_PATHS: HostedUpdatePaths = {
   requests: HOSTED_RUNTIME_DIRECTORY,
   state: "/run/openbot-update.state",
   stagedReady: "/opt/OpenBot/staged.ready",
+  failure: "/run/openbot-update.failed",
 };
 
 export const CONTAINER_UPDATE_PATHS: HostedUpdatePaths = {
@@ -106,7 +113,11 @@ export class HostedUpdateAdapter implements UpdateAdapter {
         continue;
       }
       const ready = await this.#stagedVersion();
-      if (!ready) throw new Error("The server staged no release.");
+      if (!ready) {
+        const missingBytes = await this.#missingDiskBytes();
+        if (missingBytes !== null) throw new UpdateDiskSpaceError(missingBytes);
+        throw new Error("The server staged no release.");
+      }
       this.#emit("update-downloaded", { version: ready });
       return;
     }
@@ -126,6 +137,13 @@ export class HostedUpdateAdapter implements UpdateAdapter {
       () => "",
     );
     return isNewerRelease(version, this.#options.currentVersion) ? version : null;
+  }
+
+  async #missingDiskBytes(): Promise<number | null> {
+    if (!this.#paths.failure) return null;
+    const failure = await readFile(this.#paths.failure, "utf8").catch(() => "");
+    const missingBytes = Number(/^disk-space ([1-9]\d{0,14})$/u.exec(failure.trim())?.[1]);
+    return Number.isSafeInteger(missingBytes) ? missingBytes : null;
   }
 
   async #readState(): Promise<{ changedAt: number; percent: number } | null> {

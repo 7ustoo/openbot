@@ -373,10 +373,13 @@ function finish(id: string, result: "online" | "failed", failure: ServerUpdateFa
 }
 
 function failureText(flow: Flow): string | undefined {
-  const { t } = currentText();
+  const { t, format } = currentText();
+  const { missingDiskBytes } = flow.status;
   switch (flow.failure) {
     case "download":
-      return t("server.update.status.downloadFailed", { name: flow.name });
+      return missingDiskBytes === undefined
+        ? t("server.update.status.downloadFailed", { name: flow.name })
+        : t("error.update.downloadSpace", { size: format.fileSize(missingDiskBytes) });
     case "install":
       return t("server.update.status.installFailed", { name: flow.name });
     case "version":
@@ -562,6 +565,7 @@ function viewOf(flow: Flow): ServerUpdateView {
     restartMode: flow.status.restart?.mode ?? null,
     waitingFor: flow.status.restart?.waitingFor ?? [],
     failure: flow.failure,
+    missingDiskBytes: flow.status.missingDiskBytes,
     elapsedSeconds: flow.elapsedSeconds,
   };
 }
