@@ -585,7 +585,9 @@ function leaveOutBroken(
 ): void {
   const schema = openEmptySchema();
   try {
-    const parts = objects.filter((object) => object.type === "view" || tables.has(object.name));
+    const parts = objects.filter(
+      (object) => object.type === "view" || (object.type === "table" && tables.has(object.name)),
+    );
     for (const object of parts) if (object.type === "table") runCheckedSchema(schema, object.sql);
     for (const type of ["index", "view", "trigger"])
       for (const object of objects) if (object.type === type) runCheckedSchema(schema, object.sql);

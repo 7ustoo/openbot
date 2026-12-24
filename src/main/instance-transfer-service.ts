@@ -212,7 +212,6 @@ export interface MemberPreferences<Id> {
 }
 const UPLOAD_TTL_MS = 30 * 60_000;
 const TABLE_NAMES_CHARACTERS = 300;
-const ZIP_BYTES_PER_ENTRY = 1024;
 const SKILL_STAGING = ".openbot/import-skills";
 const WORKSPACE_SKIPPED = [".openbot", ...MANAGED_SKILL_FOLDERS];
 const REBUILDABLE_FOLDERS = new Set([
@@ -370,6 +369,11 @@ interface ExportedTables {
   path?: string | null;
   warnings: string[];
 }
+
+const TABLES_NOT_EXPORTED: ExportedTables = {
+  path: null,
+  warnings: [sourceText("error.import.transferTablesSkipped")],
+};
 
 interface StagedTransfer {
   token: string;
@@ -723,10 +727,7 @@ export class InstanceTransferService {
     bytes += sharedSkills.bytes;
     const serverIdentity = input.includeServerPreferences ? yield* this.#exportServerIdentity(entries) : {};
     bytes += serverIdentity.bytes ?? 0;
-    if (
-      entries.length + (input.includeFiles ? 2 : 1) > limits.files ||
-      bytes > (limits.bytes?.limit ?? Number.POSITIVE_INFINITY)
-    )
+    if (entries.length + 1 > limits.files || bytes > (limits.bytes?.limit ?? Number.POSITIVE_INFINITY))
       return yield* archiveFailure(new Error(limits.expandedTooLarge));
 
     const manifest: TransferManifestFile = {
@@ -745,9 +746,6 @@ export class InstanceTransferService {
         ? { serverPreferences: readServerPreferences(this.options.serverPreferences, this.#isOwner(exporter)) }
         : {}),
     };
-    const manifestLength = Buffer.byteLength(JSON.stringify(manifest, null, 2));
-    const usedBytes = bytes + manifestLength + (entries.length + 3) * ZIP_BYTES_PER_ENTRY;
-    const room = (limits.bytes?.limit ?? Number.POSITIVE_INFINITY) - usedBytes;
     const write = (path: string, tables: ExportedTables) => {
       const manifestBytes = new TextEncoder().encode(
         JSON.stringify(
@@ -773,12 +771,23 @@ export class InstanceTransferService {
         })),
       );
     };
+    const sizeRefusals = [limits.expandedTooLarge, sourceText("error.import.transferNoSpace")];
+    const writeWithTables = (path: string, tables: ExportedTables) => {
+      if (!tables.path) return write(path, tables);
+      if (entries.length + 2 > limits.files) return write(path, TABLES_NOT_EXPORTED);
+      return write(path, tables).pipe(
+        Effect.catchIf(
+          (error) => sizeRefusals.includes(message(error.cause)),
+          () => write(path, TABLES_NOT_EXPORTED),
+        ),
+      );
+    };
     return {
       write: (path: string) =>
         input.includeFiles
           ? this.#withScratchFolder((folder) =>
-              this.#exportTables(join(folder, "tables.db"), keys, room).pipe(
-                Effect.flatMap((tables) => write(path, tables)),
+              this.#exportTables(join(folder, "tables.db"), keys).pipe(
+                Effect.flatMap((tables) => writeWithTables(path, tables)),
               ),
             )
           : write(path, { warnings: [] }),
@@ -789,21 +798,13 @@ export class InstanceTransferService {
     this: InstanceTransferService,
     path: string,
     keys: ReadonlyMap<string, string>,
-    room: number,
   ): Effect.fn.Return<ExportedTables> {
     const port = this.options.sharedTables;
     if (!port) return { warnings: [] };
-    const copied = yield* Effect.result(
-      Effect.gen(function* () {
-        const result = yield* port.exportTo(path, keys);
-        if (result.moved > 0 && (yield* archiveCall(() => stat(path))).size > room)
-          return yield* archiveFailure(new Error("The shared tables do not fit in the transfer file."));
-        return result;
-      }),
-    );
+    const copied = yield* Effect.result(port.exportTo(path, keys));
     if (Result.isFailure(copied)) {
       logger.warn("The shared tables could not be exported.", toLogValue(copied.failure));
-      return { path: null, warnings: [sourceText("error.import.transferTablesSkipped")] };
+      return TABLES_NOT_EXPORTED;
     }
     const { moved, leftOut } = copied.success;
     return {

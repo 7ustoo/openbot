@@ -570,7 +570,12 @@ async function checkSharedTables() {
     "CREATE VIRTUAL TABLE others_words USING fts5(word)",
     "CREATE INDEX others_sizes ON others_words_docsize (sz)",
   );
-  await run(source, keeper.id, "CREATE TABLE depends (other INTEGER REFERENCES others (id))");
+  await run(
+    source,
+    keeper.id,
+    "CREATE TABLE depends (other INTEGER REFERENCES others (id))",
+    "CREATE TRIGGER others AFTER DELETE ON audit BEGIN INSERT INTO audit VALUES ('removed'); END",
+  );
   const sourceRows: string[] = [];
   for (const sql of TABLE_READS) sourceRows.push(await rows(source, sql));
 
