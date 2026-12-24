@@ -3111,6 +3111,7 @@ try {
     );
     assert.equal(again, "refused", "A second retry does not run the message again.");
     assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The second retry starts no turn.");
+    writeFileSync(usageReadModeFile, "");
     return { models, offer };
   });
 
