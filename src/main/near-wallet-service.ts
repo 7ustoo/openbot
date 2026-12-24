@@ -1267,13 +1267,16 @@ export class NearWalletService implements NearWallet {
       if (payment.createdAt + REPLAY_WINDOW_MS < this.#now() || wallet.frozen || !this.#sameGrant(payment)) {
         logger.warn("A NEAR payment has no answer and can not be sent again.");
         yield* this.#removePayment(payment, false);
+        this.#settled(payment, uncertainResult(null));
         return;
       }
       const sent = yield* this.#send(wallet.agentId, payment).pipe(Effect.result);
       if (Result.isFailure(sent)) {
         const cause = sent.failure.cause;
-        if (cause instanceof AgentApiError && isRefusal(cause) && cause.status !== 401)
+        if (cause instanceof AgentApiError && isRefusal(cause) && cause.status !== 401) {
           yield* this.#removePayment(payment, true);
+          this.#settled(payment, uncertainResult(null));
+        }
         return;
       }
       correlationId = sent.success;

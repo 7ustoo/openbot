@@ -2949,6 +2949,7 @@ export class AttentionRegistry {
         record("rejected", null, null);
         return browserTakeoverError("The owner declined this NEAR payment. Do not ask again; tell the user.");
       }
+      this.#forgetUnknownNearAttempts(match);
     }
     record("sending", null, null);
     const paid = yield* Effect.result(wallet.pay(requestId)).pipe(
@@ -4313,7 +4314,7 @@ export class AttentionRegistry {
     const now = Date.now();
     let found: NearPaymentAttempt["state"] | null = null;
     for (const [key, attempt] of this.#nearAttempts) {
-      if (attempt.state !== "open" && attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
+      if (attempt.state === "paid" && attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
       else if (attempt.match === match && (attempt.settled || attempt.lost())) {
         if (attempt.state !== "unknown") return attempt.state;
         found = attempt.state;
@@ -4328,6 +4329,11 @@ export class AttentionRegistry {
       attempt.state = "unknown";
       attempt.at = Date.now();
     }
+  }
+
+  #forgetUnknownNearAttempts(match: string): void {
+    for (const [key, attempt] of this.#nearAttempts)
+      if (attempt.match === match && attempt.state === "unknown") this.#nearAttempts.delete(key);
   }
 
   #nearAttemptOf({ agentId, turnId, requestId, match }: NearOpenPayment): NearPaymentAttempt {

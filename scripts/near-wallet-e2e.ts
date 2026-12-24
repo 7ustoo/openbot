@@ -1239,10 +1239,12 @@ async function main(): Promise<void> {
             : Promise.reject(new TypeError("The network is down.")),
         { preconnect: fetch.preconnect },
       );
-      const start = async () => {
+      const start = async (beforeChats: Promise<unknown> = Promise.resolve()) => {
         await Effect.runPromise(wallet.service.dispose());
         wallet = new Wallet(storePath, cipher, page, api.baseUrl, network);
         await Effect.runPromise(wallet.service.load());
+        await beforeChats;
+        await Effect.runPromise(wallet.store.update((record) => record));
         return new PaymentChat(wallet.service);
       };
       let chat = await start();
@@ -1273,21 +1275,22 @@ async function main(): Promise<void> {
 
       online = false;
       await Effect.runPromise(chat.pay("too-old", "0.03"));
-      online = true;
       await Effect.runPromise(
         wallet.store.update((record) => ({
           ...record,
           payments: record.payments.map((item) => ({ ...item, createdAt: item.createdAt - 2 * 60 * 60_000 })),
         })),
       );
-      const asked = await chat.payAnswered("asked-again", "0.03", "decline");
-      details.set("tooOld", { asked, approvals: chat.approvals.length, transfers: transfers() });
-      assert.equal(asked.success, false);
-      assert.deepEqual(
-        [chat.approvals.length, transfers()],
-        [1, 2],
-        "an unknown result asks the owner, also with a rule",
-      );
+      online = true;
+      chat = await start(cipher.nextWrite("the start drops the old payment", (keys) => keys.length === 0));
+      const declined = await chat.payAnswered("asked-again", "0.03", "decline");
+      const sentDeclined = transfers();
+      const accepted = await chat.payAnswered("asked-twice", "0.03", "accept");
+      const byRule = await Effect.runPromise(chat.pay("by-rule", "0.03"));
+      details.set("tooOld", { declined, accepted, byRule, approvals: chat.approvals.length, transfers: transfers() });
+      assert.deepEqual([declined.success, accepted.success, byRule.success], [false, true, true]);
+      assert.equal(sentDeclined, 2, "an unknown result asks the owner, also with a rule and after a restart");
+      assert.deepEqual([chat.approvals.length, transfers()], [2, 4], "the rule works again after the owner approved");
 
       api.latencyMs = (method, path) => (method === "GET" && path === "/v1/status" ? 500 : 0);
       const stored = cipher.nextWrite("the payment is stored before the restart", (keys) => keys.length > 0);
@@ -1301,13 +1304,13 @@ async function main(): Promise<void> {
       details.set("restart", { afterRestart, settledAfterRestart, transfers: transfers() });
       assert.equal(afterRestart.success, false);
       assert.ok(refusalText(settledAfterRestart).includes("0.04 USDC"));
-      assert.equal(transfers(), 3, "the restart sends nothing again");
+      assert.equal(transfers(), 5, "the restart sends nothing again");
 
       chat = await start();
       const otherWords = await Effect.runPromise(chat.pay("other-words", "0.040", undefined, `near:${MERCHANT}`, USDC));
       details.set("secondRestart", { otherWords, transfers: transfers() });
       assert.ok(refusalText(otherWords).includes("0.040"), "a paid result that the agent did not get stays known");
-      assert.equal(transfers(), 3);
+      assert.equal(transfers(), 5);
       assert.equal(chat.approvals.length, 0);
     });
 
