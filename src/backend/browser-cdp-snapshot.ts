@@ -39,7 +39,7 @@ const HIDDEN_SECRET_FIELD_STATE = "hidden:submit_secret only";
 export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
 export const SNAPSHOT_OVERLAY_FIRST_NOTE =
-  "An open menu, list or dialog is listed first. The page has more elements than this list can hold, so some elements of the page behind it are not listed. Close the menu or dialog to see them.";
+  "The page has more elements than this list can hold. The list starts with the open menu, list or dialog, so some other elements of the page are not listed. To use one of them, use a css target, or close the menu or dialog when you do not need it.";
 export const SNAPSHOT_EMPTY_PAGE_NOTE =
   "The page shows no text and no controls. It can still be drawing its content, show only pictures, or be empty on purpose. Before you decide that it failed or that a sign-in is missing, take a screenshot to see it, or wait for its text or a control with wait_for.";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable";
@@ -995,6 +995,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
         drawnOnly ? "drawn-usable" : "strict",
         pass,
         listSecretFields && !drawnOnly,
+        limit,
       ),
       contextId,
       returnByValue: false,
@@ -1100,6 +1101,7 @@ function actionableNodesExpression(
   rule: HiddenSubtreeRule,
   pass: SnapshotPassKind,
   listSecretFields: boolean,
+  capacity: number,
 ): string {
   return `(() => {
     const roles = new Set(${JSON.stringify([...ACTIONABLE_ROLES])});
@@ -1158,8 +1160,9 @@ function actionableNodesExpression(
       visit(root, queue, addOverlayControl);
       walk(queue, seenInOverlays, () => overlay.size >= limit, addOverlayControl);
     }
-    const focusedFirst = focused && focused !== document.body && !overlay.has(focused) && !overlayOutside.has(focused) &&
-      isCandidate(focused) && isInView(focused) && isShown(focused) ? [focused] : [];
+    const focusedControl = focused && focused !== document.body && isCandidate(focused) && isInView(focused) && isShown(focused)
+      ? [focused]
+      : [];
     scanned = 0;
     walk(roots, seenRoots, () => inView.length >= limit, node => {
       if (isInView(node)) inView.push(node);
@@ -1181,11 +1184,19 @@ function actionableNodesExpression(
         if (concealedSecretField(input)) hiddenSecretFields.push(input);
       }
     }
-    const listedNodes = [...new Set([
-      ...hiddenSecretFields, ...focusedFirst, ...overlay, ...inView, ...hiddenFileInputs, ...overlayOutside, ...outside,
-    ])].slice(0, limit);
-    listedNodes.overlayStart = hiddenSecretFields.length + focusedFirst.length;
-    listedNodes.overlayCount = overlay.size;
+    const inOrder = (...groups) => [...new Set([...hiddenSecretFields, ...groups.flat()])];
+    const cuts = (order, nodes) => {
+      const kept = new Set(order.slice(0, ${Math.max(0, capacity)}));
+      return nodes.some(node => !kept.has(node));
+    };
+    let order = inOrder(inView, hiddenFileInputs, outside);
+    const overlayMoves = cuts(order, [...overlay]);
+    if (overlayMoves) order = inOrder([...overlay], inView, hiddenFileInputs, [...overlayOutside], outside);
+    const focusMoves = cuts(order, focusedControl);
+    if (focusMoves) order = inOrder(focusedControl, order);
+    const listedNodes = order.slice(0, limit);
+    listedNodes.overlayStart = hiddenSecretFields.length + (focusMoves ? 1 : 0);
+    listedNodes.overlayCount = overlayMoves ? overlay.size : 0;
     return listedNodes;
   })()`;
 }

@@ -2304,6 +2304,14 @@ async function main(): Promise<void> {
       throw new Error("V2 snapshot did not enforce its value and aggregate serialization limits.");
     }
     if (!boundedSnapshot.truncated) throw new Error("V2 snapshot did not report its element cap.");
+    await boundedContents.executeJavaScript(
+      `document.body.replaceChildren(...['First', 'Second', 'Third'].map(textContent => Object.assign(document.createElement('button'), { textContent })), Object.assign(document.createElement('div'), { role: 'dialog', ariaModal: 'true', innerHTML: '<button>Dialog action</button>' })); document.querySelectorAll('button')[2].focus(); true`,
+      true,
+    );
+    const pageOrder = (await runCauseEffect(browser.snapshot(boundedTab.id))).elements.map((element) => element.name);
+    if (pageOrder.join() !== "First,Second,Third,Dialog action") {
+      throw new Error(`V2 snapshot changed the page order of a list that holds every control: ${pageOrder.join()}`);
+    }
     for (const shadowHost of [false, true]) {
       await boundedContents.executeJavaScript(
         `{
