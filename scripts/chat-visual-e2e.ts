@@ -9,6 +9,7 @@ import { argument, ChannelClient, connectChannelE2e, WAIT_MS, waitFor, writeRepo
 declare global {
   interface Window {
     openbotPage?: { displayMode: "inline" | "fullscreen" };
+    chatVisualE2eLinks?: string[];
   }
 }
 
@@ -21,6 +22,15 @@ const NOTE_TEXT = "Plan B costs 12 euros per month and ships on Friday.";
 const SHORTCUT_TEXT = "ships on Friday";
 const INLINE_QUOTE_TEXT = "12 euros per month";
 const OPTION_COUNT = 12;
+const PHOTO_URL = "https://example.com/photo.png";
+const VIDEO_URL = "https://example.com/video";
+const SITE_URL = "https://example.com/";
+const CARD_URL = "https://example.com/card";
+const TRACKED_URL = "https://example.com/tracked";
+const POPUP_URL = "https://example.com/popup";
+const REPORT_PATH = "report.html";
+const FIRST_URL = "https://example.com/first";
+const SECOND_URL = "https://example.com/second";
 const PAGE = `<!doctype html><html><body>
 <button id="count" type="button">Count: 0</button>
 <button id="pick" type="button">Pick B</button>
@@ -29,6 +39,16 @@ const PAGE = `<!doctype html><html><body>
 <div id="options" popover></div>
 <img id="chart" alt="Chart" width="240" height="120">
 <p id="note">${NOTE_TEXT}</p>
+<a id="photo" href="${PHOTO_URL}">Photo</a>
+<a id="video" href="${VIDEO_URL}">Video</a>
+<a id="site" href="${SITE_URL}">Site</a>
+<a id="card" href="${CARD_URL}">Card</a>
+<a id="tracked" href="${TRACKED_URL}">Tracked</a>
+<a id="popup" href="${POPUP_URL}">Popup</a>
+<a id="report" href="${REPORT_PATH}">Report</a>
+<a id="next" href="${FIRST_URL}">Next</a>
+<p id="gallery" hidden>Gallery open</p>
+<p id="player" hidden>Player open</p>
 <script>
 let count = 0;
 const canvas = document.createElement("canvas");
@@ -40,6 +60,13 @@ document.getElementById("count").onclick = (event) => { count += 1; event.curren
 document.getElementById("pick").onclick = () => openbotPage.sendMessage(${JSON.stringify(PICK_TEXT)});
 for (let option = 1; option <= ${OPTION_COUNT}; option += 1) document.getElementById("options").append(Object.assign(document.createElement("p"), { textContent: "Option " + option }));
 document.getElementById("context").onclick = () => openbotPage.setContext("The counter shows " + count + ".");
+document.getElementById("photo").onclick = (event) => { event.preventDefault(); document.getElementById("gallery").hidden = false; };
+document.getElementById("video").onclick = (event) => { document.getElementById("player").hidden = false; event.stopPropagation(); return false; };
+document.getElementById("card").onclick = (event) => event.stopPropagation();
+document.getElementById("tracked").onclick = () => document.getElementById("note").click();
+document.getElementById("popup").onclick = (event) => { window.open(event.currentTarget.href); return false; };
+document.getElementById("report").onclick = (event) => { window.open(event.currentTarget.href); return false; };
+document.getElementById("next").onclick = (event) => { event.stopPropagation(); event.currentTarget.href = "${SECOND_URL}"; };
 </script></body></html>`;
 const VISUAL_PROMPT = `Call the html_render tool once with the title "${TITLE}" and exactly this HTML, with no change: ${PAGE} Then reply with DONE only.`;
 const english = translateFor("en");
@@ -55,6 +82,7 @@ interface Report {
   pick?: { composerText: string; replyingToPage: boolean; messagesBefore: number; messagesAfter: number };
   context?: { chip: boolean; sentText: string };
   quote?: { action: boolean; button: string; shortcut: string; reopened: boolean };
+  links?: { cancelledStayedInPage: boolean; opened: string[] };
   globalSearch?: boolean;
   pageErrors: string[];
   screenshots: string[];
@@ -130,6 +158,36 @@ const visibleOptions = (page: FrameLocator) =>
       }).length,
   );
 
+const keepLinksInScript = () =>
+  desktop.evaluate(() => {
+    window.chatVisualE2eLinks = [];
+    window.addEventListener("message", (event) => {
+      const links = window.chatVisualE2eLinks;
+      const { method, params } = event.data ?? {};
+      if (!links || (method !== "ui/open-link" && method !== "openbot/open-file")) return;
+      links.push(String(params?.url ?? params?.path));
+      event.stopImmediatePropagation();
+    });
+  });
+
+const releaseLinks = () =>
+  desktop.evaluate(() => {
+    delete window.chatVisualE2eLinks;
+  });
+
+const runningAnimationsEnd = () =>
+  desktop.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.playState === "running" &&
+          typeof animation.effect?.getComputedTiming().endTime === "number" &&
+          Number.isFinite(animation.effect.getComputedTiming().endTime),
+      );
+    await Promise.allSettled(ending.map((animation) => animation.finished));
+  });
+
 const inFullScreen = (frame: Locator) =>
   frame.evaluate((element) => element.closest("[popover]")?.matches(":popover-open") === true);
 
@@ -171,6 +229,7 @@ try {
     `The channel has no visual reply: ${JSON.stringify(done.messages.map((message) => [message.message.itemType, message.message.text]))}`,
   );
 
+  await keepLinksInScript();
   await sidebarRow(desktop).click();
 
   const inlineFrame = conversation(desktop).getByRole("article").locator("iframe").last();
@@ -194,7 +253,7 @@ try {
     (count) => count === OPTION_COUNT,
     UI_WAIT_MS,
   );
-  const opened = await frameHeight(inlineFrame);
+  const openHeight = await frameHeight(inlineFrame);
   await shot("popover", conversation(desktop));
   await desktop.keyboard.press("Escape");
   const closedAgain = await waitFor(
@@ -204,8 +263,8 @@ try {
     (height) => height === closed,
     UI_WAIT_MS,
   );
-  report.popover = { closed, opened, visibleOptions: visible, closedAgain };
-  assert.ok(opened > closed, "The page did not grow for its popover.");
+  report.popover = { closed, opened: openHeight, visibleOptions: visible, closedAgain };
+  assert.ok(openHeight > closed, "The page did not grow for its popover.");
 
   await inlineFrame.hover();
   await conversation(desktop)
@@ -257,11 +316,11 @@ try {
   const page: FrameLocator = frame.contentFrame();
   const counter = page.getByRole("button", { name: /^Count: / });
   await counter.waitFor({ timeout: UI_WAIT_MS });
-  await desktop.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await runningAnimationsEnd();
   const quoteAgain = await quoteButton.count();
   assert.equal(quoteAgain, 0, "Quote shows again for the quoted text after the side panel opens.");
   report.inline = { framesInChat, count: inlineCount, quoteId: inlineQuoteId, openedInPanel: true };
-  await desktop.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await runningAnimationsEnd();
   for (let click = 0; click < 3; click += 1) await clickInPage(frame, counter);
   assert.equal(await counter.innerText(), "Count: 3");
   await shot("panel", desktop.locator("body"));
@@ -270,10 +329,41 @@ try {
   const closeViewer = desktop.getByRole("button", { name: english("chat.image.lightbox.close"), exact: true });
   await closeViewer.waitFor({ timeout: UI_WAIT_MS });
   report.imageViewer = true;
-  await desktop.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await runningAnimationsEnd();
   await shot("image-viewer", desktop.locator("body"));
   await closeViewer.click();
   await closeViewer.waitFor({ state: "detached", timeout: UI_WAIT_MS });
+
+  await clickInPage(frame, page.getByRole("link", { name: "Photo" }));
+  await page.getByText("Gallery open").waitFor({ timeout: UI_WAIT_MS });
+  await clickInPage(frame, page.getByRole("link", { name: "Video" }));
+  await page.getByText("Player open").waitFor({ timeout: UI_WAIT_MS });
+  const sentLinks = () => desktop.evaluate(() => [...(window.chatVisualE2eLinks ?? [])]);
+  const expected: string[] = [];
+  for (const [name, url] of [
+    ["Site", SITE_URL],
+    ["Card", CARD_URL],
+    ["Tracked", TRACKED_URL],
+    ["Popup", POPUP_URL],
+    ["Report", REPORT_PATH],
+    ["Next", FIRST_URL],
+    ["Next", SECOND_URL],
+  ] as const) {
+    await clickInPage(frame, page.getByRole("link", { name }));
+    expected.push(url);
+    await waitFor(
+      desktop,
+      `the page sends the link ${name}`,
+      sentLinks,
+      (links) => links.length >= expected.length,
+      UI_WAIT_MS,
+    );
+  }
+  const opened = await sentLinks();
+  assert.deepEqual(opened, expected, "The page opened a link that it canceled, or opened another link wrongly.");
+  assert.equal(await counter.innerText(), "Count: 3", "A link replaced the page.");
+  await releaseLinks();
+  report.links = { cancelledStayedInPage: true, opened };
 
   const messagesBefore = (await client.read(channel.id)).messages.length;
   await clickInPage(frame, page.getByRole("button", { name: "Pick B" }));
@@ -364,6 +454,7 @@ try {
 
   report.passed = true;
 } finally {
+  await releaseLinks().catch(() => undefined);
   await client.cleanup();
   if (restore)
     await client.update(restore.id, { provider: restore.provider, model: restore.model }).catch(() => undefined);
