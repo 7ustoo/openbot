@@ -3117,6 +3117,7 @@ export class BrowserCdpEngine {
             if (this.#location !== location) return;
             this.#location = previous;
             this.#locationApplied = false;
+            this.#releaseIdleDebugger();
           }),
         ),
       );
