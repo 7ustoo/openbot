@@ -71,7 +71,7 @@ const framed = Bun.serve({
     html(`<title>Report</title><table><tr><td>Quarterly report ${run}</td><td>42</td></tr></table>
 <button type="button" onclick="document.body.dataset.clicked='yes'">Export</button><a href="#updates">Email updates</a>
 <label>Size <select><option>Small</option><option>Large</option></select></label>
-<input aria-label="Card number" autocomplete="cc-number">
+<input aria-label="Card number" autocomplete="cc-number"> <input aria-label="Email">
 <div contenteditable="true" aria-label="Comment" style="min-height:30px;border:1px solid #999"></div>
 <iframe title="Inner editor" srcdoc="<body contenteditable=true aria-label=Inner></body>" style="width:300px;height:60px"></iframe>`),
 });
@@ -82,7 +82,7 @@ const top = Bun.serve({
   hostname: "127.0.0.1",
   fetch: () =>
     html(`<title>Outer ${run}</title><h1>Outer page</h1><p>Export notes are below.</p>
-<label>Email <input id="email"></label> <a href="#size">Size guide</a> <a href="#policy">Comment policy</a>
+<a href="#email">Email us</a> <label>Email <input id="email"></label> <a href="#size">Size guide</a> <a href="#policy">Comment policy</a>
 <iframe src="${framedOrigin}/report" style="width:600px;height:240px;border:4px solid #888"></iframe>
 <iframe title="Text editor area" srcdoc="${editor}" style="width:600px;height:120px"></iframe>`),
 });
@@ -289,7 +289,7 @@ try {
   assert.equal(
     await page.locator("#email").inputValue(),
     "a@b.c",
-    "A labelled field of the top page wins over a frame link that only contains its label.",
+    "A labelled field of the top page wins over a field with the same name in the frame.",
   );
 
   report.frameSelect = await command({ kind: "select", tabId, target: { text: "Size" }, values: ["Large"] });

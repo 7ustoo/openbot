@@ -2008,24 +2008,30 @@ function pageLocate(input: {
         if (settled || !element) element = candidate;
         if (settled) break;
       }
-      if (!loose && name.includes(wanted)) loose = candidate;
+      const better = !loose || (input.purpose === "type" && !takesText(loose) && takesText(candidate));
+      if (better && name.includes(wanted)) loose = candidate;
     }
     if (namedDropdown && shownName(namedDropdown).toLowerCase() === wanted) element ??= namedDropdown;
     const exact = element;
-    element ??= loose;
-    if (!element && document.body) {
+    const seeksField = input.purpose === "type" && !namedDropdown;
+    const needsField = () => seeksField && !(element && takesText(element));
+    if (!element || (needsField() && loose && takesText(loose))) element = loose;
+    let fits = element !== null && fitsPurpose(element);
+    if ((!element || needsField()) && document.body) {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
         if (parent && visible(parent) && (node.textContent ?? "").toLowerCase().includes(wanted)) {
-          element = parent.closest(input.interactive) ?? parent;
-          break;
+          const candidate = parent.closest(input.interactive) ?? parent;
+          fits = fitsPurpose(candidate);
+          if (!element || (seeksField && fits)) element = candidate;
+          if (fits) break;
         }
       }
     }
     if (namedDropdown && !(element && takesText(element))) element = namedDropdown;
-    if (element && fitsPurpose(element)) rank = element === exact ? 0 : 1;
-    else rank = 2;
+    if (!fits) rank = 2;
+    else if (element !== exact) rank = 1;
   } else {
     element =
       document.elementsFromPoint(target.x, target.y).find((found) => found.localName !== "openbot-agent-overlay") ??
