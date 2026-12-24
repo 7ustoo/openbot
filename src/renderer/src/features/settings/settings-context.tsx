@@ -82,6 +82,19 @@ function showSaveFailure(error: unknown): void {
   });
 }
 
+async function trackAppUpdated(fromVersion: string, toVersion: string): Promise<void> {
+  const analytics = desktopAnalytics.scope();
+  const automatic = await settingsPort()
+    .update.getStatus()
+    .then((status) => status.installedAutomatically === true)
+    .catch(() => false);
+  analytics.track("app_updated", {
+    from_version: fromVersion,
+    to_version: toVersion,
+    trigger: automatic ? "automatic" : "user",
+  });
+}
+
 const Settings = createSimpleContext({
   name: "Settings",
   init: () => {
@@ -225,7 +238,7 @@ const Settings = createSimpleContext({
           try {
             const previousVersion = window.localStorage.getItem(ANALYTICS_APP_VERSION_STORAGE_KEY);
             if (previousVersion && previousVersion !== info.version) {
-              desktopAnalytics.track("app_updated", { from_version: previousVersion, to_version: info.version });
+              void trackAppUpdated(previousVersion, info.version);
             }
             window.localStorage.setItem(ANALYTICS_APP_VERSION_STORAGE_KEY, info.version);
           } catch {}

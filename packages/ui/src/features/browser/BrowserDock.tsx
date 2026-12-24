@@ -66,6 +66,7 @@ export interface BrowserDockProps {
   skills?: ComposerSkill[] | undefined;
   mcpServers?: ComposerMcpServer[] | undefined;
   value: string;
+  draftSaved?: boolean | undefined;
   focusRequest?: number | undefined;
   sendShortcut?: SendShortcut | undefined;
   working: boolean;
@@ -698,6 +699,7 @@ export function BrowserDock(props: BrowserDockProps) {
               skills={props.skills}
               mcpServers={props.mcpServers}
               value={props.value}
+              draftSaved={props.draftSaved}
               focusRequest={props.focusRequest}
               placeholder={placeholder()}
               ariaLabel={t("browser.dock.messageTo", { name: props.agent.name })}

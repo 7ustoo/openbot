@@ -774,7 +774,7 @@ export const messages = defineMessages("settings", {
   "settings.updates.actionFailed": "Could not update OpenBot.",
   "settings.updates.autoInstall.title": "Install updates automatically",
   "settings.updates.autoInstall.description":
-    "OpenBot restarts into a downloaded update when the agents are idle. Members of your servers are disconnected for a short time.",
+    "OpenBot restarts into a downloaded update when you are away from the computer and the agents are idle. It waits while text is unsaved, and never asks for a password. Members of your servers are disconnected for a short time.",
   "settings.updates.idleRestart.title": "Restart OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot restarts when no agent works. Routines continue to run until then.",

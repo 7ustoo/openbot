@@ -37,6 +37,7 @@ export function createAttachmentUploadStore() {
   return {
     list: (key: string) => state.uploads.filter((upload) => upload.draftKey === key),
     get: find,
+    any: () => state.uploads.length > 0,
     has: (requestId: string) => started.has(requestId),
     hasFailed: (key: string) => state.uploads.some((upload) => upload.error !== null && upload.draftKey === key),
     start(

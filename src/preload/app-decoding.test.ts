@@ -478,6 +478,22 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     { ...updateStatus, phase: "downloading", requiredVersion: "0.70.0" } satisfies UpdateStatus,
   ],
   [
+    "update status after an automatic install",
+    decodeUpdateStatus,
+    { ...updateStatus, installedAutomatically: true, automaticRefusal: "outside_rollout" } satisfies UpdateStatus,
+  ],
+  [
+    "default update preference",
+    decodeUpdatePreference,
+    {
+      autoDownload: true,
+      allowRemoteUpdates: true,
+      autoInstall: true,
+      autoInstallIsDefault: true,
+      earlyAccess: false,
+    },
+  ],
+  [
     "update preference",
     decodeUpdatePreference,
     { autoDownload: true, allowRemoteUpdates: true, autoInstall: false, earlyAccess: true },

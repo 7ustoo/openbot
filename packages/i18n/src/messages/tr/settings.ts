@@ -776,7 +776,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot güncellenirken bir sorun çıktı.",
   "settings.updates.autoInstall.title": "Güncellemeleri otomatik kur",
   "settings.updates.autoInstall.description":
-    "Ajanlar boştayken OpenBot, indirilmiş bir güncellemeyle yeniden başlar. Sunucularınızın üyelerinin bağlantısı kısa süre kesilir.",
+    "Siz bilgisayar başında değilken ve ajanlar boştayken OpenBot, indirilmiş bir güncellemeyle yeniden başlar. Kaydedilmemiş metin varken bekler ve hiçbir zaman parola istemez. Sunucularınızın üyelerinin bağlantısı kısa süre kesilir.",
   "settings.updates.idleRestart.title": "OpenBot'u yeniden başlat",
   "settings.updates.idleRestart.relaunchDescription":
     "Hiçbir ajan çalışmadığında OpenBot yeniden başlar. O zamana kadar rutinler çalışmaya devam eder.",

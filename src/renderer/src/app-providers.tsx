@@ -47,6 +47,7 @@ import { SettingsProvider } from "./features/settings/settings-context";
 import { SidebarProvider } from "./features/sidebar/sidebar-context";
 import { PresenceProvider } from "./features/team/team-context";
 import { notifyTeamTyping } from "./features/team/team-typing";
+import { trackUnsavedEdits } from "./features/updates/unsaved-work";
 import { UpdatesProvider } from "./features/updates/updates-context";
 import { WhatsNewProvider } from "./features/updates/whats-new-context";
 import { UsageProvider } from "./features/usage/usage-context";
@@ -76,6 +77,7 @@ export function AppProviders(props: ParentProps<AppProps>): JSX.Element {
     readStoredComposerDrafts(!secondaryWindow),
   );
   if (!secondaryWindow) followBrowserWindowEvents(stableConversation);
+  if (props.landingPreview !== true) trackUnsavedEdits();
   const creditModels = createCreditModels(() => appPort().credits.getCatalog());
   return (
     <PlatformProvider

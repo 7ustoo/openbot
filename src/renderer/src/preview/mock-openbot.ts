@@ -4525,6 +4525,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         emit(updateListeners, updateStatus);
         return clone(updateStatus);
       },
+      setUnsavedWork: async () => undefined,
       onEvent: (listener) => {
         updateListeners.add(listener);
         return () => updateListeners.delete(listener);

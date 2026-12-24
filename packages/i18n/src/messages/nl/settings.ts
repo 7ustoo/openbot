@@ -792,7 +792,7 @@ export const messages = {
   "settings.updates.actionFailed": "Kan OpenBot niet bijwerken.",
   "settings.updates.autoInstall.title": "Installeer updates automatisch",
   "settings.updates.autoInstall.description":
-    "OpenBot start opnieuw met een gedownloade update wanneer de agents inactief zijn. Leden van je servers worden kort losgekoppeld.",
+    "OpenBot start opnieuw met een gedownloade update wanneer je niet achter de computer zit en de agents inactief zijn. OpenBot wacht zolang er niet-opgeslagen tekst is en vraagt nooit om een wachtwoord. Leden van je servers worden kort losgekoppeld.",
   "settings.updates.idleRestart.title": "OpenBot opnieuw starten",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot start opnieuw op als geen enkele agent aan het werk is. Routines blijven tot dan draaien.",

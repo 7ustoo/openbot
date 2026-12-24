@@ -110,6 +110,7 @@ interface ComposerEditorProps {
   onSearchThreads?: ((query: string) => Promise<ComposerThreadMessageMatch[]>) | undefined;
   onOpenTag?: ((kind: "tab" | "thread", id: string) => void) | undefined;
   value: string;
+  draftSaved?: boolean | undefined;
   placeholder: string;
   suggestion?: string | null | undefined;
   onDismissSuggestion?: (() => void) | undefined;
@@ -1229,6 +1230,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
       <div
         ref={(element) => (editor = element)}
         class="composer-editor-surface"
+        data-draft-saved={props.draftSaved ? "" : undefined}
         data-open-tag={props.onOpenTag ? "" : undefined}
         data-open-quote={props.onOpenQuote ? "" : undefined}
         dir={plainTextDirectionOverride(props.value)}

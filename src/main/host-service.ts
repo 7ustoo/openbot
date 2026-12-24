@@ -1570,6 +1570,10 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#api.getPresence();
   }
 
+  activeVoiceCallCount(): number {
+    return this.#api.activeVoiceCallCount();
+  }
+
   connectedClientCount(): number {
     return this.#api.connectedClientCount();
   }

@@ -13,6 +13,7 @@ import type { UserErrorDetails } from "@openbot/user-errors";
 import { createEffect, createMemo, createSignal, createStore, onCleanup, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { readSidePanelWidth } from "../../components/side-panel-width";
+import { reportUnsavedWork } from "../updates/unsaved-work";
 import {
   BROWSER_PIP_STORAGE_KEY,
   BROWSER_WINDOW_STORAGE_KEY,
@@ -130,6 +131,10 @@ interface ConversationResources {
 }
 
 const TYPED_PROMPT_ANSWERS_LIMIT = 50;
+
+function hasDraftContent(draft: ComposerDraft): boolean {
+  return draft.text.trim() !== "" || draft.attachments.length > 0;
+}
 
 export function createStableConversationState(
   props: Pick<ConversationProps, "onTypingChange">,
@@ -310,6 +315,21 @@ export function createStableConversationState(
     version: keptVoiceRecordingsVersion,
     changed: () => setKeptVoiceRecordingsVersion((version) => version + 1),
   };
+  const hasUnsavedDraft = () => {
+    const agents = Object.values(drafts());
+    const channelsAndThreads = [...Object.values(channelDrafts()), ...Object.values(threadDrafts())];
+    const all = [...agents, ...channelsAndThreads];
+    return (
+      attachmentUploads.any() ||
+      channelsAndThreads.some((draft) => draft.attachments.length > 0) ||
+      all.some((draft) => hasDraftContent(draft) && (!persistDrafts || draft.replyToMessageId !== null))
+    );
+  };
+  reportUnsavedWork("conversation", () => {
+    keptVoiceRecordingsVersion();
+    const unsaved = keptVoiceRecordings.entries.size > 0 || hasUnsavedDraft();
+    return [...(unsaved ? (["draft"] as const) : []), ...(voicePhase() === "idle" ? [] : (["voice"] as const))];
+  });
   createEffect(conversationErrors, (errors) => {
     const restored: Record<string, string> = {};
     for (const [key, kept] of keptVoiceRecordings.entries) {
@@ -558,6 +578,10 @@ export function createServerConversationState(keepSidePanelFiles = false) {
   const [sideQuestions, setSideQuestions] = createStore<Record<string, SideQuestionState>>({});
   const [chatBrowserWindowBridges, setChatBrowserWindowBridges] = createSignal(0);
   const voiceSessions = createVoiceSessions();
+  reportUnsavedWork("voice-sessions", () => (voiceSessions.activeChat() === null ? [] : ["voice"]));
+  reportUnsavedWork("side-questions", () =>
+    Object.values(sideQuestions).some((question) => question.draft.trim() !== "") ? ["draft"] : [],
+  );
 
   return {
     showComposerActions,

@@ -462,6 +462,7 @@ import {
   createDynamicIslandWindow,
   createScreenAskWindow,
   createSelectionSpeechWindow,
+  describeWindowState,
   loadAgentDockRenderer,
   loadBrowserDockRenderer,
   loadComputerUseHighlightRenderer,
@@ -633,6 +634,13 @@ import {
 import { THEME_PALETTE_DIRECTORY } from "./theme-palette-files";
 import { THREE_LIBRARY_FILE } from "./three-game-library";
 import { TraceFile } from "./trace-file";
+import {
+  AUTOMATIC_UPDATE_RECORD_FILE,
+  createUnattendedInstallPolicy,
+  MINIMUM_RELEASE_AGE_MS,
+  PERSON_AWAY_SECONDS,
+} from "./unattended-update-policy";
+import { UnsavedWork } from "./unsaved-work";
 import {
   macShipItDirectory,
   readNotInstalledUpdate,
@@ -882,6 +890,7 @@ export interface ApplicationServiceContext {
   localServerControl: Readable | null;
   systemTimezone: () => string;
   previousUncleanExit: UncleanExitProperties | null;
+  installedAutomatically: boolean;
   closedPeriod: ClosedPeriod | undefined;
   macHapticFeedback: MacHapticFeedback;
   teardown: TeardownRegistry;
@@ -952,6 +961,8 @@ export interface ApplicationServices extends RemoteSessionServices {
   analyticsPreferences: AnalyticsPreferenceService;
   telemetry: TelemetrySwitch;
   updatePreferenceFile: string;
+  autoInstallByDefault: boolean;
+  unsavedWork: UnsavedWork;
   approvalAutomation: ApprovalAutomation;
   agentAdminSettings: AgentAdminSettingsService;
   agentHostSettings: AgentHostSettingsService;
@@ -1362,6 +1373,7 @@ export async function createApplicationServices({
   localServerControl,
   systemTimezone,
   previousUncleanExit,
+  installedAutomatically,
   closedPeriod,
   macHapticFeedback,
   teardown,
@@ -2307,7 +2319,15 @@ export async function createApplicationServices({
     logger.warn("The login item did not refresh.", toLogValue(error)),
   );
   const sessions = openRemoteSessions(centralAuth, sessionPreferences);
-  const updatePreference = await runCauseEffect(readUpdatePreference(updatePreferenceFile));
+  const installationMode =
+    app.isPackaged && process.platform === "linux" ? await runCauseEffect(readInstallationMode()) : null;
+  const desktopInstallation =
+    !hostedServer &&
+    !serverModeEnvironment &&
+    !localServerChild &&
+    installationMode === null &&
+    process.env.OPENBOT_HOSTED_SERVER !== "1";
+  const updatePreference = await runCauseEffect(readUpdatePreference(updatePreferenceFile, desktopInstallation));
   const approvalAutomationFile = join(app.getPath("userData"), APPROVAL_AUTOMATION_FILE);
   const approvalAutomation = new ApprovalAutomation({
     path: approvalAutomationFile,
@@ -4206,8 +4226,6 @@ export async function createApplicationServices({
     runCauseEffect(acpRegistry.close()),
   );
   let requestedUpdate: RequestedUpdate | undefined;
-  const installationMode =
-    app.isPackaged && process.platform === "linux" ? await runCauseEffect(readInstallationMode()) : null;
   const hostRelease = new HostReleaseService({
     currentVersion: app.getVersion(),
     packaged: app.isPackaged,
@@ -5985,6 +6003,7 @@ export async function createApplicationServices({
       : {}),
     appImagePath,
     updaterCacheDirectory,
+    installedAutomatically,
   });
   teardown.push(TEARDOWN_ORDER.updater, "the update service", () => Effect.runPromise(updater.stop()));
   const agentInitialization = new AgentInitializationGate((rosterLoaded) =>
@@ -6049,23 +6068,58 @@ export async function createApplicationServices({
   const startedAt = Date.now();
   const clientInUseSinceStart = () =>
     clientInUse() || (host.connectedClientCount() > 0 && Date.now() - startedAt < CLIENT_USE_WINDOW_MS);
+  const unsavedWork = new UnsavedWork();
+  let resumedAt: number | null = null;
+  const recordResume = () => {
+    resumedAt = Date.now();
+  };
+  powerMonitor.on("resume", recordResume);
+  const unattendedInstall = desktopInstallation
+    ? createUnattendedInstallPolicy({
+        recordPath: join(app.getPath("userData"), AUTOMATIC_UPDATE_RECORD_FILE),
+        platform: process.platform,
+        executablePath: app.getPath("exe"),
+        appBundlePath: process.platform === "darwin" ? join(app.getPath("exe"), "..", "..", "..") : undefined,
+        appImagePath,
+        windowsProgramsPath: process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Programs") : undefined,
+        dataPath: app.getPath("userData"),
+        databasePath: store.database.path,
+        awaySeconds: Number.isInteger(awaySeconds) && awaySeconds > 0 ? awaySeconds : PERSON_AWAY_SECONDS,
+        minimumReleaseAgeMs: MINIMUM_RELEASE_AGE_MS,
+        idleSeconds: () => computerIdle.seconds(),
+        resumedAt: () => resumedAt,
+        onBattery: () => powerMonitor.isOnBatteryPower(),
+        nextRoutineDueAt: () => service.nextRoutineDueAt(),
+        openTerminals: () => agentTerminals.openCount(),
+        voiceCalls: () => host.activeVoiceCallCount(),
+        activeDownloads: () => browser.activeDownloadCount(),
+        openWindows: () => windows.getSecondaryWindows().filter((window) => !window.isDestroyed()).length,
+        unsavedWork: () => unsavedWork.kinds(),
+        windowState: () => describeWindowState(windows.getMainWindow()),
+        findReleaseRefusal: (options) => updater.findReleaseRefusal(options),
+        warn: (message) => logger.warn(message),
+      })
+    : undefined;
   requestedUpdate = new RequestedUpdate({
     updater,
     describeReadiness: describeRestartReadiness,
     preference: updatePreference,
-    savePreference: (change) => writeUpdatePreference(updatePreferenceFile, change),
+    savePreference: (change) => writeUpdatePreference(updatePreferenceFile, change, desktopInstallation),
     log: (message) => logger.info(message),
     announce: (state, version) => host.announceRestart(state, version),
     notInstalledVersion: notInstalledUpdate?.version ?? null,
-    clientInUse: hostedServer ? clientInUseSinceStart : undefined,
+    clientInUse: hostedServer || desktopInstallation ? clientInUseSinceStart : undefined,
+    alwaysAutomatic: Boolean(hostedServer),
+    unattended: unattendedInstall,
     maximumIdleWait: hostedServer
       ? { afterMs: HOSTED_UPDATE_MAXIMUM_IDLE_WAIT_MS, providerOperationPending: () => service.hasProviderOperation() }
       : undefined,
   });
   const remoteUpdate = requestedUpdate;
-  teardown.push(TEARDOWN_ORDER.requestedUpdate, "the requested update", () =>
-    Effect.runPromise(remoteUpdate.dispose()),
-  );
+  teardown.push(TEARDOWN_ORDER.requestedUpdate, "the requested update", () => {
+    powerMonitor.off("resume", recordResume);
+    return Effect.runPromise(remoteUpdate.dispose());
+  });
   const idleRestart = new IdleRestart({
     updater,
     describeReadiness: describeRestartReadiness,
@@ -6339,6 +6393,8 @@ export async function createApplicationServices({
     agentInitialization,
     hostUpdateCoordinator,
     requestedUpdate: remoteUpdate,
+    autoInstallByDefault: desktopInstallation,
+    unsavedWork,
     idleRestart,
     requiredUpdate,
     describeRestartReadiness,

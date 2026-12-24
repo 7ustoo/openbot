@@ -848,7 +848,7 @@ export const messages = {
   "settings.updates.actionFailed": "تعذّر تحديث OpenBot.",
   "settings.updates.autoInstall.title": "تثبيت التحديثات تلقائيًا",
   "settings.updates.autoInstall.description":
-    "يعيد OpenBot التشغيل إلى تحديث منزَّل عندما يكون الوكلاء في وضع الخمول. يُقطع اتصال أعضاء خوادمك لوقت قصير.",
+    "يعيد OpenBot التشغيل إلى تحديث منزَّل عندما تكون بعيدًا عن الكمبيوتر ويكون الوكلاء في وضع الخمول. ينتظر ما دام هناك نص غير محفوظ، ولا يطلب كلمة مرور أبدًا. يُقطع اتصال أعضاء خوادمك لوقت قصير.",
   "settings.updates.idleRestart.title": "إعادة تشغيل OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "يعيد OpenBot التشغيل عندما لا يعمل أي وكيل. تستمر المهام الدورية في العمل حتى ذلك الحين.",

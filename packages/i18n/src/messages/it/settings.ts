@@ -812,7 +812,7 @@ export const messages = {
   "settings.updates.actionFailed": "Non è stato possibile aggiornare OpenBot.",
   "settings.updates.autoInstall.title": "Installa automaticamente gli aggiornamenti",
   "settings.updates.autoInstall.description":
-    "Quando gli agenti sono inattivi, OpenBot si riavvia con l’aggiornamento scaricato. I membri dei tuoi server restano disconnessi per un breve periodo.",
+    "Quando non sei al computer e gli agenti sono inattivi, OpenBot si riavvia con l’aggiornamento scaricato. Aspetta finché c’è testo non salvato e non chiede mai una password. I membri dei tuoi server restano disconnessi per un breve periodo.",
   "settings.updates.idleRestart.title": "Riavvio di OpenBot",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot si riavvia quando nessun agente sta lavorando. Fino ad allora le routine continuano a essere eseguite.",

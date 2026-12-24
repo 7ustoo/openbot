@@ -800,7 +800,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot konnte nicht aktualisiert werden.",
   "settings.updates.autoInstall.title": "Updates automatisch installieren",
   "settings.updates.autoInstall.description":
-    "OpenBot startet mit einem heruntergeladenen Update neu, wenn die Agenten inaktiv sind. Die Verbindungen der Servermitglieder werden kurz getrennt.",
+    "OpenBot startet mit einem heruntergeladenen Update neu, wenn du nicht am Computer bist und die Agenten inaktiv sind. OpenBot wartet, solange Text nicht gespeichert ist, und fragt nie nach einem Passwort. Die Verbindungen der Servermitglieder werden kurz getrennt.",
   "settings.updates.idleRestart.title": "OpenBot neu starten",
   "settings.updates.idleRestart.relaunchDescription":
     "OpenBot startet neu, sobald kein Agent arbeitet. Routinen laufen bis dahin weiter.",

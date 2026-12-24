@@ -727,7 +727,7 @@ export const messages = {
   "settings.updates.actionFailed": "OpenBot 更新失败。",
   "settings.updates.autoInstall.title": "自动安装新版本",
   "settings.updates.autoInstall.description":
-    "助手空闲时，OpenBot 会重启并安装已下载的更新。你服务器的成员会短暂断开连接。",
+    "你不在电脑前且助手空闲时，OpenBot 会重启并安装已下载的更新。有未保存的文本时，它会等待，并且绝不会要求输入密码。你服务器的成员会短暂断开连接。",
   "settings.updates.idleRestart.title": "重新启动 OpenBot",
   "settings.updates.idleRestart.relaunchDescription": "助手空闲时 OpenBot 会重启。自动化任务在此之前会照常运行。",
   "settings.updates.idleRestart.updateDescription":
