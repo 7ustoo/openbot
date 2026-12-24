@@ -10,7 +10,7 @@ import { type RefObject, useCallback, useRef } from "react";
 import { showFailureAlert, showWarningAlert } from "@/features/analytics/failure-reports";
 import { latestReadBoundaryMessage } from "@/features/chat/model/chat-messages";
 import type { WorkspaceRequest } from "@/features/workspace/context/host-request-actions";
-import { ConnectionUnavailableError, isConnectionStop } from "@/features/workspace/model/connection-waits";
+import { connectionEnded } from "@/features/workspace/model/connection-waits";
 import { decodeConversationPage } from "@/features/workspace/model/conversation";
 import type { MobileConversationStore } from "@/features/workspace/model/conversation-store";
 import type { LiveWorkspaceStore } from "@/features/workspace/model/live-workspace-store";
@@ -218,7 +218,7 @@ export function useConversationReads({
           if (
             sentThroughMessageId !== undefined &&
             latestMarks.current.get(markKey) === markNumber &&
-            (error instanceof ConnectionUnavailableError || (error instanceof Error && isConnectionStop(error)))
+            connectionEnded(error)
           ) {
             const failed = failedReads.current.get(serverId) ?? new Map<string, FailedRead>();
             failed.set(agentId, {

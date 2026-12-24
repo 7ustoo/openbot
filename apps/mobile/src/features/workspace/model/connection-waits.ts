@@ -44,6 +44,10 @@ interface ConnectionWait {
 
 export class ConnectionUnavailableError extends Error {}
 
+export function connectionEnded(error: unknown): boolean {
+  return error instanceof ConnectionUnavailableError || (error instanceof Error && isConnectionStop(error));
+}
+
 export class ConnectionWaits {
   readonly #resuming = new Set<string>();
   readonly #waits = new Map<string, Set<ConnectionWait>>();

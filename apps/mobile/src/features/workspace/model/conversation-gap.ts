@@ -1,13 +1,9 @@
 import type { ConversationPage } from "@openbot/contracts/ipc";
-import { ConnectionUnavailableError, isConnectionStop } from "./connection-waits";
+import { connectionEnded } from "./connection-waits";
 
 const GAP_TIME_LIMIT_MS = 3_000;
 
 export type ReadGapPage = (cursor: string) => Promise<ConversationPage | null>;
-
-function connectionEnded(error: unknown): boolean {
-  return error instanceof ConnectionUnavailableError || (error instanceof Error && isConnectionStop(error));
-}
 
 export function gapPageReader(
   read: (cursor: string) => Promise<ConversationPage>,
