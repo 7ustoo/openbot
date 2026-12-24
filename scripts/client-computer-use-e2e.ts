@@ -516,7 +516,10 @@ async function main() {
       const overlapCall = timed(Effect.runPromise(quickCall(MEMBER_ID)));
       share(MEMBER_ID, "session-bob-reconnected", withoutComputerUse);
       quick.sessionEnded(SESSION_ID);
-      const pendingAfterOldSession = await Promise.race([overlapCall.then(() => false), Promise.resolve(true)]);
+      const pendingAfterOldSession = await Promise.race([
+        overlapCall.then(() => false),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(true), restartMs / 4)),
+      ]);
       share(MEMBER_ID, "session-bob-reconnected", computer);
       const overlap = await overlapCall;
       quick.sessionEnded("session-bob-reconnected");
