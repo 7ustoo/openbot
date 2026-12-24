@@ -3320,11 +3320,15 @@ When Server settings shows the Providers section of this computer, and once on t
 provider step, OpenBot looks
 for model servers on this computer. It sends `GET <address>/models` to
 `http://127.0.0.1:11434/v1` (Ollama), `http://127.0.0.1:1234/v1` (LM Studio), and each address you
-add under Local detection. These requests
+add under Local detection. When an address that ends in `/v1` lists a model and does not say which
+input the model accepts, OpenBot also sends `GET <origin>/api/version` to learn if the server is an
+Ollama server. When it is, OpenBot sends `POST <origin>/api/show` with the model ID for each such
+model, to learn if the model can read images. These requests
 contain no key, header, conversation or file data, and OpenBot does not follow a redirect. A found
 server is only listed; OpenBot saves nothing until you select Add.
 
-When you add or edit an endpoint, Load models sends the key and headers you typed to that address.
+When you add or edit an endpoint, Load models sends the key and headers you typed to that address,
+also with the same `/api/version` and `/api/show` requests.
 For a saved endpoint, OpenBot sends the stored key and headers only to the same origin as the saved
 address. For each saved endpoint that OpenCode runs and that has a model with no saved efforts,
 OpenBot asks which reasoning efforts these models accept, when OpenBot starts and when you save an
