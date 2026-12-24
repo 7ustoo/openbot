@@ -56,7 +56,7 @@ export function chatHtmlPreviewDocument(html: string, options: { chatText?: bool
 const MERMAID_REMOTE_CONTENT_HINT = /img|image|icon|sprite|href|src|url|import|http|\/\/|\\|&#|\uFB02\xB0/iu;
 const MERMAID_ADDRESS = /http|\/\/|url\(/iu;
 const MERMAID_DIRECTIVE = /^[^\S\n]*%%\{\s*(?:\w+\s*:\s*\{(?:(?!%%)[^\u2028\u2029])*|wrap\s*)\}%%[^\S\n]*$/gmu;
-const MERMAID_DROPPED_TEXT = /[\t\n;"]|!important/gu;
+const MERMAID_DROPPED_TEXT = /[\p{Cc};"]|!important/gu;
 const MERMAID_COMMENT_LINE = /^[^\S\n]*%%(?!\{)[^\n]+\n?/gmu;
 const MERMAID_CHARACTER_CODE = /[&#](?:(\d+)|(amp|num|sol|bsol|colon|tab|newline));/giu;
 const MERMAID_NAMED_CHARACTERS: Record<string, string> = {

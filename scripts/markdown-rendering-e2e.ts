@@ -387,6 +387,7 @@ async function checkDiagramPermission(page: Page) {
     sequence: ["sequenceDiagram", `  A->>B: $$x$$ ${hidden("<video", "sequence")}>`],
     generic: ["classDiagram", `  class Foo${hidden("~video", "generic")}~["$$x$$"]`],
     splitGeneric: ["classDiagram", `  class Foo${hidden("~%%{init: {}}%%video", "split")}~["$$x$$"]`],
+    lineBreak: ["sequenceDiagram", "  A->>B: $$x$$ <video poster=h#13;ttps:#47;#13;#47;diagram.invalid/hidden-line>"],
     brokenFormula: ["sequenceDiagram", `  A->>B: $$a<br>${hidden("<video", "broken")}>$$`, "  A->>B: $$a^$$"],
   };
   for (const [name, lines] of Object.entries(diagrams)) {
