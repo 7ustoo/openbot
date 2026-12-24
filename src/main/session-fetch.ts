@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Effect } from "effect";
 import { net, session } from "electron";
@@ -26,11 +27,15 @@ const UNDELIVERED_STATUSES = new Set([403, 407, 502, 503, 504]);
 
 const ADDRESS_LOOKUP_TIMEOUT_MS = 500;
 
-const PROXY_LOOKUP_TIMEOUT_MS = 1_000;
+const PROXY_LOOKUP_TIMEOUT_MS = 300;
+
+const PROXY_HEAD_START_MS = 500;
 
 const DIRECT_ANSWER_TIMEOUT_MS = 1_000;
 
-const PROXY_ANSWER_TIMEOUT_MS = 5_000;
+const MODEL_LIST_PROXY_TIMEOUT_MS = 5_000;
+
+const MODEL_REASONING_PROXY_TIMEOUT_MS = 1_200;
 
 export function resolveSessionProxy(url: string): Effect.Effect<string> {
   return Effect.tryPromise(() => session.defaultSession.resolveProxy(url)).pipe(
@@ -41,70 +46,57 @@ export function resolveSessionProxy(url: string): Effect.Effect<string> {
   );
 }
 
-type ModelServerRoute = "direct" | "proxy" | "unknown";
-
-const modelServerRoute = Effect.fn("ModelServerFetch.route")(function* (
-  url: string,
-): Effect.fn.Return<ModelServerRoute> {
+const connectsDirectly = Effect.fn("ModelServerFetch.connectsDirectly")(function* (url: string) {
   const addresses = yield* hostAddresses(new URL(url), systemAddressLookup).pipe(
     Effect.timeout(ADDRESS_LOOKUP_TIMEOUT_MS),
     Effect.catch(() => Effect.succeed<readonly string[]>([])),
   );
-  if (addresses.length > 0 && !addresses.some(isPublicAddress)) return "direct";
-  return yield* resolveSessionProxy(url).pipe(
-    Effect.map((rules): ModelServerRoute => (rules === "DIRECT" ? "direct" : "proxy")),
-    Effect.timeoutOrElse({
-      duration: PROXY_LOOKUP_TIMEOUT_MS,
-      orElse: () => Effect.succeed<ModelServerRoute>("unknown"),
-    }),
+  if (addresses.length > 0 && !addresses.some(isPublicAddress)) return true;
+  const rules = yield* resolveSessionProxy(url).pipe(
+    Effect.timeoutOrElse({ duration: PROXY_LOOKUP_TIMEOUT_MS, orElse: () => Effect.succeed(null) }),
   );
+  return rules === "DIRECT";
 });
 
-async function answerWithin(
-  timeoutMs: number,
-  fetcher: typeof sessionFetch,
-  url: string,
-  init: RequestInit,
-): Promise<Response> {
+async function fetchThroughProxy(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), timeoutMs);
   try {
     const signal = init.signal ? AbortSignal.any([init.signal, deadline.signal]) : deadline.signal;
-    return await fetcher(url, { ...init, signal });
+    return await sessionFetch(url, { ...init, signal });
+  } catch (error) {
+    if (init.redirect === "manual" && error instanceof Error && error.message === MANUAL_REDIRECT_REFUSAL) {
+      return new Response(null, { status: 302 });
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function fetchThroughProxy(url: string, init: RequestInit): Promise<Response> {
-  let proxied: Response;
-  try {
-    proxied = await answerWithin(PROXY_ANSWER_TIMEOUT_MS, sessionFetch, url, init);
-  } catch (error) {
-    if (init.redirect === "manual" && error instanceof Error && error.message === MANUAL_REDIRECT_REFUSAL) {
-      return new Response(null, { status: 302 });
-    }
-    return await fetch(url, init);
-  }
-  if (!UNDELIVERED_STATUSES.has(proxied.status)) return proxied;
-  try {
-    const direct = await answerWithin(DIRECT_ANSWER_TIMEOUT_MS, fetch, url, init);
-    await proxied.body?.cancel().catch(() => undefined);
-    return direct;
-  } catch {
-    return proxied;
-  }
-}
-
 async function firstWorkingAnswer(direct: Promise<Response>, proxied: Promise<Response>): Promise<Response> {
-  const working = (answer: Promise<Response>) =>
-    answer.then((response) => (response.ok ? response : Promise.reject(new Error("The answer is not a success."))));
-  return await Promise.any([working(direct), working(proxied)]).catch(() => proxied.catch(() => direct));
+  const directSuccess = direct.then((response) => {
+    if (response.ok) return response;
+    throw new Error("The direct answer is not a success.");
+  });
+  const proxiedAnswer = proxied.then(async (response) => {
+    if (response.ok) return response;
+    const answer = await Promise.race([direct.catch(() => response), sleep(DIRECT_ANSWER_TIMEOUT_MS, response)]);
+    return answer.ok || UNDELIVERED_STATUSES.has(response.status) ? answer : response;
+  });
+  return await Promise.any([directSuccess, proxiedAnswer]).catch(() => direct);
 }
 
-export async function modelServerFetch(url: string, init: RequestInit): Promise<Response> {
-  const route = await Effect.runPromise(modelServerRoute(url));
-  if (route === "direct") return await fetch(url, init);
-  if (route === "proxy") return await fetchThroughProxy(url, init);
-  return await firstWorkingAnswer(fetch(url, init), fetchThroughProxy(url, init));
+function modelServerFetch(proxyTimeoutMs: number) {
+  return async (url: string, init: RequestInit): Promise<Response> => {
+    if (await Effect.runPromise(connectsDirectly(url))) return await fetch(url, init);
+    const proxied = fetchThroughProxy(url, init, proxyTimeoutMs);
+    const early = await Promise.race([proxied.catch(() => null), sleep(PROXY_HEAD_START_MS, null)]);
+    if (early?.ok) return early;
+    return await firstWorkingAnswer(fetch(url, init), proxied);
+  };
 }
+
+export const modelListFetch = modelServerFetch(MODEL_LIST_PROXY_TIMEOUT_MS);
+
+export const modelReasoningFetch = modelServerFetch(MODEL_REASONING_PROXY_TIMEOUT_MS);

@@ -591,7 +591,7 @@ import { ServerSharedInstructionsPreferenceStore } from "./server-shared-instruc
 import { SERVER_TIMEZONE_PREFERENCE_FILE, ServerTimezonePreferenceStore } from "./server-timezone-preference-store";
 import { SERVER_USAGE_PATH, ServerUsageReporter } from "./server-usage-reporter";
 import { configureAttachmentProtocol, configureServerLogoProtocols } from "./session-configuration";
-import { modelServerFetch, resolveSessionProxy, sessionFetch } from "./session-fetch";
+import { modelListFetch, modelReasoningFetch, resolveSessionProxy, sessionFetch } from "./session-fetch";
 import { readSetupState, startupDatabaseState, writeSetupState } from "./setup-store";
 import { OWNER_PIN_KEY, SidebarPinStore, sidebarPinKeyForPerson } from "./sidebar-pin-store";
 import { SignInRelayClient } from "./sign-in-relay-client";
@@ -2338,7 +2338,7 @@ export async function createApplicationServices({
   });
   const modelReasoning = createModelReasoningSupport(
     () => customProviders.configs(),
-    createReasoningProbe(modelServerFetch),
+    createReasoningProbe(modelReasoningFetch),
   );
   const customAgents = new CustomAgentStore({
     path: join(app.getPath("userData"), CUSTOM_AGENTS_FILE),
@@ -2360,7 +2360,7 @@ export async function createApplicationServices({
       settings: providerDetectionSettings,
       customProviders,
       customAgents,
-      probe: (target, timeoutMs) => probeModels(target, timeoutMs, modelServerFetch),
+      probe: (target, timeoutMs) => probeModels(target, timeoutMs, modelListFetch),
       catalog: modelReleaseCatalog,
     }),
   );
