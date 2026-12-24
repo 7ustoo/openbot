@@ -468,7 +468,6 @@ interface CopiedTable extends SchemaObject {
 
 const SCHEMA_NAME =
   /^(CREATE (?:UNIQUE )?(?:INDEX|TRIGGER) )("(?:[^"]|"")*"|`(?:[^`]|``)*`|'(?:[^']|'')*'|\[[^\]]*\]|[^\s"'`[(]+)/iu;
-const FTS_CONTENT = /[(,]\s*content\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`|\[([^\]]*)\]|([^\s,)]+))/iu;
 const ROWID_NAMES = ["rowid", "_rowid_", "oid"];
 
 function runCheckedSchema(database: DatabaseSync, sql: string, tables: ReadonlySet<string> = new Set()): void {
@@ -556,36 +555,32 @@ function sourceTables(database: DatabaseSync, objects: readonly SchemaObject[]):
     }));
 }
 
-function usesOnly(database: DatabaseSync, object: SchemaObject, columns: readonly string[]): boolean {
+function statementsThatUse(schema: DatabaseSync, object: SchemaObject): string[] {
   const name = quoteName(object.name);
-  const statements =
-    object.type === "view"
-      ? [`SELECT * FROM ${name}`]
-      : [
-          `INSERT INTO ${name} DEFAULT VALUES`,
-          `DELETE FROM ${name}`,
-          ...(columns.length > 0
-            ? [`UPDATE ${name} SET ${columns.map((column) => `${quoteName(column)} = NULL`).join(", ")}`]
-            : []),
-        ];
+  const statements = [`SELECT * FROM ${name}`, `INSERT INTO ${name} DEFAULT VALUES`, `DELETE FROM ${name}`];
   try {
-    withAuthorizer(database, new Set(), () => {
-      for (const sql of statements) database.prepare(sql);
+    const columns = schema.prepare("SELECT name FROM pragma_table_xinfo(?) WHERE hidden = 0").all(object.name);
+    const changes = columns.map((column) => `${quoteName(String(column.name))} = NULL`);
+    if (changes.length > 0) statements.push(`UPDATE ${name} SET ${changes.join(", ")}`);
+  } catch {}
+  return statements.filter((sql) => statementWorks(schema, object, sql));
+}
+
+function statementWorks(schema: DatabaseSync, object: SchemaObject, sql: string): boolean {
+  try {
+    withAuthorizer(schema, new Set(), () => {
+      const statement = schema.prepare(sql);
+      if (isVirtualTable(object) && sql.startsWith("SELECT")) statement.get();
     });
+    return true;
   } catch {
     return false;
   }
-  const content = FTS_CONTENT.exec(object.sql)?.slice(1).find(Boolean);
-  return (
-    !isVirtualTable(object) ||
-    content === undefined ||
-    database.prepare("SELECT 1 FROM sqlite_schema WHERE name = ? COLLATE NOCASE").get(content) !== undefined
-  );
 }
 
 function leaveOutBroken(
   objects: readonly SchemaObject[],
-  tables: ReadonlyMap<string, CopiedTable>,
+  tables: ReadonlySet<string>,
   leftOut: Map<string, AgentTableLeftOutReason>,
 ): void {
   const schema = openEmptySchema();
@@ -594,15 +589,15 @@ function leaveOutBroken(
     for (const object of parts) if (object.type === "table") runCheckedSchema(schema, object.sql);
     for (const type of ["index", "view", "trigger"])
       for (const object of objects) if (object.type === type) runCheckedSchema(schema, object.sql);
-    const works = (object: SchemaObject) => usesOnly(schema, object, tables.get(object.name)?.columns ?? []);
-    const alreadyBroken = new Set(parts.filter((object) => !works(object)).map(({ name }) => name));
+    const statements = new Map(parts.map((object) => [object.name, statementsThatUse(schema, object)]));
     const drop = (object: SchemaObject) =>
       runCheckedSchema(schema, `DROP ${object.type === "view" ? "VIEW" : "TABLE"} ${quoteName(object.name)}`);
     for (const object of parts) if (leftOut.has(object.name)) drop(object);
     for (let changed = true; changed; ) {
       changed = false;
       for (const object of parts) {
-        if (leftOut.has(object.name) || alreadyBroken.has(object.name) || works(object)) continue;
+        if (leftOut.has(object.name)) continue;
+        if (statements.get(object.name)?.every((sql) => statementWorks(schema, object, sql))) continue;
         drop(object);
         leftOut.set(object.name, "needs-another");
         changed = true;
@@ -730,7 +725,7 @@ function copyAttachedTables(database: DatabaseSync, request: AgentDatabaseCopyTa
     else room -= names.length;
   }
   for (const view of views) if (isTaken([view.name])) leftOut.set(view.name, "name-taken");
-  leaveOutBroken(objects, new Map(tables.map((table) => [table.name, table])), leftOut);
+  leaveOutBroken(objects, new Set(tables.map(({ name }) => name)), leftOut);
 
   const copied = tables.filter((table) => !leftOut.has(table.name));
   const leftOutTables = tables.filter((table) => leftOut.has(table.name));

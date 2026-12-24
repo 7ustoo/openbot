@@ -503,6 +503,7 @@ const TABLE_READS = [
   "SELECT id FROM boxes WHERE low <= 1",
   "SELECT code, label FROM codes",
   "SELECT rowid, body FROM pages('guide')",
+  "SELECT term, doc FROM words_terms ORDER BY term",
   "SELECT * FROM recent",
 ];
 
@@ -545,6 +546,7 @@ async function checkSharedTables() {
     "INSERT INTO notes_index (notes_index) VALUES ('rebuild')",
     "CREATE VIRTUAL TABLE words USING fts5(title)",
     "INSERT INTO words VALUES ('a paper'), ('a green pen')",
+    "CREATE VIRTUAL TABLE words_terms USING fts5vocab(words, row)",
     "CREATE VIRTUAL TABLE boxes USING rtree(id, low, high)",
     "INSERT INTO boxes VALUES (1, 0, 5), (2, 3, 9)",
     "CREATE TABLE codes (code TEXT PRIMARY KEY, label TEXT) WITHOUT ROWID",
@@ -556,6 +558,8 @@ async function checkSharedTables() {
     "INSERT INTO pages (pages) VALUES ('rebuild')",
     "CREATE TABLE app_config (name TEXT)",
     "CREATE INDEX app_names ON app_config (name)",
+    "CREATE VIEW entry_form AS SELECT label FROM codes",
+    "CREATE TRIGGER on_entry INSTEAD OF INSERT ON entry_form BEGIN INSERT INTO ledger (body) VALUES (NEW.label); END",
     "CREATE VIEW recent AS SELECT id, doubled FROM ledger ORDER BY id DESC",
   );
   await run(
@@ -637,6 +641,8 @@ async function checkSharedTables() {
     "CREATE TABLE days (day TEXT)",
     "CREATE INDEX by_label ON days (day)",
     "CREATE VIRTUAL TABLE app USING fts5(a)",
+    "CREATE TABLE words (mine TEXT)",
+    "CREATE TABLE pages_content (mine TEXT)",
   );
   await run(
     source,
@@ -665,8 +671,8 @@ async function checkSharedTables() {
   pass(
     "tables: the result names the tables that were not added",
     merged.warnings.length === 2 &&
-      merged.warnings.some((warning) => warning.endsWith(": app_config, ledger")) &&
-      merged.warnings.some((warning) => warning.endsWith(": recent")),
+      merged.warnings.some((warning) => warning.endsWith(": app_config, ledger, pages_content, words")) &&
+      merged.warnings.some((warning) => warning.endsWith(": entry_form, pages, recent, words_terms")),
     JSON.stringify(merged.warnings),
   );
 
