@@ -361,6 +361,8 @@ export const messages = defineMessages("error.provider", {
     "OpenCode could not open its database because a newer OpenCode version changed it. Update OpenCode to version 2 or later, then try again.",
   "error.provider.grokDefaultModelNotAllowed":
     "Grok did not start because the allowed_models setting in its config does not include its default model. Add the default model to allowed_models, or remove allowed_models, then try again.",
+  "error.provider.hermesContextTooSmall":
+    "Hermes did not start because the context window of its default model is smaller than the 64,000 tokens that Hermes needs. In Ollama, LM Studio or another local server, load the model with a larger context length. Or choose another default model in Hermes. Then try again.",
   "error.provider.opencodeNoAnswer":
     "The OpenCode model ended the turn with no answer. Try again, or choose another model.",
   "error.provider.opencodeSubagentNoAnswer": "The subagent ended with no answer. Ask the agent to run it again.",

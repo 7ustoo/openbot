@@ -5016,6 +5016,11 @@ export class ProviderRuntime implements ProviderPort {
                 this.#notFoundWithoutShell.add(provider);
                 this.#recoverLoginPath();
               }
+              if (message === sourceText("error.provider.hermesContextTooSmall")) {
+                this.#recordProviderError(provider, failed);
+                this.#pauseStartsUntilRequest(provider);
+                return message;
+              }
               if (!(failed instanceof CodexCliError || failed instanceof ProviderSignInError)) {
                 const quiet = options.quietWindowsBlock && message === sourceText("error.provider.windowsBlocked");
                 if (!quiet) this.#emitProviderError(provider, "start_failed", failed);
@@ -5505,14 +5510,25 @@ export class ProviderRuntime implements ProviderPort {
     const failures = (this.#startFailures.get(provider) ?? 0) + 1;
     this.#startFailures.set(provider, failures);
     if (failures < START_FAILURE_LIMIT) return false;
-    clearTimeout(this.#restartTimers.get(provider));
-    this.#restartTimers.delete(provider);
+    this.#cancelRestart(provider);
     const waitsForUser = userMustFixStart(reason);
     if (waitsForUser) this.#startWaitsForUser.add(provider);
     else this.#startWaitsForUser.delete(provider);
     if (failures === START_FAILURE_LIMIT || waitsForUser)
       logger.warn("OpenBot stopped starting a provider by itself.", { provider, failures, waitsForUser });
     return true;
+  }
+
+  #pauseStartsUntilRequest(provider: AgentProvider): void {
+    this.#startFailures.set(provider, START_FAILURE_LIMIT);
+    this.#startWaitsForUser.delete(provider);
+    this.#cancelRestart(provider);
+    logger.warn("OpenBot stopped starting a provider by itself.", { provider, waitsForUser: false });
+  }
+
+  #cancelRestart(provider: AgentProvider): void {
+    clearTimeout(this.#restartTimers.get(provider));
+    this.#restartTimers.delete(provider);
   }
 
   #startStoppedMessage(provider: AgentProvider, reason?: string | null): string {
@@ -5601,8 +5617,7 @@ export class ProviderRuntime implements ProviderPort {
   #resetRestarts(provider: AgentProvider): void {
     this.#restartAttempts.delete(provider);
     this.#endSignInRecheck(provider);
-    clearTimeout(this.#restartTimers.get(provider));
-    this.#restartTimers.delete(provider);
+    this.#cancelRestart(provider);
   }
 
   readonly #restart = Effect.fn("ProviderRuntime.restart")(function* (
