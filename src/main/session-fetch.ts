@@ -1,6 +1,9 @@
+import { createOpenBotLogger } from "@openbot/logging";
 import { Effect } from "effect";
 import { net, session } from "electron";
 import { hostAddresses, isPublicAddress, systemAddressLookup } from "../backend/network-address";
+
+const logger = createOpenBotLogger("session-fetch");
 
 export async function sessionFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   try {
@@ -21,41 +24,56 @@ const MANUAL_REDIRECT_REFUSAL = "Redirect was cancelled";
 
 const UNDELIVERED_STATUSES = new Set([502, 503, 504]);
 
-const ADDRESS_LOOKUP_TIMEOUT_MS = 1_000;
+const ADDRESS_LOOKUP_TIMEOUT_MS = 500;
 
-async function hasProxy(url: string): Promise<boolean> {
-  const rules = await session.defaultSession.resolveProxy(url).catch(() => "DIRECT");
-  return rules !== "DIRECT";
+const DIRECT_ANSWER_TIMEOUT_MS = 1_000;
+
+export function resolveSessionProxy(url: string): Effect.Effect<string> {
+  return Effect.tryPromise(() => session.defaultSession.resolveProxy(url)).pipe(
+    Effect.tapError(() =>
+      Effect.sync(() => logger.warn("OpenBot could not read the proxy settings. It connects directly.")),
+    ),
+    Effect.orElseSucceed(() => "DIRECT"),
+  );
 }
 
-async function isOnLocalNetwork(url: string): Promise<boolean> {
-  const addresses = await Effect.runPromise(
-    hostAddresses(new URL(url), systemAddressLookup).pipe(
-      Effect.timeout(ADDRESS_LOOKUP_TIMEOUT_MS),
-      Effect.catch(() => Effect.succeed<readonly string[]>([])),
-    ),
+const connectsDirectly = Effect.fn("ModelServerFetch.connectsDirectly")(function* (url: string) {
+  if ((yield* resolveSessionProxy(url)) === "DIRECT") return true;
+  const addresses = yield* hostAddresses(new URL(url), systemAddressLookup).pipe(
+    Effect.timeout(ADDRESS_LOOKUP_TIMEOUT_MS),
+    Effect.catch(() => Effect.succeed<readonly string[]>([])),
   );
   return addresses.length > 0 && !addresses.some(isPublicAddress);
+});
+
+async function fetchBeforeDeadline(url: string, init: RequestInit): Promise<Response> {
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), DIRECT_ANSWER_TIMEOUT_MS);
+  try {
+    const signal = init.signal ? AbortSignal.any([init.signal, deadline.signal]) : deadline.signal;
+    return await fetch(url, { ...init, signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function modelServerFetch(url: string, init: RequestInit): Promise<Response> {
-  if (!(await hasProxy(url)) || (await isOnLocalNetwork(url))) return await fetch(url, init);
-  let undelivered: Response | null = null;
+  if (await Effect.runPromise(connectsDirectly(url))) return await fetch(url, init);
+  let proxied: Response;
   try {
-    const response = await sessionFetch(url, init);
-    if (!UNDELIVERED_STATUSES.has(response.status)) return response;
-    undelivered = response;
+    proxied = await sessionFetch(url, init);
   } catch (error) {
     if (init.redirect === "manual" && error instanceof Error && error.message === MANUAL_REDIRECT_REFUSAL) {
       return new Response(null, { status: 302 });
     }
+    return await fetch(url, init);
   }
+  if (!UNDELIVERED_STATUSES.has(proxied.status)) return proxied;
   try {
-    const direct = await fetch(url, init);
-    await undelivered?.body?.cancel().catch(() => undefined);
+    const direct = await fetchBeforeDeadline(url, init);
+    await proxied.body?.cancel().catch(() => undefined);
     return direct;
-  } catch (error) {
-    if (undelivered) return undelivered;
-    throw error;
+  } catch {
+    return proxied;
   }
 }

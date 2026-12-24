@@ -88,7 +88,6 @@ import {
   net,
   powerMonitor,
   screen,
-  session,
   shell,
   systemPreferences,
   webContents,
@@ -592,7 +591,7 @@ import { ServerSharedInstructionsPreferenceStore } from "./server-shared-instruc
 import { SERVER_TIMEZONE_PREFERENCE_FILE, ServerTimezonePreferenceStore } from "./server-timezone-preference-store";
 import { SERVER_USAGE_PATH, ServerUsageReporter } from "./server-usage-reporter";
 import { configureAttachmentProtocol, configureServerLogoProtocols } from "./session-configuration";
-import { modelServerFetch, sessionFetch } from "./session-fetch";
+import { modelServerFetch, resolveSessionProxy, sessionFetch } from "./session-fetch";
 import { readSetupState, startupDatabaseState, writeSetupState } from "./setup-store";
 import { OWNER_PIN_KEY, SidebarPinStore, sidebarPinKeyForPerson } from "./sidebar-pin-store";
 import { SignInRelayClient } from "./sign-in-relay-client";
@@ -1094,15 +1093,6 @@ function voiceModelDirectory(name: string, developmentName = name): string {
   return app.isPackaged
     ? join(app.getPath("userData"), "runtimes", name)
     : resolve(".openbot-build/voice", developmentName);
-}
-
-function resolveSessionProxy(url: string): Effect.Effect<string> {
-  return Effect.tryPromise(() => session.defaultSession.resolveProxy(url)).pipe(
-    Effect.tapError(() =>
-      Effect.sync(() => logger.warn("OpenBot could not read the proxy settings. It connects directly.")),
-    ),
-    Effect.orElseSucceed(() => "DIRECT"),
-  );
 }
 
 async function createMessagingServices({
