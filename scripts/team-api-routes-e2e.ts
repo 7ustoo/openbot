@@ -856,6 +856,11 @@ import {
   ROUTINE_PAUSE_REASONS_CAPABILITY,
   ROUTINE_PAUSE_REASONS_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-pause-reasons-v1";
+import {
+  ROUTINE_FAILURE_HOLDS_CAPABILITY,
+  ROUTINE_FAILURE_HOLDS_ROUTES,
+} from "@openbot/contracts/team-protocol/routine-failure-holds-v1";
+import { ROUTINE_PAUSED_EVENT_CAPABILITY } from "@openbot/contracts/team-protocol/routine-paused-event-v1";
 import { ROUTINE_QUIET_ANSWERS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-quiet-answers-v1";
 import {
   ROUTINE_RESULTS_CAPABILITY,
@@ -24330,6 +24335,68 @@ try {
   }
 
   {
+    const capabilities = [AGENT_HIDDEN_CAPABILITY, ROUTINE_FAILURE_HOLDS_CAPABILITY];
+    const slowed = { state: "slowed", kind: "temporary", failures: 4, nextAt: "2026-11-15T08:30:00.000Z" } as const;
+    const paused = { state: "paused", kind: "sign-in", failures: 3, nextAt: null } as const;
+    const unchanged = routineRecords;
+    routineRecords = routineRecords.map((routine) => ({
+      ...routine,
+      active: routine.id !== "routine-hook",
+      failureHold: routine.id === "routine-hook" ? paused : slowed,
+    }));
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const advertised = (response: { body: Json }) => list(field(response.body, "capabilities"));
+    check(
+      "the host advertises routine-failure-holds-v1 and routine-paused-event-v1 to a protocol 10 peer and not to a protocol 9 peer",
+      advertised(compatibility).includes(ROUTINE_FAILURE_HOLDS_CAPABILITY) &&
+        advertised(compatibility).includes(ROUTINE_PAUSED_EVENT_CAPABILITY) &&
+        !advertised(older).includes(ROUTINE_FAILURE_HOLDS_CAPABILITY) &&
+        !advertised(older).includes(ROUTINE_PAUSED_EVENT_CAPABILITY),
+      [summary(compatibility), summary(older)],
+    );
+    const json = { agentId: "agent-ada" };
+    const unsupported = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, { token: bobToken, json });
+    const member = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, { token: bobToken, json, capabilities });
+    const admin = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, { token: adaToken, json, capabilities });
+    check(
+      "the failure hold list without the capability gets 400; a member reads the hold of a schedule routine, and an admin also reads the hold of a webhook routine",
+      errorIs(unsupported, 400, sourceText("error.team.routineFailureHoldsUnsupported")) &&
+        isDeepStrictEqual(member.body, { routines: [{ routineId: "routine-ada", ...slowed }] }) &&
+        isDeepStrictEqual(admin.body, {
+          routines: [
+            { routineId: "routine-ada", ...slowed },
+            { routineId: "routine-hook", ...paused },
+          ],
+        }),
+      [summary(unsupported), summary(member), summary(admin)],
+    );
+    const released = await call("GET", TEAM_API_ROUTES.agent.routines("agent-ada"), { token: bobToken });
+    const missing = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, {
+      token: bobToken,
+      json: { agentId: "agent-none" },
+      capabilities,
+    });
+    const hiddenAgent = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, {
+      token: bobToken,
+      json: { agentId: "agent-pi" },
+      capabilities,
+      protocol: 6,
+    });
+    routineRecords = unchanged;
+    const healthy = await call("POST", ROUTINE_FAILURE_HOLDS_ROUTES.list, { token: adaToken, json, capabilities });
+    check(
+      "the released routine list has no failure hold, an unknown or hidden agent gets 404, and a routine that OpenBot does not hold is not listed",
+      released.status === 200 &&
+        !JSON.stringify(released.body).includes("failureHold") &&
+        errorIs(missing, 404, sourceText("error.team.agentNotFound")) &&
+        errorIs(hiddenAgent, 404, sourceText("error.team.agentNotFound")) &&
+        isDeepStrictEqual(healthy.body, { routines: [] }),
+      [summary(released), summary(missing), summary(hiddenAgent), summary(healthy)],
+    );
+  }
+
+  {
     const capabilities = [AGENT_HIDDEN_CAPABILITY, ROUTINE_CHECK_SCRIPTS_CAPABILITY];
     const unchanged = routineRecords;
     routineRecords = routineRecords.map((routine) =>
@@ -27577,6 +27644,47 @@ try {
         !withoutCapability.events.some(isLimitReached),
       {
         with: withCapability.events.filter(isLimitReached),
+        without: withoutCapability.events.map((event) => event.type),
+      },
+    );
+  }
+
+  {
+    const pausedRoutine = {
+      type: "routine-paused" as const,
+      agentId: "agent-ada",
+      routineId: "routine-ada",
+      name: "Morning report",
+      reason: "sign-in" as const,
+    };
+    const isPausedRoutine = (event: DynamicRecord) => event.type === "routine-paused";
+    const emitPausedRoutine = () => {
+      for (const listener of agentEventListeners) listener(pausedRoutine);
+    };
+    const withCapability = await openEventSocket([ROUTINE_PAUSED_EVENT_CAPABILITY]);
+    const withoutCapability = await openEventSocket(null);
+    let pauseArrived = false;
+    for (let attempt = 0; attempt < 20 && !pauseArrived; attempt += 1) {
+      emitPausedRoutine();
+      pauseArrived = await withCapability.arrived(isPausedRoutine, 250);
+    }
+    emitPausedRoutine();
+    for (const listener of agentEventListeners)
+      listener({ type: "conversation-invalidated", agentId: "agent-ada", revision: 91_003 });
+    const barrier = await withoutCapability.arrived(
+      (event) => event.type === "conversation-invalidated" && event.revision === 91_003,
+      5_000,
+    );
+    withCapability.socket.close();
+    withoutCapability.socket.close();
+    check(
+      "a routine that OpenBot paused reaches a client with routine-paused-event-v1, and no older client",
+      pauseArrived &&
+        withCapability.events.filter(isPausedRoutine).every((event) => isDeepStrictEqual(event, pausedRoutine)) &&
+        barrier &&
+        !withoutCapability.events.some(isPausedRoutine),
+      {
+        with: withCapability.events.filter(isPausedRoutine),
         without: withoutCapability.events.map((event) => event.type),
       },
     );
