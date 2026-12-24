@@ -26,6 +26,11 @@ import { EncryptedRecordStore } from "../src/main/password-managers/encrypted-re
 import { ProtonPassDriver, protonPassRecordSchema } from "../src/main/password-managers/proton-pass-driver";
 import { VaultService } from "../src/main/vault-service";
 import { VaultStore } from "../src/main/vault-store";
+import {
+  attentionByAgent,
+  reconcileAttentionPrompts,
+  withNewestTakeover,
+} from "../src/renderer/src/features/agents/agent-runtime-snapshot";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/browser-takeover-deadline-e2e");
 const AGENT = "agent-1";
@@ -1407,6 +1412,36 @@ try {
       withChatCard: "takeover:chat-card",
       runningOverQuestion: "takeover:chat-card",
     });
+
+    const desktop = (takeovers: (typeof routineCard)[], questions: (typeof prompt)[] = []) => {
+      const prompts = reconcileAttentionPrompts(
+        {},
+        { attentionComplete: true, pendingPrompts: questions, pendingBrowserTakeovers: takeovers },
+        {},
+      );
+      const event = attentionByAgent(prompts, [{ id: AGENT, threadId: THREAD }])[AGENT];
+      return event?.type === "prompt" ? event.requestId : event?.request.requestId;
+    };
+    const sideCard = { ...chatCard, requestId: "side-card", threadId: "side" };
+    const olderRoutineCard = { ...routineCard, requestId: "older-routine-card", threadId: "older-routine" };
+    assert.equal(desktop([sideCard, routineCard, olderRoutineCard]), "side-card");
+    assert.equal(desktop([routineCard, olderRoutineCard]), "routine-card");
+    assert.equal(desktop([routineCard], [{ ...prompt, threadId: "side" }]), "chat-question");
+    assert.equal(desktop([sideCard, chatCard]), "chat-card", "the main chat lost its place");
+    const live = withNewestTakeover(
+      reconcileAttentionPrompts(
+        {},
+        { attentionComplete: true, pendingPrompts: [], pendingBrowserTakeovers: [routineCard] },
+        {},
+      ),
+      { type: "browser-takeover-requested", request: sideCard },
+    );
+    const liveCard = attentionByAgent(live, [{ id: AGENT, threadId: THREAD }])[AGENT];
+    assert.equal(
+      liveCard?.type === "browser-takeover-requested" && liveCard.request.requestId,
+      "side-card",
+      "an older routine card hid a new card",
+    );
 
     let waits: readonly MobileThreadWait[] = [];
     const phone = (event: AgentEvent) => {

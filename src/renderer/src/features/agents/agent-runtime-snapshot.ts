@@ -53,12 +53,26 @@ export function withoutAttention(
   return kept.length === Object.keys(prompts).length ? prompts : Object.fromEntries(kept);
 }
 
+export function withNewestTakeover(
+  prompts: PendingAttentionPrompts,
+  event: BrowserTakeoverEvent,
+): PendingAttentionPrompts {
+  const key = attentionEventKey(event);
+  const { [key]: _replaced, ...others } = prompts;
+  return { [key]: event, ...others };
+}
+
 export function attentionByAgent(
   prompts: PendingAttentionPrompts,
   agents: readonly { id: string; threadId: string | null }[],
 ): PendingAttentionPrompts {
   const byAgent: PendingAttentionPrompts = {};
-  for (const event of Object.values(prompts)) if (event) byAgent[attentionAgentId(event)] = event;
+  for (const event of Object.values(prompts)) {
+    if (!event) continue;
+    const agentId = attentionAgentId(event);
+    if (event.type === "browser-takeover-requested" && byAgent[agentId]) continue;
+    byAgent[agentId] = event;
+  }
   for (const agent of agents) {
     const own = prompts[attentionKey(agent.id, agent.threadId)];
     if (own) byAgent[agent.id] = own;
