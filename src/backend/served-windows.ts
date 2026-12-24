@@ -15,6 +15,8 @@ const LOAD_TIMEOUT_MS = 60_000;
 
 const WAIT_POLL_MS = 250;
 
+const REFUSED_READ_MS = 10 * 60_000;
+
 export interface ServedWindows {
   configs(): readonly CustomProviderConfig[];
   refresh(modelId: string, stillWaits: () => boolean): Effect.Effect<boolean>;
@@ -43,7 +45,7 @@ const stopsWaiting = (stillWaits: () => boolean) =>
 
 export function createServedWindows(source: () => readonly CustomProviderConfig[]): ServedWindows {
   const known = new Map<string, number>();
-  const ollama = new Map<string, boolean>();
+  const skipUntil = new Map<string, number>();
   const local = new Map<string, boolean>();
   const refused = new Set<string>();
   const windowKey = (provider: CustomProviderConfig, model: string) => `${provider.id}\n${provider.baseUrl}\n${model}`;
@@ -55,25 +57,23 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
     model: string,
   ) {
     const key = windowKey(provider, model);
-    if (ollama.get(root) === false) return false;
     const answered = local.get(key);
     if (answered !== undefined) return answered;
+    if ((skipUntil.get(root) ?? 0) > Date.now()) return false;
+    const skipForNow = Effect.sync(() => {
+      skipUntil.set(root, Date.now() + REFUSED_READ_MS);
+      return false;
+    });
     return yield* Effect.gen(function* () {
       const version = yield* readEndpointJson(`${root}/api/version`, headers, null).pipe(
         Effect.catch((unread) => (unread.unreachable ? Effect.fail(unread) : Effect.succeed({ version: null }))),
       );
-      ollama.set(root, isString(version.version));
-      if (!isString(version.version)) return false;
+      if (!isString(version.version)) return yield* skipForNow;
       const shown = yield* readEndpointJson(`${root}/api/show`, headers, JSON.stringify({ model }));
       const answer = !shown.remote_host && !shown.remote_model;
       local.set(key, answer);
       return answer;
-    }).pipe(
-      Effect.timeoutOrElse({
-        duration: READ_TIMEOUT_MS,
-        orElse: () => Effect.fail(new EndpointUnread({ unreachable: true })),
-      }),
-    );
+    }).pipe(Effect.timeoutOrElse({ duration: READ_TIMEOUT_MS, orElse: () => skipForNow }));
   });
 
   const readWindow = Effect.fn("ServedWindows.readWindow")(function* (
@@ -90,7 +90,10 @@ export function createServedWindows(source: () => readonly CustomProviderConfig[
     if (!(yield* runsHere(provider, root, headers, model))) return null;
     const loaded = readEndpointJson(`${root}/api/ps`, headers, null).pipe(
       Effect.map((answer) => loadedWindow(answer, model)),
-      Effect.timeoutOrElse({ duration: READ_TIMEOUT_MS, orElse: () => Effect.succeed(null) }),
+      Effect.timeoutOrElse({
+        duration: READ_TIMEOUT_MS,
+        orElse: () => Effect.fail(new EndpointUnread({ unreachable: true })),
+      }),
     );
     const before = yield* loaded;
     const last = known.get(windowKey(provider, model));

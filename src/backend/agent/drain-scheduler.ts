@@ -650,7 +650,10 @@ export class DrainScheduler {
     agentId: string,
     batch: readonly { readonly delivery: { readonly id: string } }[],
   ): boolean {
-    if (!this.#providers.agentProcessHoldsRetiredMcpServers(agentId)) return false;
+    return this.#providers.agentProcessHoldsRetiredMcpServers(agentId) && this.#runsOtherWork(agentId, batch);
+  }
+
+  #runsOtherWork(agentId: string, batch: readonly { readonly delivery: { readonly id: string } }[]): boolean {
     const own = new Set(batch.map((item) => item.delivery.id));
     return (
       this.#runsTurnOrCompaction(agentId) ||
@@ -678,7 +681,7 @@ export class DrainScheduler {
     return (
       client !== null &&
       this.#hooks.servesModel(agent.model, provider, null) &&
-      (this.#providers.windowStale(provider, agent.model) ||
+      (this.#providers.waitsForWindow(agent) ||
         !this.#hooks.servesModel(agent.model, provider, this.#providers.configRevision(client)))
     );
   }
@@ -1173,10 +1176,11 @@ export class DrainScheduler {
       yield* drainStep(requireServedModel(null));
       yield* this.#threads.applyPendingRuntimeRefresh(agent, new Set(batch.map((item) => item.delivery.id)));
       releaseRuntimeRefresh = this.#threads.holdRuntimeRefresh(agent.id, laneId !== null && laneId !== MESSAGING_LANE);
-      const windowApplied = yield* this.#providers.applyServedWindow(agent, () => {
-        const status = this.#mailbox.getDelivery(delivery.id)?.delivery.status;
-        return status === "starting" && !this.#hooks.isStopping();
-      });
+      const windowApplied = yield* this.#providers.applyServedWindow(
+        agent,
+        () => !this.#hooks.isStopping() && this.#mailbox.getDelivery(delivery.id)?.delivery.status === "starting",
+        () => this.#runsOtherWork(agent.id, batch),
+      );
       if (!windowApplied || this.#otherWorkUsesRetiredAgentProcess(agent.id, batch)) {
         for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
         this.#mailboxSync.emitQueue(agent.id);

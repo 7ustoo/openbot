@@ -3461,7 +3461,11 @@ export class ProviderRuntime implements ProviderPort {
     const current = this.#confined.get(agent.id);
     if (!current) return true;
     const own = this.#ownProcessFor(agent);
-    return own !== null && current.key === this.#confinedKey(providerForAgent(agent), own);
+    return (
+      own !== null &&
+      current.key === this.#confinedKey(providerForAgent(agent), own) &&
+      !this.#windowStale(current.client, agent.model)
+    );
   }
 
   agentClientRunning(agent: AgentSummary): boolean {
@@ -3483,17 +3487,26 @@ export class ProviderRuntime implements ProviderPort {
     return this.#environmentReloadPending.has(provider);
   }
 
-  windowStale(provider: AgentProvider, model: string | null): boolean {
-    const client = this.#clients.get(provider);
+  waitsForWindow(agent: AgentSummary): boolean {
+    const shared = this.#clients.get(providerForAgent(agent));
+    return shared !== undefined && !this.#ownProcessFor(agent) && this.#windowStale(shared, agent.model);
+  }
+
+  #windowStale(client: AgentClient, model: string | null): boolean {
     const changed = model === null ? undefined : this.#windowChanges.get(model);
-    return client !== undefined && changed !== undefined && changed > (this.#clientWindowRevisions.get(client) ?? 0);
+    return changed !== undefined && changed > (this.#clientWindowRevisions.get(client) ?? 0);
   }
 
   readonly #reloadWhenFree = Effect.fn("ProviderRuntime.reloadWhenFree")(function* (
     this: ProviderRuntime,
     provider: AgentProvider,
   ) {
-    while (this.#environmentReloadPending.has(provider) && this.#hooks.isProviderBusy(provider))
+    const waitingSince = this.#environmentReloadWaitsSince.get(provider) ?? Date.now();
+    this.#environmentReloadWaitsSince.set(provider, waitingSince);
+    while (
+      this.#environmentReloadPending.has(provider) &&
+      (this.#hooks.isProviderBusy(provider) || this.#holdsBackgroundWork(provider, waitingSince))
+    )
       yield* Effect.sleep(PROVIDER_RESTART_POLL_MS);
     if (this.#environmentReloadPending.has(provider)) yield* this.#reloadAgentEnvironment(provider);
     this.#hooks.onProviderResumed(provider);
@@ -3507,6 +3520,7 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     agent: AgentSummary,
     stillWaits: () => boolean,
+    runsOtherWork: () => boolean,
   ) {
     const provider = providerForAgent(agent);
     const { model } = agent;
@@ -3517,9 +3531,16 @@ export class ProviderRuntime implements ProviderPort {
       this.#windowChanges.set(model, this.#windowRevision);
     }
     if (this.#providerStarts.has(provider)) yield* this.ensureProvider(provider).pipe(Effect.ignore);
+    const confined = this.#confined.get(agent.id);
+    if (this.#ownProcessFor(agent)) {
+      if (!confined || !this.#windowStale(confined.client, model)) return true;
+      if (runsOtherWork()) return false;
+      if (!confined.client.runsBackgroundWork?.()) yield* this.#stopConfined(agent.id, confined);
+      return true;
+    }
     const shared = this.#clients.get(provider);
-    if (!shared || !this.windowStale(provider, model)) return true;
-    if (this.#providerInUse(provider, agent.id)) {
+    if (!shared || !this.#windowStale(shared, model)) return true;
+    if (this.#providerInUse(provider, agent.id) || runsOtherWork() || this.#holdsBackgroundWork(provider, Date.now())) {
       if (!this.#environmentReloadPending.has(provider)) {
         this.#environmentReloadPending.add(provider);
         yield* this.#reloadWhenFree(provider).pipe(Effect.forkIn(this.#scope));
@@ -3528,6 +3549,7 @@ export class ProviderRuntime implements ProviderPort {
     }
     logger.info("Restarted a provider CLI to give it the context window that the model server uses.", { provider });
     this.#environmentReloadPending.delete(provider);
+    this.#environmentReloadWaitsSince.delete(provider);
     yield* this.#releaseClient(provider, shared);
     return true;
   }, Effect.uninterruptible).bind(this);
@@ -3641,7 +3663,6 @@ export class ProviderRuntime implements ProviderPort {
       cli?.executable ?? null,
       cli?.version ?? null,
       this.#activations.get(provider) ?? 0,
-      isCustomProviderHarness(provider) ? this.#windowRevision : 0,
       own.confinement?.writableRoots ?? null,
       own.confinement?.excludedFolders ?? null,
       own.account?.id ?? null,

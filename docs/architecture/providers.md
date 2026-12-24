@@ -1528,7 +1528,9 @@ because the user can have changed the setting in Ollama. An Ollama before 0.11, 
 server, or a load longer than 60 s gives no window, and the turn runs as before.
 OpenCode and Pi get the smaller of this window and the saved Context window. The saved value does not
 change. When the window changes, OpenBot restarts the provider before the turn. When other work uses the
-provider, the agent waits (`endpoint-reload`) until the provider is free.
+provider, also a thread of the same agent or background work, the agent waits (`endpoint-reload`) until
+the provider is free. An agent with its own process waits only for its own work. An address that gives no
+Ollama version is asked again after 10 minutes.
 Both harnesses compact at their limit, but they still send a request that stays too large. The Pi
 extension (`before_provider_request`) and the OpenCode plugin `openbot-served-window` (`context` and
 `compaction` hooks) stop such a request with the text of llama.cpp, so the chat shows
