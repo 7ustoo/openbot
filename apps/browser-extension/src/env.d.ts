@@ -9,6 +9,10 @@ declare const __OPENBOT_X_NOTES__: boolean;
 
 declare var openbotRefs: Map<string, WeakRef<Element>> | undefined;
 declare var openbotField: WeakRef<Element> | undefined;
+declare var openbotTarget: WeakRef<Element> | undefined;
+declare var openbotPointed: WeakRef<Element> | undefined;
+declare var openbotPointerSeen: boolean | undefined;
+declare var openbotPointer: ((event: MouseEvent) => void) | undefined;
 declare var openbotOverlayHost: HTMLElement | undefined;
 declare var openbotControlQueue: string[] | undefined;
 declare var openbotControlWake: (() => void) | undefined;

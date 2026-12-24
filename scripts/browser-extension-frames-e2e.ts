@@ -120,13 +120,36 @@ const other = Bun.serve({
   hostname: "127.0.0.1",
   fetch: () => html(`<button type="button" onclick="document.body.dataset.clicked='yes'">Export</button>`),
 });
+const player = `<button type="button" onclick="document.body.dataset.speed='open'">Speed</button>
+<div role="menuitemradio" style="width:80px" onclick="document.body.dataset.speed='1.5x'">1.5x</div>`;
+const lesson = Bun.serve({
+  port: 0,
+  hostname: "127.0.0.1",
+  fetch: (request) =>
+    new URL(request.url).pathname === "/player"
+      ? html(player)
+      : html(`<title>Lesson</title><body onclick="this.dataset.stray='yes'">
+<div style="height:1300px">Intro</div><iframe src="http://localhost:${new URL(request.url).port}/player" style="width:400px;height:200px"></iframe>
+<div style="position:relative;height:60px"><button style="position:absolute;left:0;top:0;width:300px;height:60px">Delete order</button>
+<iframe srcdoc="<button style='width:200px;height:40px'>Book a demo</button>" style="position:absolute;left:0;top:0;width:300px;height:60px;visibility:hidden"></iframe>
+<iframe srcdoc="<div role='menuitemradio'>1.5x</div>" style="position:absolute;left:0;top:0;width:300px;height:60px;opacity:0;pointer-events:none"></iframe></div>
+<div style="position:relative;height:60px"><iframe srcdoc="<button>Covered</button>" style="width:300px;height:60px"></iframe><div style="position:absolute;inset:0;background:#fff">Cover</div></div>
+<div style="height:1500px">End</div>`),
+});
+const lessonUrl = `http://127.0.0.1:${lesson.port}/`;
 const topUrl = `http://127.0.0.1:${top.port}/`;
 
 const profile = resolve(tmpdir(), `${NAME}-${run}`);
 const context = await chromium.launchPersistentContext(profile, {
   channel: "chromium",
   headless: true,
-  args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, "--site-per-process"],
+  viewport: null,
+  args: [
+    "--window-size=1280,900",
+    `--disable-extensions-except=${EXTENSION}`,
+    `--load-extension=${EXTENSION}`,
+    "--site-per-process",
+  ],
 });
 interface Ask {
   kind: string;
@@ -154,6 +177,8 @@ interface Report {
   topItem?: string;
   editor?: string;
   frameContent?: string;
+  scrolled?: number;
+  hidden?: string[];
   dropdown?: string;
   frameSelect?: string;
   frameField?: string;
@@ -356,6 +381,44 @@ try {
   assert.equal(await reportFrame.evaluate(() => document.body.dataset.clicked), undefined);
   report.asks = await asks();
 
+  const lessonPage = await context.newPage();
+  await lessonPage.goto(lessonUrl);
+  const playerFrame = lessonPage.frames().find((frame) => frame.url().endsWith("/player"));
+  assert.ok(playerFrame);
+  await playerFrame.getByText("1.5x").waitFor();
+  const lessonTab = await worker.evaluate<unknown>(
+    `chrome.tabs.query({ url: ${JSON.stringify(lessonUrl)} }).then(([tab]) => String(tab?.id))`,
+  );
+  assert.ok(isString(lessonTab));
+  const lessonState = async () => ({
+    speed: await playerFrame.evaluate(() => document.body.dataset.speed),
+    stray: await lessonPage.evaluate(() => document.body.dataset.stray),
+  });
+  report.scrolled = 0;
+  for (const offset of [0, 700, 900, 1000, 1150, 1250, 1290, 2000]) {
+    await lessonPage.evaluate((top) => window.scrollTo(0, top), offset);
+    await playerFrame.evaluate(() => {
+      document.body.dataset.speed = "";
+    });
+    await command({ kind: "click", tabId: lessonTab, target: { text: "Speed" } });
+    assert.deepEqual(await lessonState(), { speed: "open", stray: undefined }, `The menu opens from ${offset} px.`);
+    await command({ kind: "click", tabId: lessonTab, target: { text: "1.5x" } });
+    assert.deepEqual(await lessonState(), { speed: "1.5x", stray: undefined }, `The option is set from ${offset} px.`);
+    report.scrolled += 1;
+  }
+  report.hidden = [];
+  for (const [text, answer] of [
+    ["Book a demo", /No element matches/],
+    ["OK", /No element matches/],
+    ["Covered", /hides or covers/],
+  ] as const) {
+    const refusal = await refused({ kind: "click", tabId: lessonTab, target: { text } });
+    report.hidden.push(refusal);
+    assert.match(refusal, answer, `A click on "${text}" fails.`);
+  }
+  assert.equal((await lessonState()).stray, undefined, "A hidden or covered frame does not send a click to the page.");
+  await lessonPage.close();
+
   const made: Record<string, string> = {};
   report.made = made;
   const openMade = async (how: string) => {
@@ -404,6 +467,7 @@ try {
   await context.close();
   framed.stop(true);
   other.stop(true);
+  lesson.stop(true);
   opener.stop(true);
   top.stop(true);
   rmSync(profile, { recursive: true, force: true });
