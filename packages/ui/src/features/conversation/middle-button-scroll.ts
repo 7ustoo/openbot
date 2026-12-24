@@ -10,7 +10,7 @@ export function trackMiddleButtonScroll(scroller: HTMLElement): MiddleButtonScro
   const view = scroller.ownerDocument.defaultView ?? window;
   const listeners = new AbortController();
   const capture = { capture: true, passive: true, signal: listeners.signal };
-  let press: { y: number; pointerY: number; released: boolean } | undefined;
+  let press: { x: number; y: number; distance: number; held: boolean; released: boolean } | undefined;
 
   const startsIn = (event: PointerEvent): boolean =>
     event.button === 1 &&
@@ -20,26 +20,30 @@ export function trackMiddleButtonScroll(scroller: HTMLElement): MiddleButtonScro
   const end = () => {
     press = undefined;
   };
-  const movedBy = (): number => (press ? press.pointerY - press.y : 0);
 
   view.addEventListener(
     "pointerdown",
     (event) => {
-      press = startsIn(event) ? { y: event.clientY, pointerY: event.clientY, released: false } : undefined;
+      press = startsIn(event)
+        ? { x: event.clientX, y: event.clientY, distance: 0, held: false, released: false }
+        : undefined;
     },
     capture,
   );
   view.addEventListener(
     "pointermove",
     (event) => {
-      if (press) press.pointerY = event.clientY;
+      if (!press) return;
+      press.distance = event.clientY - press.y;
+      const reach = Math.max(Math.abs(press.distance), Math.abs(event.clientX - press.x));
+      if (!press.released && reach > HOLD_TO_SCROLL_RADIUS_PX) press.held = true;
     },
     capture,
   );
   view.addEventListener(
     "pointerup",
     () => {
-      if (press?.released || Math.abs(movedBy()) > HOLD_TO_SCROLL_RADIUS_PX) end();
+      if (press?.released || press?.held) end();
       else if (press) press.released = true;
     },
     capture,
@@ -49,7 +53,7 @@ export function trackMiddleButtonScroll(scroller: HTMLElement): MiddleButtonScro
 
   return {
     direction() {
-      const distance = movedBy();
+      const distance = press?.distance ?? 0;
       if (Math.abs(distance) < STILL_RADIUS_PX) return null;
       return distance < 0 ? "up" : "down";
     },

@@ -520,7 +520,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const middleButtonScroll = trackMiddleButtonScroll(element);
     const readerMovesUp = () =>
       readerDragging ||
-      middleButtonScroll.direction() === "up" ||
       performance.now() - readerUpAt < READER_INPUT_WINDOW_MS ||
       performance.now() - userActionAt < READER_INPUT_WINDOW_MS ||
       performance.now() - leaveRequestAt < READER_INPUT_WINDOW_MS ||
@@ -571,7 +570,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     };
     const onScroll = () => {
       const { scrollTop } = element;
-      if (element.scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) atEnd = true;
+      const distanceFromEnd = element.scrollHeight - scrollTop - element.clientHeight;
+      if (scrollTop < lastTop && distanceFromEnd > 1 && middleButtonScroll.direction() === "up") atEnd = false;
+      else if (distanceFromEnd < STICK_DISTANCE) atEnd = true;
       else if (scrollTop < lastTop && readerMovesUp()) atEnd = false;
       else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
       threadHold.noteScroll(atEnd);
