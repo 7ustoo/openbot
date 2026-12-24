@@ -1,6 +1,6 @@
 import { useThemeColor } from "heroui-native/hooks";
 import { type PropsWithChildren, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, type GestureTouchEvent } from "react-native-gesture-handler";
 import Animated, {
   type AnimatedRef,
@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "@/shared/lib/haptics";
+import { isIOS } from "@/shared/lib/platform";
 import { END_X, MIRROR_IN_RTL } from "@/shared/lib/text-direction";
 import { Reply } from "@/shared/ui/icons";
 import { ChatNoHoldAreaContext, ChatSwipeGestureContext, ChatTimeRevealContext } from "./chat-swipe-gesture";
@@ -32,6 +33,7 @@ const SETTLE = { duration: 400, dampingRatio: 1, reduceMotion: ReduceMotion.Syst
 const TIMES_SETTLE = { duration: 450, dampingRatio: 0.78, reduceMotion: ReduceMotion.System };
 const TIMES_OVERSCROLL = 0.4;
 const REPLY_OVERSCROLL = 0.15;
+const BACK_EDGE_WIDTH = 32;
 
 function resisted(distance: number, limit: number, part: number): number {
   "worklet";
@@ -54,6 +56,13 @@ function startsIn(areas: readonly AnimatedRef[], event: GestureTouchEvent): bool
   });
 }
 
+function startsAtBackEdge(event: GestureTouchEvent, windowWidth: number): boolean {
+  "worklet";
+  const touch = event.allTouches[0];
+  if (!touch || event.numberOfTouches !== 1) return false;
+  return (END_X === 1 ? touch.absoluteX : windowWidth - touch.absoluteX) < BACK_EDGE_WIDTH;
+}
+
 export function ChatMessageGesture({
   children,
   align = "start",
@@ -67,6 +76,7 @@ export function ChatMessageGesture({
   onHold?: () => void;
 }>) {
   const muted = useThemeColor("muted");
+  const { width: windowWidth } = useWindowDimensions();
   const offset = useSharedValue(0);
   const pressScale = useSharedValue(1);
   const bubbleStyle = useAnimatedStyle(() => ({
@@ -111,6 +121,12 @@ export function ChatMessageGesture({
       .onFinalize(() => {
         offset.set(withSpring(0, SETTLE));
       });
+    if (isIOS) {
+      swipe.onTouchesDown((event, manager) => {
+        "worklet";
+        if (startsAtBackEdge(event, windowWidth)) manager.fail();
+      });
+    }
     const times = Gesture.Pan()
       .enabled(canRevealTime)
       .activeOffsetX(-16 * END_X)
@@ -146,7 +162,7 @@ export function ChatMessageGesture({
         pressScale.set(withSpring(1, RELEASE));
       });
     return Gesture.Race(swipe, times, press);
-  }, [canReply, canHold, canRevealTime, offset, pressScale, listSwipe, timeReveal, noHoldAreas]);
+  }, [canReply, canHold, canRevealTime, offset, pressScale, listSwipe, timeReveal, noHoldAreas, windowWidth]);
 
   return (
     <View className={align === "end" ? "max-w-full self-end" : "max-w-[92%] self-start"}>

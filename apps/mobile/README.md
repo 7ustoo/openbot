@@ -41,9 +41,9 @@ valid JSX component. Remove the patch when a release fixes the types.
 
 react-native-screens 4.31.0 is patched in `patches/react-native-screens@4.31.0.patch` so the full
 screen swipe back of a chat waits for a gesture handler pan in the top screen to fail. The swipe back
-starts anywhere in the chat, and a swipe to the right on a message bubble still replies. Without
-the patch, no rule sets which of the two recognizers gets the swipe. Remove the patch when a
-release sets this failure requirement.
+starts anywhere in the chat, and a swipe to the right on a message bubble still replies, unless it
+starts less than 32 pt from the leading edge of the window. Without the patch, no rule sets which of
+the two recognizers gets the swipe. Remove the patch when a release sets this failure requirement.
 The same patch tells UIKit to check the allowed orientations when the phone stays upright during
 a screen change. This lets the user open the agent browser in portrait and then turn the phone.
 Remove this part when the library refreshes the allowed orientations even if the current
