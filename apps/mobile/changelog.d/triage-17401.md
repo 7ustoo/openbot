@@ -1,3 +1,3 @@
 ### Fixed
 
-- In an agent chat, a message that you send while the agent works, and the replies to it, now show below the teammate updates that came before it. Before, they showed above those updates.
+- In an agent chat, a message that you sent while the agent worked, and the replies to it, no longer show above routine reports and teammate updates with an earlier time.

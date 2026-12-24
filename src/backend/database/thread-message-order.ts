@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type ConversationMessage, NO_ANSWER_NOTICE_ITEM_TYPE } from "@openbot/contracts/ipc";
 import { databaseRow, optionalStringColumn, requiredNumberColumn, requiredStringColumn } from "./database-rows";
+import { moveReadCursorsBeforePostponed } from "./deleted-thread-messages";
 import { cachedStatement } from "./statement-cache";
 
 const ROLE_RANK_SQL = `CASE
@@ -58,6 +59,7 @@ export function refreshThreadOrder(db: DatabaseSync, threadId: string): void {
 export interface MessageOrderInputs {
   turn: string | null;
   inputs: string;
+  createdAt: string;
   keyed: boolean;
 }
 
@@ -70,7 +72,7 @@ export function readOrderInputs(
     db,
     `SELECT NULLIF(turn_id, '') AS turn,
        created_at || char(0) || ordinal || char(0) || (${ROLE_RANK_SQL}) || char(0) || (${STEERED_SQL}) AS inputs,
-       group_id IS NOT NULL AS keyed
+       created_at, group_id IS NOT NULL AS keyed
      FROM projection_thread_messages WHERE thread_id = ? AND message_id = ?`,
   );
   const result = new Map<string, MessageOrderInputs>();
@@ -80,6 +82,7 @@ export function readOrderInputs(
     result.set(messageId, {
       turn: optionalStringColumn(row, "turn"),
       inputs: requiredStringColumn(row, "inputs"),
+      createdAt: requiredStringColumn(row, "created_at"),
       keyed: requiredNumberColumn(row, "keyed") === 1,
     });
   }
@@ -93,6 +96,11 @@ export function refreshChangedOrder(
   messageIds: readonly string[],
 ): void {
   const after = readOrderInputs(db, threadId, messageIds);
+  const postponed = [...after].flatMap(([messageId, { createdAt }]) => {
+    const previous = before.get(messageId);
+    return previous?.keyed && createdAt > previous.createdAt ? [messageId] : [];
+  });
+  if (postponed.length > 0) moveReadCursorsBeforePostponed(db, threadId, postponed);
   const turns = new Set<string>();
   const singles = new Set<string>();
   for (const messageId of new Set(messageIds)) {

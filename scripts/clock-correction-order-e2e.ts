@@ -7,6 +7,7 @@ import { Effect, Exit, Scope } from "effect";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
 import { MailboxSync } from "../src/backend/agent/mailbox-sync";
 import { AgentStore } from "../src/backend/agent-store";
+import { ConversationReadStore } from "../src/backend/conversation-read-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
@@ -14,6 +15,7 @@ import { startTestScheduler } from "./routine-scheduler-fixture";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/clock-correction-order-e2e");
 const HOUR_MS = 3_600_000;
+const READER = "reader";
 const NativeDate = Date;
 let clockOffsetMs = 0;
 
@@ -130,6 +132,32 @@ class Chat {
   async returnToQueue(id: string, turnId: string): Promise<void> {
     await runCauseEffect(this.host.mailbox.restoreUnsteered(id, turnId));
     this.host.sync.emitQueue(this.agentId);
+  }
+
+  async pauseForUsageLimit(id: string, turnId: string): Promise<void> {
+    await runCauseEffect(this.host.mailbox.requeueRefused(id, { turnId, previousTurnIds: [turnId], workSteps: "" }));
+    this.host.sync.emitQueue(this.agentId);
+  }
+
+  readThrough(messageId: string): string | undefined {
+    const state = new ConversationReadStore(this.host.database).markReadForThread(READER, this.threadId, messageId);
+    const { messages } = this.host.database.readLatestConversation(this.agentId, this.threadId);
+    return messages.find((message) => message.id === state.throughMessageId)?.text;
+  }
+
+  keepOldReadMark(messageId: string): void {
+    this.host.database.connection
+      .prepare("INSERT OR REPLACE INTO projection_thread_reads VALUES (?, ?, ?, ?)")
+      .run(this.threadId, READER, messageId, new Date().toISOString());
+  }
+
+  unread(): { count: number; first: string | undefined } {
+    const state = new ConversationReadStore(this.host.database).readStateForThread(READER, this.threadId);
+    const { messages } = this.host.database.readLatestConversation(this.agentId, this.threadId);
+    return {
+      count: state.unreadCount,
+      first: messages.find((message) => message.id === state.firstUnreadMessageId)?.text,
+    };
   }
 
   async say(turnId: string, text: string): Promise<void> {
@@ -270,6 +298,31 @@ const CASES: Record<string, (chat: Chat) => Promise<void>> = {
     assert.ok(queuedAt && steeredAt && steeredAt > queuedAt, "a steered message moves to the time of the steer");
     await chat.returnToQueue(steer, "turn-task");
     assert.equal(chat.read().times.get("steer"), queuedAt, "a returned message gets its queued time again");
+  },
+  "a reply stays unread when the waiting messages that were read last start later": async (chat) => {
+    const running = await chat.send("running");
+    await chat.start(running, "turn-running");
+    const waiting = [await chat.send("waiting 1"), await chat.send("waiting 2")];
+    assert.equal(chat.readThrough(waiting[1] ?? ""), "running", "the read mark stays before the waiting messages");
+    chat.keepOldReadMark(waiting[1] ?? "");
+    await chat.finish(running);
+    const first = await chat.send("runs first");
+    await chat.start(first, "turn-first");
+    await chat.say("turn-first", "new answer");
+    await chat.finish(first);
+    assert.deepEqual(chat.unread(), { count: 1, first: "new answer" }, "before the waiting messages start");
+    for (const id of waiting) await chat.start(id, "turn-waiting");
+    assert.deepEqual(chat.unread(), { count: 1, first: "new answer" }, "after the waiting messages start");
+    chat.expectOrder(["running", "runs first", "new answer", "waiting 1", "waiting 2"], "after the start");
+  },
+  "a turn that pauses for a usage limit keeps its place after the clock catches up": async (chat) => {
+    await chatAfterCorrection(chat);
+    const task = await chat.send("task");
+    await chat.start(task, "turn-task");
+    await chat.say("turn-task", "working");
+    clockOffsetMs = 4 * HOUR_MS;
+    await chat.pauseForUsageLimit(task, "turn-task");
+    chat.expectOrder([...turns("before", "fast clock", "corrected"), "task", "working"], "after the pause");
   },
   "normal clock keeps the real times": async (chat) => {
     const startedAt = new Date().toISOString();
