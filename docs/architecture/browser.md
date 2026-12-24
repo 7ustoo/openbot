@@ -1151,18 +1151,19 @@ A page can write the marker itself, so the host decides:
   2 minutes, one page for each press, and one page at a time for each tab. With no press, only the agent
   gets a note.
 - The address of the copy must have the origin of the tab, of its opener or of the frame that printed.
-- It refuses a tab that holds a secret or a filled card, and a private sign-in tab: members can read
-  shared files, but not see that tab.
+- It refuses a tab that holds a secret or a filled card, also when a connected tab (its opener or a
+  pop-up) holds it, and a private sign-in tab.
 - A copy has a limit of 8 million characters. A PDF document in a frame cannot be copied.
 
 `printedPagePdf` loads the copy in a hidden page of the same browser session, with scripts, pop-ups and
 downloads off. DevTools `Fetch` answers the page load with the copy, so nothing asks the site for the page,
 and its pictures load with the cookies of the site. The PDF goes to `Shared/Printed pages` in the OpenBot
-folder. The paper is Letter or A4 by the country of the host, or the size that the page's CSS sets.
+folder. Its name ends in 12 random characters: a member can read a shared file by its path, but gets the
+path only for a tab that they can see. The paper is Letter or A4 by the country of the host, or the size that the page's CSS sets.
 
 The tab then has `printedPage: { id, path }`, with `path: null` for a refusal or a failure. The full view
-shows it as a notice with "Open", and the phone as an alert. If the tab closed itself, its opener gets the
-notice. The agent gets the path as it does for a download. On a joined server, a client with the
+shows it as a notice with "Open", and the phone as an alert. The opener of the tab gets the same notice,
+because a pop-up often closes itself. A page load more than 5 seconds after the print removes it. The agent gets the path as it does for a download. On a joined server, a client with the
 `browser-printed-page-v1` capability (protocol 10) gets the list of printed pages in
 `browser-printed-pages-changed`: on each change, and when it declares the capability. The list has no tab
 that is hidden from the member. The client opens the file with the shared-file route. Ctrl+P and Cmd+P do not call `window.print()`, so they still do nothing.

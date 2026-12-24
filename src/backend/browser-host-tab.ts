@@ -8,7 +8,7 @@ import type {
   BrowserTab,
 } from "@openbot/contracts/ipc";
 import type { BrowserViewContextMenu } from "@openbot/contracts/team-protocol/browser-view-v1";
-import type { Deferred, Effect, Scope } from "effect";
+import type { Deferred, Effect, Scope, Semaphore } from "effect";
 import { BrowserWindow, type Session, type WebContents, type WebContentsView, webContents } from "electron";
 import type { BrowserCdpEngine } from "./browser-cdp";
 import type { BrowserDiagnostics } from "./browser-diagnostics";
@@ -50,7 +50,10 @@ export interface BrowserHostTab {
   popupFailure?: BrowserTab["popupFailure"];
   printedPage?: BrowserTab["printedPage"];
   printPress?: PrintPress;
-  printing?: boolean;
+  printing?: string | undefined;
+  printLock?: Semaphore.Semaphore;
+  printedAt?: number;
+  notePrintRefused?: (text: string) => void;
   permissionRequest?: BrowserPermissionRequest | undefined;
   closing?: boolean;
   ownerThreadId: string | null;

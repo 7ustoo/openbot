@@ -191,6 +191,14 @@ export class RemoteEventRefresh {
     }
   }).bind(this);
 
+  withPrintedPages(serverId: string, tabs: BrowserTab[]): BrowserTab[] {
+    const pages = this.#browserPrintedPages.get(serverId);
+    return tabs.map(({ printedPage: _printedPage, ...tab }) => {
+      const printedPage = pages?.get(tab.id);
+      return printedPage ? { ...tab, printedPage } : tab;
+    });
+  }
+
   #withBrowserHolds(
     serverId: string,
     state: { tabs: BrowserTab[]; activeTabId: string | null },
@@ -200,8 +208,7 @@ export class RemoteEventRefresh {
     const permissions = this.#browserPermissions.get(serverId);
     const httpSignIns = this.#browserHttpSignIns.get(serverId);
     const elementNotes = this.#browserElementNotes.get(serverId);
-    const printedPages = this.#browserPrintedPages.get(serverId);
-    const tabs = state.tabs.map((tab) => {
+    const tabs = this.withPrintedPages(serverId, state.tabs).map((tab) => {
       const {
         userControl: _,
         canGoBack: _back,
@@ -209,14 +216,12 @@ export class RemoteEventRefresh {
         permissionRequest: _permissionRequest,
         httpSignIn: _signIn,
         elementNotes: _elementNotes,
-        printedPage: _printedPage,
         ...rest
       } = tab;
       const pageState = pageStates?.get(tab.id);
       const permissionRequest = permissions?.get(tab.id);
       const httpSignIn = httpSignIns?.get(tab.id);
       const notes = elementNotes?.get(tab.id);
-      const printedPage = printedPages?.get(tab.id);
       return {
         ...rest,
         ...(held?.has(tab.id) ? { userControl: true as const } : {}),
@@ -224,7 +229,6 @@ export class RemoteEventRefresh {
         ...(permissionRequest ? { permissionRequest } : {}),
         ...(httpSignIn ? { httpSignIn } : {}),
         ...(notes ? { elementNotes: notes } : {}),
-        ...(printedPage ? { printedPage } : {}),
       };
     });
     return { type: "browser-changed", tabs, activeTabId: state.activeTabId };

@@ -11,6 +11,7 @@ import type {
   AgentVoiceEntry,
   AttachmentSummary,
   BrowserControlState,
+  BrowserPrintedPage,
   BrowserTab,
   BrowserTakeoverRequest,
   ChannelSummary,
@@ -410,6 +411,11 @@ export function createWebWorkspace(
   let syncedAt = 0;
   const queueLoads = new Map<string, { generation: number; again: boolean }>();
   const queueRevisions = new Map<string, number>();
+  let printedPages: ReadonlyMap<string, BrowserPrintedPage> = new Map();
+  const withPrintedPage = ({ printedPage: _printedPage, ...tab }: BrowserTab): BrowserTab => {
+    const page = printedPages.get(tab.id);
+    return page ? { ...tab, printedPage: page } : tab;
+  };
   const partialQueues = new Set<string>();
   const queueListPending = new Set<string>();
   let queueListRunning: number | null = null;
@@ -870,7 +876,7 @@ export function createWebWorkspace(
         if (event.type === "browser-changed")
           setState((draft) => {
             const previous = new Map(draft.browserTabs.map((tab) => [tab.id, tab]));
-            draft.browserTabs = event.tabs.map((tab) => {
+            draft.browserTabs = event.tabs.map(withPrintedPage).map((tab) => {
               const kept = previous.get(tab.id);
               return {
                 ...tab,
@@ -878,7 +884,6 @@ export function createWebWorkspace(
                 ...(kept?.canGoBack === undefined ? {} : { canGoBack: kept.canGoBack }),
                 ...(kept?.canGoForward === undefined ? {} : { canGoForward: kept.canGoForward }),
                 ...(kept?.httpSignIn === undefined ? {} : { httpSignIn: kept.httpSignIn }),
-                ...(kept?.printedPage === undefined ? {} : { printedPage: kept.printedPage }),
                 ...(kept?.elementNotes === undefined ? {} : { elementNotes: kept.elementNotes }),
               };
             });
@@ -905,14 +910,12 @@ export function createWebWorkspace(
                 : tab;
             });
           });
-        if (event.type === "browser-printed-pages-changed")
+        if (event.type === "browser-printed-pages-changed") {
+          printedPages = new Map(event.tabs.map(({ tabId, ...page }) => [tabId, page]));
           setState((draft) => {
-            const pages = new Map(event.tabs.map(({ tabId, ...page }) => [tabId, page]));
-            draft.browserTabs = draft.browserTabs.map(({ printedPage: _page, ...tab }) => {
-              const page = pages.get(tab.id);
-              return page ? { ...tab, printedPage: page } : tab;
-            });
+            draft.browserTabs = draft.browserTabs.map(withPrintedPage);
           });
+        }
         if (event.type === "browser-element-notes-changed")
           setState((draft) => {
             const notes = new Map(event.tabs.map(({ tabId, ...state }) => [tabId, state]));
@@ -1808,7 +1811,7 @@ export function createWebWorkspace(
         .then((browserTabs) => {
           if (!isCurrent()) return;
           setState((draft) => {
-            draft.browserTabs = browserTabs;
+            draft.browserTabs = browserTabs.map(withPrintedPage);
             draft.activeBrowserTabId = browserTabs.some((tab) => tab.id === draft.activeBrowserTabId)
               ? draft.activeBrowserTabId
               : (browserTabs[0]?.id ?? null);

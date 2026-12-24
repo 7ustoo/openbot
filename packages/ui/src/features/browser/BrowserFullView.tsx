@@ -30,6 +30,8 @@ export type { BrowserFullViewProps } from "./browser-full-view-types";
 
 const NARROW_QUERY = "(max-width: 720px)";
 
+const [dismissedNotices, setDismissedNotices] = createSignal<ReadonlySet<string>>(new Set());
+
 function createNarrow() {
   const query = window.matchMedia(NARROW_QUERY);
   const [narrow, setNarrow] = createSignal(query.matches);
@@ -45,7 +47,6 @@ export default function BrowserFullView(props: BrowserFullViewProps) {
   const { t, sourceText } = useText();
   if (!props.pane) onCleanup(holdFlag(document.body, "browser-full-view"));
   const narrow = createNarrow();
-  const [dismissedNotices, setDismissedNotices] = createSignal<ReadonlySet<string>>(new Set());
   const popupFailure = () => props.activeTab?.popupFailure;
   const printedPage = createMemo(() => {
     const page = props.activeTab?.printedPage;

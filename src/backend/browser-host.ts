@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { isIP } from "node:net";
@@ -128,7 +128,14 @@ import {
   preferredBrowserLanguageCodes,
   withoutFragment,
 } from "./browser-policy";
-import { PRINT_PRESS_MS, type PrintedPageCopy, printedPagePdf, readPagePrint } from "./browser-printed-page";
+import {
+  PRINT_NOTICE_KEEP_MS,
+  PRINT_PRESS_MS,
+  type PrintedPageCopy,
+  type PrintPress,
+  printedPagePdf,
+  readPagePrint,
+} from "./browser-printed-page";
 import {
   type BrowserProxyRelay,
   openBrowserProxyRelay,
@@ -4949,26 +4956,34 @@ export class BrowserHost {
     tab.printPress = { at: Date.now(), origin: webPageOrigin(tab.contents.getURL()), used: false };
   }
 
+  #unusedPrintPress(tab: BrowserHostTab): PrintPress | undefined {
+    const opener = tab.openerTabId === undefined ? undefined : this.#tabs.get(tab.openerTabId);
+    return [tab.printPress, opener?.printPress].find(
+      (press) => press && !press.used && Date.now() - press.at <= PRINT_PRESS_MS,
+    );
+  }
+
   #printPage(tab: BrowserHostTab, copy: PrintedPageCopy | null, frame: WebFrameMain | null): void {
-    if (tab.secret || tab.closing || tab.printing) return;
-    const press = tab.printPress;
-    const noteAgent = this.#savedFileNoter(tab, "Browser print");
-    if (!press || press.used || Date.now() - press.at > PRINT_PRESS_MS) {
-      noteAgent(PAGE_PRINT_WITHOUT_PRESS);
+    if (tab.secret || tab.closing || (copy && tab.printing === copy.html)) return;
+    const press = this.#unusedPrintPress(tab);
+    if (!press) {
+      tab.notePrintRefused ??= this.#savedFileNoter(tab, "Browser print");
+      tab.notePrintRefused(PAGE_PRINT_WITHOUT_PRESS);
       return;
     }
     press.used = true;
-    tab.printing = true;
+    tab.printing = copy?.html;
+    tab.printLock ??= Semaphore.makeUnsafe(1);
+    const noteAgent = this.#savedFileNoter(tab, "Browser print");
     const origin = copy && webPageOrigin(copy.url);
     const ownOrigins = [press.origin, webPageOrigin(tab.contents.getURL()), frameOrigin(frame)];
-    const holdsSecret = tab.secretDocument || tab.secretShown || tab.keptSecrets || tab.filledCard;
-    const refused = !origin || !ownOrigins.includes(origin) || holdsSecret || tab.privateSession;
+    const refused = !origin || !ownOrigins.includes(origin) || this.#printHoldsSecret(tab) || tab.privateSession;
     const save =
       copy && !refused && this.#sharedRoot
         ? this.#savePrintedPage(tab, copy, join(this.#sharedRoot, PRINTED_PAGES_FOLDER), noteAgent)
         : Effect.fail(browserFailure(new Error("This page cannot be saved as a PDF.")));
     Effect.runFork(
-      save.pipe(
+      tab.printLock.withPermit(save).pipe(
         Effect.catch((error) =>
           Effect.sync(() => {
             logger.warn("Unable to save a printed browser page", { error: toLogValue(error) });
@@ -4976,9 +4991,23 @@ export class BrowserHost {
             return null;
           }),
         ),
-        Effect.map((path) => this.#showPrintedPage(tab, path)),
+        Effect.map((path) => {
+          if (tab.printing === copy?.html) tab.printing = undefined;
+          return this.#showPrintedPage(tab, path);
+        }),
         Effect.forkIn(this.#scope, { startImmediately: true }),
       ),
+    );
+  }
+
+  #printHoldsSecret(tab: BrowserHostTab): boolean {
+    return [...this.#connectedTabs(tab)].some(
+      (connected) =>
+        connected.secret ||
+        connected.secretDocument ||
+        connected.secretShown ||
+        connected.keptSecrets ||
+        connected.filledCard,
     );
   }
 
@@ -4994,29 +5023,29 @@ export class BrowserHost {
         .scrubText(copy.title || tab.contents.getTitle())
         .replaceAll(/[\\/]/gu, "-")
         .trim() || new URL(copy.url).hostname;
-    const path = uniqueDownloadPath(folder, downloadFileName(`${title}.pdf`), this.#reservedDownloadPaths);
-    this.#reservedDownloadPaths.add(path);
+    const unguessable = randomBytes(6).toString("hex");
+    const path = join(folder, downloadFileName(`${title}.pdf`).replace(/\.pdf$/u, ` ${unguessable}.pdf`));
     noteAgent(`the page asked to print. OpenBot saves it as a PDF at ${path}. ${PAGE_PRINT_LATER}`);
-    return yield* Effect.gen({ self: this }, function* () {
-      const pdf = yield* printedPagePdf(this.#tabSession(tab), copy, (contents) => {
-        this.#printPages.add(contents);
-      });
-      yield* browserCall(() => mkdir(folder, { recursive: true, mode: 0o700 }));
-      yield* browserCall(() => writeFile(path, pdf, { mode: 0o600, flag: "wx" }));
-      noteAgent(`the page asked to print. OpenBot saved it as a PDF at ${path}. No Print dialog opened.`);
-      return path;
-    }).pipe(Effect.ensuring(Effect.sync(() => this.#reservedDownloadPaths.delete(path))));
+    const pdf = yield* printedPagePdf(this.#tabSession(tab), copy, (contents) => {
+      this.#printPages.add(contents);
+    });
+    yield* browserCall(() => mkdir(folder, { recursive: true, mode: 0o700 }));
+    yield* browserCall(() => writeFile(path, pdf, { mode: 0o600, flag: "wx" }));
+    noteAgent(`the page asked to print. OpenBot saved it as a PDF at ${path}. No Print dialog opened.`);
+    return path;
   }).bind(this);
 
   #showPrintedPage(tab: BrowserHostTab, path: string | null): void {
-    tab.printing = false;
-    const live = [tab.id, tab.openerTabId].map((id) => (id === undefined ? undefined : this.#tabs.get(id)));
-    const shown = live.find((candidate) => candidate && !candidate.closing);
-    if (!shown) return;
-    shown.printedPage = {
+    const printedPage = {
       id: randomUUID(),
       path: path === null ? null : `Shared/${PRINTED_PAGES_FOLDER}/${basename(path)}`,
     };
+    for (const id of [tab.id, tab.openerTabId]) {
+      const shown = id === undefined ? undefined : this.#tabs.get(id);
+      if (!shown || shown.closing) continue;
+      shown.printedPage = printedPage;
+      shown.printedAt = Date.now();
+    }
     this.#emitChanged();
   }
 
@@ -5091,6 +5120,10 @@ export class BrowserHost {
       proxySignIns = 0;
       this.#proxySignInRefused.delete(tab);
       delete tab.httpSignInAnswer;
+      if (tab.printedPage && Date.now() - (tab.printedAt ?? 0) > PRINT_NOTICE_KEEP_MS) {
+        delete tab.printedPage;
+        changed();
+      }
     });
     contents.on("did-start-navigation", (details) => {
       if (!details.isMainFrame || details.isSameDocument) return;

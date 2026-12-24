@@ -77,6 +77,8 @@ const PRINT_PAGE = `<!doctype html><meta charset="utf-8"><title>Receipt 42</titl
 <button id="print-stays" onclick="print()">Print and stay</button>
 <button id="print-frame" onclick="const frame = document.createElement('iframe'); document.body.append(frame); const view = frame.contentWindow; view.document.write('<p>FRAMETEXT</p>'); view.document.close(); view.print(); frame.remove()">Print frame</button>
 <button id="print-popup" onclick="const view = open('', 'r', 'width=400,height=400'); view.document.write('<title>Ticket</title><p>POPUPTEXT</p>'); view.document.close(); view.print(); view.close()">Print pop-up</button>
+<button id="print-late" onclick="const view = open('', 'late', 'width=400,height=400'); view.document.write('<p>LATETEXT</p>'); view.document.close(); view.print(); window.late = view">Print, close later</button>
+<button id="print-again" onclick="const view = open('', 'again', 'width=400,height=400'); view.document.body.innerHTML = '<p>AGAINTEXT' + (window.count = (window.count ?? 0) + 1) + '</p>'; view.print()">Print in the same pop-up</button>
 <button id="print-loop" onclick="const until = performance.now() + 2500; while (performance.now() < until) print(); document.title = 'looped'">Print loop</button>
 <script>
   note.value = "TYPEDTEXT";
@@ -111,7 +113,13 @@ const server = createServer((request, response) => {
     response.setHeader("Cache-Control", "no-store");
     response.end('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>');
   } else if (request.url === "/print-on-load")
-    response.end("<!doctype html><title>start</title><script>print(); document.title = 'printed'</script>");
+    response.end(
+      "<!doctype html><title>start</title><script>print(); document.title = 'printed'; setTimeout(() => { print(); document.title = 'printed again'; }, 1100)</script>",
+    );
+  else if (request.url === "/print-base")
+    response.end(
+      `<!doctype html><title>Based</title><base href="https://cdn.example/"><p>BASETEXT</p><button id="print-base" onclick="print()">Print</button>`,
+    );
   else if (request.url === "/check") {
     passwordChecks += 1;
     response.statusCode = 403;
@@ -444,9 +452,14 @@ async function main(): Promise<void> {
         });
 
       const opened = await call("navigate", { tabId, url: `${origin}/print-on-load` });
+      await waitUntil(async () => (await title(contents)) === "printed again");
       const loaded = await call("snapshot", { tabId, image: "never" });
-      assert.equal(await title(contents), "printed");
       assert.match(allText(opened, loaded), /asked to print without a click/);
+      assert.ok(
+        loaded.contentItems.filter((item) => item.type === "inputText" && /asked to print/.test(item.text)).length <=
+          1 && (allText(loaded).match(/asked to print without a click/g) ?? []).length <= 1,
+        "Repeated prints filled the agent's notes.",
+      );
       assert.equal(printed(), undefined);
       recordCases("print-at-load-saves-nothing");
 
@@ -455,11 +468,11 @@ async function main(): Promise<void> {
       const receipt = await agentPrint("#print-close");
       assert.match(receipt ?? "", /SHOPPAGE.*RECEIPTTEXT.*TYPEDTEXT/);
       assert.doesNotMatch(receipt ?? "", /SECRETPIN/);
-      assert.equal(printed()?.path, "Shared/Printed pages/Receipt 42.pdf");
+      assert.match(printed()?.path ?? "", /^Shared\/Printed pages\/Receipt 42 [0-9a-f]{12}\.pdf$/);
       assert.equal(memberPictures - picturesBefore, 1, "The printed copy did not send the site's cookie.");
       assert(printClick);
       const noted = allText(printClick, await call("snapshot", { tabId, image: "never" }));
-      assert.match(noted, /OpenBot saved it as a PDF at .*Receipt 42\.pdf/);
+      assert.match(noted, /OpenBot saved it as a PDF at .*Receipt 42 [0-9a-f]{12}\.pdf/);
       assert.doesNotMatch(noted, /openbot:page-print|SECRETPIN/);
       assert.equal(boxes.length, boxesBeforePrint, "A native box opened for a print.");
       recordCases("print-saves-receipt-that-closes", "print-notes-agent-without-page-copy");
@@ -468,6 +481,40 @@ async function main(): Promise<void> {
       recordCases("print-from-removed-frame-saves");
       assert.match((await agentPrint("#print-popup")) ?? "", /POPUPTEXT/);
       recordCases("print-from-closed-popup-saves");
+
+      assert.match((await agentPrint("#print-late")) ?? "", /LATETEXT/);
+      const popup = host.listTabs().find((tab) => tab.openerTabId === tabId);
+      assert.equal(popup?.printedPage?.id, printed()?.id, "The pop-up and its opener do not share the notice.");
+      await contents.executeJavaScript("late.close(); null");
+      await waitUntil(async () => !host.listTabs().some((tab) => tab.id === popup?.id));
+      assert.match(printed()?.path ?? "", /\.pdf$/);
+      recordCases("print-notice-survives-popup-close");
+
+      assert.match((await agentPrint("#print-again")) ?? "", /AGAINTEXT1/);
+      const reused = host.listTabs().find((tab) => tab.openerTabId === tabId);
+      assert(reused);
+      const pageClock = async () => Number(await contents.executeJavaScript("performance.now()"));
+      const nextCopyAt = (await pageClock()) + 1_000;
+      await waitUntil(async () => (await pageClock()) > nextCopyAt);
+      assert.match((await agentPrint("#print-again")) ?? "", /AGAINTEXT2/);
+      await runCauseEffect(host.close(reused.id));
+      recordCases("print-in-reused-popup-saves");
+
+      assert.equal((await call("navigate", { tabId, url: `${origin}/print-base` })).success, true);
+      assert.match((await agentPrint("#print-base")) ?? "", /BASETEXT/);
+      recordCases("print-with-foreign-base-saves");
+
+      assert.equal((await call("navigate", { tabId, url: `${origin}/print` })).success, true);
+      assert(printed(), "A page change right after the print removed the notice.");
+      const clock = Date.now;
+      Date.now = () => clock() + 60_000;
+      try {
+        assert.equal((await call("navigate", { tabId, url: `${origin}/print` })).success, true);
+      } finally {
+        Date.now = clock;
+      }
+      assert.equal(printed(), undefined, "The notice of an old print stayed on another page.");
+      recordCases("print-notice-leaves-with-the-page");
 
       assert.equal((await call("navigate", { tabId, url: `${origin}/print` })).success, true);
       const filesBefore = (await readdir(printedPages)).length;

@@ -245,12 +245,14 @@ function matchChromePageValues(hostArch: string, promptRefusedMarker: string, pr
     return `${document.compatMode === "BackCompat" ? "" : "<!doctype html>"}${root.outerHTML}`;
   };
 
-  const printedPage = (document: Document): string => {
+  const printedPage = (target: typeof globalThis): string => {
     try {
+      const { document, location } = target;
+      const url = location.protocol.startsWith("http") ? document.URL : `${target.origin}/`;
       if (document.contentType !== "text/html") return "";
       const html = documentCopy(document);
       if (html.length > printCopyMaxLength) return "";
-      return JSON.stringify({ url: document.baseURI, title: document.title, html });
+      return JSON.stringify({ url, title: document.title, html });
     } catch {
       return "";
     }
@@ -263,7 +265,7 @@ function matchChromePageValues(hostArch: string, promptRefusedMarker: string, pr
     let copiedAt = Number.NEGATIVE_INFINITY;
     const print = nativeProxy(target, descriptor.value, () => {
       if (performance.now() - copiedAt < printCopyIntervalMs) return undefined;
-      warn(printMarker + printedPage(target.document));
+      warn(printMarker + printedPage(target));
       copiedAt = performance.now();
       return undefined;
     });

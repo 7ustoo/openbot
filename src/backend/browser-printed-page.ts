@@ -9,6 +9,7 @@ const PDF_TIMEOUT_MS = 30_000;
 const LETTER_COUNTRIES = new Set(["US", "CA", "MX", "CL", "CO", "CR", "GT", "PA", "PH", "PR", "SV", "VE"]);
 
 export const PRINT_PRESS_MS = 2 * 60_000;
+export const PRINT_NOTICE_KEEP_MS = 5_000;
 
 export interface PrintPress {
   readonly at: number;
