@@ -147,6 +147,7 @@ import {
   GEMINI_INVALID_CREDENTIALS,
   isBalanceDiagnostic,
   isCodexAccountSettingsFailure,
+  isGeminiCreditsDepleted,
   isGeminiKeyCreditsDepleted,
   isGeminiLicenseRefusal,
   isImageCountDiagnostic,
@@ -3706,7 +3707,7 @@ export class TurnLifecycle {
         }
         if (
           notification.method === "error" &&
-          causeCode === "rate_limit" &&
+          (causeCode === "rate_limit" || isGeminiCreditsDepleted(source.provider, message)) &&
           agentId &&
           errorTurnId !== null &&
           this.#runningTurns.has(errorTurnId) &&

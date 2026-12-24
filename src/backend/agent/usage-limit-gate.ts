@@ -7,6 +7,7 @@ import type { AgentStore } from "../agent-store";
 import { causeHelpers } from "../effect-boundary";
 import type { ModelAccountUsage } from "./account-usage";
 import { ModelRecovery, type ReturnCheck, refusedWindowReset, spentWindowReset } from "./model-recovery";
+import { isGeminiKeyCreditsDepleted } from "./provider-diagnostics";
 import { agentProviderAccount as accountOf, providerForAgent } from "./thread-items";
 
 export const USAGE_LIMIT_METHOD = "openbot/usageLimit";
@@ -91,6 +92,7 @@ interface ProviderFailure extends UsageLimitKey {
   refused: boolean;
   notOffered: boolean;
   unlicensed: boolean;
+  savedKeySpent: boolean;
   reason: { agentId: string; text: string } | null;
   usageLimit: boolean;
   fixedHold: boolean;
@@ -345,6 +347,15 @@ export class UsageLimitGate {
     return this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.spent === true;
   }
 
+  isSavedKeySpent(limit: UsageLimitKey): boolean {
+    const key = limitKey(limit.provider, limit.accountId, limit.model);
+    const heldTexts = [...(this.#limits.get(key)?.providerTexts.values() ?? [])];
+    return (
+      this.#failures.get(key)?.savedKeySpent === true ||
+      heldTexts.some((text) => isGeminiKeyCreditsDepleted(limit.provider, text))
+    );
+  }
+
   isUnlicensed(limit: UsageLimitKey): boolean {
     return this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.unlicensed === true;
   }
@@ -451,6 +462,7 @@ export class UsageLimitGate {
       refused: refused || previous?.refused === true,
       notOffered: notOffered || previous?.notOffered === true,
       unlicensed: unlicensed || previous?.unlicensed === true,
+      savedKeySpent: isGeminiKeyCreditsDepleted(provider, reason ?? "") || previous?.savedKeySpent === true,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit,
       fixedHold:
@@ -487,6 +499,7 @@ export class UsageLimitGate {
       refused: false,
       notOffered: false,
       unlicensed: false,
+      savedKeySpent: false,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit: false,
       fixedHold: previous === undefined,
@@ -773,7 +786,10 @@ export class UsageLimitGate {
     for (const key of [...this.#readReleased.keys()]) if (key.startsWith(account)) this.#readReleased.delete(key);
     for (const key of [...this.#blindRechecks.keys()]) if (key.startsWith(account)) this.#blindRechecks.delete(key);
     for (const [key, failure] of [...this.#failures])
-      if ((failure.refused || failure.notOffered || failure.unlicensed) && key.startsWith(account))
+      if (
+        (failure.refused || failure.notOffered || failure.unlicensed || failure.savedKeySpent) &&
+        key.startsWith(account)
+      )
         yield* this.#releaseFailure(key);
   }).bind(this);
 

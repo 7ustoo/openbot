@@ -388,7 +388,6 @@ import type { ProviderAccountStore } from "./agent/provider-account-store";
 import { ProviderAccounts } from "./agent/provider-accounts";
 import {
   isBalanceDiagnostic,
-  isGeminiKeyCreditsDepleted,
   isGeminiLicenseRefusal,
   isPlanLimitDiagnostic,
   providerResetDelayMs,
@@ -5969,11 +5968,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const previousChoice = previous ? agentModelChoice(previous) : undefined;
     const moved = previousChoice && nextChoice && !sameAgentModelChoice(previousChoice, nextChoice);
     const leaving = Boolean(moved && input.leaveUsageLimit && (wasHeld || failingOver));
-    const spentBalance =
-      failingOver && previousChoice !== undefined && this.#usageLimits.isSpent(usageLimitOf(previousChoice));
     const unlicensed =
       failingOver && previousChoice !== undefined && this.#usageLimits.isUnlicensed(usageLimitOf(previousChoice));
     const leavesBackupWait = !failingOver && this.#usageLimits.waitsForBackup(input.agentId);
+    const spentBalance =
+      previousChoice !== undefined &&
+      ((failingOver && this.#usageLimits.isSpent(usageLimitOf(previousChoice))) ||
+        (leavesBackupWait && this.#usageLimits.isSavedKeySpent(usageLimitOf(previousChoice))));
     const noAnswer =
       failingOver &&
       previousChoice !== undefined &&
@@ -6869,7 +6870,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const model = name(joined, email);
       if (held === "spent" && left)
         return sourceText(
-          isGeminiKeyCreditsDepleted(left.provider, failure ?? "")
+          this.#usageLimits.isSavedKeySpent(usageLimitOf(left))
             ? "status.agent.modelSwitchedForSpentKey"
             : "status.agent.modelSwitchedForSpentBalance",
           { previous: name(left, email), model },
