@@ -699,7 +699,9 @@ try {
     "copilot",
   );
   const listedAfterReply = async () =>
-    (await readJsonl<LogEntry>(copilotAfter.log)).some((entry) => entry.method === "listed after reply");
+    (await readJsonl<{ method: string; listed: number | null }>(copilotAfter.log)).some(
+      (entry) => entry.method === "listed after reply" && (entry.listed ?? 0) > 0,
+    );
   const listDeadline = Date.now() + 20_000;
   while (!(await listedAfterReply())) {
     assert.ok(Date.now() < listDeadline, "The fake lists OpenBot's tools after the session opens.");
