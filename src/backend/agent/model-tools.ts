@@ -513,7 +513,8 @@ export function requestedBackupModels(
       );
     }
     const account = accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? {} : { providerAccountId: accountId };
-    if (statuses.find((row) => row.id === provider)?.accountPool?.leftOut.includes(accountId)) {
+    const leftOut = statuses.find((row) => row.id === provider)?.accountPool?.leftOut.includes(accountId);
+    if (providerAccountId !== undefined && leftOut) {
       const kept = saved?.order.find(
         (choice) =>
           sameAgentModelChoice(choice, { provider, model, ...account }) &&

@@ -1254,7 +1254,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         held: (agent, choice) =>
           this.#usageLimitHolds(choice, agent.id) ||
           (this.#providers.signInRequired(choice.provider) && !this.#providers.signInRecheckPending(choice.provider)),
-        ready: (agent, choice) => this.#usageLimitReady(choice, agent.id) && !this.#outsidePool(choice),
+        ready: (agent, choice) => this.#usageLimitReady(choice, agent.id),
+        backups: (agent) => this.#backups(agent),
         account: (agent, choice) => this.#routineRunAccount(agent, choice),
         effort: (choice, wanted) => this.#moveInput("", choice, wanted).reasoningEffort ?? wanted,
         changed: (agentId) => {
@@ -6499,10 +6500,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const position = order.findIndex((choice) => this.#sharesUsageAccounts(choice, current));
     for (const choice of order.slice(0, Math.max(0, position))) {
       if (lowModel && this.#sharesUsageAccounts(choice, lowModel)) continue;
-      if (this.#outsidePool(choice)) continue;
       if (workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider)) continue;
       const reasoningEffort = backupEffort(agent, choice);
-      for (const target of this.#higherBackupTargets({ ...choice, reasoningEffort }, agent.id)) {
+      const targets = this.#outsidePool(choice)
+        ? this.#backupAccounts(choice, agent.id)
+        : this.#higherBackupTargets({ ...choice, reasoningEffort }, agent.id);
+      for (const target of targets) {
         if (!this.#usageLimitReady(target, agent.id)) continue;
         const check = this.#usageLimits.higherBackupCheck(agent.id, usageLimitOf(target));
         if (check === "wait") continue;
@@ -6557,9 +6560,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #returnTarget(returnTo: AgentUsageLimitReturn, agentId: string): AgentUsageLimitReturn {
-    if (this.#usageLimitReady(returnTo, agentId) || !this.#pooled(returnTo)) return returnTo;
+    if (!this.#pooled(returnTo)) return returnTo;
+    const leftOut = this.#outsidePool(returnTo);
+    if (!leftOut && this.#usageLimitReady(returnTo, agentId)) return returnTo;
     this.#readUsageWhenStale(returnTo.provider);
-    const pick = this.#poolPick(returnTo.provider, returnTo.model, null, true, null, agentId);
+    const pick =
+      this.#poolPick(returnTo.provider, returnTo.model, null, true, null, agentId) ??
+      (leftOut ? this.#accountInPlaceOfLeftOut(returnTo, agentId) : null);
     if (pick === null) return returnTo;
     const { providerAccountId: _savedAccount, ...choice } = returnTo;
     return pick === DEFAULT_PROVIDER_ACCOUNT_ID ? choice : { ...choice, providerAccountId: pick };
@@ -6580,14 +6587,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#movesInPool(agent)) return null;
     this.#readUsageWhenStale(choice.provider);
     const current = choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
-    const pick = this.#poolPick(choice.provider, choice.model, current, false, agent.id);
+    const ready = this.#poolPick(choice.provider, choice.model, current, false, agent.id);
+    const pick = ready ?? (this.#outsidePool(choice) ? this.#accountInPlaceOfLeftOut(choice, agent.id) : null);
     if (
-      pick !== null &&
+      ready !== null &&
       this.#providers.poolStrategy(choice.provider) === "fillFirst" &&
       this.#readyPoolMembers(choice.provider, choice.model, agent.id).length ===
         this.#readyPoolMembers(choice.provider, choice.model, null).length
     )
-      this.#providers.setPoolInUse(choice.provider, pick);
+      this.#providers.setPoolInUse(choice.provider, ready);
     if (pick === null || pick === current) return null;
     return {
       provider: choice.provider,
@@ -6704,7 +6712,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const current = agentModelChoice(agent);
     const returnTo = agent.usageLimitReturn;
     return this.#usageLimits.backupWaitEnd(
-      [...agent.backupModels.order.filter((choice) => !this.#outsidePool(choice)), ...(returnTo ? [returnTo] : [])]
+      [...this.#backups(agent), ...(returnTo ? [returnTo] : [])]
         .filter(
           (choice) =>
             !sameAgentModelChoice(choice, current) &&
@@ -6720,9 +6728,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const agent = this.#store.get(agentId);
     if (!agent?.backupModels?.automatic || this.#mayFailOver(agentId)) return null;
     const current = agentModelChoice(agent);
-    const backups = agent.backupModels.order.filter(
-      (choice) => !sameAgentModelChoice(choice, current) && !this.#outsidePool(choice),
-    );
+    const backups = this.#backups(agent).filter((choice) => !sameAgentModelChoice(choice, current));
     const workspaceOnly = (choice: AgentModelChoice) =>
       workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider);
     const spent = (choice: AgentModelChoice) => {
@@ -6757,11 +6763,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const agent = this.#store.get(agentId);
       if (!agent?.backupModels || (!agent.backupModels.automatic && !this.#queuedContinuation(agentId))) continue;
       const current = agentModelChoice(agent);
-      for (const choice of agent.backupModels.order) {
+      for (const choice of this.#backups(agent)) {
         const provider = choice.provider;
         if (
           sameAgentModelChoice(choice, current) ||
-          this.#outsidePool(choice) ||
           this.#startingPausedBackups.has(provider) ||
           !this.#providers.startPausedAfterFailures(provider) ||
           this.#usageLimitHolds(choice, agentId) ||
@@ -6827,6 +6832,38 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return (
       this.#providers.accountPool(choice.provider)?.leftOut.includes(accountId) === true ||
       this.#providers.accountRemoving(choice.provider, accountId)
+    );
+  }
+
+  #accountInPlaceOfLeftOut({ provider, model }: AgentModelChoice, agentId: string): string | null {
+    const ready = this.#poolPick(provider, model, null, false, null, agentId);
+    if (ready !== null) return ready;
+    const connected = this.#providers.poolMembers(provider, model).map(({ accountId }) => accountId);
+    const signedOut = (this.getStatus().providers?.find((row) => row.id === provider)?.accounts ?? [])
+      .filter(({ id, usesApiKey }) => !usesApiKey && id !== CLAUDE_API_KEY_ACCOUNT_ID)
+      .map(({ id }) => id);
+    return (
+      [...connected, ...signedOut].find((accountId) => {
+        const choice = { provider, model, providerAccountId: accountId };
+        return (
+          !this.#outsidePool(choice) &&
+          this.#agentModels(choice).some((option) => option.provider === provider && option.id === model)
+        );
+      }) ?? null
+    );
+  }
+
+  #backups(agent: AgentSummary): AgentBackupModelChoice[] {
+    return (agent.backupModels?.order ?? []).flatMap((choice) => this.#backupAccounts(choice, agent.id));
+  }
+
+  #backupAccounts(choice: AgentBackupModelChoice, agentId: string): AgentBackupModelChoice[] {
+    if (!this.#outsidePool(choice)) return [choice];
+    const { providerAccountId: _leftOut, ...backup } = choice;
+    const best = this.#poolPick(choice.provider, choice.model, null, false, agentId);
+    const members = this.#providers.poolMembers(choice.provider, choice.model).map(({ accountId }) => accountId);
+    return [...new Set(best === null ? members : [best, ...members])].map((accountId) =>
+      accountId === DEFAULT_PROVIDER_ACCOUNT_ID ? backup : { ...backup, providerAccountId: accountId },
     );
   }
 
@@ -7035,11 +7072,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     lowModel: AgentModelChoice | null = this.#lowReturn(agent) ?? null,
   ): AgentBackupModelChoice | undefined {
     const current = agentModelChoice(agent);
-    return agent.backupModels?.order.find(
+    return this.#backups(agent).find(
       (choice) =>
         !sameAgentModelChoice(choice, current) &&
         !(lowModel && this.#sharesUsageAccounts(choice, lowModel)) &&
-        !this.#outsidePool(choice) &&
         (this.#usageLimitReady(choice, agent.id) || (heldTrial && this.#heldBackupTrial(choice, agent.id))) &&
         !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider)),
     );
@@ -11981,14 +12017,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const current = agentModelChoice(agent);
     const accountId = current.providerAccountId;
     const backups = (agent.backupModels?.order ?? [])
+      .flatMap((choice) => this.#backupAccounts(choice, agent.id).slice(0, 1))
       .map(
         ({ provider, model, providerAccountId }): AgentModelChoice => ({
           provider,
           model,
           ...(providerAccountId ? { providerAccountId } : {}),
         }),
-      )
-      .filter((choice) => !this.#outsidePool(choice));
+      );
     const sameProvider = this.#agentModels(agent)
       .filter((option) => option.provider === current.provider && option.listing !== "older")
       .map(
