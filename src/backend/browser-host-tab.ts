@@ -10,11 +10,17 @@ import type {
 import type { BrowserViewContextMenu } from "@openbot/contracts/team-protocol/browser-view-v1";
 import type { Deferred, Effect, Scope } from "effect";
 import { BrowserWindow, type Session, type WebContents, type WebContentsView, webContents } from "electron";
-import type { BrowserCdpEngine } from "./browser-cdp";
+import type { BrowserCdpEngine, BrowserDialog } from "./browser-cdp";
 import type { BrowserDiagnostics } from "./browser-diagnostics";
 import type { BrowserOperationError } from "./browser-effects";
 import type { DeliveredSnapshot } from "./browser-snapshot-delivery";
 import { type BrowserTabSession, isPersistableBrowserUrl } from "./browser-state";
+
+export interface OpenBrowserDialog {
+  tabId: string;
+  dialog: BrowserDialog;
+  reloadable: boolean;
+}
 
 export interface BrowserHostElementNotes {
   picking: boolean;
@@ -86,6 +92,7 @@ export interface BrowserHostTab {
   unseenSince?: number | undefined;
   lastToolChat?: { threadId: string; at: number } | undefined;
   activeToolTurns?: Map<string, string>;
+  openDialog?: () => OpenBrowserDialog | undefined;
   personPressedAt?: number | undefined;
   takeoverInputAt?: number;
   focusOnVisible: boolean;
