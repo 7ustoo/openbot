@@ -277,6 +277,8 @@ export const messages = {
   "billing.license.invite.title": "Lisansa kullanıcı eklensin mi?",
   "billing.license.invite.description": "Bu davet lisansınıza 1 kullanıcı ekler: ayda {price} daha fazla.",
   "billing.license.invite.confirm": "Ekle ve davet et",
+  "billing.license.invite.confirmPayment":
+    "Bankanızın ödemeyi onaylaması gerekiyor. Açılan sayfada onaylayın. Ardından kişiyi davet edin.",
   "billing.license.invite.linkDescription":
     "Yeni bir kişinin bu bağlantıyla katılması için lisansınıza 1 kullanıcı ekleyin: ayda {price} daha fazla.",
   "billing.license.invite.linkOneUser":

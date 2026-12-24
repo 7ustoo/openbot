@@ -263,6 +263,7 @@ export const messages = {
   "billing.license.invite.title": "將一名使用者新增到許可證？",
   "billing.license.invite.description": "此邀請會為你的許可證增加 1 個使用者：每月多支付 {price}。",
   "billing.license.invite.confirm": "新增使用者並發送邀請",
+  "billing.license.invite.confirmPayment": "你的銀行需要確認這筆付款。請在開啟的頁面中確認，然後再邀請對方。",
   "billing.license.invite.linkDescription":
     "要讓新成員透過此連結加入，請為你的許可證增加 1 個使用者：每月多支付 {price}。",
   "billing.license.invite.linkOneUser":

@@ -208,6 +208,8 @@ export const messages = {
   "billing.license.invite.description":
     "Deze uitnodiging voegt 1 gebruiker toe aan je licentie: {price} meer per maand.",
   "billing.license.invite.confirm": "Toevoegen en uitnodigen",
+  "billing.license.invite.confirmPayment":
+    "Je bank moet de betaling bevestigen. Bevestig die op de geopende pagina. Nodig de persoon daarna uit.",
   "billing.license.invite.linkDescription":
     "Voeg 1 gebruiker toe aan je licentie zodat een nieuwe persoon met deze link kan deelnemen: {price} meer per maand.",
   "billing.license.invite.linkOneUser":

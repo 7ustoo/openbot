@@ -320,6 +320,7 @@ export const messages = {
   "billing.license.invite.title": "إضافة مستخدم إلى الترخيص؟",
   "billing.license.invite.description": "تضيف هذه الدعوة مستخدمًا واحدًا إلى ترخيصك: {price} إضافية شهريًا.",
   "billing.license.invite.confirm": "إضافة مستخدم ودعوة",
+  "billing.license.invite.confirmPayment": "يجب أن يؤكد مصرفك الدفع. أكّده في الصفحة التي فُتحت. بعد ذلك ادعُ الشخص.",
   "billing.license.invite.linkDescription":
     "لكي ينضم شخص جديد عبر هذا الرابط، أضف مستخدمًا واحدًا إلى ترخيصك: {price} إضافية شهريًا.",
   "billing.license.invite.linkOneUser":

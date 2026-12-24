@@ -278,6 +278,8 @@ export const messages = {
   "billing.license.invite.title": "¿Añadir un usuario a la licencia?",
   "billing.license.invite.description": "Esta invitación añade 1 usuario a tu licencia: {price} más al mes.",
   "billing.license.invite.confirm": "Añadir e invitar",
+  "billing.license.invite.confirmPayment":
+    "Tu banco debe confirmar el pago. Confírmalo en la página que se abrió. Después, invita a la persona.",
   "billing.license.invite.linkDescription":
     "Para que una persona nueva se una con este enlace, añade 1 usuario a tu licencia: {price} más al mes.",
   "billing.license.invite.linkOneUser":

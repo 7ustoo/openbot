@@ -286,6 +286,8 @@ export const messages = {
   "billing.license.invite.title": "להוסיף משתמש לרישיון?",
   "billing.license.invite.description": "ההזמנה הזו מוסיפה משתמש אחד לרישיון שלך: {price} נוספים לחודש.",
   "billing.license.invite.confirm": "הוספת משתמש והזמנה",
+  "billing.license.invite.confirmPayment":
+    "הבנק צריך לאשר את התשלום. יש לאשר אותו בדף שנפתח. אחר כך יש להזמין את האדם.",
   "billing.license.invite.linkDescription":
     "כדי שאדם חדש יצטרף עם הקישור הזה, יש להוסיף משתמש אחד לרישיון שלך: {price} נוספים לחודש.",
   "billing.license.invite.linkOneUser":

@@ -267,6 +267,8 @@ export const messages = {
   "billing.license.invite.title": "라이선스에 사용자를 추가할까요?",
   "billing.license.invite.description": "이 초대로 라이선스에 사용자 1명이 추가돼요. 월 {price}가 더 들어요.",
   "billing.license.invite.confirm": "사용자 추가 후 초대",
+  "billing.license.invite.confirmPayment":
+    "은행에서 결제를 확인해야 해요. 열린 페이지에서 확인해 주세요. 그런 다음 초대해 주세요.",
   "billing.license.invite.linkDescription":
     "새로운 사람이 이 링크로 참여하려면 라이선스에 사용자 1명을 추가하세요. 월 {price}가 더 들어요.",
   "billing.license.invite.linkOneUser":

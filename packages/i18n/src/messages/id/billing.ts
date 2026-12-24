@@ -274,6 +274,8 @@ export const messages = {
   "billing.license.invite.description":
     "Undangan ini menambahkan 1 pengguna ke lisensi Anda dengan biaya tambahan {price} per bulan.",
   "billing.license.invite.confirm": "Tambah pengguna dan undang",
+  "billing.license.invite.confirmPayment":
+    "Bank Anda harus mengonfirmasi pembayaran. Konfirmasikan di halaman yang terbuka. Setelah itu undang orangnya.",
   "billing.license.invite.linkDescription":
     "Agar orang baru dapat bergabung dengan tautan ini, tambahkan 1 pengguna ke lisensi Anda dengan biaya tambahan {price} per bulan.",
   "billing.license.invite.linkOneUser":

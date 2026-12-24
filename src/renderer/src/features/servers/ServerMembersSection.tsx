@@ -1032,7 +1032,11 @@ export function createServerMembersSection(
                     if (toTeam()) await calls.changePlan({ interval: plan().interval, users: users() });
                     else {
                       const changed = await calls.setUsers({ users: users() });
-                      if (changed.paymentUrl) toast.info(t("billing.license.change.confirmPayment"));
+                      if (changed.paymentUrl) {
+                        toast.info(t("billing.license.invite.confirmPayment"));
+                        setLicenseStep(null);
+                        return;
+                      }
                     }
                     desktopAnalytics.track("license_action", { action, result: "succeeded", direction: "up" });
                   } catch (error) {
