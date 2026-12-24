@@ -50,9 +50,9 @@ function claimForThisTab(accountId: string, reminder: RequestReminder): RequestR
   const now = Date.now();
   const stored = readStored(claimsSchema, `${CLAIM_PREFIX}${accountId}`, {});
   const claims = Object.fromEntries(Object.entries(stored).filter(([, at]) => at > now - KEEP_CLAIM_MS));
-  const claimId = (key: string) => `${reminder.step}:${key}`;
-  const free = reminder.requests.filter(({ key }) => !Object.hasOwn(claims, claimId(key)));
-  for (const { key } of free) claims[claimId(key)] = now;
+  const claimId = ({ key, occurrence, sent }: RequestReminder["requests"][number]) => `${sent}:${occurrence}:${key}`;
+  const free = reminder.requests.filter((request) => !Object.hasOwn(claims, claimId(request)));
+  for (const request of free) claims[claimId(request)] = now;
   writeStored(`${CLAIM_PREFIX}${accountId}`, Object.fromEntries(Object.entries(claims).slice(-SAVED_LIMIT)));
   return free;
 }

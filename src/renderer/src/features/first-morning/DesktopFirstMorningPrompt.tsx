@@ -1,5 +1,6 @@
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, untrack } from "solid-js";
 import { useAuth } from "../account/account-context";
+import { runsOnThisComputer } from "../settings/keep-awake-offer";
 import { useSettings } from "../settings/settings-context";
 import { FirstMorningPrompt } from "./FirstMorningPrompt";
 import type { FirstMorningController } from "./first-morning-controller";
@@ -18,7 +19,7 @@ export function DesktopFirstMorningPrompt(props: { morning: FirstMorningControll
     (serverId) => {
       if (serverId === undefined) return;
       let current = true;
-      auth.listMobileConnectedDevices(serverId).then(
+      auth.listMobileConnectedDevices(serverId, runsOnThisComputer(untrack(props.morning.server))).then(
         (devices) => {
           if (current) setPhoneMissing(devices.length === 0);
         },
@@ -32,7 +33,8 @@ export function DesktopFirstMorningPrompt(props: { morning: FirstMorningControll
     },
   );
 
-  const canKeepAwake = () => props.morning.server()?.kind === "local" && settings.generalSettings().keepAwake === false;
+  const canKeepAwake = () =>
+    runsOnThisComputer(props.morning.server()) && settings.generalSettings().keepAwake === false;
 
   function keepAwake(): void {
     settings.updateGeneralSettings({ ...settings.generalSettings(), keepAwake: true });

@@ -17,6 +17,7 @@ import { startFirstMorning } from "../first-morning/first-morning-store";
 import { serverCanAdminister, serverRoleCanAdminister } from "../servers/server-capabilities";
 import { useServerSelection } from "../servers/server-selection";
 import { useServers } from "../servers/servers-context";
+import { runsOnThisComputer } from "../settings/keep-awake-offer";
 import { useSidebar } from "../sidebar/sidebar-context";
 import { useUsage } from "../usage/usage-context";
 import { FirstRunChat } from "./FirstRunChat";
@@ -70,7 +71,8 @@ export function WorkspaceFirstRun(props: WorkspaceFirstRunProps) {
   const mobileConnect = {
     onCreateMobileConnect: auth.createMobileConnect,
     onCancelMobileConnect: auth.cancelMobileConnect,
-    onListMobileConnectedDevices: () => auth.listMobileConnectedDevices(serverId),
+    onListMobileConnectedDevices: () =>
+      auth.listMobileConnectedDevices(serverId, runsOnThisComputer(untrack(activeServer))),
   };
   const scopeIsCurrent = createScopeGuard();
   const emailAvailable = () => serverHasEmail(activeServer()) && usage.emailEnabled() === true;

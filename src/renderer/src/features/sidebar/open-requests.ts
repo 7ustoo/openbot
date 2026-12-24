@@ -6,6 +6,7 @@ import {
   type OpenRequestTime,
   openRequestId,
 } from "@openbot/contracts/ipc";
+import { plainTaskTitle } from "@openbot/team-client/agent-tasks";
 import type { AgentProfile } from "@openbot/ui/data";
 import { approvalWait, questionWait } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import type { SidebarOpenRequest } from "@openbot/ui/features/sidebar/sidebar-open-requests";
@@ -54,7 +55,9 @@ export function createOpenRequests(input: OpenRequestsInput) {
     const channel = channelPlaces().get(threadKey(request.agentId, request.threadId));
     if (channel) return { title: channel.name, target: { kind: "channel", channelId: channel.channelId } } as const;
     const task = input.tasksOf(request.agentId).find((entry) => entry.threadId === request.threadId);
-    return task ? ({ title: task.title, target: { kind: "thread", taskId: task.id } } as const) : undefined;
+    return task
+      ? ({ title: plainTaskTitle(task.title) || task.title, target: { kind: "thread", taskId: task.id } } as const)
+      : undefined;
   };
   const untimed = createMemo((): SidebarOpenRequest[] => {
     const agents = new Map(input.agents().map((agent) => [agent.id, agent]));

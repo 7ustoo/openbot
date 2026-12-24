@@ -85,6 +85,7 @@ import { useServerSettings } from "./features/servers/server-settings";
 import { useServerSwitch } from "./features/servers/server-switch";
 import { useServers } from "./features/servers/servers-context";
 import { serversPort } from "./features/servers/servers-port";
+import { runsOnThisComputer } from "./features/settings/keep-awake-offer";
 import { McpInstallLinkPrompt } from "./features/settings/McpInstallLinkPrompt";
 import type { HostProviderSettings } from "./features/settings/ProviderSettingsSection";
 import { useSettings } from "./features/settings/settings-context";
@@ -1352,7 +1353,9 @@ function AppSettings(props: AccountProps) {
         onGetMobileConnectLink={auth.getMobileConnectLink}
         onCreateMobileConnectLink={auth.createMobileConnectLink}
         onRevokeMobileConnectLink={auth.revokeMobileConnectLink}
-        onListMobileConnectedDevices={() => auth.listMobileConnectedDevices(activeServer()?.id ?? LOCAL_SERVER_ID)}
+        onListMobileConnectedDevices={() =>
+          auth.listMobileConnectedDevices(activeServer()?.id ?? LOCAL_SERVER_ID, runsOnThisComputer(activeServer()))
+        }
         onRevokeMobileConnectedDevice={auth.revokeMobileConnectedDevice}
         onGetRemoteNetworkRoute={() => settingsPort().getRemoteNetworkRoute()}
         onSetRemoteNetworkRoute={(route) => settingsPort().setRemoteNetworkRoute({ route })}

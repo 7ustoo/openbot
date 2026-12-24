@@ -2775,12 +2775,15 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     const currentActiveServer = () =>
       serversRef.current.find((server) => server.id === activeServerIdRef.current) ?? EMPTY_SERVER;
     const readyToCreate = async (serverId: string) => {
-      try {
-        await connectionWaits.whenReady(serverId);
-      } catch (error) {
-        if (!stoppedInBackground(error)) throw error;
-        await untilActive();
-        await connectionWaits.whenOnlineAgain(serverId);
+      let connected = connectionWaits.whenReady(serverId);
+      for (;;) {
+        try {
+          return await connected;
+        } catch (error) {
+          if (!stoppedInBackground(error)) throw error;
+          await untilActive();
+          connected = connectionWaits.whenOnlineAgain(serverId);
+        }
       }
     };
     const currentPinnedAgentIds = () =>
@@ -3172,11 +3175,11 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         );
       },
       createAgent: async (input: NewAgentInput) => {
-        const serverId = currentActiveServer().id;
+        const serverId = input.serverId ?? currentActiveServer().id;
         if (serverId) await readyToCreate(serverId);
         const firstTask = input.firstTask?.trim() ?? "";
         const welcome = hasCapability(serverCapabilities.current, serverId, AGENT_WELCOME_CAPABILITY);
-        const body = {
+        const profile = {
           name: input.name,
           description: input.description,
           avatarSeed: input.avatarSeed,
@@ -3186,7 +3189,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             firstTask,
             welcome ? { locale: currentText().locale } : null,
           ),
-          ...(input.provider &&
+        };
+        const runtime =
+          input.provider &&
           input.model &&
           hasCapability(serverCapabilities.current, serverId, TEAM_AGENT_CREATE_MODEL_CAPABILITY)
             ? {
@@ -3194,10 +3199,10 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
                 model: input.model,
                 ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}),
               }
-            : {}),
-        };
+            : {};
+        const body = { ...profile, ...runtime };
         const operation = hasCapability(serverCapabilities.current, serverId, AGENT_CREATE_OPERATION_CAPABILITY)
-          ? createOperationId([serverId, body])
+          ? createOperationId([serverId, profile, input.automaticRuntime ? {} : runtime])
           : null;
         const created = await request(
           "POST",

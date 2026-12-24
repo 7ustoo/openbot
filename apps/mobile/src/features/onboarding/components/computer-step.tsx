@@ -25,6 +25,8 @@ import { Check, Copy, Mail, RefreshCw } from "@/shared/ui/icons";
 
 const DOWNLOAD_LINK_TEXT = DOWNLOAD_URL.replace("https://", "");
 
+const EMAIL_REST_MS = 30_000;
+
 type EmailState = "idle" | "sending" | "sent" | "rate_limited" | "failed";
 type CheckState = "idle" | "checking" | "not_found" | "failed";
 
@@ -41,9 +43,16 @@ export function ComputerStep({ motion, connecting }: { motion: OnboardingMotion;
   const address = session?.user.email ?? "";
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState<EmailState>("idle");
+  const [emailResting, setEmailResting] = useState(false);
   const [check, setCheck] = useState<CheckState>("idle");
   const serversRef = useRef(servers);
   serversRef.current = servers;
+
+  useEffect(() => {
+    if (!emailResting) return;
+    const timer = setTimeout(() => setEmailResting(false), EMAIL_REST_MS);
+    return () => clearTimeout(timer);
+  }, [emailResting]);
 
   useEffect(() => {
     let away = false;
@@ -63,11 +72,12 @@ export function ComputerStep({ motion, connecting }: { motion: OnboardingMotion;
   };
 
   const sendEmail = async () => {
-    if (!session || email === "sending") return;
+    if (!session || email === "sending" || emailResting) return;
     void haptics.selection();
     setEmail("sending");
     const result = await requestComputerLinkEmail(session).catch(() => "failed" as const);
     setEmail(result);
+    setEmailResting(result === "sent");
     void haptics.notification(result === "sent" ? "success" : "warning");
     mobileAnalytics.track("computer_setup_action", {
       action: "link_emailed",
@@ -172,7 +182,7 @@ export function ComputerStep({ motion, connecting }: { motion: OnboardingMotion;
                   : t("mobile.onboarding.computer.email")
               }
               icon={Mail}
-              disabled={email === "sending" || email === "sent"}
+              disabled={email === "sending" || emailResting}
               appearDelay={glassAfter(STAGGER_MS * 7)}
               onPress={() => void sendEmail()}
             />

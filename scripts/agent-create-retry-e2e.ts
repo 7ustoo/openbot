@@ -440,6 +440,7 @@ async function create(
   token: string,
   marker: string,
   operationId?: unknown,
+  runtime?: { provider: string; model: string },
 ): Promise<{ status: number; id: string | null }> {
   const response = await call("POST", TEAM_API_ROUTES.agents.all, {
     token,
@@ -450,6 +451,7 @@ async function create(
       avatarHue: null,
       initialMessage: `Say hello. ${marker}`,
       ...(operationId === undefined ? {} : { operationId }),
+      ...runtime,
     },
   });
   const id = isRecord(response.body) && typeof response.body.id === "string" ? response.body.id : null;
@@ -647,6 +649,15 @@ try {
     assert.equal(agentIds().length - before, 1, "The host made more than one agent.");
     assert.deepEqual(sent, { messages: 1, turns: 1 }, "The host sent the initial message more than once.");
     return { id, newAgents: agentIds().length - before, ...sent };
+  });
+
+  await step("a retry with a different automatic model gives the first agent", async () => {
+    const before = agentIds().length;
+    const result = await create(ownerToken, "first", operationId, { provider: "claude", model: "sonnet" });
+    assert.equal(result.status, 201);
+    assert.equal(result.id, first.id, "A different model made a second agent.");
+    assert.equal(agentIds().length, before);
+    return { id: result.id };
   });
 
   await step("the same operationId from a different member makes that member's own agent", async () => {

@@ -49,6 +49,11 @@ export function createAutomaticUpdateNotice(options: {
     saveNoticeSeen();
   }
 
+  function openSettings(): void {
+    finish();
+    options.openSettings();
+  }
+
   createEffect(
     () => {
       const status = options.status();
@@ -79,7 +84,7 @@ export function createAutomaticUpdateNotice(options: {
         onDismiss: () => {
           if (shown !== null) finish();
         },
-        action: { label: view.action, onClick: () => options.openSettings() },
+        action: { label: view.action, onClick: openSettings },
       });
     },
   );

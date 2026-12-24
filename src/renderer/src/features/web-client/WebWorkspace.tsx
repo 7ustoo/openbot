@@ -449,8 +449,8 @@ import {
 } from "../conversation/message-delete-access";
 import {
   deliverPendingChannelSend,
-  forgetSendsOfRemovedServers,
-  moveHeldSendsToDrafts,
+  forgetRemovedServers,
+  heldSendsMover,
   pendingSendAttachmentIds,
   pendingSendServer,
 } from "../conversation/pending-send-link";
@@ -978,7 +978,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       ? servers().map(({ id, state }) => ({ id, online: state === "online" }))
       : null,
   );
-  forgetSendsOfRemovedServers(controller.pendingSends, () =>
+  forgetRemovedServers(controller.pendingSends, () =>
     workspace.state.hostsLoaded && !workspace.state.hostsError
       ? { accountId: props.accountId, serverIds: workspace.state.hosts.map((host) => host.hostId) }
       : null,
@@ -4291,7 +4291,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         nextStep={connectionNextStep()}
         lastOnline={workspace.state.hostOffline ? serverLastOnline(server()?.id ?? "") : null}
         waitingMessages={controller.pendingSends.heldCount(server()?.id ?? "")}
-        onEditWaiting={() => moveHeldSendsToDrafts(controller, server()?.id ?? "")}
+        onEditWaiting={heldSendsMover(controller, server()?.id ?? "")}
         reference={connectionDetail()?.reference ?? null}
         phase={phase()}
         remainingSeconds={

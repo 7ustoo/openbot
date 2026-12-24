@@ -18,6 +18,7 @@ import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { WrappedPromoCard } from "@openbot/ui/features/wrapped/WrappedEntry";
 import { useText } from "@openbot/ui/text";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { actionToast } from "../../action-toast";
 import { appPort } from "../../app-port";
 import { type ChatHistoryEntry, chatHistoryKeys } from "../../chat-history";
 import { useLayout } from "../../layout";
@@ -73,7 +74,7 @@ const MOBILE_APP_DISMISSED_STORAGE_KEY = "openbot:mobile-app-card-dismissed";
 const CHROME_EXTENSION_DISMISSED_STORAGE_KEY = "openbot:chrome-extension-card-dismissed";
 
 export function WorkspaceSidebar(props: { peopleEnabled: boolean; primaryAgent?: SidebarPrimaryAgent | undefined }) {
-  const { t } = useText();
+  const { t, errorMessage } = useText();
   const layout = useLayout();
   const platform = usePlatform();
   const channels = useChannels();
@@ -289,6 +290,10 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean; primaryAgent?:
   createSideThreadWaitLoading({ tasks: () => agentTasks, agents: agentList, waits });
   createNewestThreadLoading({ tasks: () => agentTasks, agents: agentList });
   const channelWaits = createMemo(() => sidebarChannelWaits({ channels: visibleChannels(), ...waits() }));
+  const activeServerReachable = () => {
+    const server = activeServer();
+    return server?.kind !== "remote" || server.state === "online";
+  };
   const openRequests = createOpenRequests({
     serverId: activeServerId,
     waits,
@@ -296,9 +301,11 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean; primaryAgent?:
     channels: visibleChannels,
     channelThreads: () => channels.state.threads,
     tasksOf: (agentId) => agentTasks.snapshot(agentId)?.tasks ?? [],
-    canAnswer: agentThreads.canChat,
+    canAnswer: (agentId) => activeServerReachable() && agentThreads.canChat(agentId),
     readTimes: (serverId) => turnsPort().agent.listOpenRequestTimes(serverId),
   });
+  const showAnswerFailure = (error: unknown) =>
+    void actionToast.error(errorMessage(error, t("uiBlock.error.answerFailed")));
   const openRequestChat = (request: SidebarOpenRequest) => {
     const place = openRequests.placeOf(request);
     if (place?.kind === "channel") void channels.open(place.channelId);
@@ -436,9 +443,17 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean; primaryAgent?:
                 media: mediaApproval,
                 sendShortcut: deviceSendShortcut(platform.appInfo()?.platform),
                 onAnswer: (request, answers) =>
-                  answerPromptRequest(request.agent.id, request.threadId, request.requestId, answers),
+                  answerPromptRequest(
+                    request.agent.id,
+                    request.threadId,
+                    request.requestId,
+                    answers,
+                    showAnswerFailure,
+                  ),
                 onRespond: (request, decision) =>
-                  respondToApprovalRequest(request.agent.id, request.requestId, decision),
+                  respondToApprovalRequest(request.agent.id, request.requestId, decision, {
+                    onError: showAnswerFailure,
+                  }),
                 onOpen: openRequestChat,
                 onOpenLink: (url) => void appPort().openUrl(chatLinkAddress(url)),
               }

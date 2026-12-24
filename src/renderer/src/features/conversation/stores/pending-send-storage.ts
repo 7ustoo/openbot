@@ -63,6 +63,12 @@ export function changedSavedSend(event: StorageEvent): SavedSend | null {
   return typeof saved === "object" ? saved.entry : null;
 }
 
+export function deletedSavedSendId(event: StorageEvent): string | null {
+  return event.key?.startsWith(STORAGE_PREFIX) && event.newValue === null
+    ? event.key.slice(STORAGE_PREFIX.length)
+    : null;
+}
+
 export function clearSavedSends(): void {
   for (const id of savedSendIds()) deleteSavedSend(id);
 }

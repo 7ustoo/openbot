@@ -115,3 +115,9 @@ export function saveSetupDraft(accountId: string, serverId: string, draft: First
 export function clearSetupDraft(): void {
   writeSaved(SETUP_DRAFT_STORAGE_KEY, undefined);
 }
+
+export function forgetSetup(serverId?: string): void {
+  const kept = (saved: { serverId: string } | undefined) => serverId !== undefined && saved?.serverId !== serverId;
+  if (!kept(readFirstChat())) saveFirstChat(undefined);
+  if (!kept(readSaved(SETUP_DRAFT_STORAGE_KEY, setupDraftSchema))) clearSetupDraft();
+}

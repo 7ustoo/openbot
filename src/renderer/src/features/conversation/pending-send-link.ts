@@ -5,6 +5,7 @@ import { currentText } from "@openbot/ui/text";
 import { createEffect } from "solid-js";
 import { isConnectionDrop } from "../../ui-errors";
 import type { ChannelsPort } from "../channels/channels-port";
+import { forgetFirstRun } from "../first-morning/first-morning-store";
 import { appendRestoredDraft, EMPTY_DRAFT } from "./composer-draft";
 import type { ConversationController } from "./conversation-controller-context";
 import { composerDraftKey } from "./conversation-keys";
@@ -44,25 +45,38 @@ export async function deliverPendingChannelSend(
   }
 }
 
-export function moveHeldSendsToDrafts(
+export function heldSendsMover(
+  controller: Parameters<typeof moveHeldSendsToDrafts>[0],
+  serverId: string,
+): (() => void) | undefined {
+  return controller.pendingSends.movableCount(serverId) > 0
+    ? () => moveHeldSendsToDrafts(controller, serverId)
+    : undefined;
+}
+
+function moveHeldSendsToDrafts(
   controller: Pick<ConversationController, "pendingSends" | "setDrafts" | "setChannelDrafts">,
   serverId: string,
 ): void {
-  for (const send of controller.pendingSends.takeHeld(serverId)) {
+  for (const send of controller.pendingSends.takeMovable(serverId)) {
     const key = composerDraftKey(send.target);
     const setDrafts = send.channel ? controller.setChannelDrafts : controller.setDrafts;
     setDrafts((drafts) => ({ ...drafts, [key]: appendRestoredDraft(drafts[key] ?? EMPTY_DRAFT, send.draft) }));
   }
 }
 
-export function forgetSendsOfRemovedServers(
+export function forgetRemovedServers(
   pendingSends: Pick<PendingSendStore, "forgetServer">,
   listed: () => { accountId: string; serverIds: string[] } | null,
 ): void {
   let known: { accountId: string; serverIds: string[] } | null = null;
   createEffect(listed, (current) => {
     if (current && known?.accountId === current.accountId)
-      for (const id of known.serverIds) if (!current.serverIds.includes(id)) pendingSends.forgetServer(id);
+      for (const id of known.serverIds) {
+        if (current.serverIds.includes(id)) continue;
+        pendingSends.forgetServer(id);
+        forgetFirstRun(id);
+      }
     known = current ?? known;
   });
 }

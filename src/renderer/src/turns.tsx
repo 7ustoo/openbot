@@ -274,11 +274,12 @@ const Turns = createSimpleContext({
       threadId: string | null,
       requestId: string | number,
       answers: Record<string, string[]>,
+      onError?: PromptAnswerOptions["onError"],
     ): Promise<boolean> {
       const prompt = pendingPrompts()[attentionKey(agentId, threadId)];
       if (prompt?.type !== "prompt" || String(prompt.requestId) !== String(requestId)) return false;
       const own = agentList().some((agent) => agent.id === agentId && agent.threadId === threadId);
-      return submitPromptAnswers(agentId, own ? agentId : attentionKey(agentId, threadId), prompt, answers);
+      return submitPromptAnswers(agentId, own ? agentId : attentionKey(agentId, threadId), prompt, answers, onError);
     }
 
     async function submitPromptAnswers(

@@ -1,6 +1,6 @@
 import { createSignal, untrack } from "solid-js";
 import { z } from "zod";
-import { readSaved, writeSaved } from "../onboarding/first-run-storage";
+import { forgetSetup, readSaved, writeSaved } from "../onboarding/first-run-storage";
 import { firstMorningGroup } from "./first-morning-plan";
 
 const STORAGE_KEY = "openbot:first-morning";
@@ -19,6 +19,7 @@ const targetShape = {
 
 const recordSchema = z.discriminatedUnion("stage", [
   z.object({ ...targetShape, stage: z.literal("waiting") }),
+  z.object({ ...targetShape, stage: z.literal("declined") }),
   z.object({ ...targetShape, stage: z.literal("offered"), task: z.string(), seen: z.boolean().optional() }),
   z.object({
     ...targetShape,
@@ -40,6 +41,7 @@ export interface FirstMorningTarget {
 }
 
 function isFresh(record: FirstMorningRecord): boolean {
+  if (record.stage === "declined") return true;
   const since = Date.parse("acceptedAt" in record ? record.acceptedAt : record.startedAt);
   const days = "acceptedAt" in record ? TRACK_DAYS : OFFER_DAYS;
   return Date.now() - since < days * DAY_MS;
@@ -56,15 +58,30 @@ const [record, showRecord] = createSignal<FirstMorningRecord | undefined>(readRe
 
 export const firstMorningRecord = record;
 
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) showRecord(readRecord());
+  });
+
 export function saveFirstMorning(next: FirstMorningRecord | undefined): void {
   writeSaved(STORAGE_KEY, next);
   showRecord(next);
 }
 
+export function declineFirstMorning({ accountId, serverId, agentId, group, startedAt }: FirstMorningRecord): void {
+  saveFirstMorning({ accountId, serverId, agentId, group, startedAt, stage: "declined" });
+}
+
+export function forgetFirstRun(serverId?: string): void {
+  if (serverId === undefined || untrack(record)?.serverId === serverId) saveFirstMorning(undefined);
+  forgetSetup(serverId);
+}
+
 export function startFirstMorning(target: FirstMorningTarget): void {
   const group = firstMorningGroup(target.accountId);
   const current = untrack(record);
-  if (!group || (current && "routineId" in current && current.accountId === target.accountId)) return;
+  const answered = current && ("routineId" in current || current.stage === "declined");
+  if (!group || (answered && current.accountId === target.accountId)) return;
   const { setupTask, ...ids } = target;
   saveFirstMorning({
     ...ids,

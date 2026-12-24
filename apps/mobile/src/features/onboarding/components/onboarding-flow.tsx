@@ -411,6 +411,8 @@ export function OnboardingFlow({ onFinish }: { onFinish: (welcome?: WelcomeHandO
         avatarSeed: draft.seed,
         avatarHue: draft.hue,
         avatarColor: draft.color,
+        serverId: activeServer.id,
+        automaticRuntime: !chosen && checked.state === "other",
         ...(chosen ?? (checked.state === "other" ? checked.other : {})),
       });
       setCreated({ agentId, withTask: firstTask.trim().length > 0 });

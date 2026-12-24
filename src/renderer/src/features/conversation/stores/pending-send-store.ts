@@ -8,6 +8,7 @@ import type { ComposerDraft, ConversationTarget, SendMessageResult } from "../co
 import {
   changedSavedSend,
   clearSavedSends,
+  deletedSavedSendId,
   deleteSavedSend,
   readSavedSend,
   readSavedSends,
@@ -108,6 +109,10 @@ export function pendingSendRestorable({ draft }: PendingSend): boolean {
 
 export function pendingSendHeld(send: PendingSend): boolean {
   return send.state === "waiting" && send.held;
+}
+
+function pendingSendMovable(send: PendingSend): boolean {
+  return pendingSendHeld(send) && pendingSendRestorable(send) && send.firstAttemptAt === null;
 }
 
 export function pendingSendRemovable(send: PendingSend): boolean {
@@ -520,7 +525,22 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
     publish(key);
   }
 
-  function takeFromClosedWindow(event: StorageEvent): void {
+  function dropFinishedElsewhere(clientMessageId: string): void {
+    for (const key of queues.keys()) {
+      const send = find(key, clientMessageId);
+      if (!send || send.state === "sending" || send.state === "sent") continue;
+      drop(key, send);
+      publish(key);
+      pump(key);
+    }
+  }
+
+  function takeSavedChange(event: StorageEvent): void {
+    const finishedId = deletedSavedSendId(event);
+    if (finishedId) {
+      dropFinishedElsewhere(finishedId);
+      return;
+    }
     const saved = changedSavedSend(event);
     if (!saved || saved.inOtherWindow || saved.accountId !== link?.accountId) return;
     take(saved);
@@ -534,10 +554,10 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
       if (savedIds.has(send.clientMessageId)) writeSavedSend(savedSend(send, accountId, false));
   }
 
-  if (saving === "restore") window.addEventListener("storage", takeFromClosedWindow);
+  if (saving === "restore") window.addEventListener("storage", takeSavedChange);
   if (saving === "window") window.addEventListener("pagehide", leaveToMainWindow);
   onCleanup(() => {
-    window.removeEventListener("storage", takeFromClosedWindow);
+    window.removeEventListener("storage", takeSavedChange);
     window.removeEventListener("pagehide", leaveToMainWindow);
     closed = true;
     link = null;
@@ -566,15 +586,18 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
     clearSavedSends();
   }
 
-  function takeHeld(serverId: string): PendingSend[] {
-    return dropRemote((send) => send.target.serverId === serverId && pendingSendHeld(send));
+  function takeMovable(serverId: string): PendingSend[] {
+    return dropRemote((send) => send.target.serverId === serverId && pendingSendMovable(send));
   }
 
-  function heldCount(serverId: string): number {
+  function countOn(serverId: string, matches: (send: PendingSend) => boolean): number {
     return Object.values(sends)
       .flat()
-      .filter((send) => send.target.serverId === serverId && pendingSendHeld(send)).length;
+      .filter((send) => send.target.serverId === serverId && matches(send)).length;
   }
+
+  const heldCount = (serverId: string) => countOn(serverId, pendingSendHeld);
+  const movableCount = (serverId: string) => countOn(serverId, pendingSendMovable);
 
   function settle(target: ConversationTarget, drawnIds: ReadonlySet<string>): void {
     const key = composerDraftKey(target);
@@ -614,8 +637,9 @@ export function createPendingSendStore(saving: PendingSendSaving = "none") {
     resume,
     forgetServer,
     forgetAccount,
-    takeHeld,
+    takeMovable,
     heldCount,
+    movableCount,
   };
 }
 

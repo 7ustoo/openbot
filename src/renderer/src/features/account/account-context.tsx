@@ -6,7 +6,6 @@ import {
   type AvatarImageInput,
   type CentralAuthState,
   keepUsageCredits,
-  LOCAL_SERVER_ID,
   withReadCredits,
 } from "@openbot/contracts/ipc";
 import { currentText } from "@openbot/ui/text";
@@ -14,6 +13,7 @@ import { createMemo, createSignal, createStore, flush, onCleanup, onSettled } fr
 import { type DesktopAnalyticsProperties, desktopAnalytics } from "../../analytics";
 import { createSimpleContext } from "../../simple-context";
 import { clearSavedSends } from "../conversation/stores/pending-send-storage";
+import { forgetFirstRun } from "../first-morning/first-morning-store";
 import { clearServerLastOnline } from "../servers/server-last-online";
 import { requestKeepAwakeOffer } from "../settings/keep-awake-offer";
 import { accountPort } from "./account-port";
@@ -162,6 +162,7 @@ const Auth = createSimpleContext({
         analytics.track("account_sign_out", { result: "succeeded" });
         clearSavedSends();
         clearServerLastOnline();
+        forgetFirstRun();
         applyCentralAuthState(state);
       } catch (error) {
         analytics.track("account_sign_out", {
@@ -267,7 +268,7 @@ const Auth = createSimpleContext({
       return trackMobileConnect("code_shown", () => accountPort().auth.createMobileConnect());
     }
 
-    async function listMobileConnectedDevices(serverId: string) {
+    async function listMobileConnectedDevices(serverId: string, onThisComputer: boolean) {
       const devices = await accountPort().auth.listMobileConnectedDevices(serverId);
       const ids = new Set(devices.map((device) => device.sessionId));
       const known = knownMobileDevices;
@@ -275,7 +276,7 @@ const Auth = createSimpleContext({
         for (const id of ids) {
           if (known.ids.has(id)) continue;
           desktopAnalytics.track("mobile_connect_action", { action: "connected", result: "succeeded" });
-          if (serverId === LOCAL_SERVER_ID) requestKeepAwakeOffer();
+          if (onThisComputer) requestKeepAwakeOffer();
         }
       }
       knownMobileDevices = { serverId, ids };

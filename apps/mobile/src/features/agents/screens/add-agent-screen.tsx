@@ -68,7 +68,7 @@ export function AddAgentScreen() {
     pending.current = true;
     setSaving(true);
     clear();
-    const hostChooses = !chosen && runtime.provider === undefined && workspace().activeServer.id === serverId;
+    const hostChooses = !chosen && runtime.provider === undefined;
     let other: NewAgentModelChoice | null = null;
     try {
       const checked = hostChooses ? await checkReadiness() : HOST_CHOOSES;
@@ -85,9 +85,9 @@ export function AddAgentScreen() {
         avatarSeed,
         avatarHue: avatarColor.hue,
         avatarColor: avatarColor.color,
-        ...(workspace().activeServer.id === serverId
-          ? (chosen ?? (checked.state === "other" ? checked.other : runtime))
-          : {}),
+        serverId,
+        automaticRuntime: !chosen && checked.state === "other",
+        ...(chosen ?? (checked.state === "other" ? checked.other : runtime)),
       });
       void haptics.notification("success");
       setFinished(true);

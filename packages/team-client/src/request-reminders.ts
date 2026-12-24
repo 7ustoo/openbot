@@ -20,7 +20,7 @@ export type RequestReminderStep = "first" | "last";
 export interface RequestReminder {
   serverId: string;
   step: RequestReminderStep;
-  requests: { key: string; request: ReminderRequest }[];
+  requests: (Pick<SavedRequestReminder, "key" | "occurrence" | "sent"> & { request: ReminderRequest })[];
 }
 
 export interface SavedRequestReminder {
@@ -194,7 +194,7 @@ export class RequestReminders {
       reminders.push({
         serverId,
         step: last ? "last" : "first",
-        requests: requests.map(({ key, request }) => ({ key, request })),
+        requests: requests.map(({ key, occurrence, sent, request }) => ({ key, occurrence, sent, request })),
       });
     }
     if (reminders.length === 0) return;

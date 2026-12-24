@@ -72,8 +72,9 @@ interface StoreView {
   connect(link: LinkView | null): void;
   retry(target: typeof TARGET, clientMessageId: string): void;
   remove(target: typeof TARGET, clientMessageId: string): SendView | undefined;
-  takeHeld(serverId: string): { draft: { text: string } }[];
+  takeMovable(serverId: string): { draft: { text: string } }[];
   heldCount(serverId: string): number;
+  movableCount(serverId: string): number;
   forgetServer(serverId: string): void;
 }
 
@@ -325,13 +326,49 @@ const cases: { name: string; run: () => Promise<void> }[] = [
       client.setOnline(false);
       for (const text of ["draft one", "draft two"]) client.write(text);
       assert.deepEqual(
-        client.store.takeHeld(SERVER_ID).map(({ draft }) => draft.text),
+        client.store.takeMovable(SERVER_ID).map(({ draft }) => draft.text),
         ["draft one", "draft two"],
       );
       const restarted = client.restart();
       restarted.setOnline(true);
       assert.deepEqual(restarted.states(), []);
       assert.deepEqual(client.host.messages, ["keep"]);
+    },
+  },
+  {
+    name: "A message that the host can have is not moved to the draft",
+    run: async () => {
+      let client = new Client(new Host(true));
+      client.host.loseNextReply = true;
+      client.setOnline(true);
+      client.write("tried");
+      client.write("new");
+      await until("the first message waits", () => client.states()[0] === "tried:held");
+      client = client.restart();
+      assert.equal(client.store.heldCount(SERVER_ID), 2);
+      assert.equal(client.store.movableCount(SERVER_ID), 1);
+      assert.deepEqual(
+        client.store.takeMovable(SERVER_ID).map(({ draft }) => draft.text),
+        ["new"],
+      );
+      assert.equal(client.store.movableCount(SERVER_ID), 0);
+      client.setOnline(true);
+      await until("the tried message settles", () => client.states().includes("tried:sent"));
+      assert.deepEqual(client.host.messages, ["tried"]);
+    },
+  },
+  {
+    name: "A message that another window finished does not stay in this window",
+    run: async () => {
+      const client = new Client(new Host(true));
+      for (const text of ["finished", "waiting"]) client.write(text);
+      const key = `${SAVED_PREFIX}${client.id("finished")}`;
+      saved.delete(key);
+      window.dispatchEvent(Object.assign(new Event("storage"), { key, newValue: null }));
+      assert.deepEqual(client.states(), ["waiting:held"]);
+      client.setOnline(true);
+      await until("the other message arrives", () => client.states().includes("waiting:sent"));
+      assert.deepEqual(client.host.messages, ["waiting"]);
     },
   },
   {

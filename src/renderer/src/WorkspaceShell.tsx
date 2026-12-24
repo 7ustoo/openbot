@@ -27,7 +27,7 @@ import { ConnectorsProvider } from "./features/connectors/connectors-context";
 import { useConversation } from "./features/conversation/conversation-context";
 import { useConversationController } from "./features/conversation/conversation-controller-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
-import { moveHeldSendsToDrafts } from "./features/conversation/pending-send-link";
+import { heldSendsMover } from "./features/conversation/pending-send-link";
 import { WorkspaceConversation } from "./features/conversation/WorkspaceConversation";
 import { WorkspaceDirectConversation } from "./features/conversation/WorkspaceDirectConversation";
 import { useCustomAgentUsagePolling } from "./features/custom-agents/custom-agent-usage-polling";
@@ -469,7 +469,7 @@ export function WorkspaceShell(props: {
       nextStep={memberComputerOffline() ? offlineNextStep(activeServer()?.role) : null}
       lastOnline={hostUnavailable() ? serverLastOnline(activeServer()?.id ?? "") : null}
       waitingMessages={controller.pendingSends.heldCount(activeServer()?.id ?? "")}
-      onEditWaiting={() => moveHeldSendsToDrafts(controller, activeServer()?.id ?? "")}
+      onEditWaiting={heldSendsMover(controller, activeServer()?.id ?? "")}
       reference={connectionFailure()?.reference ?? null}
       updateVersion={activeServer()?.hostRestart?.version ?? null}
       phase={connectionPhase()}

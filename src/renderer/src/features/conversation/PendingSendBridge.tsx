@@ -6,7 +6,7 @@ import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
 import {
   deliverPendingChannelSend,
-  forgetSendsOfRemovedServers,
+  forgetRemovedServers,
   pendingSendAttachmentIds,
   pendingSendServer,
 } from "./pending-send-link";
@@ -60,7 +60,7 @@ export function PendingSendBridge(): null {
 export function createRemovedServerForgetting(pendingSends: PendingSendStore): void {
   const { servers, serversLoaded, serversLoadFailed } = useServers();
   const { centralAuth } = useAuth();
-  forgetSendsOfRemovedServers(pendingSends, () => {
+  forgetRemovedServers(pendingSends, () => {
     const auth = centralAuth();
     if (auth.status !== "signed_in" || !serversLoaded() || serversLoadFailed()) return null;
     return { accountId: auth.user.id, serverIds: servers().map((server) => server.id) };

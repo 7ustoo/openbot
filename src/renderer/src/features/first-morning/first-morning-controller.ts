@@ -19,7 +19,12 @@ import {
   nextMorning,
   weeklyMorningPlan,
 } from "./first-morning-plan";
-import { type AcceptedFirstMorning, firstMorningRecord, saveFirstMorning } from "./first-morning-store";
+import {
+  type AcceptedFirstMorning,
+  declineFirstMorning,
+  firstMorningRecord,
+  saveFirstMorning,
+} from "./first-morning-store";
 
 const TRACKED_RUNS = 20;
 
@@ -80,7 +85,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
     const current = routines.find(({ id }) => id === routineId);
     if (!current) {
       if (!saved.firstRunDone) trackFirstMorning("undone", saved.group, serverKind());
-      saveFirstMorning(undefined);
+      declineFirstMorning(saved);
       return;
     }
     setRoutine(current);
@@ -186,7 +191,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
     const saved = untrack(record);
     if (saved?.stage !== "offered") return;
     trackFirstMorning("declined", saved.group, serverKind());
-    saveFirstMorning(undefined);
+    declineFirstMorning(saved);
   }
 
   function shown(): void {
@@ -208,7 +213,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
     await source.remove(saved.routineId);
     if (untrack(accepted)?.routineId !== saved.routineId) return;
     trackFirstMorning("undone", saved.group, serverKind());
-    saveFirstMorning(undefined);
+    declineFirstMorning(saved);
   }
 
   async function changeToWeekly(): Promise<void> {
@@ -218,15 +223,15 @@ export function createFirstMorning(chat: FirstMorningChat) {
     const current = (await source.list()).find(({ id }) => id === saved.routineId);
     if (!current) return;
     const { schedule, endsAt } = weeklyMorningPlan(routineScheduleOf(current), current.timezone, new Date());
-    if (!source.endTimeInSave) await source.setEndTime?.(current.id, endsAt);
     const { routine: changed } = await source.save({
       ...routineActiveSaveInput(current, true),
       schedule,
       trigger: { kind: "schedule", schedule },
       ...(source.endTimeInSave ? { endsAt } : {}),
     });
+    if (!source.endTimeInSave) await source.setEndTime?.(current.id, endsAt);
     trackFirstMorning("changed_weekly", saved.group, serverKind());
-    setRoutine(changed);
+    setRoutine(source.endTimes ? { ...changed, endsAt } : changed);
   }
 
   function trackChoice(action: "changed_time" | "phone" | "keep_awake"): void {
