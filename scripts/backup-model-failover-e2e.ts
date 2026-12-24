@@ -3069,9 +3069,14 @@ try {
   await check("a refused sign-in keeps the message for a retry on another provider", async () => {
     failing([]);
     writeFileSync(usageWindowFile, "");
-    writeFileSync(usageReadModeFile, "");
+    writeFileSync(usageReadModeFile, "used:0");
     await restart();
-    await waitFor("Codex to be ready", () => service.listModels().some((option) => option.provider === "codex"));
+    await waitFor(
+      "Codex to be ready",
+      () =>
+        service.listModels().some((option) => option.provider === "codex") &&
+        service.getStatus().providers?.some((row) => row.id === "codex" && row.state === "available"),
+    );
     const agent = await withBackup("SameAccountRefuser");
     const { threadId } = agentOf(agent.id);
     const since = events.length;
@@ -3093,7 +3098,7 @@ try {
       `The retry offers only other sign-ins: ${JSON.stringify(offer.models)}`,
     );
     const model = offer.models.find((choice) => choice.provider === "codex");
-    assert.ok(model, "The other provider that is signed in is on the list.");
+    assert.ok(model, `The other provider that is signed in is on the list: ${JSON.stringify(offer.models)}`);
     const beforeCodex = readLog<CodexTurn>(codexLog).length;
     await runCauseEffect(service.retryTurn({ agentId: agent.id, turnId: offer.turnId, model }));
     await waitFor("the message to run on the other provider", () => status() === "completed");
