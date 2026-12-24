@@ -39,7 +39,8 @@ const PAGE = `<!doctype html><html><body>
 <img id="chart" alt="Chart" width="240" height="120">
 <figure id="figure" style="display:inline-block;position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
 <figure id="board" style="display:inline-block;position:relative;margin:0;width:240px"><img id="map" alt="Map" width="240" height="120" style="display:block"><canvas id="draw" width="240" height="120" style="position:absolute;inset:0;cursor:crosshair"></canvas><div id="spot" style="position:absolute;top:4px;left:4px">Spot</div></figure>
-<div id="slides" style="display:inline-block;position:relative;width:70px"><img alt="Lake" width="70" height="60"><img alt="Hidden" width="70" height="60" style="position:absolute;left:0;top:0;opacity:0"><div id="shade" style="position:absolute;inset:0"></div></div>
+<style>#slides::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#0008)}</style>
+<div id="slides" style="display:inline-block;position:relative;width:70px;background:#222"><img alt="Lake" width="70" height="60"><img alt="Hidden" width="70" height="60" style="position:absolute;left:0;top:0;opacity:0"></div>
 <p id="marks">Marks: 0</p>
 <button id="show-layer" type="button">Show layer</button>
 <div id="layer" style="position:fixed;inset:0;display:none">Layer</div>
@@ -342,7 +343,7 @@ try {
   await page.locator("#layer").waitFor({ state: "hidden", timeout: UI_WAIT_MS });
   await dragOverText(frame, caption.locator("span"));
   await quoteButton.waitFor({ timeout: UI_WAIT_MS });
-  await clickInPage(frame, page.locator("#shade"));
+  await clickInPage(frame, page.locator("#slides"));
   await closeViewer.waitFor({ timeout: UI_WAIT_MS });
   await closeViewer.click();
   await closeViewer.waitFor({ state: "detached", timeout: UI_WAIT_MS });

@@ -504,7 +504,7 @@ if(event.detail<1||dragged(event)||target.isContentEditable||target.closest(cont
 const layers=document.elementsFromPoint(event.clientX,event.clientY);
 const image=layers.find((element)=>element instanceof HTMLImageElement&&!element.closest(imageHolders)&&element.checkVisibility({checkOpacity:true}));
 const holder=image&&[image.parentElement,image.parentElement?.parentElement].find((element)=>element&&element!==document.body&&element!==root&&element.contains(target));
-if(!holder||layers.slice(0,layers.indexOf(image)).some((layer)=>hides(layer,image)))return null;
+if(!holder||layers.slice(0,layers.indexOf(image)).some((layer)=>!layer.contains(image)&&hides(layer,image)))return null;
 const photo=image.getBoundingClientRect(),card=holder.getBoundingClientRect(),overlay=target.getBoundingClientRect();
 return within(overlay,photo)||(photo.height>=card.height*0.75&&within(overlay,card))?image:null;
 };
