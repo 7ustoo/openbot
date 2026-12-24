@@ -377,6 +377,37 @@ async function checkDiagramPermission(page: Page) {
   report.checks.push("A different diagram needs a new click when remote content is off.");
 }
 
+async function checkDiagramMath(page: Page) {
+  const diagrams = {
+    math: ['  A["one<br>two"] --> B["Mean<br>$$x_1$$"]', '  B --> C["Loss $$\\frac{a}{b}$$ per step $$p<0.05$$"]'],
+    price: ['  A["Cheap $$ to $$$ place"] --> B["Go"]'],
+    broken: ['  A["Input"] --> B["$$\\frac{a$$"]'],
+  };
+  for (const [name, lines] of Object.entries(diagrams)) {
+    await reply(page, `Next ${name}`);
+    await page.getByText(`Next ${name}`).waitFor();
+    await reply(page, ["```mermaid", "flowchart LR", ...lines, "```"].join("\n"));
+    const image = page.getByRole("img", { name: "Mermaid diagram" });
+    const load = page.getByRole("button", { name: "Load diagram" });
+    await image.or(load).waitFor();
+    if (await load.isVisible()) await load.click();
+    await image.waitFor();
+    const drawn = await image.evaluate(async (node) => {
+      if (!(node instanceof HTMLImageElement)) throw new Error("The diagram is not a picture.");
+      await node.decode();
+      const svg = new DOMParser().parseFromString(
+        decodeURIComponent(node.src.slice(node.src.indexOf(",") + 1)),
+        "image/svg+xml",
+      );
+      return { formulas: svg.getElementsByTagName("math").length, text: svg.documentElement.textContent ?? "" };
+    });
+    assert.equal(drawn.formulas, name === "math" ? 3 : 0, name);
+    assert.equal(drawn.text.includes("$$"), name !== "math", name);
+    await page.screenshot({ path: resolve(OUT, `diagram-${name}.png`) });
+  }
+  report.checks.push("Formulas in a diagram are drawn. A price label and a broken formula stay as text.");
+}
+
 async function checkLongReply(page: Page) {
   const code = "one two three four five ".repeat(900);
   await reply(page, ["## Labels", "", "```txt labels.txt", code, "```", "", "## End of labels"].join("\n"));
@@ -456,6 +487,7 @@ try {
   await checkTableBoundaries(page);
   await checkWrapperTags(page);
   await checkNestedMarkdown(page);
+  await checkDiagramMath(page);
   await checkLongReply(page);
   await checkImageAfterTable(page);
   await page.setViewportSize({ width: 380, height: 820 });
