@@ -903,9 +903,10 @@ gives the text to the running turn and cancels the queued copy, so no new turn s
 hold does not apply. The question card shows the answer.
 
 Text with no mark keeps the usual path: it closes the question and waits as a new turn. This is the text
-of a voice call, a card button, a script, an MCP client, an older client and the phone. A voice call
-finds its spoken reply by the ID of its message, so the host must not cancel that message. A message
-with a file, a tag, a reply or a slash command, and a run in the main chat, also keep the usual path.
+of a voice call, a card button, the agent dock, a script, an MCP client, an older client and the phone.
+A voice call finds its spoken reply by the ID of its message, so the host must not cancel that message.
+A message with a file, a tag, a reply or a slash command, and a run in the main chat, also keep the
+usual path.
 
 The answer goes only to a question that takes free text (`takesFreeText`): the OpenBot question tool and
 the question of Claude. A dialog of a Pi extension, an ACP form and the own question of another provider
