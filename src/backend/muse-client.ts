@@ -7,6 +7,7 @@ import {
   type SpawnedMspConnection,
   spawnMspConnection,
 } from "@muse-code/sdk";
+import { agentProviderName } from "@openbot/contracts/agent-providers";
 import { attachmentMimeTypeForName } from "@openbot/contracts/attachment-files";
 import { isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -17,7 +18,13 @@ import { shownFailureDetail } from "./acp-flavor";
 import { secretElicitationField } from "./agent/prompts";
 import { TurnContext } from "./agent/turn-context";
 import { USAGE_LIMIT_METHOD } from "./agent/usage-limit-gate";
-import { type AgentClient, type AgentProvider, type DiagnosticOrigin, RequestTimeoutError } from "./agent-client";
+import {
+  type AgentClient,
+  type AgentProvider,
+  type DiagnosticOrigin,
+  ProviderStoppedError,
+  RequestTimeoutError,
+} from "./agent-client";
 import { type AgentCliInfo, cliPathEnvironment, cliSpawnTarget } from "./cli";
 import { runCauseEffect } from "./effect-boundary";
 import { type DynamicToolNamespace, LocalMcpBridge, type LocalMcpSession } from "./local-mcp-bridge";
@@ -247,7 +254,10 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
     decoder: ResponseDecoder<T>,
     timeoutMs?: number,
   ): Effect.fn.Return<T, ProviderClientOperationError> {
-    if (!this.#running) return yield* providerFailure(new Error(sourceText("error.provider.museStopped")));
+    if (!this.#running)
+      return yield* method === "turn/start"
+        ? this.#stoppedBeforeStart()
+        : providerFailure(new Error(sourceText("error.provider.museStopped")));
     const waitMs = timeoutMs ?? this.#options.requestTimeoutMs ?? 30_000;
     const dispatched = this.#dispatch(method, params, waitMs);
     const response = yield* this.#opensProcess(method, params)
@@ -255,6 +265,13 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
       : dispatched.pipe(this.#within(method, waitMs));
     return yield* providerSync(() => decoder(response));
   });
+
+  #stoppedBeforeStart(): ProviderClientOperationError {
+    const provider = agentProviderName(this.provider);
+    return providerFailure(
+      new ProviderStoppedError(provider, sourceText("error.provider.stoppedBeforeStart", { provider })),
+    );
+  }
 
   #opensProcess(method: string, params: unknown): boolean {
     return (
@@ -749,10 +766,15 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
   ) {
     const thread = yield* this.#thread(params);
     if (thread.turn) return yield* providerFailure(new Error(sourceText("error.provider.museBusy")));
-    const host = yield* this.#ensureHost();
     const model = getString(params, "model");
-    if (model && model !== "default")
-      yield* this.#command("session/setModel", { sessionId: thread.id, model: { modelId: model, providerId: "meta" } });
+    const setModel =
+      model && model !== "default"
+        ? this.#command("session/setModel", { sessionId: thread.id, model: { modelId: model, providerId: "meta" } })
+        : Effect.void;
+    const host = yield* this.#ensureHost().pipe(
+      Effect.tap(() => setModel),
+      Effect.mapError((failure) => (this.#stopping ? this.#stoppedBeforeStart() : failure)),
+    );
     const input = compact ? [] : yield* musePrompt(params);
     const sendInstructions = !compact && thread.instructions && thread.instructionsSent !== thread.instructions;
     if (sendInstructions) this.#turnContext.resend(thread.id);

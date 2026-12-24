@@ -1794,7 +1794,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         return yield* providerSync(() => decoder(response));
       }
       case "turn/start": {
-        const response = yield* this.#startTurnEffect(params);
+        const response = yield* this.#startTurnEffect(params).pipe(
+          Effect.mapError((failure) => (this.#running ? failure : this.#stoppedBeforeStart())),
+        );
         return yield* providerSync(() => decoder(response));
       }
       case "turn/steer": {

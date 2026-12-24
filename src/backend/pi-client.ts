@@ -568,7 +568,10 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     decoder: ResponseDecoder<T>,
     timeoutMs?: number,
   ): Effect.fn.Return<T, ProviderClientOperationError> {
-    if (!this.running) return yield* providerFailure(new Error(sourceText("error.provider.piStopped")));
+    if (!this.running)
+      return yield* method === "turn/start"
+        ? this.#stoppedBeforeStart()
+        : providerFailure(new Error(sourceText("error.provider.piStopped")));
     let response: unknown;
     switch (method) {
       case "initialize":
@@ -645,13 +648,15 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
             : this.#keptModelListing?.models;
           if (listed?.some((entry) => entry.model === model)) yield* this.#releaseIdle(live);
         }
-        const thread = yield* this.#thread(id, params).pipe(
+        response = yield* this.#thread(id, params).pipe(
+          Effect.flatMap((thread) =>
+            thread.gate.withPermit<unknown, ProviderClientOperationError, never>(
+              method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
+            ),
+          ),
           Effect.mapError((failure) =>
             method === "turn/start" && !this.#running ? this.#stoppedBeforeStart() : failure,
           ),
-        );
-        response = yield* thread.gate.withPermit(
-          method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
         );
         break;
       }
