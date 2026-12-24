@@ -411,6 +411,7 @@ function deliveryModeTools(tools: readonly unknown[]): Set<string> {
 }
 
 function isDesktopCall(args: DynamicRecord): boolean {
+  if ("target" in args) return isDynamicRecord(args.target) && args.target.kind === "desktop";
   return args.scope === "desktop" && !TARGET_KEYS.some((key) => key in args);
 }
 

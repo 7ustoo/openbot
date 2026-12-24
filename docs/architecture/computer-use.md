@@ -755,16 +755,17 @@ earlier app comes back. A shared Mac adds the rule to its own `computer_tools` a
 does not know the macOS version of that Mac. The tap knows the input tools before the first tool list, so
 a shared Mac also gets foreground input when the agent did not call `computer_tools` in this app run.
 
-On macOS 14, the tap changes only `click`, `double_click`, `right_click`, `drag`, `scroll`, `press_key`, `hotkey`,
-`type_text` and `run_steps`. A foreground mode also tells the macOS driver that the user agreed to an
-effect, so the browser tools and desktop calls keep the mode that the agent sent. `browser_prepare` with an
-existing profile is refused in the background when the browser would come in front of the user's app. A call with
-`scope: "desktop"` and no window is refused when it would move the user's pointer into an app that is not in
-front; it posts no record. A batch keeps its mode only when all its steps are such calls, because a step
-takes the window of an earlier step. `browser_prepare` can still post the unsafe record in one case: a
-background attach to a browser window on another Space that needs the remote debugging setup. So the rule
-tells the agent to ask the user first, and then to use the foreground. When a driver release
-with trycua/cua#9743 (or #9724) is pinned, the rewrite and the rule can go.
+On macOS 14, the tap changes only `click`, `double_click`, `right_click`, `drag`, `scroll`, `press_key`,
+`hotkey`, `type_text` and `run_steps`. A foreground mode also tells the macOS driver that the user agreed
+to an effect, so the browser tools and desktop calls keep the mode that the agent sent. `browser_prepare`
+with an existing profile is refused in the background when the browser would come in front of the user's
+app. A desktop call (`scope: "desktop"` with no window, or `target.kind` `desktop`) is refused when it
+would move the user's pointer into an app that is not in front; it posts no record. A batch keeps its
+mode only when all its steps are such calls, because a step takes the window of an earlier step.
+`browser_prepare` can still post the unsafe record in one case: a background attach to a browser window
+on another Space that needs the remote debugging setup. So the rule tells the agent to ask the user
+first, and then to use the foreground. When a driver release with trycua/cua#9743 (or #9724) is pinned,
+the rewrite and the rule can go.
 
 iPhone Mirroring (`com.apple.ScreenContinuity`) drops the window routes of drivers 0.52.9 to 0.78.0 on macOS 26,
 and the driver answers `unverifiable` (#14837). A background click stamps the screen point, which

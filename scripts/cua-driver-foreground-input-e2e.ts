@@ -59,8 +59,12 @@ const IN_FRONT = { delivery_mode: "foreground" };
 const MAC_WINDOW = { pid: 1, window_id: 2 };
 const MAC_POINT = { x: 3, y: 4 };
 const DESKTOP_POINT = { scope: "desktop", ...MAC_POINT };
+const DESKTOP_TARGET = { target: { kind: "desktop", display_id: "primary" }, ...MAC_POINT };
+const WINDOW_TARGET = { target: { kind: "window", ...MAC_WINDOW }, ...MAC_POINT };
 const EXISTING_PROFILE = { ...MAC_WINDOW, strategy: { type: "existing_profile" } };
-const DESKTOP_STEPS = { steps: [{ tool: "click", args: DESKTOP_POINT }, { scroll: DESKTOP_POINT }] };
+const DESKTOP_STEPS = {
+  steps: [{ tool: "click", args: DESKTOP_POINT }, { scroll: DESKTOP_POINT }, { click: DESKTOP_TARGET }],
+};
 const MIXED_STEPS = { steps: [{ tool: "click", args: MAC_WINDOW }, { click: DESKTOP_POINT }] };
 const MACOS_CALLS: { name: string; sent: DynamicRecord; reaches: DynamicRecord }[] = [
   { name: "click", sent: { element_token: "s:1" }, reaches: { element_token: "s:1", ...IN_FRONT } },
@@ -72,6 +76,13 @@ const MACOS_CALLS: { name: string; sent: DynamicRecord; reaches: DynamicRecord }
     reaches: { ...DESKTOP_POINT, ...MAC_WINDOW, ...IN_FRONT },
   },
   { name: "click", sent: DESKTOP_POINT, reaches: DESKTOP_POINT },
+  { name: "click", sent: DESKTOP_TARGET, reaches: DESKTOP_TARGET },
+  { name: "click", sent: WINDOW_TARGET, reaches: { ...WINDOW_TARGET, ...IN_FRONT } },
+  {
+    name: "click",
+    sent: { ...WINDOW_TARGET, scope: "desktop" },
+    reaches: { ...WINDOW_TARGET, scope: "desktop", ...IN_FRONT },
+  },
   { name: "run_steps", sent: DESKTOP_STEPS, reaches: DESKTOP_STEPS },
   { name: "run_steps", sent: MIXED_STEPS, reaches: { ...MIXED_STEPS, ...IN_FRONT } },
   { name: "browser_prepare", sent: EXISTING_PROFILE, reaches: EXISTING_PROFILE },
