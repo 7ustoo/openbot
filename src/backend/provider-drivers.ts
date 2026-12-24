@@ -120,6 +120,7 @@ import {
   openCodeUserConfigHasMediaSetup,
   openCodeUserExperimental,
 } from "./opencode-agent-defaults";
+import { OpenCodeAuthFileKeysOfProcess } from "./opencode-auth-file-keys";
 import {
   CUSTOM_ENDPOINT_SILENCE_MS,
   type CustomProviderSource,
@@ -835,10 +836,26 @@ function savedGoKeyPlugin(cli: AgentCliInfo, context: ProviderClientContext): st
     : null;
 }
 
-function openCodeSecrets(context: ProviderClientContext): () => readonly string[] {
+function openCodeAuthFileKeys(cli: AgentCliInfo, context: ProviderClientContext): OpenCodeAuthFileKeysOfProcess {
+  return new OpenCodeAuthFileKeysOfProcess(
+    cli.source === "managed" && !context.accountEnvironment
+      ? {
+          env: () => ({ ...process.env, ...context.agentEnvironment?.() }),
+          customProviderIds: () => openCodeEndpoints(context)().map((endpoint) => endpoint.id),
+          stateDirectory: context.providerStateDirectory,
+          cliVersion: cli.version,
+        }
+      : null,
+  );
+}
+
+function openCodeSecrets(
+  context: ProviderClientContext,
+  authFileKeys: OpenCodeAuthFileKeysOfProcess,
+): () => readonly string[] {
   const endpointSecrets = openCodeEndpointSecrets(context);
   const accountKey = context.accountEnvironment?.[OPENCODE_ACCOUNT_KEY_VARIABLE];
-  return () => (accountKey ? [...endpointSecrets(), accountKey] : endpointSecrets());
+  return () => [...endpointSecrets(), ...(accountKey ? [accountKey] : []), ...authFileKeys.secrets()];
 }
 
 function piProfileClient(
@@ -1136,8 +1153,9 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       readPlanUsage: (key) => readOpenCodeGoUsage(key),
       keyCoversSomeModels: true,
     },
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      const authFileKeys = openCodeAuthFileKeys(cli, context);
+      return new AcpAgentClient(cli, timeout, {
         launchProcess: context.launchProcess,
         hostedPlan: context.hostedPlan,
         promptSuggestions: context.promptSuggestions,
@@ -1146,7 +1164,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         argv: ["acp"],
         env: {},
         encodesModelIds: "afterProvider",
-        redactValues: openCodeSecrets(context),
+        redactValues: openCodeSecrets(context, authFileKeys),
         ...(confinement ? { confine: (target) => confineSpawnTarget(target, confinement, openCodeStatePaths()) } : {}),
         extraEnv: () => {
           const agentEnvironment = context.agentEnvironment?.();
@@ -1173,6 +1191,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
               openCodeGoKey(context),
               {
                 goKey: savedGoKeyPlugin(cli, context),
+                authFile: authFileKeys.sent(),
                 nulText: writeOpenCodePlugin(OPENCODE_NUL_TEXT_PLUGIN, context.providerStateDirectory, cli.version),
               },
             ),
@@ -1230,6 +1249,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
           Effect.runSync(
             readOpenCodeTurnUsage(sessionId, sinceMs, { ...process.env, ...context.agentEnvironment?.() }),
           ),
+        signInOutdated: authFileKeys.outdated,
         savedKeyShadowed: () => {
           if (!openCodeLoadsPlugins(cli.version) || savedGoKeyPlugin(cli, context)) return false;
           const ownKey = Effect.runSync(
@@ -1252,9 +1272,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         steer: steerAcpSession,
         steers: acpSessionSteers,
         history: context.history?.("opencode"),
-      }),
-    createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      });
+    },
+    createProfileClient: (cli, timeout, context) => {
+      const authFileKeys = openCodeAuthFileKeys(cli, context);
+      return new AcpAgentClient(cli, timeout, {
         launchProcess: context.launchProcess,
         hostedPlan: context.hostedPlan,
         provider: "opencode",
@@ -1263,18 +1285,20 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         profileGeneration: true,
         env: {},
         encodesModelIds: "afterProvider",
-        redactValues: openCodeSecrets(context),
+        redactValues: openCodeSecrets(context, authFileKeys),
         extraEnv: () => ({
           ...opencodeEnv(cli),
           ...openCodeConfigEnv(OPENCODE_PROFILE_CONFIG, openCodeEndpoints(context), openCodeGoKey(context), {
             goKey: savedGoKeyPlugin(cli, context),
+            authFile: authFileKeys.sent(),
           }),
           ...clearedInheritedOpenCodeKeyEnv(openCodeGoKey(context)),
         }),
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
         modelName: (id, name) => openCodeModelName(id, name, openCodeEndpoints(context)),
         servesModel: context.servesModel,
-      }),
+      });
+    },
     authState: (account) => ({ kind: "opencode", email: account?.email ?? null }),
     validateAccount: () => undefined,
   },

@@ -237,6 +237,27 @@ export function openCodeUserConfigHasMediaSetup(
   });
 }
 
+const UserProviderSettings = Schema.optional(Schema.Record(Schema.String, Schema.Unknown));
+const UserProviderKeys = Schema.optional(
+  Schema.Record(Schema.String, Schema.Struct({ options: UserProviderSettings, settings: UserProviderSettings })),
+);
+
+const decodeUserProviderKeys = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ provider: UserProviderKeys, providers: UserProviderKeys })),
+);
+
+export function openCodeUserConfigSetsKey(env: NodeJS.ProcessEnv, provider: string): boolean {
+  return openCodeUserConfigFiles(env).some((file) => {
+    const text = readTextOrNull(file);
+    if (text === null) return false;
+    const config = decodeUserProviderKeys(stripJsonc(text));
+    if (Option.isNone(config)) return true;
+    return [config.value.provider?.[provider], config.value.providers?.[provider]].some(
+      (entry) => entry?.options?.apiKey !== undefined || entry?.settings?.apiKey !== undefined,
+    );
+  });
+}
+
 const UserProviderModels = Schema.optional(
   Schema.Record(
     Schema.String,

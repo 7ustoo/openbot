@@ -809,6 +809,7 @@ export interface AcpProviderOptions {
   truncatedReplyTokens?: (sessionId: string) => number | null;
   storedTurnUsage?: (sessionId: string, sinceMs: number) => AcpStoredTurnUsage | null;
   savedKeyShadowed?: () => boolean;
+  signInOutdated?: () => boolean;
   redactValues?: () => readonly string[];
   profileGeneration?: boolean;
   mediaGeneration?: boolean;
@@ -5014,6 +5015,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       acpMcpServerName(config, own, this.#flavor.mcpServerName),
     );
   }
+
+  readonly holdsOutdatedSignIn = (): boolean => this.options.signInOutdated?.() ?? false;
 
   readonly holdsRetiredMcpServers = (): boolean => {
     for (const [cwd, held] of this.#directoryMcpServers) {

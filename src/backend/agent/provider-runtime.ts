@@ -1148,7 +1148,7 @@ export class ProviderRuntime implements ProviderPort {
       const limit = assigned
         ? assignedProviderIdleReleaseMs(provider, this.#idleRelease)
         : this.#unassignedProviderIdleReleaseMs();
-      if (now - lastUsed < limit) continue;
+      if (now - lastUsed < limit && client.holdsOutdatedSignIn?.() !== true) continue;
       logger.info("Stopped an idle provider CLI.", { provider });
       yield* this.#releaseClient(provider, client, true);
     }
@@ -1157,9 +1157,11 @@ export class ProviderRuntime implements ProviderPort {
         confined.lastUsed = now;
         continue;
       }
-      if (this.#hooks.isAgentBusy(agentId)) confined.lastUsed = now;
-      if (now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider, this.#idleRelease))
-        continue;
+      const busy = this.#hooks.isAgentBusy(agentId);
+      if (busy) confined.lastUsed = now;
+      const recent =
+        now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider, this.#idleRelease);
+      if (recent && (busy || confined.client.holdsOutdatedSignIn?.() !== true)) continue;
       logger.info("Stopped an idle Workspace only provider process.", { provider: confined.client.provider, agentId });
       yield* this.#stopConfined(agentId, confined);
     }
