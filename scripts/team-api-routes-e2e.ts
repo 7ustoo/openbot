@@ -1166,6 +1166,7 @@ import {
   promptSuggestionsControl,
 } from "../src/main/prompt-suggestions-preference-store";
 import { ProviderAccountsHost } from "../src/main/provider-accounts-host";
+import { flushMainLog, startMainLog } from "../src/main/provider-log";
 import { ProviderCredentialStore } from "../src/main/provider-credential-store";
 import {
   createProviderEnvironmentPreferenceStore,
@@ -15723,11 +15724,65 @@ try {
       check(
         "A storage failure reaches the Team API log and returns a generic server error",
         errorIs(fault, 500, sourceText("error.team.requestFailed")) &&
-          logged.slice(loggedBefore).some((line) => line.includes("Team API request failed")),
+          logged
+            .slice(loggedBefore)
+            .some((line) => line.includes(`Team API request failed: POST ${FOLLOW_UP_ROUTES.change} 500 `)),
         summary(fault),
       );
     } finally {
       database.connection.exec("DROP TRIGGER temp.refuse_follow_up");
+    }
+    const mainLogKey = "sk-ant-0123456789abcdef";
+    const mainLogRoot = join(root, "main-log");
+    const readMainLog = async () => {
+      await Effect.runPromise(flushMainLog());
+      const path = join(mainLogRoot, "main", "main.log");
+      return existsSync(path) ? readFileSync(path, "utf8") : "";
+    };
+    startMainLog(mainLogRoot);
+    const mainLogHost = new TeamApiServer({
+      appVersion: APP_VERSION,
+      store,
+      agents: fakeAgents,
+      agentAccess,
+      mailbox,
+      browser,
+      now: () => clock,
+    });
+    const mainLogOptions = { ...options, base: `http://127.0.0.1:${await Effect.runPromise(mainLogHost.start())}` };
+    database.connection.exec(`CREATE TEMP TRIGGER refuse_follow_up BEFORE INSERT ON proactive_follow_ups
+      BEGIN SELECT RAISE(ABORT, 'Test storage failure ${mainLogKey}'); END`);
+    try {
+      const refused = await call("POST", FOLLOW_UP_ROUTES.change, {
+        ...mainLogOptions,
+        token: bobToken,
+        json: { ...setup, settings: { ...setup.settings, startHour: 27 } },
+      });
+      const afterRefusal = await readMainLog();
+      check(
+        "A refused request writes no line to main.log",
+        refused.status === 400 && !afterRefusal.includes("Team API request failed"),
+        { ...summary(refused), afterRefusal },
+      );
+      const fault = await call("POST", `${FOLLOW_UP_ROUTES.change}?note=private-query`, {
+        ...mainLogOptions,
+        token: bobToken,
+        json: setup,
+      });
+      const afterFault = await readMainLog();
+      check(
+        "A server fault writes its route, status and cause to main.log, with no query, key or session token",
+        errorIs(fault, 500, sourceText("error.team.requestFailed")) &&
+          afterFault.includes(`Team API request failed: POST ${FOLLOW_UP_ROUTES.change} 500 `) &&
+          afterFault.includes("Test storage failure [redacted]") &&
+          !afterFault.includes("private-query") &&
+          !afterFault.includes(mainLogKey) &&
+          !afterFault.includes(bobToken),
+        { ...summary(fault), afterFault },
+      );
+    } finally {
+      database.connection.exec("DROP TRIGGER temp.refuse_follow_up");
+      await Effect.runPromise(mainLogHost.stop());
     }
     const bobFollow = await openRulesSocket(bobToken, true);
     const adaFollow = await openRulesSocket(adaToken, true);

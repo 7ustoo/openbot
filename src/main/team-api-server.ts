@@ -2338,7 +2338,14 @@ export class TeamApiServer {
           ? error.message
           : sourceText(isDatabaseBusy(error) ? "error.kind.databaseBusy" : "error.team.requestFailed");
       const code = error instanceof RemoteScreenError ? error.code : undefined;
-      if (!expected) (this.#options.logger ?? logger).error("Team API request failed:", toLogValue(error));
+      if (!expected) {
+        const path = this.#responseRoutes.get(response)?.path ?? "/";
+        (this.#options.logger ?? logger).error(
+          "Team API request failed:",
+          `${method} ${path} ${status}`,
+          toLogValue(error),
+        );
+      }
       if (response.headersSent) {
         response.destroy();
         return;

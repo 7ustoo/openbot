@@ -43,7 +43,9 @@ This works also when the main process does not respond.
 ## Logs
 
 - Count host warnings with `journalctl -u openbot.service`. `main.log` can miss lines that the
-  journal has. Not confirmed in the code.
+  journal has: it takes only the loggers in `MAIN_LOG_PREFIXES` (`src/main/provider-log.ts`).
+- A request that failed on the server: `Team API request failed:` in `main.log` has the method, the
+  route, the status and the error. A refused request (400 or 409) writes no line.
 - A real stop: `journalctl -u openbot.service _PID=1` shows the systemd stop, and main logs
   `Quitting: <reason>.` (for example a member that asked the server to restart).
 - A Signal outage: `Host Signal socket closed with code 1006` or `1013`, then `Host Signal move failed`.
