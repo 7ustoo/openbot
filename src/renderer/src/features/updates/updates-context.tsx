@@ -150,6 +150,21 @@ const Updates = createSimpleContext({
           });
         },
       );
+
+      createEffect(
+        () => {
+          const { phase, scheduledRestart } = status();
+          return phase === "installing" && scheduledRestart?.requestedBy === null;
+        },
+        (installingAutomatically) => {
+          if (!installingAutomatically) return;
+          desktopAnalytics.track("update_action", {
+            action: "automatic_install",
+            result: "succeeded",
+            phase: "installing",
+          });
+        },
+      );
     }
 
     return {

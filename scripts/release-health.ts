@@ -381,7 +381,7 @@ FROM (
     argMin(properties['app_version'], created_at) AS from_version
   FROM events
   WHERE name = 'update_action' AND ${environment}
-    AND properties['action'] = 'install' AND properties['result'] = 'succeeded'
+    AND properties['action'] IN ('install', 'automatic_install') AND properties['result'] = 'succeeded'
     AND created_at >= ${firstFrom}
     AND created_at < ${at(
       windows
