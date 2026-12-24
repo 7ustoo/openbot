@@ -2236,10 +2236,11 @@ export class DrainScheduler {
     const sideThreadId = taskId === null ? null : this.#tasks.threadId(taskId);
     if (!provider || (taskId !== null && (!sideThreadId || this.#tasks.isRoutineThread(taskId)))) return;
     const signInExpired = reason === sourceText("error.provider.signInExpired", { provider: providerLabel(provider) });
+    const startId = `${deliveryId}:start`;
     const notice =
       signInExpired && sideThreadId === null
-        ? signInFailureNotice(deliveryId, reason, provider)
-        : turnFailureNotice(deliveryId, reason, provider);
+        ? signInFailureNotice(startId, reason, provider)
+        : turnFailureNotice(startId, reason, provider);
     try {
       this.#hooks.appendStartFailure(agentId, sideThreadId, notice);
     } catch (error) {
