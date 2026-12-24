@@ -37,7 +37,7 @@ const PAGE = `<!doctype html><html><body>
 <button id="pick" type="button">Pick B</button>
 <button id="context" type="button">Share count</button>
 <img id="chart" alt="Chart" width="240" height="120">
-<figure id="figure" style="position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px">Caption</figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
+<figure id="figure" style="position:relative;margin:0;width:240px"><img id="shot" alt="Photo" width="240" height="120" style="display:block"><figcaption id="caption" style="position:absolute;left:0;right:0;bottom:0;padding:4px"><span>Caption</span></figcaption><button id="like" type="button" style="position:absolute;top:4px;right:4px">Like</button></figure>
 <button id="show-layer" type="button">Show layer</button>
 <div id="layer" style="position:fixed;inset:0;display:none">Layer</div>
 <p id="note">${NOTE_TEXT}</p>
@@ -120,10 +120,10 @@ const panel = (page: Page) => page.getByRole("complementary", { name: english("p
 const quoteChip = (page: Page, text: string) =>
   composer(page).getByLabel(english("composer.token.quote", { name: text }), { exact: true });
 
-async function clickInPage(frame: Locator, target: Locator): Promise<void> {
-  const [x, y] = await target.evaluate((element) => {
+async function boxInPage(frame: Locator, target: Locator) {
+  const [x, y, width, height] = await target.evaluate((element) => {
     const rect = element.getBoundingClientRect();
-    return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+    return [rect.x, rect.y, rect.width, rect.height];
   });
   const [left, top] = await frame.evaluate((element) => {
     const rect = element.getBoundingClientRect();
@@ -133,7 +133,20 @@ async function clickInPage(frame: Locator, target: Locator): Promise<void> {
       rect.y + element.clientTop + Number.parseFloat(style.paddingTop),
     ];
   });
-  await desktop.mouse.click(left + x, top + y);
+  return { left: left + x, width, middleY: top + y + height / 2 };
+}
+
+async function clickInPage(frame: Locator, target: Locator): Promise<void> {
+  const box = await boxInPage(frame, target);
+  await desktop.mouse.click(box.left + box.width / 2, box.middleY);
+}
+
+async function dragOverText(frame: Locator, target: Locator): Promise<void> {
+  const box = await boxInPage(frame, target);
+  await desktop.mouse.move(box.left + 1, box.middleY);
+  await desktop.mouse.down();
+  await desktop.mouse.move(box.left + box.width - 1, box.middleY, { steps: 5 });
+  await desktop.mouse.up();
 }
 
 async function selectInNote(page: FrameLocator, text: string): Promise<void> {
@@ -317,11 +330,17 @@ try {
   await page.locator("#layer").waitFor({ timeout: UI_WAIT_MS });
   await clickInPage(frame, caption);
   await page.locator("#layer").waitFor({ state: "hidden", timeout: UI_WAIT_MS });
+  await dragOverText(frame, caption.locator("span"));
+  await quoteButton.waitFor({ timeout: UI_WAIT_MS });
   await clickInPage(frame, caption);
   await closeViewer.waitFor({ timeout: UI_WAIT_MS });
   const openedImages = await desktop.evaluate(() => window.openedImages ?? []);
   report.coveredImage = { openedImages };
-  assert.deepEqual(openedImages, ["Photo"], "Only the click on the photo caption opens the viewer.");
+  assert.deepEqual(
+    openedImages,
+    ["Photo"],
+    "Only the click on the photo caption opens the viewer, not a drag that selects its text.",
+  );
   await shot("covered-image-viewer", desktop.locator("body"));
   await closeViewer.click();
   await closeViewer.waitFor({ state: "detached", timeout: UI_WAIT_MS });
