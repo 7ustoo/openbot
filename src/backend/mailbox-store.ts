@@ -1812,11 +1812,14 @@ export class MailboxStore {
       .flatMap((request) =>
         this.#deliveriesOfMessage(request.id).flatMap((delivery): TeammateRequestState[] => {
           const reply = replies.get(`${request.id}:${delivery.recipientAgentId}`);
-          if (!reply || this.#continuesAfterAcknowledgement(delivery.recipientAgentId, request.id))
+          const continues =
+            delivery.planContinuation !== undefined && this.onlyAcknowledged(delivery.recipientAgentId, request.id);
+          if (!reply || continues)
             return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
               ? [{ teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
               : [];
-          if (answeredAfter !== null && Date.parse(reply.createdAt) <= answeredAfter) return [];
+          const receivedAt = this.#replyReceivedAt(agentId, reply);
+          if (answeredAfter !== null && receivedAt !== null && receivedAt <= answeredAfter) return [];
           const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
           return [{ teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
         }),
@@ -1824,6 +1827,13 @@ export class MailboxStore {
     const open = states.filter((state) => state.reply === null).slice(-TEAMMATE_REQUEST_STATE_LIMIT);
     const answered = states.filter((state) => state.reply !== null);
     return [...open, ...answered.slice(Math.max(0, answered.length - TEAMMATE_REQUEST_STATE_LIMIT + open.length))];
+  }
+
+  #replyReceivedAt(agentId: string, reply: StoredMessage): number | null {
+    const delivery = this.#deliveriesOfMessage(reply.id).find(({ recipientAgentId }) => recipientAgentId === agentId);
+    if (delivery?.status === "queued" || delivery?.status === "starting") return null;
+    const startedAt = delivery?.turnId ? turnStartedAt(delivery.turnStarts, delivery.turnId).turnStartedAt : undefined;
+    return Date.parse(delivery?.steeredAt ?? startedAt ?? reply.createdAt);
   }
 
   #awaitsTeammateDelivery(

@@ -17,6 +17,7 @@ const home = join(root, "home");
 const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
 const releaseReportFile = join(root, "release-report");
+const releaseBusyFile = join(root, "release-busy");
 const releaseHoldFile = join(root, "release-hold");
 const NOTE_MARKER = "OpenBot note, not a message from the user";
 const CODEX_ERROR = "Error running remote compact task: Connection failed: error sending request";
@@ -35,7 +36,18 @@ const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
-type FakeTurn = "ok" | "fail" | "stall" | "loop" | "refused" | "ask" | "askThenCompact" | "compact" | "hold" | "report";
+type FakeTurn =
+  | "ok"
+  | "fail"
+  | "stall"
+  | "loop"
+  | "refused"
+  | "ask"
+  | "askThenCompact"
+  | "compact"
+  | "hold"
+  | "busy"
+  | "report";
 const turns = (...list: FakeTurn[]) => `<<TURNS${JSON.stringify(list)}TURNS>>`;
 const asks = (...list: { recipientAgentIds: string[]; text: string }[]) =>
   `<<ASKS${Buffer.from(JSON.stringify(list)).toString("base64")}ASKS>>`;
@@ -88,6 +100,7 @@ const finishAfter = (file, threadId, turnId, text) => {
   finish(threadId, turnId, text);
 };
 const run = (threadId, turnId, kind, text) => {
+  if (kind === "busy") return finishAfter(${JSON.stringify(releaseBusyFile)}, threadId, turnId);
   if (kind === "hold") return finishAfter(${JSON.stringify(releaseHoldFile)}, threadId, turnId);
   if (kind === "report")
     return finishAfter(${JSON.stringify(releaseReportFile)}, threadId, turnId, ${JSON.stringify(`${TEAMMATE_RESULT} ${turns("compact")}`)});
@@ -171,7 +184,7 @@ const answer = (message) => {
     case "turn/start": {
       const turnId = "turn-" + (++count);
       const text = (params.input || []).map((item) => item.text || "").join("\\n");
-      const note = text.includes(NOTE);
+      const note = text.split("</openbot_teammate_requests>").at(-1).includes(NOTE);
       if (!note) {
         const named = [...text.split("--- current message ---").at(-1).matchAll(/<<TURNS([\\s\\S]*?)TURNS>>/g)].at(-1);
         scripts.set(params.threadId, named ? JSON.parse(named[1]) : []);
@@ -464,7 +477,15 @@ try {
         { recipientAgentIds: [holder.id], text: `Check the logs. ${turns("hold")}` },
       )}`,
     );
+    const busyTurn = promptOf(`Keep working. ${turns("busy")}`);
     writeFileSync(releaseReportFile, "");
+    await waitFor("the reply to wait behind the user's turn", () =>
+      service
+        .listQueue(lead.id)
+        .deliveries.some((delivery) => delivery.sender.kind === "agent" && delivery.status === "queued"),
+    );
+    writeFileSync(releaseBusyFile, "");
+    await busyTurn;
     const compacted = await waitFor("the compaction in the turn of the reply", () =>
       logged().find((entry) => entry.method === "compaction" && entry.threadId === ask.threadId),
     );
@@ -473,7 +494,8 @@ try {
     assert.ok(replyPrompt.includes(TEAMMATE_RESULT), "The compacted turn did not start with the reply.");
     assert.deepEqual(requestLines(replyPrompt), [], "A turn with no compaction before it got the block.");
 
-    const answered = requestLines((await promptOf("Any news?")).text);
+    await promptOf(`Any news? ${turns("refused")}`);
+    const answered = requestLines((await promptOf("Any news now?")).text);
     assert.equal(answered.length, 2, "The block does not hold both requests.");
     assert.ok(answered.some((line) => line.includes('"Reporter"') && line.includes(`answered: "${TEAMMATE_RESULT}`)));
     assert.ok(answered.some((line) => line.includes('"Holder"') && line.includes("no reply yet, still working")));

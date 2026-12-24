@@ -44,6 +44,7 @@ export class TurnContext {
   readonly #userLanguageSamples = new Map<string, string>();
   readonly #teammateRequests = new Map<string, string>();
   readonly #compactionTeammateRequests = new Map<string, string>();
+  readonly #sentTeammateRequests = new Map<string, string>();
 
   set(threadId: string, params: unknown, resume: boolean): void {
     if (isDynamicRecord(params) && params.turnStyleReminder === true) this.#styleReminders.add(threadId);
@@ -113,6 +114,7 @@ export class TurnContext {
     const file = this.#instructionsFiles.get(threadId);
     const logins = this.#savedLogins.get(threadId);
     const context = this.#agentContexts.get(threadId);
+    const requests = this.#compactionTeammateRequests.get(threadId);
     const blocks = command
       ? []
       : [
@@ -125,15 +127,17 @@ export class TurnContext {
           logins ? savedLoginsUpdate(logins.delivered, logins.current) : null,
           this.#styleReminders.has(threadId) ? NATURAL_TURN_REMINDER : null,
           this.#compacted.has(threadId) ? compactionLanguageReminder(this.#userLanguageSamples.get(threadId)) : null,
-          this.#compactionTeammateRequests.get(threadId) ?? null,
+          requests ?? null,
           isDynamicRecord(params) && isString(params.openBotApiReference) ? params.openBotApiReference : null,
         ].filter((block): block is string => block !== null);
-    if (!command) this.#compactionTeammateRequests.delete(threadId);
     if (memory) memory.delivered = command ? null : memory.current;
     if (!command) {
       this.#memoryOff.delete(threadId);
       if (this.#compacted.delete(threadId)) this.#reminded.add(threadId);
       else this.#reminded.delete(threadId);
+      this.#compactionTeammateRequests.delete(threadId);
+      if (requests) this.#sentTeammateRequests.set(threadId, requests);
+      else this.#sentTeammateRequests.delete(threadId);
     }
     if (teammates) teammates.delivered = command ? undefined : teammates.current;
     if (file) file.delivered = command ? undefined : file.current;
@@ -154,16 +158,21 @@ export class TurnContext {
     const context = this.#agentContexts.get(threadId);
     if (context) context.delivered = undefined;
     if (this.#reminded.delete(threadId)) this.#compacted.add(threadId);
+    const requests = this.#sentTeammateRequests.get(threadId);
+    if (requests) this.#compactionTeammateRequests.set(threadId, requests);
+    this.#sentTeammateRequests.delete(threadId);
   }
 
   noteCompaction(threadId: string): void {
     const restored = this.#restored.get(threadId);
     this.#restored.delete(threadId);
     this.resend(threadId);
+    this.#compactionTeammateRequests.delete(threadId);
+    const requests = this.#teammateRequests.get(threadId);
+    const kept = restored === undefined ? this.#compactionTeammateRequests : this.#sentTeammateRequests;
+    if (requests) kept.set(threadId, requests);
     if (restored === undefined) {
       this.#compacted.add(threadId);
-      const teammateRequests = this.#teammateRequests.get(threadId);
-      if (teammateRequests) this.#compactionTeammateRequests.set(threadId, teammateRequests);
       return;
     }
     this.#compacted.delete(threadId);
@@ -179,6 +188,8 @@ export class TurnContext {
     if (this.#compacted.delete(threadId)) this.#reminded.add(threadId);
     else this.#restored.set(threadId, sent);
     this.#compactionTeammateRequests.delete(threadId);
+    const requests = this.#teammateRequests.get(threadId);
+    if (requests) this.#sentTeammateRequests.set(threadId, requests);
     return this.contextAfterCompaction(threadId);
   }
 
@@ -208,6 +219,7 @@ export class TurnContext {
     this.#userLanguageSamples.delete(threadId);
     this.#teammateRequests.delete(threadId);
     this.#compactionTeammateRequests.delete(threadId);
+    this.#sentTeammateRequests.delete(threadId);
   }
 }
 
