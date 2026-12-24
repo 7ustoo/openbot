@@ -376,6 +376,10 @@ Two deferred tools recover omitted text without model calls for search or summar
   A query can also match a saved tool name, its status and its redacted error in the same step.
   `matchedTools` gives up to three matching steps, completed steps first. Message offsets still
   refer to the chat text. Search reads the trace on the message and does not open provider files.
+  A turn with no visible answer, such as a quiet routine run, saves its trace on a commentary message
+  that history hides. Search then matches that trace on the newest prompt of the turn
+  (`hiddenTraceForPrompt`) and never returns the hidden message. A continued turn has no prompt of its
+  own, so neither search nor `history_read` finds its hidden trace.
   Each excerpt is at most 400 characters. Its serialized tool result is at most 8,000 characters.
   A query can also match a progress note: text that the agent wrote to the user inside a turn, before
   its answer. The entry has a `progress` hint. Thinking, a streaming or empty note, and the notes of
