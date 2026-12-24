@@ -249,6 +249,7 @@ export interface AcpFlavor {
   mcpServersLoadWithSession?: true;
   opensWithoutRefusedMcp?: true;
   mcpConnectLimitMs?: number;
+  mcpConnectsOneByOnePerUrl?: { acrossFoldersBefore: string };
   mcpListedBeforeOpenReply?: true;
   openWaitEnded?(error: unknown): boolean;
   mcpListLimit?: { ms: number; since: string };
