@@ -250,6 +250,11 @@ export interface MessagingReturnRequest {
   behindOtherWork: boolean;
 }
 
+export interface RemovedAgentWork {
+  queueAgentIds: string[];
+  tasks: Array<{ agentId: string; taskId: string }>;
+}
+
 export interface TaskWork {
   queuedMessages: Array<{ deliveryId: string; text: string; createdAt: string }>;
   queue: QueueDelivery[];
@@ -3092,7 +3097,7 @@ export class MailboxStore {
     this: MailboxStore,
     agentId: string,
     channelThreadIds: readonly string[] = [],
-  ): Effect.fn.Return<void, StoredStateFailure> {
+  ): Effect.fn.Return<RemovedAgentWork, StoredStateFailure> {
     try {
       const previous = this.#stateBeforeRemoval();
       const removedMessageIds = new Set<string>();
@@ -3103,7 +3108,19 @@ export class MailboxStore {
           !(attachment.ownerThreadId && channelThreads.has(attachment.ownerThreadId)),
       );
       const removedTransferRoots = new Set<string>();
-      this.#state.deliveries = this.#state.deliveries.filter((delivery) => delivery.recipientAgentId !== agentId);
+      const messages = this.#messagesById();
+      const queueAgentIds = new Set<string>();
+      const tasks = new Map<string, string>();
+      this.#state.deliveries = this.#state.deliveries.flatMap((delivery) => {
+        if (delivery.recipientAgentId === agentId) return [];
+        const message = messages.get(delivery.messageId);
+        const unreadReply = isUnreadReply(delivery);
+        if (!(unreadReply || waitsForFirstTurn(delivery)) || !isDirectMessageFrom(message, agentId)) return [delivery];
+        if (message?.taskId) tasks.set(message.taskId, delivery.recipientAgentId);
+        if (unreadReply) return [{ ...delivery, unreadReply: undefined }];
+        queueAgentIds.add(delivery.recipientAgentId);
+        return [];
+      });
       const remainingMessageIds = new Set(this.#state.deliveries.map((delivery) => delivery.messageId));
       this.#state.messages = this.#state.messages.filter((message) => {
         const keep = remainingMessageIds.has(message.id) || message.channelId !== undefined;
@@ -3147,6 +3164,10 @@ export class MailboxStore {
         throw error;
       }
       yield* this.#drainFileDeletionOutboxEffect();
+      return {
+        queueAgentIds: [...queueAgentIds],
+        tasks: [...tasks].map(([taskId, agentId]) => ({ agentId, taskId })),
+      };
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
@@ -5963,6 +5984,10 @@ function indexFile(index: FileIndex, attachment: StoredGeneratedAttachment, mess
   const existing = index.byId.get(attachment.id);
   if (existing) existing.push(file);
   else index.byId.set(attachment.id, [file]);
+}
+
+function isDirectMessageFrom(message: StoredMessage | undefined, agentId: string): boolean {
+  return message?.sender.kind === "agent" && message.sender.agentId === agentId && message.channelId === undefined;
 }
 
 function messageFiles(message: StoredMessage): StoredAttachment[] {
