@@ -511,6 +511,21 @@ async function main() {
         },
       );
 
+      quick.sessionEnded("session-eve");
+      stopAgain();
+      const overlapCall = timed(Effect.runPromise(quickCall(MEMBER_ID)));
+      share(MEMBER_ID, "session-bob-reconnected", withoutComputerUse);
+      quick.sessionEnded(SESSION_ID);
+      const pendingAfterOldSession = await Promise.race([overlapCall.then(() => false), Promise.resolve(true)]);
+      share(MEMBER_ID, "session-bob-reconnected", computer);
+      const overlap = await overlapCall;
+      quick.sessionEnded("session-bob-reconnected");
+      check(
+        "when the computer reconnects during the wait, the end of its old session does not end the wait, and the call gets the answer of the new session",
+        pendingAfterOldSession && saysBack(overlap.result) && overlap.ms < restartMs,
+        { pendingAfterOldSession, overlapMs: overlap.ms, overlap: summary(overlap.result) },
+      );
+
       stopAgain();
       const goneCall = timed(Effect.runPromise(quickCall(MEMBER_ID)));
       quick.sessionEnded(SESSION_ID);

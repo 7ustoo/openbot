@@ -126,7 +126,8 @@ export class ClientComputerHub implements ClientComputer {
       if (presence.reconnecting) clearTimeout(presence.reconnecting);
     }
     this.#presence.delete(sessionId);
-    if (presence) this.#endComputerUseWaits(memberComputerKey(presence.memberId, presence.computer.id));
+    if (presence && !this.computers(presence.memberId).some((computer) => computer.id === presence.computer.id))
+      this.#endComputerUseWaits(memberComputerKey(presence.memberId, presence.computer.id));
     for (const [id, pending] of this.#pending)
       if (pending.sessionId === sessionId) {
         this.#pending.delete(id);
