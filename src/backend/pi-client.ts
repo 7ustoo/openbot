@@ -25,7 +25,6 @@ import {
   type AgentClient,
   type DiagnosticOrigin,
   MissingPiSessionError,
-  ProviderStoppedError,
   ProviderTurnActiveError,
   RequestTimeoutError,
 } from "./agent-client";
@@ -368,6 +367,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     }
   }
   deferredMcpTools = (id: string): boolean => this.#threads.get(id)?.deferredMcp ?? false;
+  failedStartWasUnsent = (): boolean => true;
   canReleaseProcess = (): boolean => [...this.#threads.values()].every((thread) => thread.turn === null);
   notify(): void {}
   respond(id: RequestId, value: unknown): void {
@@ -568,10 +568,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     decoder: ResponseDecoder<T>,
     timeoutMs?: number,
   ): Effect.fn.Return<T, ProviderClientOperationError> {
-    if (!this.running)
-      return yield* method === "turn/start"
-        ? this.#stoppedBeforeStart()
-        : providerFailure(new Error(sourceText("error.provider.piStopped")));
+    if (!this.running) return yield* providerFailure(new Error(sourceText("error.provider.piStopped")));
     let response: unknown;
     switch (method) {
       case "initialize":
@@ -648,15 +645,9 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
             : this.#keptModelListing?.models;
           if (listed?.some((entry) => entry.model === model)) yield* this.#releaseIdle(live);
         }
-        response = yield* this.#thread(id, params).pipe(
-          Effect.flatMap((thread) =>
-            thread.gate.withPermit<unknown, ProviderClientOperationError, never>(
-              method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
-            ),
-          ),
-          Effect.mapError((failure) =>
-            method === "turn/start" && !this.#running ? this.#stoppedBeforeStart() : failure,
-          ),
+        const thread = yield* this.#thread(id, params);
+        response = yield* thread.gate.withPermit(
+          method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
         );
         break;
       }
@@ -697,13 +688,6 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     }
     return yield* providerSync(() => decoder(response));
   });
-
-  #stoppedBeforeStart(): ProviderClientOperationError {
-    const provider = agentProviderName(this.provider);
-    return providerFailure(
-      new ProviderStoppedError(provider, sourceText("error.provider.stoppedBeforeStart", { provider })),
-    );
-  }
 
   #requestTimeoutMs(): number {
     return this.options.requestTimeoutMs ?? PI_REQUEST_TIMEOUT_MS;

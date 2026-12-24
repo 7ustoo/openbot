@@ -1656,6 +1656,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return at !== undefined && Date.now() - at < UNCLAIMED_MCP_FAILURE_MS;
   }
 
+  failedStartWasUnsent = (): boolean => true;
+
   unsentPrompt(sessionId: string): UnsentPrompt | null {
     const stopped = stoppedUnsentPrompts.get(sessionId);
     const sent = this.#threads.get(sessionId)?.activeTurn?.promptSent;
@@ -1902,9 +1904,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         );
       }
       const beforePrompt = method === "thread/start" || method === "thread/resume" || method === "turn/start";
-      const failure = yield* transport.explainEnd(error, ended, beforePrompt ? "beforePrompt" : "request");
-      const stoppedUnsent = method === "turn/start" && !this.running && !(failure instanceof ProviderStoppedError);
-      return yield* providerFailure(stoppedUnsent ? this.#stoppedBeforeStart() : failure);
+      return yield* providerFailure(
+        yield* transport.explainEnd(error, ended, beforePrompt ? "beforePrompt" : "request"),
+      );
     }
   });
 

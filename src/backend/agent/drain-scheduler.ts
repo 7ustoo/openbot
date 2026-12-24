@@ -19,6 +19,7 @@ import { classifyFailure } from "@openbot/telemetry";
 import { classifyUserError } from "@openbot/user-errors";
 import { Cause, Deferred, Effect, Exit, Result, Schema } from "effect";
 import {
+  type AgentClient,
   type AgentProvider,
   ProviderExitedBeforeStartError,
   ProviderModelLimitedError,
@@ -1119,8 +1120,8 @@ export class DrainScheduler {
     let startSaved = false;
     let providerStartFailed = false;
     let keepsStartRetry = false;
-    let startClient: { readonly running: boolean } | null = null;
-    let turnRequested = false;
+    let startClient: Pick<AgentClient, "running" | "failedStartWasUnsent"> | null = null;
+    let requestedThreadId: string | null = null;
     let requestedModel: string | null = null;
     let requestedRun: RunAccount | undefined;
     const pickedAt = Date.now();
@@ -1548,7 +1549,7 @@ export class DrainScheduler {
               ? this.#serviceTier(agent, client.provider)
               : {}),
           };
-          turnRequested = true;
+          requestedThreadId = providerThreadId;
           return yield* this.#threads
             .requestWithArchivedThreadRecovery(
               agent,
@@ -1580,7 +1581,7 @@ export class DrainScheduler {
         if (transientRoutineId || !isMissingProviderSessionError(firstStart.failure.cause, client.provider))
           return yield* firstStart.failure;
         const unavailableThreadId = threadId;
-        turnRequested = false;
+        requestedThreadId = null;
         if (this.#conversation.loadedClientFor(unavailableThreadId) === client) {
           this.#conversation.unloadThread(unavailableThreadId);
         }
@@ -1696,7 +1697,7 @@ export class DrainScheduler {
           if (
             this.#hooks.isStopping() &&
             (providerStopped || providerStartFailed || startClient?.running === false) &&
-            (!turnRequested || providerStopped)
+            (providerStopped || requestedThreadId === null || startClient?.failedStartWasUnsent?.(requestedThreadId))
           ) {
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
