@@ -125,7 +125,8 @@ function largeStep(model: string): string {
     input: { path: largeFile, limit: 150 },
   }));
   const write = { name: "write", input: { path: join(root, "copy.txt"), content: LARGE_TEXT } };
-  const calls = [...reads, write].map(({ name, input }, index) => ({
+  const longRead = { name: "read", input: { path: largeFile } };
+  const calls = [...reads, longRead, write].map(({ name, input }, index) => ({
     index,
     id: `call_${index}`,
     type: "function",
@@ -541,6 +542,7 @@ try {
     Math.max(...stepSizes) <= LONG_CHAT_WINDOW,
     "Pi must shorten large tool calls and results that do not fit.",
   );
+  assert.ok(Math.max(...stepSizes) > LONG_CHAT_WINDOW / 2, "Pi must not shorten more than is necessary.");
 
   const oldThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${OLD_CHAT_MODEL}` });
   for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1)

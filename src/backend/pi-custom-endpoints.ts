@@ -233,16 +233,21 @@ function shortened(text, characters) {
   return text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
 }
 
+function sentTokens(message) {
+  const { role, content } = message;
+  return requestTokens(content === undefined ? message : { role, content });
+}
+
 function withShortStrings(value, characters) {
   if (typeof value === "string") return isMedia(value) ? value : shortened(value, characters);
   if (Array.isArray(value)) return value.map((item) => withShortStrings(item, characters));
-  if (!value || typeof value !== "object" || isMedia(value)) return value;
+  if (!value || typeof value !== "object" || value.type === "image" || isMedia(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withShortStrings(item, characters)]));
 }
 
 function shortCopy(message, tokens) {
   let copy = message;
-  for (let characters = tokens * 3; requestTokens(copy) > tokens && characters >= ${SHORTEST_STRING}; characters /= 2)
+  for (let characters = tokens * 3; sentTokens(copy) > tokens && characters >= ${SHORTEST_STRING}; characters /= 2)
     copy = { ...message, content: withShortStrings(message.content, Math.floor(characters)) };
   return copy;
 }
@@ -262,8 +267,8 @@ function summarizeInParts(pi, served) {
     const partTokens = Math.max(${SMALLEST_ITEM_TOKENS}, Math.floor(window * ${SERVED_SUMMARY_SHARE}) - previousTokens);
     const summaryTokens = (message) =>
       message.role === "toolResult"
-        ? Math.min(requestTokens(message), ${SUMMARY_TOOL_RESULT_TOKENS})
-        : requestTokens(message);
+        ? Math.min(sentTokens(message), ${SUMMARY_TOOL_RESULT_TOKENS})
+        : sentTokens(message);
     const fitsPart = (part) => part.reduce((sum, message) => sum + summaryTokens(message), 0) <= partTokens;
     const messages = [...preparation.messagesToSummarize, ...preparation.turnPrefixMessages];
     let tokens = 0;
@@ -293,9 +298,10 @@ function refuseOversizedRequests(pi, served) {
   let setupTokens = 0;
   pi.on("context", ({ messages }, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
-    if (window === undefined || setupTokens + requestTokens(messages) <= window) return undefined;
+    if (window === undefined) return undefined;
+    const fitsWindow = (copies) => copies.reduce((sum, message) => sum + sentTokens(message), setupTokens) <= window;
+    if (fitsWindow(messages)) return undefined;
     const newestQuestion = messages.findLast((message) => message.role === "user");
-    const fitsWindow = (copies) => setupTokens + requestTokens(copies) <= window;
     const isKept = (message) => message === newestQuestion;
     return { messages: shortCopies(messages, window * ${SERVED_KEEP_SHARE}, fitsWindow, isKept) };
   });
