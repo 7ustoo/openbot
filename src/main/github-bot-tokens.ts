@@ -10,6 +10,7 @@ const RENEW_MARGIN_MS = 10 * 60_000;
 const RETRY_MS = 15 * 60_000;
 const EMPTY_RETRY_MS = 60 * 60_000;
 const APP_REPOSITORY_RETRY_MS = 60_000;
+const MISSING_APP_REPOSITORY_MS = 60 * 60_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const answerSchema = z.object({
@@ -41,7 +42,7 @@ export class GitHubBotTokens {
   readonly #now: () => number;
   #byRepository = new Map<string, GitHubBotToken>();
   #owners: ReadonlySet<string> = new Set();
-  #appRepositories: ReadonlySet<string> = new Set();
+  #appRepositoriesUntil: ReadonlyMap<string, number> | null = null;
   #appRepositoryRetryAt = 0;
   #nextAt = 0;
   #epoch = 0;
@@ -78,13 +79,16 @@ export class GitHubBotTokens {
     return this.#now() >= this.#nextAt;
   }
 
-  coversRepository(owner: string, name: string): boolean {
-    return this.#appRepositories.has(`${owner}/${name}`.toLowerCase());
+  mayCoverRepository(owner: string, name: string): boolean {
+    if (!this.#appRepositoriesUntil) return true;
+    const until = this.#appRepositoriesUntil.get(`${owner}/${name}`.toLowerCase());
+    return until !== undefined && until > this.#now();
   }
 
   claimAppRepositoryRetry(owner: string, name: string): boolean {
     const now = this.#now();
-    if (!this.coversRepository(owner, name) || now - this.#appRepositoryRetryAt < APP_REPOSITORY_RETRY_MS) return false;
+    if (!this.mayCoverRepository(owner, name) || now - this.#appRepositoryRetryAt < APP_REPOSITORY_RETRY_MS)
+      return false;
     this.#appRepositoryRetryAt = now;
     return true;
   }
@@ -97,7 +101,7 @@ export class GitHubBotTokens {
   clear(): void {
     this.#byRepository = new Map();
     this.#owners = new Set();
-    this.#appRepositories = new Set();
+    this.#appRepositoriesUntil = null;
     this.#appRepositoryRetryAt = 0;
     this.#nextAt = 0;
     this.#epoch += 1;
@@ -136,17 +140,20 @@ export class GitHubBotTokens {
       const json = yield* githubCall(() => response.json());
       const answer = yield* githubDecode(() => answerSchema.parse(json));
       if (epoch !== this.#epoch) return;
-      const next = new Map<string, GitHubBotToken>();
+      const next = early ? this.#unexpired() : new Map<string, GitHubBotToken>();
+      const listed = new Set<string>();
       for (const installation of answer.installations) {
         const expiresAt = Date.parse(installation.expiresAt);
         if (!Number.isFinite(expiresAt)) continue;
         registerSecretValue(installation.token);
         for (const repository of installation.repositories) {
-          next.set(repository.toLowerCase(), { token: installation.token, expiresAt });
+          const key = repository.toLowerCase();
+          listed.add(key);
+          if (!next.has(key)) next.set(key, { token: installation.token, expiresAt });
         }
       }
       this.#byRepository = next;
-      this.#appRepositories = new Set(next.keys());
+      this.#appRepositoriesUntil = this.#appRepositoriesAfter(listed);
       this.#owners = new Set(answer.installations.map((installation) => installation.account.toLowerCase()));
       const firstExpiry = Math.min(...[...next.values()].map((entry) => entry.expiresAt));
       this.#nextAt = next.size > 0 ? firstExpiry - RENEW_MARGIN_MS : this.#now() + EMPTY_RETRY_MS;
@@ -170,6 +177,16 @@ export class GitHubBotTokens {
     if (invalidations !== this.#invalidations) this.#nextAt = 0;
     return refused;
   });
+
+  #appRepositoriesAfter(listed: ReadonlySet<string>): Map<string, number> {
+    const now = this.#now();
+    const until = new Map<string, number>();
+    for (const [repository, previous] of this.#appRepositoriesUntil ?? []) {
+      if (previous > now) until.set(repository, Math.min(previous, now + MISSING_APP_REPOSITORY_MS));
+    }
+    for (const repository of listed) until.set(repository, Number.POSITIVE_INFINITY);
+    return until;
+  }
 
   #unexpired(): Map<string, GitHubBotToken> {
     const now = this.#now();

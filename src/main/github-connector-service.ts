@@ -932,7 +932,7 @@ export class GitHubConnectorService {
 
   #unexpectedAuthor(owner: string, name: string, token: string): string | null {
     const connected = this.#connectedRecords();
-    if (!connected.some((record) => this.#runtimes.get(record.userId)?.botTokens.coversRepository(owner, name)))
+    if (!connected.some((record) => this.#runtimes.get(record.userId)?.botTokens.mayCoverRepository(owner, name)))
       return null;
     return connected.find((record) => record.accessToken === token)?.login ?? null;
   }

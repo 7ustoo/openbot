@@ -315,7 +315,8 @@ export class GitHubMcpProxy {
                 }),
             ),
           );
-          if (access.revoked) return accessChangedResult();
+          const authorHint = author && result?.isError !== true ? userAccountHint(author, `${owner}/${name}`) : null;
+          if (access.revoked) return accessChangedResult(result && authorHint);
           if (result === null) return unreachableToolResult();
           if (!isToolResult(result))
             return {
@@ -337,8 +338,8 @@ export class GitHubMcpProxy {
             this.#revokePages(access.user, owner, name);
             return accessFailure(result, notVisibleHint(`${owner}/${name}`));
           }
-          if (access.revoked || !this.#pageAllowed(userToken, access)) return accessChangedResult();
-          if (author && result.isError !== true) addHint(result, userAccountHint(author, `${owner}/${name}`));
+          if (access.revoked || !this.#pageAllowed(userToken, access)) return accessChangedResult(authorHint);
+          if (authorHint) addHint(result, authorHint);
           const format = textPages ? "text" : user.textTools.has(params.name) ? "optional" : "structured";
           return this.#results.first(result, format, access);
         }).pipe(Effect.ensuring(Effect.sync(() => this.#activeTools.delete(access)))),
@@ -609,11 +610,13 @@ function unreachableToolResult(): Awaited<ReturnType<Client["callTool"]>> {
   return { isError: true, content: [{ type: "text", text: GITHUB_TOOL_SERVER_UNREACHABLE }] };
 }
 
-function accessChangedResult(): CallToolResult {
-  return {
+function accessChangedResult(hint: string | null = null): CallToolResult {
+  const result: CallToolResult = {
     isError: true,
     content: [{ type: "text", text: "GitHub access changed. The reply is unavailable. Do not repeat a write." }],
   };
+  if (hint) addHint(result, hint);
+  return result;
 }
 
 function nothingSentResult(): CallToolResult {
