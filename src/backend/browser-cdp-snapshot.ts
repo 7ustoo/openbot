@@ -1153,7 +1153,7 @@ function actionableNodesExpression(
     };
     let focused = listsPage ? document.activeElement : null;
     while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
-    walk(listsPage ? (${openOverlayRootsFunction()})(focused, isShown) : [], node => {
+    walk(listsPage ? (${openOverlayRootsFunction()})(focused, isShown, parentOf) : [], node => {
       if (isInView(node)) overlay.push(node);
       else if (overlayOutside.length < limit) overlayOutside.push(node);
     });
@@ -1191,7 +1191,7 @@ function actionableNodesExpression(
 }
 
 function openOverlayRootsFunction(): string {
-  return `((focused, isShown) => {
+  return `((focused, isShown, parentOf) => {
     const popupRoles = ['menu', 'listbox', 'dialog', 'alertdialog', 'tree', 'grid'];
     const focusRoles = ['menu', 'dialog', 'alertdialog'];
     const roleOf = node => (node.getAttribute('role') || '').trim().split(/\\s+/)[0].toLowerCase();
@@ -1200,8 +1200,8 @@ function openOverlayRootsFunction(): string {
     const opensPopup = control => roleOf(control) === 'combobox' ||
       !['', 'false'].includes((control.getAttribute('aria-haspopup') || '').trim().toLowerCase());
     const found = [];
-    for (let node = focused; node && node !== document.body; node = node.parentElement ?? node.getRootNode().host) {
-      if (node.nodeType === 1 && isPopup(node, focusRoles)) { found.push(node); break; }
+    for (let node = focused; node && node !== document.body; node = parentOf(node)) {
+      if (isPopup(node, focusRoles)) { found.push(node); break; }
     }
     for (const control of document.querySelectorAll('[aria-expanded="true"][aria-controls], [aria-expanded="true"][aria-owns]')) {
       if (!opensPopup(control)) continue;
@@ -1217,7 +1217,8 @@ function openOverlayRootsFunction(): string {
     }
     found.push(...opened);
     const shown = [...new Set(found)].filter(isShown);
-    return shown.filter(node => !shown.some(other => other !== node && other.contains(node)));
+    const nesting = node => shown.filter(other => other.contains(node)).length;
+    return shown.sort((left, right) => nesting(right) - nesting(left));
   })`;
 }
 
