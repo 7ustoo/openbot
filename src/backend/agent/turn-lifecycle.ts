@@ -210,6 +210,7 @@ import {
   isCodexContextOverflow,
   isCodexLiveSearchFallback,
   isCodexRefusedCompaction,
+  isCodexRefusedImage,
   isLostSessionRefusal,
   isNonActionableCodexWarning,
   isSearchTool,
@@ -4873,7 +4874,8 @@ export class TurnLifecycle {
         cancelledImageFailure === null &&
         deliveries.length > 0 &&
         (taskTurn || !this.#conversation.isExecutionThread(snapshot.threadId)) &&
-        deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id));
+        deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id)) &&
+        !(isCodexRefusedImage(running.client.provider, reportedError ?? "") && failedTurnImages(deliveries).length > 0);
       if (runsAgainAfterRefusal && !(compactionRefused ? running.wroteOutput : running.produced)) {
         if ((contextFull || compactionRefused) && !taskTurn)
           this.#hooks.emitError(
