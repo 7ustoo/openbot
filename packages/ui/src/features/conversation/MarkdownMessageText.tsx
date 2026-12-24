@@ -328,13 +328,18 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
     }),
   );
 
-  const messageDirection = createMemo(() => surroundingDirection(shownTokens(), undefined));
+  const messageStreaming = () => props.streaming === true;
+  const messageDirection = createSteadyDirection(
+    () => surroundingDirection(shownTokens(), undefined),
+    messageStreaming,
+  );
 
   return (
     <>
       <MarkdownBlocks
         tokens={shownTokens()}
         surroundings={messageDirection()}
+        messageStreaming={messageStreaming()}
         agentReply={props.agentReply}
         linkDefinitions={JSON.stringify(tokens().links)}
         content={contentProps()}
@@ -403,6 +408,7 @@ function tailInside(token: Token, children: readonly Token[] | undefined, after:
 function MarkdownBlocks(props: {
   tokens: Token[];
   surroundings: TextDirection | undefined;
+  messageStreaming: boolean;
   linkDefinitions: string;
   agentReply?: boolean | undefined;
   content: MarkdownContentProps;
@@ -463,6 +469,7 @@ function MarkdownBlocks(props: {
                 <MarkdownTable
                   token={token()}
                   surroundings={props.surroundings}
+                  messageStreaming={props.messageStreaming}
                   content={content()}
                   streaming={item().streaming}
                   agentReply={props.agentReply}
@@ -474,6 +481,7 @@ function MarkdownBlocks(props: {
                 <MarkdownList
                   token={token()}
                   surroundings={props.surroundings}
+                  messageStreaming={props.messageStreaming}
                   content={content()}
                   linkDefinitions={props.linkDefinitions}
                   streaming={streamingContainer()}
@@ -490,6 +498,7 @@ function MarkdownBlocks(props: {
                   <MarkdownBlocks
                     tokens={token().tokens}
                     surroundings={props.surroundings}
+                    messageStreaming={props.messageStreaming}
                     content={content()}
                     linkDefinitions={props.linkDefinitions}
                     streaming={streamingContainer()}
@@ -647,6 +656,7 @@ function MarkdownTextBlock(props: {
 function MarkdownList(props: {
   token: Tokens.List;
   surroundings: TextDirection | undefined;
+  messageStreaming: boolean;
   linkDefinitions: string;
   content: MarkdownContentProps;
   streaming?: boolean;
@@ -662,7 +672,10 @@ function MarkdownList(props: {
     const start = listStart();
     return start === undefined ? undefined : `${String(start + items().length - 1).length}ch`;
   };
-  const surroundings = createMemo(() => surroundingDirection(items(), props.surroundings));
+  const surroundings = createSteadyDirection(
+    () => surroundingDirection(items(), props.surroundings),
+    () => props.messageStreaming,
+  );
   const direction = createMemo(() => tokensDirection(items(), surroundings()));
   const listHoldsTable = createMemo(() => holdsTableAttribute(items().flatMap((item) => item.tokens)));
   return (
@@ -682,6 +695,7 @@ function MarkdownList(props: {
             <MarkdownBlocks
               tokens={children()}
               surroundings={surroundings()}
+              messageStreaming={props.messageStreaming}
               linkDefinitions={props.linkDefinitions}
               content={props.content}
               streaming={streaming()}
@@ -716,6 +730,7 @@ function MarkdownList(props: {
 function MarkdownTable(props: {
   token: Tokens.Table;
   surroundings: TextDirection | undefined;
+  messageStreaming: boolean;
   content: MarkdownContentProps;
   streaming: boolean;
   agentReply?: boolean | undefined;
@@ -726,7 +741,10 @@ function MarkdownTable(props: {
     props.streaming === true ? activeStreamingTableCellIndex(props.token) : -1,
   );
   const cells = createMemo(() => [...headers(), ...rows().flat()]);
-  const surroundings = createMemo(() => firstClearDirection(cells()) ?? props.surroundings);
+  const surroundings = createSteadyDirection(
+    () => firstClearDirection(cells()) ?? props.surroundings,
+    () => props.messageStreaming,
+  );
   const { t } = useText();
   const replyTable = createMemo(() => props.agentReply && headers().length > 1 && rows().length > 0);
   const comparison = createMemo(
@@ -1066,6 +1084,12 @@ function MarkdownInline(props: {
         }
       }}
     </For>
+  );
+}
+
+function createSteadyDirection(direction: () => TextDirection | undefined, streaming: () => boolean) {
+  return createMemo<TextDirection | undefined>((previous) =>
+    streaming() && previous === "rtl" ? previous : direction(),
   );
 }
 
