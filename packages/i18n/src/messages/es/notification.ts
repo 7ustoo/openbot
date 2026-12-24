@@ -6,6 +6,15 @@ export const messages = {
   "notification.needsApproval": "Necesita tu aprobación.",
   "notification.needsBrowserStep": "Necesita que completes un paso en el navegador.",
   "notification.waitsForSignIn": "Espera a que inicies sesión en {provider}.",
+  "notification.requestReminder.one": "Te sigue esperando: {request}",
+  "notification.requestReminder.many": {
+    one: "{count} solicitud te sigue esperando.",
+    other: "{count} solicitudes te siguen esperando.",
+  },
+  "notification.requestReminder.agents": {
+    one: "{count} agente te espera",
+    other: "{count} agentes te esperan",
+  },
   "notification.needsApprovalFor": "Necesita tu aprobación: {action}",
   "notification.finished": "Ha terminado de trabajar.",
   "notification.workflowApproval": "Un paso espera tu aprobación.",

@@ -9,6 +9,7 @@ import {
   type ConversationMessage,
   hostedSiteConversationEvent,
   isAgentModel,
+  LOCAL_SERVER_ID,
   parseRoutineRunConversationEventItemType,
   ROUTINE_RUN_SOURCES,
   type RoutineRunConversationEventStatus,
@@ -19,6 +20,7 @@ import { isBoolean, isDynamicRecord, isFunction, isNumber, isOneOf, isString } f
 import { ATTENTION_LEVELS } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
 import { FOLLOW_UP_LIMITS, FOLLOW_UP_TOPICS } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import { normalizeEmailAddress } from "@openbot/contracts/validation";
+import type { ReminderRequest, RequestReminder, RequestReminderStep } from "@openbot/team-client/request-reminders";
 import {
   ANALYTICS_GENERATIONS,
   type CauseCode,
@@ -152,6 +154,8 @@ const TOKEN_PROPERTIES = [
 const MAX_SITE_TABS = 1_000;
 const MAX_ROUTINE_RUNS = 10_000;
 const MAX_WORKFLOW_RUN_STEPS = 1_000;
+const MAX_REMINDER_REQUESTS = 100;
+const MAX_REMINDED_REQUESTS = 200;
 const MAX_WORKFLOW_RUN_MS = 30 * 24 * 60 * 60 * 1_000;
 const WORKFLOW_RUN_STEP_COUNTS = [
   ["agent_step_count", ["agent"]],
@@ -264,6 +268,7 @@ type HostEventName =
   | "system_workflow_run"
   | "system_credit_media"
   | "system_proactivity"
+  | "system_request_reminder"
   | "system_context_compaction"
   | "system_webhook_delivery"
   | "system_inventory"
@@ -472,6 +477,7 @@ const HOST_ALLOWLIST = {
     "skipped_count",
   ],
   system_proactivity: ["action", "source", "topic", "attention", "item_count"],
+  system_request_reminder: ["action", "kind", "step", "delivery", "joined_server", "request_count"],
   system_workflow_run: [
     "status",
     "source",
@@ -572,6 +578,7 @@ export class HostAnalytics {
   #bufferOwnerlessEvents = true;
   #pending: HostPendingEvent[] = [];
   readonly #activeTurns = new Map<string, ActiveTurn>();
+  readonly #remindedRequests = new Map<string | number, { kind: ReminderKind; step: RequestReminderStep }>();
   readonly #hostedSiteOwners = new Map<string, AnalyticsSubject | null>();
   readonly #hostedSiteTerminalOperations = new Set<string>();
   readonly #siteDomains = new Map<string, string>();
@@ -954,6 +961,41 @@ export class HostAnalytics {
       ...optionalProperty("attention", activity.attention ?? null),
       ...optionalProperty("item_count", activity.itemCount ?? null),
     });
+  }
+
+  handleRequestReminder(action: "sent" | "opened", delivery: "computer" | "phone", reminder: RequestReminder): void {
+    const joined = reminder.serverId !== LOCAL_SERVER_ID;
+    if (action === "sent" && !joined) this.#noteReminded(reminder);
+    const [oldest] = reminder.requests;
+    if (!this.#client || !oldest) return;
+    this.#track("system_request_reminder", {
+      action,
+      delivery,
+      kind: reminderKind(oldest.request),
+      step: reminder.step,
+      joined_server: joined,
+      request_count: reminder.requests.length,
+    });
+  }
+
+  handleRequestAnswered(requestId: string | number): void {
+    const reminded = this.#remindedRequests.get(requestId);
+    this.#remindedRequests.delete(requestId);
+    if (!this.#client || !reminded) return;
+    this.#track("system_request_reminder", { action: "answered", joined_server: false, ...reminded });
+  }
+
+  #noteReminded(reminder: RequestReminder): void {
+    for (const { request } of reminder.requests) {
+      const requestId = reminderRequestId(request);
+      if (requestId === null) continue;
+      this.#remindedRequests.delete(requestId);
+      this.#remindedRequests.set(requestId, { kind: reminderKind(request), step: reminder.step });
+    }
+    for (const oldest of this.#remindedRequests.keys()) {
+      if (this.#remindedRequests.size <= MAX_REMINDED_REQUESTS) break;
+      this.#remindedRequests.delete(oldest);
+    }
   }
 
   handleWebhookDelivery(report: WebhookDeliveryReport): void {
@@ -1640,6 +1682,15 @@ function sanitizeHostProperty(name: HostEventName, key: string, value: unknown):
     if (key === "attention") return isOneOf(ATTENTION_LEVELS, value) ? value : undefined;
     return boundedCount(value, FOLLOW_UP_LIMITS.items);
   }
+  if (name === "system_request_reminder") {
+    if (key === "action") return isOneOf(["sent", "opened", "answered"] as const, value) ? value : undefined;
+    if (key === "kind")
+      return isOneOf(["prompt", "approval", "browser", "sign_in"] as const, value) ? value : undefined;
+    if (key === "step") return isOneOf(["first", "last"] as const, value) ? value : undefined;
+    if (key === "delivery") return isOneOf(["computer", "phone"] as const, value) ? value : undefined;
+    if (key === "joined_server") return isBoolean(value) ? value : undefined;
+    return boundedCount(value, MAX_REMINDER_REQUESTS);
+  }
   if (name === "system_workflow_run") {
     if (key === "status") return isOneOf(["done", "failed", "stopped"] as const, value) ? value : undefined;
     if (key === "source") return isOneOf(WORKFLOW_RUN_SOURCES, value) ? value : undefined;
@@ -1780,6 +1831,19 @@ function slugList(value: unknown, allowed: (item: string) => boolean): readonly 
 
 function isRoutineRunFinished(status: RoutineRunConversationEventStatus): boolean {
   return isOneOf(ROUTINE_TERMINAL_STATUSES, status);
+}
+
+type ReminderKind = "prompt" | "approval" | "browser" | "sign_in";
+
+function reminderKind(request: ReminderRequest): ReminderKind {
+  if (request.type === "browser-takeover-requested") return "browser";
+  return request.type === "provider-sign-in-wait" ? "sign_in" : request.type;
+}
+
+function reminderRequestId(request: ReminderRequest): string | number | null {
+  if (request.type === "prompt") return request.requestId;
+  if (request.type === "approval") return request.approval.requestId;
+  return request.type === "browser-takeover-requested" ? request.request.requestId : null;
 }
 
 function reportedModel(value: string): string {

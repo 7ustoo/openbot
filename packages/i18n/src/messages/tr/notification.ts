@@ -6,6 +6,15 @@ export const messages = {
   "notification.needsApproval": "Onayınızı bekliyor.",
   "notification.needsBrowserStep": "Tarayıcıda bir adımı tamamlamanız gerekiyor.",
   "notification.waitsForSignIn": "{provider} oturumunun açılmasını bekliyor.",
+  "notification.requestReminder.one": "Hâlâ sizi bekliyor: {request}",
+  "notification.requestReminder.many": {
+    one: "{count} istek hâlâ sizi bekliyor.",
+    other: "{count} istek hâlâ sizi bekliyor.",
+  },
+  "notification.requestReminder.agents": {
+    one: "{count} ajan sizi bekliyor",
+    other: "{count} ajan sizi bekliyor",
+  },
   "notification.needsApprovalFor": "Onayınıza ihtiyaç duyuyor: {action}",
   "notification.finished": "Çalışmayı bitirdi.",
   "notification.workflowApproval": "Bir adım onayınızı bekliyor.",

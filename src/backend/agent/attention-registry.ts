@@ -1003,6 +1003,7 @@ export class AttentionRegistry {
   readonly #fileChangeTargets = new WeakMap<AgentClient, FileChangeTargets>();
   readonly #userDeclinedThreads = new Set<string>();
   readonly #takeovers = new Map<RequestId, PendingBrowserTakeover>();
+  readonly #askedAt = new WeakMap<object, number>();
   readonly #heldTakeoverResults = new Map<string, HeldTakeoverResult>();
   readonly #recoveringTakeovers = new Map<
     string,
@@ -1356,6 +1357,17 @@ export class AttentionRegistry {
       approvals: [...this.#approvals.values()].map((pending) => structuredClone(pending.approval)),
       takeovers: [...this.#takeovers.values()].map((pending) => structuredClone(pending.request)),
     };
+  }
+
+  requestWaits(requestId: RequestId): boolean {
+    const prompt = this.#prompts.get(requestId);
+    if (prompt) return !prompt.keptAfterMessage && prompt.autoAnswer === undefined;
+    return this.#approvals.has(requestId) || this.#takeovers.has(requestId);
+  }
+
+  requestAskedAt(requestId: RequestId): number | null {
+    const pending = this.#prompts.get(requestId) ?? this.#approvals.get(requestId) ?? this.#takeovers.get(requestId);
+    return (pending && this.#askedAt.get(pending)) ?? null;
   }
 
   waitsForUser(agentId: string, threadId: string): boolean {
@@ -2018,6 +2030,7 @@ export class AttentionRegistry {
     };
     const held = { ...pending, approval, executionThreadId };
     this.#approvals.set(pending.id, held);
+    this.#askedAt.set(held, Date.now());
     this.#routines.markNeedsAttention(approval.turnId);
     this.#emit({ type: "approval", approval });
     return held;
@@ -2533,6 +2546,7 @@ export class AttentionRegistry {
       ...(request.subagent ? { subagent: true as const } : {}),
     };
     this.#takeovers.set(requestId, pending);
+    this.#askedAt.set(pending, Date.now());
     const show = Effect.gen({ self: this }, function* () {
       const prepare = Effect.gen({ self: this }, function* () {
         if (params.tool === "submit_secret") {
@@ -3241,6 +3255,7 @@ export class AttentionRegistry {
   #publishPrompt(pending: PendingPrompt): void {
     const { id, turnId, publicThreadId, agentId, questions, subagent } = pending;
     this.#prompts.set(id, pending);
+    this.#askedAt.set(pending, Date.now());
     this.#routines.markNeedsAttention(turnId);
     this.#emit({
       type: "prompt",

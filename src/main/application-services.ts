@@ -572,6 +572,7 @@ import {
 } from "./remote-session-reuse-preference-store";
 import { remoteSyncProfileFile } from "./remote-sync-profile-file";
 import { sendToRenderer } from "./renderer-ipc";
+import { createRequestReminderStore, type RequestReminderStore } from "./request-reminder-service";
 import { HOSTED_UPDATE_MAXIMUM_IDLE_WAIT_MS, RequestedUpdate, RequestedUpdateRefusal } from "./requested-update";
 import { RequiredUpdate } from "./required-update";
 import { ResourceMonitor } from "./resource-monitor";
@@ -743,6 +744,7 @@ const VOICE_AUDIO_PREFERENCE_FILE = "openbot-voice-audio-v1.json";
 const MEDIA_APPROVAL_CREDITS_PREFERENCE_FILE = "openbot-media-approval-credits-v1.json";
 const GOOGLE_APPS_USAGE_PREFERENCE_FILE = "openbot-google-apps-usage-v1.json";
 const CREDIT_ASKS_MUTED_PREFERENCE_FILE = "openbot-credit-asks-muted-v1.json";
+const REQUEST_REMINDERS_FILE = "openbot-request-reminders-v1.json";
 const CRM_PREFERENCE_FILE = "openbot-crm-v1.json";
 const CLAUDE_COMPACT_WINDOW_PREFERENCE_FILE = "openbot-claude-compact-window-v1.json";
 const CONTEXT_COMPACTION_SIZES_PREFERENCE_FILE = "openbot-context-compaction-sizes-v1.json";
@@ -965,6 +967,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   appearance: AppearanceService;
   interfaceSize: InterfaceSizeService;
   notificationPreference: NotificationPreferenceStore;
+  requestReminderStore: RequestReminderStore;
   busyMessageMode: BusyMessageModePreferenceStore;
   agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
@@ -2190,6 +2193,7 @@ export async function createApplicationServices({
     join(app.getPath("userData"), MEDIA_APPROVAL_CREDITS_PREFERENCE_FILE),
   );
   const creditAsksMuted = createCreditAsksMutedStore(join(app.getPath("userData"), CREDIT_ASKS_MUTED_PREFERENCE_FILE));
+  const requestReminderStore = createRequestReminderStore(join(app.getPath("userData"), REQUEST_REMINDERS_FILE));
   const googleAppsAllowance = new GoogleAppsAllowance({
     path: join(app.getPath("userData"), GOOGLE_APPS_USAGE_PREFERENCE_FILE),
     credits: googleAppsCreditsClient(
@@ -2264,6 +2268,7 @@ export async function createApplicationServices({
       mediaApprovalCredits.load(),
       googleAppsAllowance.load(),
       creditAsksMuted.load(),
+      requestReminderStore.load(),
       crmPreference.load(),
       claudeCompactWindow.load(),
       contextCompactionSizes.load(),
@@ -4981,6 +4986,7 @@ export async function createApplicationServices({
       centralAuth.sendAndroidLiveUpdate(hostId, push).pipe(toRemoteWorkflowError),
     sendPushNotification: (hostId, push) => centralAuth.sendPushNotification(hostId, push).pipe(toRemoteWorkflowError),
     pushNotificationStore,
+    requestReminderSent: (reminder) => analytics.handleRequestReminder("sent", "phone", reminder),
     awayAfterMs,
     hostComputerInUse: (event, away) => {
       const window = windows.getMainWindow();
@@ -6294,6 +6300,7 @@ export async function createApplicationServices({
     logoColor,
     appearance,
     interfaceSize,
+    requestReminderStore,
     notificationPreference,
     busyMessageMode,
     agentDefaults,

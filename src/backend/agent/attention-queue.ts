@@ -28,6 +28,7 @@ export interface AttentionQueueSources {
     approvals: readonly AgentApproval[];
     takeovers: readonly BrowserTakeoverRequest[];
   };
+  askedAt: (requestId: string | number) => number | null;
   unread: (task: AgentTask) => boolean;
   latestReply: (agentId: string, threadId: string) => ConversationMessage | null;
   turnAttachments: (agentId: string, threadId: string, turnId: string, limit: number) => ConversationMessage[];
@@ -107,7 +108,15 @@ function threadItem(sources: AttentionQueueSources, task: AgentTask): AttentionQ
 
 function waitItem(
   context: AgentContext | undefined,
-  wait: { id: string; kind: AttentionQueueKind; agentId: string; threadId: string; title: string; summary: string },
+  wait: {
+    id: string;
+    kind: AttentionQueueKind;
+    agentId: string;
+    threadId: string;
+    title: string;
+    summary: string;
+    askedAt: number | null;
+  },
 ): AttentionQueueItem {
   const task =
     wait.threadId === context?.mainThreadId
@@ -122,7 +131,7 @@ function waitItem(
     title: clip(wait.title, ATTENTION_QUEUE_TITLE_LIMIT),
     summary: clip(wait.summary, ATTENTION_QUEUE_SUMMARY_LIMIT),
     pictures: [],
-    updatedAt: task?.updatedAt ?? null,
+    updatedAt: wait.askedAt === null ? (task?.updatedAt ?? null) : new Date(wait.askedAt).toISOString(),
   };
 }
 
@@ -156,6 +165,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
               kind: "question",
               agentId: prompt.agentId,
               threadId: prompt.threadId,
+              askedAt: sources.askedAt(prompt.requestId),
               ...promptText(prompt),
             }),
           ]
@@ -169,6 +179,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
               kind: "approval",
               agentId: approval.agentId,
               threadId: approval.threadId,
+              askedAt: sources.askedAt(approval.requestId),
               ...approvalText(approval),
             }),
           ]
@@ -182,6 +193,7 @@ export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQu
               kind: "takeover",
               agentId: takeover.agentId,
               threadId: takeover.threadId,
+              askedAt: sources.askedAt(takeover.requestId),
               title: "",
               summary: "",
             }),

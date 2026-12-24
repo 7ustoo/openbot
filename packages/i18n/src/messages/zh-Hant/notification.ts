@@ -7,6 +7,13 @@ export const messages = {
   "notification.needsApproval": "需要你的批准。",
   "notification.needsBrowserStep": "需要你在瀏覽器中完成一步。",
   "notification.waitsForSignIn": "正在等待登入 {provider}。",
+  "notification.requestReminder.one": "仍在等你：{request}",
+  "notification.requestReminder.many": {
+    other: "{count} 個請求仍在等你。",
+  },
+  "notification.requestReminder.agents": {
+    other: "{count} 個助手在等你",
+  },
   "notification.needsApprovalFor": "需要你的批准：{action}",
   "notification.finished": "已完成工作。",
   "notification.workflowApproval": "一個步驟正在等待你批准。",
