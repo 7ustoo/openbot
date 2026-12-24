@@ -540,8 +540,8 @@ instructions; it keeps every part that the chat does not show is wrong. It answe
 `localSkillLearner` saves it in the local library: a new skill gets a YAML-safe `SKILL.md`. All agents
 share that library, and a skill's folder name keeps only the letters a-z and digits of its name. When
 another skill has that folder name, an automatic save adds a number to the name, such as
-"Windows 并存升级 2". It does not save when the agent already has the numbered
-skill. A save from the card keeps the name, so a clash goes to the agent. An
+"Windows 并存升级 2". It does not save when the agent already has a skill with
+that name or numbered name, also one that is turned off. A save from the card keeps the name, so a clash goes to the agent. An
 update keeps the other files and frontmatter keys of the current revision, at that revision. The new
 revision is installed for the agent only; when the install fails, the revision is withdrawn. The
 chat then shows a "Created skill" or "Revised skill" line with the review's turn id, and a later

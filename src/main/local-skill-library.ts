@@ -198,16 +198,16 @@ export class LocalSkillLibrary {
   ): Effect.Effect<string, LocalSkillFailure> {
     return Effect.gen({ self: this }, function* () {
       const skills = new Map((yield* this.list()).map((skill) => [skill.slug, skill]));
-      if (!skills.has(yield* localSync(() => slugify(name)))) return name;
       const base = name
         .slice(0, NUMBERED_NAME_CHARACTERS)
         .replace(/\p{Cs}$/u, "")
         .trimEnd();
-      for (let number = 2; number <= NUMBERED_NAME_LIMIT; number += 1) {
-        const numbered = `${base} ${number}`;
-        const holder = skills.get(yield* localSync(() => slugify(numbered)));
-        if (!holder) return numbered;
-        if (holder.name === numbered && (yield* agentHas(holder.id))) return name;
+      for (let number = 1; number <= NUMBERED_NAME_LIMIT; number += 1) {
+        const candidate = number === 1 ? name : `${base} ${number}`;
+        const holder = skills.get(yield* localSync(() => slugify(candidate)));
+        if (!holder) return candidate;
+        const sameName = holder.name.toLocaleLowerCase() === candidate.toLocaleLowerCase();
+        if (sameName && (yield* agentHas(holder.id))) return name;
       }
       return name;
     });

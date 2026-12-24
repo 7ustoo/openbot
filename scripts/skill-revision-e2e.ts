@@ -318,6 +318,11 @@ async function main(): Promise<void> {
 
       assert.ok(Exit.isFailure(await learn("caller", "Windows 并存升级", "automatic")));
       assert.ok(Exit.isFailure(await learn("other", "Invoice export", "automatic")));
+      const own = (await Effect.runPromise(library.list())).find((skill) => skill.name === "Invoice export");
+      assert.ok(own);
+      await Effect.runPromise(service.setEnabled({ agentId: "caller", skillId: own.id, enabled: false }));
+      assert.ok(Exit.isFailure(await learn("caller", "Invoice export", "automatic")));
+      assert.ok(Exit.isFailure(await learn("caller", "invoice export", "automatic")));
       const manual = await learn("caller", "Windows 打印机", "manual");
       assert.ok(Exit.isFailure(manual));
       const names = (await Effect.runPromise(library.list())).map((skill) => skill.name);
