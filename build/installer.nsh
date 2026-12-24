@@ -340,13 +340,12 @@
     Push $1
     Push $2
     Push $3
-    ${ifNot} ${FileExists} "$PLUGINSDIR\7z-out\*.*"
-      SetOutPath "$PLUGINSDIR\7z-out"
-      Nsis7z::Extract "$PLUGINSDIR\app-$packageArch.7z"
-    ${endIf}
     SetOutPath $INSTDIR
     !insertmacro openBotFindMissingFile $0
     ${if} $0 != ""
+      ${if} $0 == $INSTDIR
+        RMDir /r "$PLUGINSDIR\7z-out"
+      ${endIf}
       Nsis7z::Extract "$PLUGINSDIR\app-$packageArch.7z"
       !insertmacro openBotFindMissingFile $0
       ${if} $0 != ""

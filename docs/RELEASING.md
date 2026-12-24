@@ -204,9 +204,11 @@ or a newer version, installs it.
 The template copies the unpacked app with `CopyFiles`, which can report success after it copied only
 some files. So `customInstall` compares each file of the package with the installation folder, by
 name and size (`openBotCompleteInstalledFiles` in `build/installer.nsh`). The unpacked package can
-miss a file too, so the folder must also be at least as large as the app at build time. When a file
-is missing, it unpacks the package into that folder and checks again. When a file is still missing,
-it tells the user to restart the computer and run the installer again, and the exit code is 2.
+miss a file too, so the folder must also be at least as large as the app at build time. On a nearly
+full disk the template deletes the unpacked package, and then only this size check runs: a second
+copy would fill the disk. When a file is missing, it unpacks the package into that folder and checks
+again. When a file is still missing, it tells the user to restart the computer and run the installer
+again, and the exit code is 2.
 
 The signature removes the Unknown publisher warning. SmartScreen can still warn until the new
 certificate builds download reputation.
