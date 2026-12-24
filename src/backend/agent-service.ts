@@ -422,6 +422,7 @@ import {
   reportedRetryAfter,
   usageLimitCause,
 } from "./agent/provider-diagnostics";
+import { modelsOnSharedLimit } from "./agent/provider-models";
 import {
   type AgentClientFactory,
   type ProviderIdleRelease,
@@ -2776,6 +2777,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               .pipe(Effect.forkIn(this.#scope, { startImmediately: true })),
           );
         },
+        sharedModels: ({ provider, accountId, model }) =>
+          modelsOnSharedLimit(
+            provider,
+            model,
+            this.#agentModels({ provider, ...(accountId ? { providerAccountId: accountId } : {}) }),
+          ),
       },
     });
     this.#lowUsage = new LowUsageSwitch({

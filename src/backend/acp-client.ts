@@ -7167,7 +7167,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (this.#flavor.planLimit?.(error))
         this.emit("notification", {
           method: USAGE_LIMIT_METHOD,
-          params: { threadId: thread.id, turnId: turn.id, resetsAt: null },
+          params: {
+            threadId: thread.id,
+            turnId: turn.id,
+            resetsAt: this.#flavor.planLimitResetsAt?.(error) ?? null,
+          },
         });
       const forbidden =
         turn.failureCause !== null

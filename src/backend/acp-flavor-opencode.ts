@@ -424,14 +424,15 @@ function requestNotFound(detail: string, endpoint: AcpCustomEndpoint | null): st
 const FREE_LIMIT_LONGEST_RESET_MS = 7 * 86_400_000;
 const FREE_LIMIT_MINUTES_SHOWN_BELOW = 120;
 
-function openCodeFreeLimitText(retryAfterMs: unknown): string {
-  if (
-    typeof retryAfterMs !== "number" ||
-    !Number.isFinite(retryAfterMs) ||
-    retryAfterMs <= 0 ||
-    retryAfterMs > FREE_LIMIT_LONGEST_RESET_MS
-  )
-    return sourceText("error.provider.opencodeFreeLimit");
+function freeLimitResetDelay(retryAfterMs: unknown): number | null {
+  return typeof retryAfterMs === "number" && retryAfterMs > 0 && retryAfterMs <= FREE_LIMIT_LONGEST_RESET_MS
+    ? retryAfterMs
+    : null;
+}
+
+function openCodeFreeLimitText(reportedDelay: unknown): string {
+  const retryAfterMs = freeLimitResetDelay(reportedDelay);
+  if (retryAfterMs === null) return sourceText("error.provider.opencodeFreeLimit");
   const minutes = Math.ceil(retryAfterMs / 60_000);
   return minutes < FREE_LIMIT_MINUTES_SHOWN_BELOW
     ? sourceText("error.provider.opencodeFreeLimitResetMinutes", { count: minutes })
@@ -567,15 +568,23 @@ const OPENCODE_ERROR_CAUSES: Readonly<Record<string, CauseCode>> = {
   SseError: "provider_internal_error",
 };
 
-const OPENCODE_PLAN_LIMITS: ReadonlySet<string> = new Set(["provider.go-limit", "provider.budget-limit"]);
+const OPENCODE_FREE_LIMITS: ReadonlySet<unknown> = new Set(["provider.free-limit", "provider.go-active"]);
+
+const OPENCODE_PLAN_LIMITS: ReadonlySet<unknown> = new Set([
+  ...OPENCODE_FREE_LIMITS,
+  "provider.go-limit",
+  "provider.budget-limit",
+]);
 
 function isOpenCodePlanLimit(error: unknown): boolean {
-  return (
-    error instanceof RequestError &&
-    isRecord(error.data) &&
-    typeof error.data.errorName === "string" &&
-    OPENCODE_PLAN_LIMITS.has(error.data.errorName)
-  );
+  return error instanceof RequestError && isRecord(error.data) && OPENCODE_PLAN_LIMITS.has(error.data.errorName);
+}
+
+function openCodeFreeLimitResetsAt(error: unknown): number | null {
+  if (!(error instanceof RequestError) || !isRecord(error.data) || !OPENCODE_FREE_LIMITS.has(error.data.errorName))
+    return null;
+  const delay = freeLimitResetDelay(error.data.retryAfterMs);
+  return delay === null ? null : Math.ceil((Date.now() + delay) / 1_000);
 }
 
 function openCodeFailureCause(error: unknown, endpoint: AcpCustomEndpoint | null): CauseCode | null {
@@ -660,6 +669,7 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   },
   failureCause: (error, _answer, endpoint) => openCodeFailureCause(error, endpoint),
   planLimit: isOpenCodePlanLimit,
+  planLimitResetsAt: openCodeFreeLimitResetsAt,
   limitRetryAfter: (error) =>
     error instanceof RequestError && isRecord(error.data)
       ? limitRetryAfter(error.data.errorName, error.data.retryAfterMs)

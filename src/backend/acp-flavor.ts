@@ -137,6 +137,7 @@ export interface AcpFlavor {
   ): string;
   failureCause?(error: unknown, answer: string, endpoint: AcpCustomEndpoint | null): CauseCode | null;
   planLimit?(error: unknown): boolean;
+  planLimitResetsAt?(error: unknown): number | null;
   limitRetryAfter?(error: unknown): { retryAfterMs?: number };
   continuesAfterWork?(error: unknown): boolean;
   refusedRequest?(error: unknown, message: string, detail: string): boolean;

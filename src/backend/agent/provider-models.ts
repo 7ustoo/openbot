@@ -18,6 +18,16 @@ function opencodeModelRank(model: AgentModelOption): number {
   return id.startsWith("opencode/") || id.startsWith("opencode-go/") ? recommended + 1 : recommended + 2;
 }
 
+function onOpencodeFreeLimit(model: Pick<AgentModelOption, "id" | "name">): boolean {
+  return model.id.toLowerCase().startsWith("opencode/") && isFreeOpencodeModel(model.id, model.name);
+}
+
+export function modelsOnSharedLimit(provider: AgentProvider, limited: string, models: readonly AgentModelOption[]) {
+  if (provider !== "opencode") return [];
+  const free = models.filter((model) => model.provider === provider && onOpencodeFreeLimit(model));
+  return free.some((model) => model.id === limited) ? free.map((model) => model.id) : [];
+}
+
 export const PREFERRED_MODEL_ORDER: ReadonlyMap<AgentProvider, (model: AgentModelOption) => number> = new Map([
   ["opencode", opencodeModelRank],
 ]);
