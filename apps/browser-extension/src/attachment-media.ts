@@ -116,7 +116,9 @@ export function createAttachmentMedia(files: HostFiles, hostMakesCopies: boolean
         type === SVG_TYPE
           ? { url: `data:${SVG_TYPE};base64,${bytesToBase64(bytes)}`, bytes: bytes.byteLength, object: false, copy }
           : {
-              url: URL.createObjectURL(new Blob([bytes], { type: copy ? file.mimeType : type })),
+              url: URL.createObjectURL(
+                new Blob([bytes], { type: copy && MEDIA_TYPES.has(file.mimeType) ? file.mimeType : type }),
+              ),
               bytes: bytes.byteLength,
               object: true,
               copy,
