@@ -213,8 +213,9 @@ export class NearWalletService implements NearWallet {
   }
 
   readonly refresh = Effect.fn("NearWallet.refresh")(function* (this: NearWalletService) {
-    if (this.#disposed || this.#reading || !this.#gatewayOwner(this.#store.read())) return this.status();
-    if (!this.#readFailed && !this.#started) return this.status();
+    if (this.#disposed || !this.#gatewayOwner(this.#store.read())) return this.status();
+    yield* Effect.forkIn(this.#background(this.#recheckSent()), this.#scope);
+    if (this.#reading || (!this.#readFailed && !this.#started)) return this.status();
     this.#reading = true;
     const reads = this.#started ? this.#refresh(this.#readFailed) : this.#startup();
     const fiber = yield* Effect.forkIn(
@@ -228,7 +229,6 @@ export class NearWalletService implements NearWallet {
       this.#scope,
     );
     yield* Fiber.await(fiber);
-    if (this.#started) yield* Effect.forkIn(this.#background(this.#recheckSent()), this.#scope);
     return this.status();
   }).bind(this);
 
@@ -634,7 +634,6 @@ export class NearWalletService implements NearWallet {
     yield* this.#createAccount(owner, input.dailyBudgetUsd);
     yield* this.#issueGrant(false);
     yield* this.#refresh(true);
-    this.#started = true;
   });
 
   readonly #createAccount = Effect.fn("NearWallet.createAccount")(function* (
