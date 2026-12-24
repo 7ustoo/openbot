@@ -33,7 +33,7 @@ export function UpdateRequiredScreen(props: UpdateRequiredScreenProps) {
   const progress = () => (props.status.phase === "downloading" ? props.status.progress : null);
   const [actionError, setActionError] = createSignal<string | null>(null);
   const statusError = () =>
-    props.status.phase === "error" && props.status.message
+    (props.status.phase === "error" || needsManualDownload(props.status)) && props.status.message
       ? errorMessage(props.status.message, t("update.required.failed"))
       : null;
   const failure = () => actionError() ?? statusError();

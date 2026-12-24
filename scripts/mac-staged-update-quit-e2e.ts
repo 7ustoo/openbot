@@ -9,6 +9,7 @@ import { createOpenBotLogger } from "@openbot/logging";
 import { Effect, Option, Schema } from "effect";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { stageSquirrelUpdate } from "../src/main/mac-squirrel-stage";
+import { readNotInstalledUpdate } from "../src/main/update-install-guard";
 import {
   type UpdateAdapter,
   type UpdateCheckOutcome,
@@ -300,8 +301,68 @@ async function runRejectedUpdate(entry: "install" | "stage") {
   }
 }
 
-const results: Array<ScenarioResult | MissingDownloadResult | Awaited<ReturnType<typeof runRejectedUpdate>>> = [];
+async function runRepeatedInstallFailure(platform: "darwin" | "win32") {
+  const directory = await mkdtemp(join(tmpdir(), "openbot-repeated-install-failure-"));
+  const installRecordPath = join(directory, "update-install.json");
+  const starts = [];
+  try {
+    for (const version of [RELEASE, RELEASE, RELEASE, "1.2.0"]) {
+      const events: string[] = [];
+      const updater = new ProbeUpdater(events);
+      updater.version = version;
+      const service = new UpdateService(updater, {
+        currentVersion: CURRENT,
+        enabled: true,
+        autoDownload: true,
+        platform,
+        installRecordPath,
+        notInstalledUpdate: Effect.runSync(readNotInstalledUpdate(installRecordPath, CURRENT)),
+        updaterCacheDirectory: join(directory, "cache"),
+        openDownloadPage: () => Effect.sync(() => void events.push("openDownloadPage")),
+        beforeInstall: async () => undefined,
+      });
+      const ready = phaseReached(service, "ready");
+      service.start(false);
+      await Effect.runPromise(service.checkForUpdates());
+      await ready;
+      const status = service.getStatus();
+      if (!(await Effect.runPromise(service.openDownloadPageIfInstallKeepsFailing())))
+        await Effect.runPromise(service.installUpdate());
+      starts.push({
+        version,
+        message: status.message,
+        events,
+      });
+      await Effect.runPromise(service.stop());
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+  return { name: `the download page replaces the installer after two failed installs on ${platform}`, starts };
+}
+
+const results: Array<
+  | ScenarioResult
+  | MissingDownloadResult
+  | Awaited<ReturnType<typeof runRejectedUpdate>>
+  | Awaited<ReturnType<typeof runRepeatedInstallFailure>>
+> = [];
 results.push(await runRejectedUpdate("install"), await runRejectedUpdate("stage"));
+
+for (const platform of ["darwin", "win32"] as const) {
+  const result = await runRepeatedInstallFailure(platform);
+  assert.deepEqual(result.starts, [
+    { version: RELEASE, message: null, events: ["quitAndInstall"] },
+    { version: RELEASE, message: sourceText("error.update.notInstalled"), events: ["quitAndInstall"] },
+    {
+      version: RELEASE,
+      message: sourceText("error.update.notInstalledAgain"),
+      events: ["openDownloadPage"],
+    },
+    { version: "1.2.0", message: null, events: ["quitAndInstall"] },
+  ]);
+  results.push(result);
+}
 
 {
   const result = await runScenario("a macOS update is staged before the shutdown", "darwin", true);
