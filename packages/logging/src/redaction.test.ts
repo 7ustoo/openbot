@@ -694,6 +694,7 @@ describe("fileTextContainsSecret", () => {
 
   it("finds a token before the host of a web address in a binary file", () => {
     expect(fileTextContainsSecret(archive("url = https://0123456789abcdef0123@github.com/acme/app"))).toBe(true);
+    expect(fileTextContainsSecret(archive('{"url":"https:\\/\\/0123456789abcdef0123@github.com\\/acme"}'))).toBe(true);
     expect(fileTextContainsSecret(archive("url = https://github.com/acme/app icons/logo@2x.png"))).toBe(false);
   });
 
