@@ -134,7 +134,7 @@ import {
 } from "./encoded-model-id";
 import { IdleThreadPool } from "./idle-thread-pool";
 import { imageMimeTypeOfBytes } from "./image-size";
-import { InventedPromptFilter } from "./invented-prompt";
+import { InventedPromptFilter, type InventedPromptMatch } from "./invented-prompt";
 import { LeadingThoughtSplitter, splitLeadingThought } from "./leading-thought";
 import { type DynamicToolNamespace, LocalMcpBridge, type LocalMcpSession } from "./local-mcp-bridge";
 import type { McpToolArguments } from "./mcp-probe";
@@ -432,6 +432,9 @@ interface AcpTurn {
   answerMarkerMessageId: string | null;
   answerMarkerDropped: boolean;
   inventedPrompt: InventedPromptFilter | null;
+  heldNotice: string[];
+  noticeMessageId: string | null;
+  noticeMessageStart: number;
   answerPaused: boolean;
   answerOptional: boolean;
   continuesWhenCut: boolean;
@@ -709,18 +712,26 @@ function ignoreEmptyAnswer(turn: AcpTurn, pattern: RegExp | undefined, reply: st
 
 const SENTENCE_END = /[.!?\u2026]\s*$/u;
 
-function safetyBlockStart(
+function startsMessage(turn: AcpTurn, messageId: string | null): boolean {
+  if (messageId !== null && messageId !== turn.noticeMessageId) {
+    turn.noticeMessageId = messageId;
+    turn.noticeMessageStart = turn.text.length;
+  }
+  return !turn.text.slice(Math.max(turn.noticeMessageStart, turn.lastResponse.end)).trim();
+}
+
+function readSafetyNotice(
   turn: AcpTurn,
-  harness: AcpFlavor["sdkHarness"],
+  match: (text: string) => InventedPromptMatch,
   messageId: string | null,
-  chunk: string,
-): number | null {
-  const block = harness?.safetyBlock;
-  if (!block) return null;
-  const newMessage = messageId !== null && messageId !== turn.textMessageId;
-  const starts = [0, newMessage ? turn.text.length : turn.textMessageStart];
-  if (SENTENCE_END.test(turn.text)) starts.push(turn.text.length);
-  return starts.find((start) => block.notice.test(turn.text.slice(start) + chunk)) ?? null;
+  received: string,
+): InventedPromptMatch {
+  const atStart = startsMessage(turn, messageId) || turn.heldNotice.length > 0;
+  if (turn.answerMarkerTail || turn.inventedPrompt?.hiding) return "none";
+  const found = match(turn.heldNotice.join("") + received);
+  if (atStart) return found;
+  if (!SENTENCE_END.test(turn.text)) return "none";
+  return found === "partial" && messageId !== null ? "none" : found;
 }
 
 function trackSdkFailure(turn: AcpTurn, harness: AcpFlavor["sdkHarness"], chunk: string): void {
@@ -3663,6 +3674,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       answerMarkerMessageId: null,
       answerMarkerDropped: false,
       inventedPrompt: this.#flavor.inventedPrompt ? new InventedPromptFilter(this.#flavor.inventedPrompt) : null,
+      heldNotice: [],
+      noticeMessageId: null,
+      noticeMessageStart: 0,
       answerPaused: false,
       answerOptional,
       continuesWhenCut: false,
@@ -4275,7 +4289,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     let changedAt: number | null = null;
     while (Date.now() < until) {
       yield* Effect.sleep(ACP_BACKGROUND_POLL_MS);
-      if (thread.activeTurn !== turn || turn.completing || turn.stopped) return "none";
+      if (thread.activeTurn !== turn || turn.completing || turn.stopped || turn.stoppedAtRefusal) return "none";
       if (turn.steerReplies.length > 0) return "steered";
       if (turn.ownReply !== "none") {
         if (!ownReplyQuiet(turn)) continue;
@@ -4675,6 +4689,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     turn.answerMarkerTail = "";
     turn.answerMarkerDropped = false;
     turn.inventedPrompt?.end();
+    turn.heldNotice = [];
+    turn.noticeMessageId = null;
+    turn.noticeMessageStart = 0;
     turn.receivedOutput = false;
     turn.textMessageId = null;
     turn.textMessageStart = 0;
@@ -5191,21 +5208,6 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         this.#stopAtRefusal(thread, turn);
         return;
       }
-      const safetyBlockAt = safetyBlockStart(
-        turn,
-        this.#flavor.sdkHarness,
-        contentMessageId(update),
-        update.content.text,
-      );
-      if (safetyBlockAt !== null) {
-        turn.text = turn.text.slice(0, safetyBlockAt);
-        turn.sdkFailureAt = null;
-        turn.receivedOutput = true;
-        turn.failureCause = "content_blocked";
-        turn.providerError = this.#flavor.sdkHarness?.safetyBlock?.message() ?? null;
-        this.#stopAtRefusal(thread, turn);
-        return;
-      }
       if (this.#flavor.resumesAnswerAfterThought?.report.test(update.content.text)) {
         turn.receivedOutput = true;
         this.#completeThought(thread, turn);
@@ -5230,6 +5232,27 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (update.content.text) this.#completeThought(thread, turn);
       const messageId = contentMessageId(update);
+      const safetyBlock = this.#flavor.sdkHarness?.safetyBlock;
+      if (safetyBlock) {
+        const notice = readSafetyNotice(turn, safetyBlock.match, messageId, received);
+        if (notice === "partial") {
+          turn.heldNotice.push(received);
+          turn.answerMarkerMessageId = messageId;
+          turn.replyStreaming = true;
+          return;
+        }
+        if (notice === "none") this.#releaseHeldNotice(thread, turn);
+        else {
+          turn.heldNotice = [];
+          if (turn.sdkFailureAt !== null) turn.text = turn.text.slice(0, turn.sdkFailureAt);
+          turn.sdkFailureAt = null;
+          turn.receivedOutput = true;
+          turn.failureCause = "content_blocked";
+          turn.providerError = safetyBlock.message();
+          this.#stopAtRefusal(thread, turn);
+          return;
+        }
+      }
       if (startsHarnessText(this.#flavor.sdkHarness, received)) this.#settleAnswerMarker(thread, turn);
       let text = this.#holdAnswerMarker(turn, messageId, received);
       if (!text && (turn.answerMarkerTail || turn.inventedPrompt?.hiding)) {
@@ -5414,6 +5437,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #settleAnswerMarker(thread: AcpThread, turn: AcpTurn): void {
+    this.#releaseHeldNotice(thread, turn);
     const invented = turn.inventedPrompt?.end();
     if (invented?.cut) this.#noteInventedPrompt(turn);
     const markers = this.#flavor.trailingAnswerMarkers ?? [];
@@ -5432,6 +5456,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.stallCancel) turn.stallCancel = "answered";
     if (turn.sdkFailureAt === null && turn.textToolCallAt === null && !turn.text.trim()) turn.text = "";
     turn.answerMarkerDropped = turn.text !== "";
+  }
+
+  #releaseHeldNotice(thread: AcpThread, turn: AcpTurn): void {
+    for (const chunk of turn.heldNotice.splice(0)) {
+      trackSdkFailure(turn, this.#flavor.sdkHarness, chunk);
+      this.#releaseHeldText(thread, turn, chunk);
+    }
   }
 
   #releaseHeldText(thread: AcpThread, turn: AcpTurn, held: string): void {
@@ -5695,6 +5726,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     turn.answerMarkerTail = "";
     turn.answerMarkerDropped = false;
     turn.inventedPrompt?.end();
+    turn.heldNotice = [];
+    turn.noticeMessageId = null;
+    turn.noticeMessageStart = 0;
     turn.answerPaused = false;
     turn.textMessageId = null;
     turn.textMessageStart = 0;
@@ -6892,7 +6926,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   ) {
     const wake = yield* this.#awaitSessionChange(thread, turn);
     turn.awaitingCommands = false;
-    if (thread.activeTurn !== turn || turn.completing || turn.stopped) return;
+    if (thread.activeTurn !== turn || turn.completing || turn.stopped || turn.stoppedAtRefusal) return;
     if (wake === "changed")
       return yield* this.#consumePrompt(thread, turn, [{ type: "text", text: BACKGROUND_WAKE_NOTE }], {});
     for (let steer = turn.steerReplies.shift(); steer; steer = turn.steerReplies.shift()) yield* Deferred.await(steer);

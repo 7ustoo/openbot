@@ -6,7 +6,9 @@ const MODELS = { availableModels: [{ modelId: "gemini-fake", name: "Gemini Fake"
 const COMMAND = "tool-linger";
 const ownReply = process.env.FAKE_OWN_REPLY === "1";
 const silentWake = process.env.FAKE_SILENT_WAKE === "1";
-const answerChunks: string[] = process.env.FAKE_ANSWER ? JSON.parse(process.env.FAKE_ANSWER) : ["The report is ready."];
+const answerChunks: (string | { messageId: string; text: string })[] = process.env.FAKE_ANSWER
+  ? JSON.parse(process.env.FAKE_ANSWER)
+  : ["The report is ready."];
 const continues = process.env.FAKE_CONTINUES;
 const cancelled = new Set<string>();
 const sessions = new Map<string, { cwd: string; updatedAt: number; commandAt: number | null; finished: boolean }>();
@@ -23,7 +25,7 @@ function promptText(request: AcpRequest): string {
 
 function replyAfterCommand(peer: AcpPeer, sessionId: string): void {
   peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: COMMAND, status: "completed" });
-  peer.say(sessionId, "The command finished by itself.");
+  peer.say(sessionId, process.env.FAKE_OWN_REPLY_TEXT ?? "The command finished by itself.");
   peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
 }
 
@@ -125,7 +127,15 @@ serveFakeAcpAgent(
           status: "in_progress",
           rawInput: { CommandLine: "ffprobe -" },
         });
-        for (const chunk of answerChunks) peer.say(sessionId, chunk);
+        for (const chunk of answerChunks) {
+          if (typeof chunk === "string") peer.say(sessionId, chunk);
+          else
+            peer.update(sessionId, {
+              sessionUpdate: "agent_message_chunk",
+              messageId: chunk.messageId,
+              content: { type: "text", text: chunk.text },
+            });
+        }
         peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
         if (continues) {
           let open = continues === "prompt";

@@ -20,7 +20,7 @@ import {
 } from "./agent/provider-diagnostics";
 import { readAntigravitySubagentUsage } from "./antigravity-subagent-usage";
 import { isMissingFileError } from "./file-errors";
-import { matchAntigravityPrompt } from "./invented-prompt";
+import { type InventedPromptMatch, matchAntigravityPrompt } from "./invented-prompt";
 import { getRecord, getString, isRecord } from "./protocol";
 
 const GEMINI_QUOTA_CHUNK = /^\s*(?:\u26A0 )?Usage Limit Reached\n\n([\s\S]*)$/u;
@@ -48,8 +48,8 @@ const GEMINI_VERIFICATION_REQUIRED = new RegExp(
   "u",
 );
 const GEMINI_WARNING_ANSWER = /^\n\u26A0 /u;
+const GEMINI_SAFETY_NOTICE = "This request was blocked by Gemini's filters";
 const GEMINI_SAFETY_BLOCK = /\bThis request was blocked by Gemini['\u2019]s filters\b/u;
-const GEMINI_SAFETY_NOTICE = new RegExp(`^\\s*(?:\\u26A0\\uFE0F?\\s*)?${GEMINI_SAFETY_BLOCK.source}`, "u");
 const GEMINI_RETRY_NOTICE = /^\n?⚠ API error \(attempt (\d+)\): /u;
 const geminiFailurePatterns = [
   GEMINI_EXECUTION_ERROR_ANSWER,
@@ -145,6 +145,13 @@ const GEMINI_FAILURE_CAUSES: Partial<Record<GeminiRequestFailureKey, CauseCode>>
   "error.provider.antigravityNetwork": "network",
   "error.provider.claudeSafetyBlockedKeptAdvice": "content_blocked",
 };
+
+function matchGeminiSafetyNotice(text: string): InventedPromptMatch {
+  if (!text.trim()) return "none";
+  const start = text.replace(/^\s*(?:\u26A0\uFE0F?\s*)?/u, "").replaceAll("\u2019", "'");
+  if (start.startsWith(GEMINI_SAFETY_NOTICE)) return "whole";
+  return GEMINI_SAFETY_NOTICE.startsWith(start) ? "partial" : "none";
+}
 
 function geminiSafetyBlockText(): string {
   return sourceText("error.provider.claudeSafetyBlockedKeptAdvice", { provider: agentProviderName("antigravity") });
@@ -614,7 +621,7 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
         : "error.provider.antigravityQuotaReached";
       return sourceText(key, { detail: shownFailureDetail(detail) });
     },
-    safetyBlock: { notice: GEMINI_SAFETY_NOTICE, message: geminiSafetyBlockText },
+    safetyBlock: { match: matchGeminiSafetyNotice, message: geminiSafetyBlockText },
     mcpLoadFailure: geminiMcpLoadFailure,
     refusedMcpTools: antigravityRefusedMcpTools,
     loggedFailure: antigravityLoggedFailure,

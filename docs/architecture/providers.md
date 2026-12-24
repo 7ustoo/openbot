@@ -1898,8 +1898,11 @@ Gemini can refuse a request with the answer text "This request was blocked by Ge
 text and continues to work when the command ends (checked with 1.5.20 and 1.6.3). So the ACP client
 cancels the prompt as soon as the text arrives (`sdkHarness.safetyBlock`), on the path of a spent quota
 (`#stopAtRefusal`), and the turn fails with the cause `content_blocked`. The cancel also stops the
-command. The text counts only at the start of a message, or in a chunk of its own after a complete
-sentence. An agent that quotes the text in a sentence keeps its answer. This cause does not start a backup model.
+command. The text counts at the start of a message or of a model
+response, and after a complete sentence. While the text can still become this notice, the client holds
+it (`heldNotice`), so no part of it reaches the chat; other text continues chunk by chunk. After a
+sentence, a CLI that sends message IDs must send the notice in one chunk. An agent that quotes the text
+inside a sentence keeps its answer. This cause does not start a backup model.
 
 Antigravity 1.3.0 to 1.4.5 send ACP `usage_update` after each model step: `used` is the size of
 the last model call, and `size` is the model's context window. The adapter turns it into

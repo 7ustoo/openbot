@@ -55,6 +55,7 @@ interface Report {
   ownReply?: { events: Seen[]; prompts: number; waitsAfterReply: boolean };
   macMemory?: { heldAtWarning: boolean; heldAtCritical: boolean };
   safetyBlock?: Record<string, BlockedCase>;
+  blockedOwnReply?: { events: Seen[] };
   quotedSafetyBlock?: { events: Seen[] };
   safetyBlockRequestError?: { events: Seen[] };
   rateLimitQuotingBlock?: { events: Seen[] };
@@ -152,9 +153,11 @@ const lists = async (log: string) => (await readJsonl<LogEntry>(log)).filter((en
 const prompted = async (log: string) => (await readJsonl<LogEntry>(log)).filter((entry) => entry.event === "prompt");
 const SAFETY_BLOCK = "This request was blocked by Gemini's filters. Try again with a different request.";
 
+const SPLIT_BLOCK = [SAFETY_BLOCK.slice(0, 21), SAFETY_BLOCK.slice(21, 45), SAFETY_BLOCK.slice(45)];
+
 async function blockedTurn(
   name: string,
-  chunks: string[],
+  chunks: (string | { messageId: string; text: string })[],
   wakeAfterCommands: boolean,
   continues: "prompt" | "self" = "prompt",
 ): Promise<BlockedCase> {
@@ -378,12 +381,38 @@ try {
 
   report.safetyBlock = {
     channelTurn: await blockedTurn("blocked-channel", [SAFETY_BLOCK], false),
-    splitNotice: await blockedTurn("blocked-split", ["This request was blocked by Gem", SAFETY_BLOCK.slice(31)], false),
+    splitNotice: await blockedTurn("blocked-split", SPLIT_BLOCK, false),
     noticeAfterText: await blockedTurn("blocked-after-text", ["I read the log.", SAFETY_BLOCK], false),
+    splitAfterText: await blockedTurn("blocked-split-after-text", ["I read the log.", ...SPLIT_BLOCK], false),
+    splitNewMessage: await blockedTurn(
+      "blocked-split-new-message",
+      [
+        { messageId: "step-2", text: "The log is here" },
+        ...SPLIT_BLOCK.map((text, index) => ({ messageId: "step-3", text: index === 0 ? `\n\n${text}` : text })),
+      ],
+      false,
+    ),
     ownChat: await blockedTurn("blocked-own-chat", [SAFETY_BLOCK], true),
     wakesItselfInChannel: await blockedTurn("blocked-self-channel", [SAFETY_BLOCK], false, "self"),
     wakesItselfInOwnChat: await blockedTurn("blocked-self-own-chat", [SAFETY_BLOCK], true, "self"),
   };
+
+  const blockedReply = await open("blocked-own-reply", { FAKE_OWN_REPLY: "1", FAKE_OWN_REPLY_TEXT: SAFETY_BLOCK });
+  const blockedReplyEvents = record(blockedReply.client, blockedReply.thread);
+  await startTurn(blockedReply.client, blockedReply.thread, true);
+  await waitFor(() => completions(blockedReplyEvents) === 1, "the chat turn completes while its command runs");
+  const listedBeforeBlock = await lists(blockedReply.log);
+  await waitFor(async () => (await lists(blockedReply.log)) > listedBeforeBlock, "the idle chat checks the session");
+  await writeFile(join(finishDir, (await prompted(blockedReply.log))[0]?.sessionId ?? ""), "");
+  await waitFor(() => completions(blockedReplyEvents) === 2, "the blocked reply of the agent ends");
+  assert.equal(blockedReplyEvents.findLast((entry) => entry.method === "turn/completed")?.status, "failed");
+  assert.equal(blockedReplyEvents.find((entry) => entry.method === "error")?.causeCode, "content_blocked");
+  assert.ok(!blockedReplyEvents.some((entry) => entry.text?.includes("This request was blocked")));
+  assert.ok(
+    (await readJsonl<LogEntry>(blockedReply.log)).some((entry) => entry.event === "cancel"),
+    "A block in the agent's own reply must cancel the agent.",
+  );
+  report.blockedOwnReply = { events: blockedReplyEvents };
 
   const quoting = await open("quoted-block", { FAKE_ANSWER: JSON.stringify(['Gemini said: "', `${SAFETY_BLOCK}"`]) });
   const quoteEvents = record(quoting.client, quoting.thread);
