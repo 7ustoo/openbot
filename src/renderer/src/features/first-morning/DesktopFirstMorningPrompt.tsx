@@ -22,7 +22,9 @@ export function DesktopFirstMorningPrompt(props: { morning: FirstMorningControll
         (devices) => {
           if (current) setPhoneMissing(devices.length === 0);
         },
-        () => undefined,
+        () => {
+          if (current) setPhoneMissing(true);
+        },
       );
       return () => {
         current = false;

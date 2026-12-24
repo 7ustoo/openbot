@@ -73,7 +73,7 @@ export function createFirstMorning(chat: FirstMorningChat) {
   );
 
   async function refresh(source: RoutinesPort, routineId: string): Promise<void> {
-    const [routines, runs] = await Promise.all([source.list(), source.listRuns(routineId, TRACKED_RUNS)]);
+    const routines = await source.list();
     const saved = untrack(accepted);
     if (saved?.routineId !== routineId) return;
     const current = routines.find(({ id }) => id === routineId);
@@ -83,12 +83,16 @@ export function createFirstMorning(chat: FirstMorningChat) {
       return;
     }
     setRoutine(current);
+    if (saved.firstRunDone) return;
+    const runs = await source.listRuns(routineId, TRACKED_RUNS);
+    const latest = untrack(accepted);
+    if (latest?.routineId !== routineId || latest.firstRunDone) return;
     const done = runs.find(
       ({ kind, status }) => kind === "scheduled" && (status === "succeeded" || status === "failed"),
     );
-    if (!done || saved.firstRunDone) return;
-    trackFirstMorning("run_finished", saved.group, serverKind(), done.status === "succeeded" ? "succeeded" : "failed");
-    saveFirstMorning({ ...saved, firstRunDone: true });
+    if (!done) return;
+    trackFirstMorning("run_finished", latest.group, serverKind(), done.status === "succeeded" ? "succeeded" : "failed");
+    saveFirstMorning({ ...latest, firstRunDone: true });
   }
 
   const routineId = createMemo(() => accepted()?.routineId);

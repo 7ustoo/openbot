@@ -2156,13 +2156,23 @@ try {
     "new-workspace-with-morning-offer",
     async (page) => {
       const analytics = await captureAnalytics(page);
+      await page.evaluate(() => {
+        window.openbot.auth.listMobileConnectedDevices = async () => {
+          throw new Error("The account service did not answer.");
+        };
+      });
       const main = await finishFirstTask(page);
       await select(page, t("onboarding.chat.morning.yes"));
+      await select(page, t("onboarding.chat.morning.phone"));
+      const phones = page.getByRole("heading", { name: t("settings.mobileConnect.phones.title"), exact: true });
+      await phones.waitFor();
+      await page.keyboard.press("Escape");
+      await phones.waitFor({ state: "hidden" });
       await select(page, t("onboarding.chat.morning.ok"));
       await notifyQuestion(page).waitFor();
       const [routine] = await morningRoutines(page, main.id);
       assert.ok(routine);
-      assert.deepEqual(await morningEvents(page, analytics, 3), ["eligible", "offered", "accepted"]);
+      assert.deepEqual(await morningEvents(page, analytics, 4), ["eligible", "offered", "accepted", "phone"]);
       await page.evaluate(
         async ({ agentId, routineId }) => {
           const { agent } = window.openbot;
@@ -2182,8 +2192,34 @@ try {
         },
         { agentId: main.id, routineId: routine.id },
       );
-      assert.deepEqual((await morningEvents(page, analytics, 5)).slice(3), ["run_finished", "opened"]);
+      assert.deepEqual((await morningEvents(page, analytics, 6)).slice(4), ["run_finished", "opened"]);
       assert.equal((await morningRoutines(page, main.id)).length, 1);
+    },
+  );
+
+  await run(
+    "Open the time of the morning task, then clear it when its routine is deleted in another place",
+    "new-workspace-with-morning-offer",
+    async (page) => {
+      const main = await finishFirstTask(page);
+      await select(page, t("onboarding.chat.morning.yes"));
+      await choice(page, t("onboarding.chat.morning.undo")).waitFor();
+      const [routine] = await morningRoutines(page, main.id);
+      assert.ok(routine);
+      await select(page, t("onboarding.chat.morning.time"));
+      const name = page.getByRole("textbox", { name: t("routine.settings.name"), exact: true });
+      await name.waitFor();
+      assert.equal(await name.inputValue(), routine.name);
+      await page.screenshot({ path: resolve(out, "morning-time.png") });
+      await page.evaluate(
+        async ({ agentId, routineId, serverId }) => {
+          await window.openbot.events.deleteRoutine({ id: routineId, owner: { kind: "agent", id: agentId } }, serverId);
+          await window.openbot.agent.deleteRoutine({ agentId, routineId });
+        },
+        { agentId: main.id, routineId: routine.id, serverId: LOCAL_SERVER_ID },
+      );
+      await notifyQuestion(page).waitFor();
+      assert.equal(await savedMorning(page), null);
     },
   );
 
