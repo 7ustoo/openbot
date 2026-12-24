@@ -2380,7 +2380,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         });
         return yield* providerFailure(
           new ProviderNotReadyError(sourceText("error.provider.acpNotReadyBeforeStart", { provider: this.#label }), {
-            cause: error,
+            cause: this.#withFailureDetail(error),
           }),
         );
       }

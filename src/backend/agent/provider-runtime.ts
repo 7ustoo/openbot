@@ -4589,6 +4589,10 @@ export class ProviderRuntime implements ProviderPort {
     cliFailed = error instanceof AgentProcessExitError,
     keepsReleased = false,
   ): void {
+    if (error instanceof ProviderNotReadyError) {
+      this.#setProviderConnectionFailure(provider, error.cause, version, cliFailed, keepsReleased);
+      return;
+    }
     const hasActiveClient = this.#clients.has(provider) || (keepsReleased && this.#released.has(provider));
     const fallbackMessage = `OpenBot could not connect ${providerLabel(provider)}. Try again.`;
     const rawMessage = error instanceof Error ? error.message : String(error);
@@ -5948,13 +5952,15 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #showNotReady(provider: AgentProvider, version: string | null, disposed: boolean): string {
-    const retries = !disposed && this.#scheduleNotReadyRetry(provider);
+    if (!disposed && !this.#scheduleNotReadyRetry(provider)) {
+      this.#pauseStartsUntilRequest(provider);
+      const stopped = this.#showStartStopped(provider);
+      this.#recordProviderError(provider, new Error(stopped));
+      this.#setStatus({});
+      return stopped;
+    }
     const message = sourceText("error.provider.notReadyRetry", { provider: providerLabel(provider) });
     this.#recordProviderError(provider, new Error(message));
-    if (!disposed && !retries) {
-      this.#pauseStartsUntilRequest(provider);
-      return this.#showStartStopped(provider);
-    }
     this.#setStatus({
       providers: updateProviderStatus(this.#status.providers, provider, { state: "error", version, message }),
     });
@@ -5974,7 +5980,7 @@ export class ProviderRuntime implements ProviderPort {
       const retry = this.#notReadyRetries.get(provider);
       if (retry?.timer !== timer) return;
       retry.timer = null;
-      if (this.#cliLogin.has(provider) || this.#providerConnectionCommands.has(provider)) {
+      if (this.#launchStartsPending || this.#cliLogin.has(provider) || this.#providerConnectionCommands.has(provider)) {
         this.#scheduleNotReadyRetry(provider);
         return;
       }
