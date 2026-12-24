@@ -41,7 +41,7 @@ import { SettingsLinkGroup } from "@openbot/ui/components/SettingsPanel";
 import { errorReference } from "@openbot/user-errors";
 import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { ProviderModelPicker } from "../../components/ProviderModelPicker";
-import { findModelOption, providerAccountName } from "../../components/provider-accounts";
+import { findModelOption, isPoolMember, providerAccountName } from "../../components/provider-accounts";
 import { currentText, useText } from "../../text";
 import { formatUsageReset } from "./ComposerNotice";
 import { UiBlockCard } from "./ui-blocks/UiBlockCard";
@@ -222,6 +222,23 @@ function withEffort(
     : { ...base, reasoningEffort: effort };
 }
 
+function accountInPool(
+  providers: AgentStatus["providers"],
+  provider: AgentProviderId,
+  picked: string | null | undefined,
+): string | null | undefined {
+  const pool = poolOf(providers, provider);
+  if (!pool?.leftOut.includes(picked ?? DEFAULT_PROVIDER_ACCOUNT_ID)) return picked;
+  const members = (providers?.find((status) => status.id === provider)?.accounts ?? []).filter((account) =>
+    isPoolMember(account, provider, pool),
+  );
+  const member =
+    members.find((account) => account.id === pool.inUse) ??
+    members.find((account) => account.state === "connected") ??
+    members[0];
+  return member?.id ?? picked;
+}
+
 function pickedChoice(
   current: AgentModelChoice,
   model: AgentModelId,
@@ -231,11 +248,7 @@ function pickedChoice(
 ): AgentModelChoice {
   const picked =
     accountId === undefined ? (provider === current.provider ? current.providerAccountId : undefined) : accountId;
-  const pool = poolOf(providers, provider);
-  const account =
-    pool?.inUse && !pool.leftOut.includes(pool.inUse) && pool.leftOut.includes(picked ?? DEFAULT_PROVIDER_ACCOUNT_ID)
-      ? pool.inUse
-      : picked;
+  const account = accountInPool(providers, provider, picked);
   return {
     provider,
     model,
