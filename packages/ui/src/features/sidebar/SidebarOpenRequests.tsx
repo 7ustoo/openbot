@@ -65,7 +65,7 @@ function OpenRequestList(props: {
             model={props.model}
             request={request()}
             now={now()}
-            expanded={expandedId() === request().id}
+            expanded={request().answerable && expandedId() === request().id}
             onToggle={() => setExpandedId((current) => (current === request().id ? null : request().id))}
             drafts={props.drafts}
             onOpen={() => {
