@@ -38,6 +38,7 @@ import {
   WhatsAppNoDeviceList,
   WhatsAppPostUnconfirmed,
   WhatsAppRefusedError,
+  WhatsAppSentIds,
 } from "../messaging-types";
 import { WhatsAppArchive } from "./whatsapp-archive";
 import {
@@ -503,6 +504,7 @@ class WhatsAppAdapter implements MessagingAdapter {
   #send(target: MessageTarget, content: AnyMessageContent): Effect.Effect<string, MessagingAdapterError> {
     return Effect.gen({ self: this }, function* () {
       yield* this.#allowPlace(target.platformChannelId);
+      const sentIds = yield* WhatsAppSentIds;
       const quoteId = whatsAppQuoteId(target);
       const quoted = quoteId ? this.#quoted(target, quoteId) : null;
       const options: MiscMessageGenerationOptions | undefined = quoted ? { quoted } : undefined;
@@ -512,12 +514,16 @@ class WhatsAppAdapter implements MessagingAdapter {
           Effect.tapError((failure) => {
             const cause = failure.cause;
             return cause instanceof WhatsAppPostUnconfirmed
-              ? Effect.sync(() => this.#track(target, cause.messageId, content))
+              ? Effect.sync(() => {
+                  this.#track(target, cause.messageId, content);
+                  sentIds?.push(cause.messageId);
+                })
               : Effect.void;
           }),
         );
       const id = sent.key.id ?? "";
       this.#track(target, id, content);
+      if (id) sentIds?.push(id);
       return id;
     });
   }
