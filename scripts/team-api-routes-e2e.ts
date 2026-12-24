@@ -12828,15 +12828,14 @@ try {
         teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).includes(TEAM_PROMPT_FORM_TITLE_CAPABILITY),
     );
     const formTitle = "Add your travel card";
-    const form = {
-      requestId: "form-1",
+    const question = {
+      requestId: "question-1",
       agentId: "agent-ada",
       threadId: "thread-agent-ada",
       turnId: "turn-1",
       questions: [{ id: "label", header: "Label", question: "Label", isSecret: false, options: null }],
-      formTitle,
     };
-    const question = { ...form, requestId: "question-1", formTitle: undefined };
+    const form = { ...question, requestId: "form-1", formTitle };
     const snapshot = {
       agents: [],
       activeTurns: [],
