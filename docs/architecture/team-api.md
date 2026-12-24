@@ -190,6 +190,11 @@ pending callers immediately; peer generations reject late callbacks from a super
 The persisted hosting preference is restored on startup in both the normal desktop and the
 development host. Starting the development HTTP API alone does not publish WebRTC; Mobile Connect
 needs the published host. The separate development test-client role never auto-publishes.
+A computer that never published itself does it once without a click when the signed-in account has a
+phone and no other server (`src/main/waiting-phone-host.ts`): the phone waits in its setup for this
+computer. OpenBot checks at start, after sign-in and when a window gets the focus, with a longer
+pause after each check (1, 5, 15, 60, then 120 minutes). A computer that the user unpublished stays
+unpublished, and an account that already has a server gets no second one.
 Mobile Connect tickets and QR codes bind the started host ID and SHA-256 public-key fingerprint.
 Mobile verifies that binding at redemption and against the directory, pins the key, and selects
 that host rather than the first account-owned desktop. Legacy unbound QR codes require regeneration.

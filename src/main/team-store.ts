@@ -536,7 +536,7 @@ export class TeamStore {
       serverName: string,
       user: CentralAuthUser,
       logo?: AvatarImageInput | null,
-      options: { serverId?: string } = {},
+      options: { serverId?: string; enabledOnLaunch?: boolean } = {},
     ): Effect.fn.Return<TeamIdentity, RemoteWorkflowError, TeamStoreFiles> {
       const email = yield* remoteDecode(() => normalizeEmail(user.email));
       yield* remoteDecode(() => this.#assertNoHostFor(user.id, email));
@@ -566,7 +566,7 @@ export class TeamStore {
         version: 1,
         serverId: options.serverId ?? randomUUID(),
         serverName: serverName.trim(),
-        enabledOnLaunch: false,
+        enabledOnLaunch: options.enabledOnLaunch ?? false,
         publicKey,
         privateKey,
         ...(serverLogo ? { serverLogo } : {}),

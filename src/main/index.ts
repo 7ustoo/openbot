@@ -200,6 +200,7 @@ import { flushMainLog, startMainLog } from "./provider-log";
 import { notifyRemoteControlStarted } from "./remote-control-question";
 import { watchRemoteHostDirectory } from "./remote-server-host-directory";
 import { predatesRemoteChatContent } from "./remote-server-summaries";
+import { toRemoteWorkflowError } from "./remote-service-effects";
 import { holdRendererEntry } from "./renderer-entry-hold";
 import { createRendererForwarders } from "./renderer-forwarders";
 import { sendToRenderer } from "./renderer-ipc";
@@ -248,6 +249,7 @@ import type { TraceFile } from "./trace-file";
 import { setIpcCallObserver } from "./trusted-ipc";
 import { macShipItDirectory, shipItInstallInProgress } from "./update-install-guard";
 import { UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
+import { WaitingPhoneHost } from "./waiting-phone-host";
 import { setInitialNativeFrameTheme, setInitialWindowGlass, setWindowAppearance } from "./window-appearance";
 import { placeWindowButtons } from "./window-buttons";
 import { configureWindowsGpu, windowsGpuRelaunchArguments } from "./windows-gpu-recovery";
@@ -585,6 +587,7 @@ let centralAuthGeneration = 0;
 let activeAnalyticsPrincipalId: string | null = null;
 let previousCentralAuthStatus: CentralAuthState["status"] | null = null;
 const remoteAccountGate = Semaphore.makeUnsafe(1);
+let waitingPhoneHost: WaitingPhoneHost | null = null;
 const macHapticFeedback = new MacHapticFeedback();
 let isQuitting = false;
 let shutdownStarted = false;
@@ -1538,6 +1541,17 @@ function centralAuthPrincipalId(state: CentralAuthState): string | null {
   return state.status === "signed_in" ? state.user.id : null;
 }
 
+const publishForWaitingPhone = Effect.fn("Application.publishForWaitingPhone")(function* () {
+  if (!waitingPhoneHost) return;
+  yield* waitingPhoneHost
+    .check()
+    .pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => logger.error("Unable to publish this computer for a phone:", toLogValue(error.cause))),
+      ),
+    );
+});
+
 function forwardCentralAuth(state: CentralAuthState): void {
   if (localServerChild) return;
   const automaticSignIn =
@@ -1576,6 +1590,7 @@ function forwardCentralAuth(state: CentralAuthState): void {
         activeRemotePrincipalId = nextPrincipalId;
         if (state.status !== "signed_in") {
           if (state.status === "signed_out" && services) {
+            waitingPhoneHost?.signedOut();
             yield* services.host
               .stop(false)
               .pipe(
@@ -1610,6 +1625,7 @@ function forwardCentralAuth(state: CentralAuthState): void {
         if (host && services?.serverMode) yield* services.serverMode.publish(automaticSignIn);
         else if (host && shouldAutoStartHost({ ...host.getStatus(), remoteRole: developmentRemoteRole }))
           yield* host.start(true);
+        else yield* publishForWaitingPhone();
       }),
     ),
   ).catch((error) => {
@@ -1901,6 +1917,14 @@ if (!hasSingleInstanceLock) {
         quitting: () => quitStarted || shutdownStarted,
       });
       services = built;
+      if (!localServerChild && !serverMode && !hostedServer && developmentRemoteRole !== "client")
+        waitingPhoneHost = new WaitingPhoneHost({
+          accountId: () => centralAuthPrincipalId(built.centralAuth.getState()),
+          host: built.host,
+          savedServers: () => built.remoteServers.list(),
+          refreshServers: () => built.remoteServers.syncRemoteHosts(),
+          hasPhone: () => built.centralAuth.accountHasPhone().pipe(toRemoteWorkflowError),
+        });
       if (built.localServers?.cleanupPending)
         void dialog.showMessageBox({
           type: "warning",
@@ -2171,6 +2195,13 @@ if (!hasSingleInstanceLock) {
           void runCauseEffect(built.centralAuthInitialization.pipe(Effect.flatMap(() => host.start(true)))).catch(
             (error) => logger.error("Unable to republish this OpenBot:", toLogValue(error)),
           );
+        } else if (!teamIdentity) {
+          void runCauseEffect(
+            built.centralAuthInitialization.pipe(
+              Effect.andThen(built.remoteServers.awaitHostDirectory()),
+              Effect.andThen(remoteAccountGate.withPermit(publishForWaitingPhone())),
+            ),
+          ).catch((error) => logger.error("Unable to publish this computer for a phone:", toLogValue(error)));
         }
       };
       const publishesBeforeRenderer = Boolean(built.serverMode || hostedServer);
@@ -2427,6 +2458,7 @@ if (!hasSingleInstanceLock) {
       app.on("browser-window-focus", (_event, window) => {
         if (isAppWindow(window)) {
           startDirectoryWatch();
+          void Effect.runPromise(remoteAccountGate.withPermit(publishForWaitingPhone()));
           if (process.platform === "win32" && !localServerChild && !serverMode && !hostedServer)
             clearShownNotifications(() => clearWindowsNotifications(WINDOWS_APP_USER_MODEL_ID));
           void Effect.runPromise(remoteServers.setAppFocused(true));
