@@ -966,17 +966,33 @@ export class ProviderAccounts {
     this: ProviderAccounts,
     provider: AgentProviderId,
     model: string | undefined,
+    asked = false,
   ) {
     if (!this.#support(provider)) return [];
     const readings = yield* Effect.forEach(
       this.#store.list(provider).filter((account) => !this.#planless(account)),
-      (account) => this.#accountUsage(account, model),
+      (account) => this.#accountUsage(account, model, asked),
       { concurrency: ACCOUNT_CLI_CONCURRENCY },
     );
     return readings.filter((limit): limit is AccountUsageLimit => limit !== null);
   }).bind(this);
 
-  #accountUsage(account: StoredProviderAccount, model: string | undefined): Effect.Effect<AccountUsageLimit | null> {
+  unreadUsageAccounts(provider: AgentProviderId): string[] {
+    return this.#store
+      .list(provider)
+      .filter(
+        (account) =>
+          this.#states.get(account.id)?.state === "connected" &&
+          this.#usageGates.get(account.id)?.waitsAfterFailure === true,
+      )
+      .map((account) => account.id);
+  }
+
+  #accountUsage(
+    account: StoredProviderAccount,
+    model: string | undefined,
+    asked: boolean,
+  ): Effect.Effect<AccountUsageLimit | null> {
     const reading = () => this.#usage.get(account.id)?.limit ?? null;
     const readingSince = (since: number) => {
       const limit = reading();
@@ -990,7 +1006,15 @@ export class ProviderAccounts {
     let signedOut = false;
     return this.#usageGate(account.id)
       .run({
-        read: this.#readUsage(account, model),
+        read: asked
+          ? this.#readUsage(account, model, asked).pipe(
+              Effect.timeoutOrElse({
+                duration: ACCOUNT_USAGE_READ_TIMEOUT_MS,
+                orElse: () => Effect.fail(new ProviderAccountFailed({ cause: new Error("Usage read timed out.") })),
+              }),
+            )
+          : this.#readUsage(account, model, asked),
+        asked,
         kept: () => this.#keptOrFailedUsage(account, kept()),
         stale: (readAt) => {
           const limit = reading();
@@ -1339,13 +1363,16 @@ export class ProviderAccounts {
     this: ProviderAccounts,
     account: StoredProviderAccount,
     model: string | undefined,
+    asked: boolean,
   ) {
     const running = this.#host.agentClients(account.provider, account.id)[0];
     if (running) return yield* this.#storeUsage(account, running, yield* this.#host.readUsage(running, model));
     if (homeSupport(account.provider)?.usageLeavesSession) {
       const kept = this.#usage.get(account.id);
       const retry =
-        this.#usageFailures.get(account.id) === "accountVerification" || (!kept && this.#usageFailures.has(account.id));
+        asked ||
+        this.#usageFailures.get(account.id) === "accountVerification" ||
+        (!kept && this.#usageFailures.has(account.id));
       if (!retry && (!kept || !usageWindowResetSince(kept.limit, 0))) return kept?.limit ?? null;
       const idleRead = this.#host.readIdleUsage?.(account.provider, this.environment(account), model);
       const reading = idleRead ? yield* this.#storeReading(account, yield* idleRead, kept?.resetCredits) : null;

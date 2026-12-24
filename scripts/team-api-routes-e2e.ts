@@ -930,6 +930,7 @@ import {
 } from "@openbot/contracts/team-protocol/thread-message-search-v1";
 import { UI_BLOCK_PREVIEW_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/ui-block-preview-edit-v1";
 import { USAGE_CREDITS_CAPABILITY, USAGE_CREDITS_ROUTES } from "@openbot/contracts/team-protocol/usage-credits-v1";
+import { USAGE_REFRESH_CAPABILITY, USAGE_REFRESH_ROUTES } from "@openbot/contracts/team-protocol/usage-refresh-v1";
 import { USAGE_LIMIT_EVENT_CAPABILITY } from "@openbot/contracts/team-protocol/usage-limit-event-v1";
 import {
   TEAM_APP_VERSION_HEADER,
@@ -1849,6 +1850,7 @@ const PROVIDER_ACCOUNT_USAGE_LIMITS: AccountUsageLimit[] = [
   FREE_ACCOUNT_USAGE,
 ];
 let providerAccountUsageLimits = PROVIDER_ACCOUNT_USAGE_LIMITS;
+let failedUsageAccountIds: string[] = [];
 const ARGON_MODEL: AgentModelOption = {
   provider: "antigravity",
   id: "gemini-4-argon",
@@ -2499,6 +2501,10 @@ const fakeAgents: TeamApiAgents = {
         ...moneyUsageLimits,
       ],
     }),
+  refreshUsage: (provider) => {
+    record("refreshUsage", provider);
+    return Effect.succeed({ failedAccountIds: failedUsageAccountIds });
+  },
   getAnalytics: unused("getAnalytics"),
   getHostAnalytics: unused("getHostAnalytics"),
   getMemberMessageStats: (senderIds) => {
@@ -21496,6 +21502,63 @@ try {
   }
 
   {
+    const newer = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const refresh = (provider: string, capabilities?: string[], token = bobToken) =>
+      call("POST", USAGE_REFRESH_ROUTES.refresh, {
+        token,
+        json: { provider },
+        ...(capabilities ? { capabilities } : {}),
+      });
+    const unsupported = await refresh("codex");
+    const callsWithout = callsOf("refreshUsage").length;
+    check(
+      "the usage refresh is offered to a protocol 10 peer only, and a peer without the capability gets 400 and reads nothing (#16257)",
+      list(field(newer.body, "capabilities")).includes(USAGE_REFRESH_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(USAGE_REFRESH_CAPABILITY) &&
+        errorIs(unsupported, 400, sourceText("error.team.providersUnsupported")) &&
+        callsWithout === 0,
+      summary(unsupported),
+    );
+    agentStatus = NO_STATUS;
+    const read = await refresh("codex", [USAGE_REFRESH_CAPABILITY]);
+    failedUsageAccountIds = ["default"];
+    const failed = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+    const unknown = await refresh("no-such-provider", [USAGE_REFRESH_CAPABILITY]);
+    check(
+      "a member refreshes the usage of one provider and hears when its read failed, and an unknown provider reads nothing (#16257)",
+      read.status === 200 &&
+        isDeepStrictEqual(read.body, { failed: false }) &&
+        failed.status === 200 &&
+        isDeepStrictEqual(failed.body, { failed: true }) &&
+        unknown.status === 400 &&
+        isDeepStrictEqual(callsOf("refreshUsage"), [["codex"], ["claude"]]),
+      [summary(read), summary(failed), summary(unknown)],
+    );
+    const ada = agents.find((candidate) => candidate.id === "agent-ada");
+    if (!ada) throw new Error("agent-ada is missing.");
+    try {
+      failedUsageAccountIds = [CLAUDE_B];
+      agentStatus = { ...NO_STATUS, providers: [{ id: "claude", state: "available", version: "2.1.0", message: null }] };
+      const memberUnused = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+      const admin = await refresh("claude", [USAGE_REFRESH_CAPABILITY], adaToken);
+      ada.providerAccountId = CLAUDE_B;
+      const memberUsed = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+      check(
+        "a member hears about the failed read of an extra account only when a visible agent uses it, and an admin always does (#16257)",
+        isDeepStrictEqual(memberUnused.body, { failed: false }) &&
+          isDeepStrictEqual(admin.body, { failed: true }) &&
+          isDeepStrictEqual(memberUsed.body, { failed: true }),
+        [summary(memberUnused), summary(admin), summary(memberUsed)],
+      );
+    } finally {
+      delete ada.providerAccountId;
+      agentStatus = null;
+      failedUsageAccountIds = [];
+    }
+  }
+
+  {
     const unsupported = await call("POST", MEMBER_ACCOUNT_USAGE_ROUTES.list, { token: bobToken, json: {} });
     check(
       "the member account usage route without the capability gets 400 providersUnsupported",
@@ -30060,6 +30123,83 @@ try {
         ) &&
         bobSocket.events.length === sleepFrom + 2,
       [sleptResult, sleptCommands],
+    );
+
+    const galleryRefusal = {
+      ok: false as const,
+      error: "Chrome could not attach to the tab: The extensions gallery cannot be scripted.",
+      code: "failed",
+    };
+    const refusedFrom = bobSocket.events.length;
+    const refusedSnapshot = runTool([bobId], "snapshot", { tabId: chromeTabId });
+    await answerCommand(refusedFrom, galleryRefusal);
+    const refusedSnapshotResult = await refusedSnapshot;
+    check(
+      "a browser refusal of the page tells the agent to stop on that tab and offers the OpenBot browser",
+      !refusedSnapshotResult.success &&
+        text(refusedSnapshotResult).includes("Do not try again on this tab") &&
+        text(refusedSnapshotResult).includes("call open without browser") &&
+        !text(refusedSnapshotResult).includes("extensions gallery"),
+      refusedSnapshotResult,
+    );
+
+    const refusedScript = async (script: string) => {
+      const from = bobSocket.events.length;
+      const running = runTool([bobId], "run_script", { tabId: chromeTabId, script });
+      const commands = [await answerCommand(from, galleryRefusal), await answerCommand(from + 1, galleryRefusal)];
+      const result = await running;
+      const [summary, finalRead] = result.contentItems.map((item) =>
+        parseJson(item.type === "inputText" ? item.text : ""),
+      );
+      return {
+        success: result.success,
+        summary: summary ?? null,
+        finalRead: finalRead ?? null,
+        kinds: commands.map((sent) => sent.kind),
+      };
+    };
+    const failedScript = await refusedScript('await click(text("More"));\nreturn "done";');
+    const caughtScript = await refusedScript('try { await click(text("Accept cookies")); } catch {}\nreturn "done";');
+    check(
+      "a script on a page that the browser refuses reports the refusal, also when the script catches the error and completes",
+      !failedScript.success &&
+        field(failedScript.summary, "status") === "failed" &&
+        String(field(failedScript.summary, "error")).includes("Do not try again on this tab") &&
+        caughtScript.success &&
+        field(caughtScript.summary, "status") === "completed" &&
+        [failedScript, caughtScript].every(
+          ({ finalRead, kinds }) =>
+            String(field(finalRead, "snapshotError")).includes("Do not try again on this tab") &&
+            isDeepStrictEqual(kinds, ["click", "snapshot"]),
+        ),
+      [failedScript, caughtScript],
+    );
+
+    const leavesRefusedFrom = bobSocket.events.length;
+    const leavesRefused = runTool([bobId], "run_script", {
+      tabId: chromeTabId,
+      script: [
+        "try { await snapshot(); } catch {}",
+        'await navigate("https://example.com/next");',
+        "return await snapshot();",
+      ].join("\n"),
+    });
+    await answerCommand(leavesRefusedFrom, galleryRefusal);
+    const leavesRefusedCommands = [
+      await answerCommand(leavesRefusedFrom + 1, page("Navigated.", tab)),
+      await answerCommand(leavesRefusedFrom + 2, page('[e7] button "Allowed page"')),
+    ];
+    const leavesRefusedResult = await leavesRefused;
+    check(
+      "a script can navigate away from a page that the browser refuses, and then reads the next page",
+      leavesRefusedResult.success &&
+        text(leavesRefusedResult).includes("Allowed page") &&
+        isDeepStrictEqual(
+          leavesRefusedCommands.map((sent) => sent.kind),
+          ["navigate", "snapshot"],
+        ) &&
+        bobSocket.events.length === leavesRefusedFrom + 3,
+      [leavesRefusedResult, leavesRefusedCommands],
     );
 
     const lateFrom = bobSocket.events.length;

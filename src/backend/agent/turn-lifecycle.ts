@@ -210,6 +210,7 @@ import {
   isCodexContextOverflow,
   isCodexLiveSearchFallback,
   isCodexRefusedCompaction,
+  isCodexRefusedImage,
   isLostSessionRefusal,
   isNonActionableCodexWarning,
   isSearchTool,
@@ -875,6 +876,19 @@ export class TurnLifecycle {
       if (client.stopBackgroundWork) yield* client.stopBackgroundWork(threadId);
   });
 
+  readonly stopThreadBackgroundWork = Effect.fn("TurnLifecycle.stopThreadBackgroundWork")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    publicThreadId: string,
+  ) {
+    const threadWork = [...this.#waitingThreads].filter(
+      ([threadId, work]) =>
+        work.agentId === agentId && this.#conversation.publicThreadId(agentId, threadId) === publicThreadId,
+    );
+    for (const [threadId, { client }] of threadWork)
+      if (client.stopBackgroundWork) yield* client.stopBackgroundWork(threadId);
+  });
+
   #ownChatThread(agentId: string, threadId: string): boolean {
     return (
       !this.#conversation.isRoutineSession(threadId) &&
@@ -945,6 +959,10 @@ export class TurnLifecycle {
     this.#openBotStops.set(turnId, "agent");
   }
 
+  isStoppedByAgent(turnId: string): boolean {
+    return this.#openBotStops.get(turnId) === "agent";
+  }
+
   forgetOpenBotStop(turnId: string): void {
     this.#openBotStops.delete(turnId);
   }
@@ -1003,7 +1021,6 @@ export class TurnLifecycle {
 
   #keepStopNote(agentId: string, threadId: string, turnId: string, status: string): void {
     const stop = this.#openBotStops.get(turnId);
-    this.#openBotStops.delete(turnId);
     if (this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId)) {
       this.#stopNotes.delete(threadId);
       return;
@@ -4870,7 +4887,8 @@ export class TurnLifecycle {
         cancelledImageFailure === null &&
         deliveries.length > 0 &&
         (taskTurn || !this.#conversation.isExecutionThread(snapshot.threadId)) &&
-        deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id));
+        deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id)) &&
+        !(isCodexRefusedImage(running.client.provider, reportedError ?? "") && failedTurnImages(deliveries).length > 0);
       if (runsAgainAfterRefusal && !(compactionRefused ? running.wroteOutput : running.produced)) {
         if ((contextFull || compactionRefused) && !taskTurn)
           this.#hooks.emitError(
@@ -5856,6 +5874,7 @@ export class TurnLifecycle {
             Effect.andThen(
               Effect.sync(() => {
                 this.#completingTurns.delete(turnId);
+                this.#openBotStops.delete(turnId);
                 this.#forgetItemTurns(turnId);
                 this.#quietChannelTurns.delete(turnId);
                 if (!this.#mailbox.releaseMainLaneAfterFinishCheck(turnId)) return;

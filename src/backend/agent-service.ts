@@ -3478,6 +3478,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           lastEventAt: this.#turn.lastEventAt(agentId),
         }),
         storedActivity: () => this.#store.database.readLatestMessageTimes(new Date().toISOString()),
+        turnStoppedByAgent: (turnId) => this.#turn.isStoppedByAgent(turnId),
         turnUnfinished: (turnId) => this.#turn.turnStartedAt(turnId) !== null || this.#turn.isCompleting(turnId),
         requestsBehindSelfStartedTurn: (agentId, turnId) => this.#turn.requestsBehindSelfStartedTurn(agentId, turnId),
         startedTask: (turnId) => this.#turn.startedTask(turnId),
@@ -3666,6 +3667,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .pipe(Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "get usage", cause: failure.cause })));
     return { limits: usage.limits };
   }).bind(this);
+
+  refreshUsage(provider: AgentProvider) {
+    return this.#providers
+      .readUsageNow(provider)
+      .pipe(
+        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "refresh usage", cause: failure.cause })),
+      );
+  }
 
   getProviderAccountUsage() {
     return this.#providers.accountUsage();
@@ -10382,11 +10391,28 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         throw new Error(sourceText("error.backend.threadStillRunning"));
       return found;
     });
-    this.#tasks.close(task);
+    this.#tasks.closeWithWork(task);
+    yield* this.#endClosedThreadWork(task.agentId, task.threadId);
     yield* this.#tasks.releaseHeldRequests(task);
     this.#attention.expireDetached(task.agentId, task.threadId);
     yield* this.#memoryReview.threadClosed(task.agentId, task.threadId);
     this.#drain.scheduleDrain(task.agentId);
+  }).bind(this);
+
+  readonly #endClosedThreadWork = Effect.fn("AgentService.endClosedThreadWork")(function* (
+    this: AgentService,
+    agentId: string,
+    threadId: string,
+  ) {
+    if (!this.#tasks.threadClosedWithWork(threadId)) return;
+    const turnId = this.#conversation.loadedExecutionSnapshot(threadId)?.activeTurnId;
+    if (turnId && !this.#turn.selfStartedTurn(turnId)) return;
+    const work: Effect.Effect<unknown, { readonly cause: unknown }> = turnId
+      ? this.#interruptTurn(agentId, turnId, threadId)
+      : this.#turn.stopThreadBackgroundWork(agentId, threadId);
+    const ended = yield* Effect.result(work);
+    if (Result.isFailure(ended))
+      logger.warn("Could not stop the work of a closed thread.", { agentId, error: ended.failure.cause });
   }).bind(this);
 
   archiveTasks(input: ArchiveAgentTasksInput): ArchivedAgentTaskIds {
@@ -12155,6 +12181,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const keptFromClients =
       this.channels?.event(event) || this.messaging?.event(event, this.#scope) || this.#tasks?.event(event);
     if (!keptFromClients) this.emit("event", event, memberId);
+    if (
+      (event.type === "turn-started" || event.type === "turn-completed") &&
+      event.threadId !== null &&
+      this.#tasks?.threadClosedWithWork(event.threadId) &&
+      this.#scope.state._tag !== "Closed"
+    )
+      Effect.runFork(
+        this.#endClosedThreadWork(event.agentId, event.threadId).pipe(
+          Effect.forkIn(this.#scope, { startImmediately: true }),
+        ),
+      );
     if (event.type === "turn-started" || event.type === "turn-completed" || event.type === "queue-changed")
       this.#announceWorkingAgents(keptFromClients === true && event.type === "turn-started");
     if (keptFromClients) return;
