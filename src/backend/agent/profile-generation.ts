@@ -382,13 +382,13 @@ const profileCompletion = Effect.fnUntraced(function* (
           creditsRefused: isRecord(params) && params.creditsRefused === true,
         };
       }
-      if (notification.method === "warning" && mode === "media") {
-        const message = getString(params, "message") ?? "";
-        if (isCodexToolHostMissing(message)) {
-          provider.last = message;
-          reject(sourceText("error.workflow.mediaCodexIncomplete"));
-          return;
-        }
+      if (
+        notification.method === "warning" &&
+        mode === "media" &&
+        isCodexToolHostMissing(getString(params, "message") ?? "")
+      ) {
+        reject(sourceText("error.workflow.mediaCodexIncomplete"));
+        return;
       }
       if (notification.method === "error") {
         const message = getString(params, "message") ?? getString(getRecord(params, "error"), "message");
