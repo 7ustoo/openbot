@@ -243,7 +243,8 @@ restores its environment, so git then stops. The environment holds only paths, n
 token. The helper gives the `openbotgit[bot]` token for a repository that has one. For a
 repository that the app reaches but that has no bot token (the user can only read it, or the bot
 tokens could not be renewed), it gives the user token of the connected account that reaches it. The
-service lists these repositories at each bot token renewal, up to 500 for each account. Thus a
+service lists these repositories at each bot token renewal, up to 500 for each account, and repeats
+a failed listing each minute. Thus a
 different GitHub account saved on the computer cannot hide the connector login on a repository of
 the app. The helper cannot tell a fetch from a push, so on such a repository a push needs the push
 access of the connected account. For other repositories, it first asks the git credential helpers

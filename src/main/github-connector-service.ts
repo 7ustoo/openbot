@@ -91,6 +91,8 @@ interface AccountRuntime {
   lastRefreshFailure: unknown;
   listedRepositories: string | null;
   reachedRepositories: readonly string[];
+  reachedRepositoriesDue: boolean;
+  reachedFailureLogged: boolean;
 }
 
 type PublicRepositories = z.infer<typeof publicRepositoriesSchema>["repositories"];
@@ -612,6 +614,8 @@ export class GitHubConnectorService {
       lastRefreshFailure: null,
       listedRepositories: null,
       reachedRepositories: [],
+      reachedRepositoriesDue: true,
+      reachedFailureLogged: false,
     };
     this.#runtimes.set(userId, runtime);
     return runtime;
@@ -904,8 +908,10 @@ export class GitHubConnectorService {
     if (this.#disposed) return;
     for (const record of this.#connectedRecords()) {
       if (this.#needsRefresh(record)) yield* Effect.forkIn(this.#owned(this.#refresh(record.userId)), this.#scope);
-      if (this.#runtime(record.userId).botTokens.due())
-        yield* Effect.forkIn(this.#owned(this.#renewBotTokens(record.userId)), this.#scope);
+      const runtime = this.#runtime(record.userId);
+      if (runtime.botTokens.due()) yield* Effect.forkIn(this.#owned(this.#renewBotTokens(record.userId)), this.#scope);
+      else if (runtime.reachedRepositoriesDue)
+        yield* Effect.forkIn(this.#owned(this.#refreshReachedRepositories(record.userId, runtime)), this.#scope);
     }
   });
 
@@ -945,12 +951,8 @@ export class GitHubConnectorService {
     const generation = this.#generation;
     const userToken = yield* this.#accessTokenFor(userId);
     if (!userToken) return;
-    yield* Effect.forkIn(
-      this.#owned(this.#refreshReachedRepositories(userId, runtime, userToken, generation)).pipe(
-        Effect.catch(() => Effect.void),
-      ),
-      this.#scope,
-    );
+    runtime.reachedRepositoriesDue = true;
+    yield* Effect.forkIn(this.#owned(this.#refreshReachedRepositories(userId, runtime)), this.#scope);
     if (yield* runtime.botTokens.renew(userToken)) yield* this.#refused(userToken);
     const current = yield* this.#serialize(() =>
       Effect.gen({ self: this }, function* () {
@@ -975,18 +977,35 @@ export class GitHubConnectorService {
     this: GitHubConnectorService,
     userId: number,
     runtime: AccountRuntime,
-    userToken: string,
-    generation: number,
   ): Effect.fn.Return<void, GitHubOperationError, GitHubPlatform> {
-    const { repositories } = yield* this.#userInstallationRepositories(userToken);
-    yield* this.#serialize(() =>
-      Effect.gen({ self: this }, function* () {
-        if (!this.#currentRuntime(userId, runtime, generation)) return;
-        runtime.reachedRepositories = repositories
-          .slice(0, MAX_LISTED_REPOSITORIES)
-          .map((repository) => repository.fullName.toLowerCase());
-        yield* this.#writeRoutingFilesEffect();
-      }),
+    if (!runtime.reachedRepositoriesDue) return;
+    runtime.reachedRepositoriesDue = false;
+    const generation = this.#generation;
+    yield* Effect.gen({ self: this }, function* () {
+      const userToken = yield* this.#connectedAccessTokenFor(userId);
+      if (!userToken) return;
+      const { repositories } = yield* this.#userInstallationRepositories(userToken);
+      yield* this.#serialize(() =>
+        Effect.gen({ self: this }, function* () {
+          if (!this.#currentRuntime(userId, runtime, generation)) return;
+          runtime.reachedRepositories = repositories
+            .slice(0, MAX_LISTED_REPOSITORIES)
+            .map((repository) => repository.fullName.toLowerCase());
+          yield* this.#writeRoutingFilesEffect();
+        }),
+      );
+      runtime.reachedFailureLogged = false;
+    }).pipe(
+      Effect.catch(({ cause: error }) =>
+        Effect.sync(() => {
+          runtime.reachedRepositoriesDue = true;
+          if (runtime.reachedFailureLogged || !this.#currentRuntime(userId, runtime, generation)) return;
+          runtime.reachedFailureLogged = true;
+          logger.warn("The GitHub App repositories could not be listed. OpenBot tries again each minute.", {
+            cause: toLogValue(error),
+          });
+        }),
+      ),
     );
   });
 

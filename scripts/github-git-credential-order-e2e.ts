@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, watch, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
@@ -61,12 +61,19 @@ const answers = new Map<string, unknown>([
   ],
 ]);
 
+const FAILS_ONCE = `${SECOND_TOKEN} GET https://api.github.com/user/installations?per_page=100`;
+const failed = new Set<string>();
 const requests: string[] = [];
 const fakeFetch = async (url: string, init: RequestInit): Promise<Response> => {
   const request = `${init.method ?? "GET"} ${url}`;
   requests.push(request);
   const token = new Headers(init.headers).get("authorization")?.replace(/^Bearer /u, "");
-  const answer = answers.get(`${token} ${request}`);
+  const key = `${token} ${request}`;
+  if (key === FAILS_ONCE && !failed.has(key)) {
+    failed.add(key);
+    return new Response("{}", { status: 502 });
+  }
+  const answer = answers.get(key);
   return answer === undefined
     ? new Response("{}", { status: 404 })
     : new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json" } });
@@ -113,20 +120,14 @@ function record(login: string, userId: number, accessToken: string): GitHubConne
 }
 
 async function repositoriesFileWith(repositories: readonly string[]): Promise<string> {
-  const path = join(toolDirectory, "repositories");
-  const read = () => readFile(path, "utf8").catch(() => "");
-  const listed = (content: string) => {
+  const deadline = AbortSignal.timeout(10_000);
+  for (;;) {
+    const content = await readFile(join(toolDirectory, "repositories"), "utf8").catch(() => "");
     const names = content.split(NL).map((line) => line.split("\t")[0]);
-    return repositories.every((repository) => names.includes(repository));
-  };
-  const events = watch(toolDirectory, { signal: AbortSignal.timeout(30_000) });
-  const current = await read();
-  if (listed(current)) return current;
-  for await (const _event of events) {
-    const content = await read();
-    if (listed(content)) return content;
+    if (repositories.every((repository) => names.includes(repository))) return content;
+    if (deadline.aborted) throw new Error(`The repositories file never listed ${repositories.join(", ")}.`);
+    await new Promise((done) => setImmediate(done));
   }
-  throw new Error(`The repositories file never listed ${repositories.join(", ")}.`);
 }
 
 try {
@@ -149,9 +150,24 @@ try {
   await Effect.runPromise(
     store.write([record("connector-user", 1, CONNECTOR_TOKEN), record("second-user", 2, SECOND_TOKEN)]),
   );
+  let minuteCheck: () => void = () => assert.fail("The service started no minute check.");
+  const startInterval = globalThis.setInterval;
+  Object.defineProperty(globalThis, "setInterval", {
+    configurable: true,
+    value: (check: () => void, delay: number) => {
+      minuteCheck = check;
+      return startInterval(check, delay);
+    },
+  });
   await Effect.runPromise(service.load());
+  Object.defineProperty(globalThis, "setInterval", { configurable: true, value: startInterval });
   await Effect.runPromise(service.repositoryTokens("acme/writable"));
 
+  const beforeRetry = await repositoriesFileWith(["acme/writable", "acme/read-only"]);
+  assert.ok(!beforeRetry.includes("second-org/read-only"), "the first listing of the second account must fail");
+  do await new Promise((done) => setImmediate(done));
+  while (failed.size === 0);
+  minuteCheck();
   const repositoriesFile = await repositoriesFileWith(["acme/writable", "acme/read-only", "second-org/read-only"]);
 
   const cases = [
@@ -180,6 +196,7 @@ try {
     `${JSON.stringify(
       {
         passed: true,
+        failedOnce: failed.size,
         cases: cases.map(({ name, path, expected, actual }) => ({ name, path, expected, actual })),
         repositoriesFile: repositoriesFile
           .split(NL)
