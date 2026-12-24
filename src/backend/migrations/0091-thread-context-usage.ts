@@ -1,7 +1,7 @@
 import type { OpenBotMigration } from "./migration";
 
 export const migration: OpenBotMigration = {
-  version: 90,
+  version: 91,
   name: "thread-context-usage",
   up: (db) =>
     db.exec(`

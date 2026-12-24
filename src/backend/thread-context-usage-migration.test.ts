@@ -15,7 +15,7 @@ import {
 } from "./migration-harness";
 import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase, NewerDatabaseError } from "./openbot-database-schema";
 
-const VERSION = 90;
+const VERSION = 91;
 const TABLE = "thread_context_usage";
 const SOURCES = new Set([VERSION - 1]);
 for (const released of releasedDatabaseCases()) {

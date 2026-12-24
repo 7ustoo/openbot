@@ -793,7 +793,7 @@ providers support.
 
 ### Saved context size
 
-`thread_context_usage` (migration 90) keeps the last reported context size of each thread, because
+`thread_context_usage` (migration 91) keeps the last reported context size of each thread, because
 most providers report it only when a turn runs. `ContextCompaction` saves the size with each change
 and reads all sizes at start, so the context ring shows the last size after a restart or an update.
 A row counts only for the active provider session that reported it. After New chat, a session rotate
