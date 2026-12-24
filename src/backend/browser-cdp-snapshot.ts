@@ -1165,8 +1165,9 @@ function actionableNodesExpression(
       if (isInView(node)) inView.push(node);
       else if (outside.length < limit) outside.push(node);
     });
+    const fieldRoots = new Set([...[...seenInOverlays].filter(root => root.nodeType !== 1), ...seenRoots]);
     const hiddenFileInputs = [];
-    for (const root of seenRoots) {
+    for (const root of fieldRoots) {
       for (const input of root.querySelectorAll('input[type=file]')) {
         if (hiddenFileInputs.length >= ${MAX_HIDDEN_FILE_INPUTS}) break;
         if (input.disabled || !hides(input) || !ancestorsShown(input) || outsideModal(input)) continue;
@@ -1174,7 +1175,7 @@ function actionableNodesExpression(
       }
     }
     const hiddenSecretFields = [];
-    for (const root of ${listSecretFields} ? seenRoots : []) {
+    for (const root of ${listSecretFields} ? fieldRoots : []) {
       for (const input of root.querySelectorAll('input')) {
         if (hiddenSecretFields.length >= ${MAX_HIDDEN_SECRET_FIELDS}) break;
         if (concealedSecretField(input)) hiddenSecretFields.push(input);
