@@ -1253,6 +1253,57 @@ try {
     return outcome;
   });
 
+  await check("an external chat message that gets an empty turn does not run again", async () => {
+    const outside = await createAgent("Outside");
+    const connection = agents.messaging.store.ensureConnection("whatsapp", "48100000000", "Phone");
+    agents.messaging.store.updateConnection(connection.connectionId, { enabled: true });
+    const ends: Record<string, string[]> = {};
+    const stopListening = agents.messaging.onActivity((activity) => {
+      if (activity.type !== "finished") return;
+      const { threadKey } = activity.link;
+      ends[threadKey] = [...(ends[threadKey] ?? []), activity.status];
+    });
+    const outcomes: Record<string, { turns: boolean[]; ends: string[] | undefined }> = {};
+    try {
+      for (const [lane, ownLane] of [
+        ["messaging-lane", true],
+        ["agent-lane", false],
+      ] as const) {
+        mailbox.useMessagingLane(() => ownLane);
+        const before = fakeTurns().length;
+        await runCauseEffect(
+          agents.messaging.receive({
+            connectionId: connection.connectionId,
+            agentId: outside.id,
+            platformChannelId: `${lane}@s.whatsapp.net`,
+            threadKey: lane,
+            isDirect: true,
+            title: "Client",
+            text: "ASK-AGAIN mode:marker",
+            sourcePaths: [],
+            origin: { authorId: "48200000000", authorName: "Client", platformMessageId: `${lane}-message` },
+            idempotencyKey: `whatsapp:${lane}`,
+          }),
+        );
+        await waitFor(`the ${lane} message to end`, () => ends[lane]?.some((status) => status !== "interrupted"));
+        outcomes[lane] = {
+          turns: fakeTurns()
+            .slice(before)
+            .map((turn) => turn.empty),
+          ends: ends[lane],
+        };
+      }
+    } finally {
+      stopListening();
+      mailbox.useMessagingLane(() => true);
+    }
+    assert.deepEqual(outcomes, {
+      "messaging-lane": { turns: [true], ends: ["failed"] },
+      "agent-lane": { turns: [true], ends: ["failed"] },
+    });
+    return outcomes;
+  });
+
   await check("a person's message moves to the backup model only after a second empty turn", async () => {
     const backed = await createAgent("Backed up");
     await runCauseEffect(

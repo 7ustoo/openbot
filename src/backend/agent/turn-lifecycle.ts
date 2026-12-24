@@ -3016,13 +3016,13 @@ export class TurnLifecycle {
     );
   }
 
-  #mayAskAgain(agentId: string, publicThreadId: string, deliveries: readonly DeliveryContext[]): boolean {
+  #mayAskAgain(deliveries: readonly DeliveryContext[]): boolean {
     return (
-      !this.#hooks.inMessagingLane(agentId, publicThreadId) &&
       deliveries.some(({ delivery }) => !this.#askedAgain.has(delivery.id)) &&
       deliveries.every(
         ({ delivery, planContinuation, resumeAfterUsageLimit, restartedResult }) =>
           delivery.sender.kind === "user" &&
+          this.#mailbox.messagingOrigin(delivery.id) === null &&
           !isSlashCommand(delivery.text) &&
           planContinuation === undefined &&
           resumeAfterUsageLimit === undefined &&
@@ -4948,7 +4948,7 @@ export class TurnLifecycle {
         failedKey !== null &&
         !channelTask &&
         failover.context.causeCode === "empty_answer" &&
-        this.#mayAskAgain(agentId, publicThreadId, deliveries);
+        this.#mayAskAgain(deliveries);
       const movesToBackup =
         !asksAgain &&
         (mayRunAgain || mayContinue) &&
