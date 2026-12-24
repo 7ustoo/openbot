@@ -5117,6 +5117,17 @@ export class TurnLifecycle {
             : quietChannelRun
               ? settleQuietChannelTurn(snapshot, turnId)
               : !channelTurn && !includesRoutine && dropNoUpdateAnswers(snapshot, turnId)));
+      const quietWithoutTools =
+        routineRunTurn(deliveries) &&
+        this.#turnsWithoutTools.has(turnId) &&
+        reportedFailure !== undefined &&
+        settleQuietRoutineTurn(
+          snapshot,
+          turnId,
+          noUpdateCalled,
+          running?.client.provider ?? this.#store.get(agentId)?.provider,
+          true,
+        );
       if (quiet && quietTurn) {
         keepNewest(this.#quietTurns, turnId);
         if (includesRoutine)
@@ -5140,7 +5151,9 @@ export class TurnLifecycle {
           ? writtenAnswer
           : undefined;
       const judgedAnswer = latestAssistant?.text ?? hiddenAnswer;
-      const markerAnswer = includesRoutine && latestAssistant !== undefined && isNoUpdateAnswer(latestAssistant.text);
+      const markerAnswer =
+        quietWithoutTools ||
+        (includesRoutine && latestAssistant !== undefined && isNoUpdateAnswer(latestAssistant.text));
       let routineDelivery = routineRun ? deliveries[0]?.delivery.id : undefined;
       if (!routineRun && laneTaskId && this.#hooks.isRoutineThread(publicThreadId)) {
         if (deliveries.length) routineDelivery = this.#routineReplySource(deliveries);

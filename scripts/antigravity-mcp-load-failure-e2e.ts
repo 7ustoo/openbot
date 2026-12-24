@@ -74,12 +74,18 @@ interface Report {
 
 const COPILOT_ANSWER = "The bug is in parser.ts, line 7.";
 
+interface LinkedRun {
+  run: string;
+  steps: { status: string; output: string | null }[];
+}
+
 interface CopilotServiceRun {
   chat: string[];
   routineRun: { status: string; error: string | null };
   teammateResults: string[];
   workflow: { run: string; steps: (string | null)[] };
-  linkedRoutine: { status: string; output: string | null }[];
+  linkedRoutine: LinkedRun;
+  quietRoutine: LinkedRun & { answers: string[] };
 }
 
 const ROUTINE = {
@@ -161,6 +167,12 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
       await new Promise((done) => setTimeout(done, 50));
     }
   };
+  const startDue = (routineId: string) => {
+    database.connection
+      .prepare("UPDATE projection_routine_triggers SET next_run_at = ? WHERE routine_id = ?")
+      .run(new Date(Date.now() - 1_000).toISOString(), routineId);
+    agents.armRoutines();
+  };
   const idle = (agentId: string) =>
     mailbox
       .listQueue(agentId)
@@ -189,10 +201,7 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
     const { messages } = await runCauseEffect(agents.readConversation(chatAgent));
 
     const routine = agents.createRoutine({ ...ROUTINE, agentId: routineAgent, name: "Report" });
-    database.connection
-      .prepare("UPDATE projection_routine_triggers SET next_run_at = ? WHERE routine_id = ?")
-      .run(new Date(Date.now() - 1_000).toISOString(), routine.id);
-    agents.armRoutines();
+    startDue(routine.id);
     const run = await waitFor("the routine run", () =>
       agents
         .listRoutineRuns({ agentId: routineAgent, routineId: routine.id })
@@ -244,27 +253,45 @@ async function copilotServiceRun(folder: string): Promise<CopilotServiceRun> {
       workflowEnd = await runCauseEffect(workflows.run(workflowRun.id));
     }
 
-    const linked = agents.createRoutine({ ...ROUTINE, agentId: lead, name: "Linked report" });
-    await runCauseEffect(
-      flows.connect({
-        routineId: linked.id,
-        fromAgentId: lead,
-        toAgentId: teammate,
-        instruction: "Check the bug.",
-      }),
-    );
-    await runCauseEffect(agents.testRoutine({ agentId: lead, routineId: linked.id }));
-    const linkedSteps = await waitFor("the linked agent", () => {
-      const [entry] = agents.listRoutineRuns({ agentId: lead, routineId: linked.id });
-      const steps = entry ? flowStore.steps(entry.id) : [];
-      return steps.length === 2 && steps.every(({ status }) => !["queued", "running"].includes(status)) && steps;
-    });
+    const linkedRun = async (name: string, instruction: string) => {
+      const linked = agents.createRoutine({ ...ROUTINE, agentId: lead, name, instruction });
+      await runCauseEffect(
+        flows.connect({
+          routineId: linked.id,
+          fromAgentId: lead,
+          toAgentId: teammate,
+          instruction: "Check the bug.",
+        }),
+      );
+      startDue(linked.id);
+      return waitFor(`the linked agent of ${name}`, () => {
+        const [entry] = agents.listRoutineRuns({ agentId: lead, routineId: linked.id });
+        const steps = entry ? flowStore.steps(entry.id) : [];
+        return (
+          entry &&
+          steps.length === 2 &&
+          steps.every(({ status }) => status !== "running") && {
+            run: entry.status,
+            steps: steps.map(({ status, output }) => ({ status, output })),
+          }
+        );
+      });
+    };
+    const linkedRoutine = await linkedRun("Linked report", ROUTINE.instruction);
+    const quietRoutine = await linkedRun("Quiet report", "Quiet check.");
+    const quietThread = agents.listTasks(lead).tasks.find(({ title }) => title === "Quiet report");
+    assert.ok(quietThread, "The quiet routine has its thread.");
+    const quietAnswers = agents
+      .readTask(lead, quietThread.id)
+      .messages.filter((message) => message.author !== "user")
+      .map((message) => message.text);
     return {
       workflow: {
         run: workflowEnd.run.status,
         steps: workflowEnd.steps.filter(({ nodeId }) => nodeId !== "prompt").map(({ output }) => output),
       },
-      linkedRoutine: linkedSteps.map(({ status, output }) => ({ status, output })),
+      linkedRoutine,
+      quietRoutine: { ...quietRoutine, answers: quietAnswers },
       chat: messages.filter((message) => message.author !== "user").map((message) => message.text),
       routineRun: { status: run.status, error: run.error ?? null },
       teammateResults: results().map((delivery) => delivery.text),
@@ -979,7 +1006,7 @@ try {
   assert.deepEqual(copilotOlder.missing, [null], "An older Copilot CLI is not checked.");
 
   report.copilotService = await copilotServiceRun(root);
-  const { chat, routineRun, teammateResults, workflow, linkedRoutine } = report.copilotService;
+  const { chat, routineRun, teammateResults, workflow, linkedRoutine, quietRoutine } = report.copilotService;
   assert.deepEqual(
     chat,
     [COPILOT_ANSWER, copilotReason, COPILOT_ANSWER],
@@ -993,7 +1020,23 @@ try {
     "The workflow steps keep their answers and the run ends as done.",
   );
   const handedOn = { status: "succeeded", output: COPILOT_ANSWER };
-  assert.deepEqual(linkedRoutine, [handedOn, handedOn], "A linked routine hands the answer on.");
+  assert.deepEqual(
+    linkedRoutine,
+    { run: "failed", steps: [handedOn, handedOn] },
+    "A linked routine hands on the answer of its failed run.",
+  );
+  assert.deepEqual(
+    quietRoutine,
+    {
+      run: "failed",
+      steps: [
+        { status: "succeeded", output: null },
+        { status: "skipped", output: null },
+      ],
+      answers: [copilotReason],
+    },
+    "A quiet run shows no marker and starts no other agent.",
+  );
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
