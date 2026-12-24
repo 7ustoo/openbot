@@ -10,6 +10,8 @@ export interface NearPaymentRequest {
   asset: string;
   amount: string;
   reason: string;
+  match: string;
+  alwaysAsk?: boolean | undefined;
 }
 
 export interface NearPaymentPlan {
@@ -25,11 +27,15 @@ export interface NearPaymentResult {
   detail: string | null;
 }
 
-export interface NearPaymentSettlement {
+export interface NearOpenPayment {
   agentId: string;
   threadId: string;
   turnId: string;
   requestId: string;
+  match: string;
+}
+
+export interface NearPaymentSettlement extends NearOpenPayment {
   result: NearPaymentResult;
 }
 
@@ -42,5 +48,7 @@ export interface NearWallet {
   prepare(request: NearPaymentRequest): Effect.Effect<NearPaymentPlan, NearWalletError>;
   pay(requestId: string): Effect.Effect<NearPaymentResult, NearWalletError>;
   drop(requestId: string): void;
+  openPayments(): NearOpenPayment[];
+  finishOpenPayment(match: string): Effect.Effect<"open" | "ended">;
   onSettled(listener: (settlement: NearPaymentSettlement) => void): () => void;
 }

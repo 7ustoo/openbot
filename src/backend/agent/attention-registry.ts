@@ -78,7 +78,7 @@ import { type BrowserToolArguments, parseBrowserToolCall } from "../browser-tool
 import { causeHelpers } from "../effect-boundary";
 import { LINK_CARD_ID_PREFIX, type LinkWallet } from "../link-wallet";
 import type { McpFormAnswer } from "../mcp-approval-relay";
-import type { NearPaymentResult, NearPaymentSettlement, NearWallet } from "../near-wallet";
+import type { NearOpenPayment, NearPaymentResult, NearPaymentSettlement, NearWallet } from "../near-wallet";
 import {
   isWebProtocol,
   type PasswordVault,
@@ -583,11 +583,15 @@ const NEAR_REPEAT_WINDOW_MS = 60 * 60_000;
 
 interface NearPaymentAttempt {
   match: string;
-  state: "open" | "paid";
+  state: "open" | "paid" | "unknown";
   at: number;
   settled: boolean;
   interrupted: boolean;
   lost: () => boolean;
+}
+
+function nearAttemptKey(agentId: string, turnId: string, requestId: string): string {
+  return JSON.stringify([agentId, turnId, requestId]);
 }
 const DETACHED_QUESTION_RESTART_HOLD_MS = 24 * 60 * 60_000;
 const CLOSED_QUESTION_CHAT_LIMIT = 200;
@@ -1042,6 +1046,7 @@ export class AttentionRegistry {
 
   followNearPayments(): void {
     this.#stopNearPayments?.();
+    for (const payment of this.#nearWallet?.openPayments() ?? []) this.#nearAttemptOf(payment);
     this.#stopNearPayments = this.#nearWallet?.onSettled((settlement) => this.#settleNearPayment(settlement)) ?? null;
   }
 
@@ -2851,7 +2856,7 @@ export class AttentionRegistry {
         "request_near_payment does not work for a request from a Slack, Discord or Telegram chat. Ask the user to start the payment in the OpenBot chat.",
       );
     const requestId = String(request.id);
-    const attemptKey = JSON.stringify([agentId, params.turnId, requestId]);
+    const attemptKey = nearAttemptKey(agentId, params.turnId, requestId);
     const match = JSON.stringify([
       agentId,
       call.args.domain,
@@ -2859,8 +2864,13 @@ export class AttentionRegistry {
       call.args.asset.toUpperCase(),
       call.args.amount.includes(".") ? call.args.amount.replace(/0+$/u, "").replace(/\.$/u, "") : call.args.amount,
     ]);
-    const earlier = this.#unseenNearPayment(match);
-    if (earlier) {
+    let earlier = this.#unseenNearPayment(match);
+    if (earlier === "open") {
+      const payment = yield* wallet.finishOpenPayment(match);
+      if (payment === "ended") this.#endOpenNearAttempts(match);
+      earlier = this.#unseenNearPayment(match);
+    }
+    if (earlier === "open" || earlier === "paid") {
       const values = { amount: call.args.amount, symbol: call.args.asset, recipient: call.args.recipient };
       const text = sourceText(
         earlier === "paid" ? "error.connector.nearRepeatPaid" : "error.connector.nearRepeatOpen",
@@ -2869,7 +2879,15 @@ export class AttentionRegistry {
       return browserTakeoverError(`NEAR payment refused: ${text} Tell the user.`);
     }
     const plan = yield* Effect.result(
-      wallet.prepare({ agentId, threadId: params.threadId, turnId: params.turnId, requestId, ...call.args }),
+      wallet.prepare({
+        agentId,
+        threadId: params.threadId,
+        turnId: params.turnId,
+        requestId,
+        match,
+        alwaysAsk: earlier === "unknown",
+        ...call.args,
+      }),
     );
     if (Result.isFailure(plan))
       return browserTakeoverError(`NEAR payment refused: ${plan.failure.message} Do not try again; tell the user.`);
@@ -2952,7 +2970,7 @@ export class AttentionRegistry {
     }
     const result = paid.success;
     record(NEAR_PAYMENT_RESULT_STATE[result.status], result.transactionHash, result.detail);
-    this.#settleNearAttempt(attemptKey, result);
+    this.#settleNearAttempt(attemptKey, attempt, result);
     if (result.status === "paid" && !attempt.lost()) this.#nearAttempts.delete(attemptKey);
     const next =
       result.status === "paid"
@@ -4294,16 +4312,42 @@ export class AttentionRegistry {
 
   #unseenNearPayment(match: string): NearPaymentAttempt["state"] | null {
     const now = Date.now();
+    let found: NearPaymentAttempt["state"] | null = null;
     for (const [key, attempt] of this.#nearAttempts) {
-      if (attempt.state === "paid" && attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
-      else if (attempt.match === match && (attempt.settled || attempt.lost())) return attempt.state;
+      if (attempt.state !== "open" && attempt.at + NEAR_REPEAT_WINDOW_MS < now) this.#nearAttempts.delete(key);
+      else if (attempt.match === match && (attempt.settled || attempt.lost())) {
+        if (attempt.state !== "unknown") return attempt.state;
+        found = attempt.state;
+      }
     }
-    return null;
+    return found;
   }
 
-  #settleNearAttempt(key: string, result: NearPaymentResult): void {
-    const attempt = this.#nearAttempts.get(key);
-    if (!attempt) return;
+  #endOpenNearAttempts(match: string): void {
+    for (const attempt of this.#nearAttempts.values()) {
+      if (attempt.match !== match || attempt.state !== "open" || !(attempt.settled || attempt.lost())) continue;
+      attempt.state = "unknown";
+      attempt.at = Date.now();
+    }
+  }
+
+  #nearAttemptOf({ agentId, turnId, requestId, match }: NearOpenPayment): NearPaymentAttempt {
+    const key = nearAttemptKey(agentId, turnId, requestId);
+    const known = this.#nearAttempts.get(key);
+    if (known) return known;
+    const attempt: NearPaymentAttempt = {
+      match,
+      state: "open",
+      at: Date.now(),
+      settled: false,
+      interrupted: true,
+      lost: () => true,
+    };
+    this.#nearAttempts.set(key, attempt);
+    return attempt;
+  }
+
+  #settleNearAttempt(key: string, attempt: NearPaymentAttempt, result: NearPaymentResult): void {
     if (result.status === "failed" || result.status === "declined") {
       this.#nearAttempts.delete(key);
       return;
@@ -4313,8 +4357,9 @@ export class AttentionRegistry {
     attempt.at = Date.now();
   }
 
-  #settleNearPayment({ agentId, threadId, turnId, requestId, result }: NearPaymentSettlement): void {
-    this.#settleNearAttempt(JSON.stringify([agentId, turnId, requestId]), result);
+  #settleNearPayment(settlement: NearPaymentSettlement): void {
+    const { agentId, threadId, turnId, requestId, result } = settlement;
+    this.#settleNearAttempt(nearAttemptKey(agentId, turnId, requestId), this.#nearAttemptOf(settlement), result);
     let payment: ConversationNearPayment | undefined;
     try {
       payment = this.#conversation

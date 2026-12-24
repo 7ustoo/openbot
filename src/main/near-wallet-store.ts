@@ -63,6 +63,7 @@ const paymentSchema = z.object({
   threadId: z.string().optional(),
   turnId: z.string().optional(),
   requestId: z.string().optional(),
+  match: z.string().optional(),
 });
 
 export type NearStoredPayment = z.infer<typeof paymentSchema>;

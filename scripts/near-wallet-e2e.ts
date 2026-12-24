@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import {
+  type AgentApproval,
   type ConversationSnapshot,
   type NearWalletStatus,
   parseNearAgentsInput,
@@ -198,6 +199,8 @@ class ToolClient extends EventEmitter<ClientEvents> implements AgentClient {
 class PaymentChat {
   readonly #client = new ToolClient();
   readonly #registry: AttentionRegistry;
+  readonly approvals: AgentApproval[] = [];
+  #approvalShown: (approval: AgentApproval) => void = () => {};
   readonly #snapshot: ConversationSnapshot = {
     agentId: AGENT_A,
     threadId: "thread-1",
@@ -222,7 +225,11 @@ class PaymentChat {
       },
       hostedSites: { prepareApproval: () => Effect.succeed(null), resolveApproval: () => Effect.void },
       routines: { markNeedsAttention: () => {}, markRunningForTurn: () => {}, runsTurn: () => false },
-      emit: () => {},
+      emit: (event) => {
+        if (event.type !== "approval") return;
+        this.approvals.push(event.approval);
+        this.#approvalShown(event.approval);
+      },
       emitError: () => {},
       emitRuntimeSnapshot: () => {},
       nearWallet,
@@ -243,6 +250,16 @@ class PaymentChat {
     return this.#registry.requestNearPayment(this.#client, { method: "item/tool/call", id, params, signal }, params);
   }
 
+  async payAnswered(id: string, amount: string, decision: "accept" | "decline", signal?: AbortSignal) {
+    const shown = new Promise<AgentApproval>((done) => {
+      this.#approvalShown = done;
+    });
+    const answer = Effect.runPromise(this.pay(id, amount, signal));
+    const { requestId } = await withDeadline(`the card of ${id} is shown`, shown);
+    await Effect.runPromise(this.#registry.respondToApproval({ requestId, decision }));
+    return answer;
+  }
+
   card(requestId: string): string | undefined {
     return this.#snapshot.messages.find((message) => message.id === `near-payment:turn-1:${requestId}`)?.nearPayment
       ?.state;
@@ -260,6 +277,7 @@ function payment(requestId: string, overrides: Partial<NearPaymentRequest> = {})
     threadId: "thread-1",
     turnId: "turn-1",
     requestId,
+    match: requestId,
     domain: DOMAIN,
     recipient: MERCHANT,
     asset: "USDC",
@@ -267,6 +285,10 @@ function payment(requestId: string, overrides: Partial<NearPaymentRequest> = {})
     reason: "An API call for the e2e test",
     ...overrides,
   };
+}
+
+function lastPaidId(api: FakeAgentApi): string {
+  return [...api.executions.values()].findLast((item) => item.status === "SUCCESS")?.correlationId ?? "";
 }
 
 function keepUnfinished(wallet: Wallet, requestId: string, correlationId: string) {
@@ -289,6 +311,7 @@ function keepUnfinished(wallet: Wallet, requestId: string, correlationId: string
           threadId: "thread-1",
           turnId: "turn-1",
           requestId,
+          match: requestId,
         },
       ],
     })),
@@ -826,9 +849,46 @@ async function main(): Promise<void> {
       assert.equal(wallet.store.read().payments.length, 0, "the stored payment is removed when paid");
     });
 
+    await scenario("a signed payment with a lost vote status is paid once", async (details) => {
+      const mark = api.requests.length;
+      const chat = new PaymentChat(wallet.service);
+      let dropped = 0;
+      const call = new AbortController();
+      api.dropStatusOf = (id) => {
+        if (api.intents.get(id)?.type !== "approval_vote") return false;
+        dropped += 1;
+        call.abort();
+        return true;
+      };
+      const paid = await chat.payAnswered("vote-lost", "0.4", "accept", call.signal);
+      api.dropStatusOf = () => false;
+      const repeat = await withDeadline(
+        "the repeat is refused with no second card",
+        Effect.runPromise(chat.pay("vote-repeat", "0.4")),
+      );
+      details.set("answers", { paid, repeat, dropped, card: chat.card("vote-lost") });
+      assert.ok(dropped > 0, "the status of the vote is lost");
+      assert.equal(chat.card("vote-lost"), "paid");
+      assert.ok(
+        refusalText(repeat).includes(
+          sourceText("error.connector.nearRepeatPaid", { amount: "0.4", symbol: "USDC", recipient: MERCHANT }),
+        ),
+      );
+      assert.equal(chat.approvals.length, 1, "no second card");
+      assert.equal(api.requests.slice(mark).filter(isTransfer).length, 1);
+
+      page.mode = { kind: "other-key" };
+      const refused = await chat.payAnswered("vote-refused", "0.6", "accept");
+      page.mode = { kind: "honest" };
+      details.set("refused", { refused, card: chat.card("vote-refused") });
+      assert.equal(refused.success, false);
+      assert.equal(chat.card("vote-refused"), "rejected", "a vote that NEAR refused is not an open payment");
+      assert.equal(wallet.store.read().payments.length, 0);
+    });
+
     await scenario("opening a wallet made in this run settles a sent payment that has no result", async (details) => {
       const mark = api.requests.length;
-      await keepUnfinished(wallet, "open-wallet", [...api.executions.values()].at(-1)?.correlationId ?? "");
+      await keepUnfinished(wallet, "open-wallet", lastPaidId(api));
       const settled = new Promise<NearPaymentSettlement>((done) => {
         const stop = wallet.service.onSettled((settlement) => {
           stop();
@@ -845,6 +905,8 @@ async function main(): Promise<void> {
 
     await scenario("a payment over the API daily budget fails", async (details) => {
       const mark = api.requests.length;
+      const agentId = wallet.store.read().wallet?.agentId ?? "";
+      const spentBefore = api.spentUsd(agentId);
       const ask = await wallet.prepare(payment("pay-budget", { recipient: "big.near", amount: "60" }));
       details.set("ask", ask);
       assert.deepEqual(ask, { kind: "ask", amount: "60", symbol: "USDC" });
@@ -854,7 +916,7 @@ async function main(): Promise<void> {
       assert.equal(result.status, "failed");
       assert.ok(result.detail, "the agent gets a sentence");
       assert.equal(wallet.store.read().payments.length, 0);
-      assert.equal(api.spentUsd(wallet.store.read().wallet?.agentId ?? ""), "1.50");
+      assert.equal(api.spentUsd(agentId), spentBefore);
     });
 
     await scenario(
@@ -1092,8 +1154,8 @@ async function main(): Promise<void> {
         details.set("repeats", { whileOpen: repeatWhileOpen, whenPaid: repeatWhenPaid });
         assert.ok(Exit.hasInterrupts(exit), "the tool call ended before the payment had a result");
         assert.deepEqual(
-          { ...settlement, result: settlement.result.status },
-          { agentId: AGENT_A, threadId: "thread-1", turnId: "turn-1", requestId: "pay-ended", result: "paid" },
+          [settlement.agentId, settlement.threadId, settlement.turnId, settlement.requestId, settlement.result.status],
+          [AGENT_A, "thread-1", "turn-1", "pay-ended", "paid"],
         );
         assert.deepEqual([cardAfterEnd, chat.card("pay-ended")], ["uncertain", "paid"]);
         const values = { amount: "0.5", symbol: "USDC", recipient: MERCHANT };
@@ -1110,7 +1172,7 @@ async function main(): Promise<void> {
 
     await scenario("a payment result that comes before the chats load is kept", async (details) => {
       const mark = api.requests.length;
-      await keepUnfinished(wallet, "early-result", [...api.executions.values()].at(-1)?.correlationId ?? "");
+      await keepUnfinished(wallet, "early-result", lastPaidId(api));
       await Effect.runPromise(wallet.service.dispose());
       wallet = new Wallet(storePath, cipher, page, api.baseUrl);
       const settledOnStart = cipher.nextWrite("the start settles the payment", (keys) => keys.length === 0);
@@ -1163,6 +1225,85 @@ async function main(): Promise<void> {
         assert.equal(transfers(), 2);
       },
     );
+
+    await scenario("a repeat request finishes an open payment first, so nothing is paid twice", async (details) => {
+      const mark = api.requests.length;
+      const transfers = () => api.requests.slice(mark).filter(isTransfer).length;
+      const alreadyPaid = (amount: string) =>
+        sourceText("error.connector.nearRepeatPaid", { amount, symbol: "USDC", recipient: MERCHANT });
+      let online = true;
+      const network = Object.assign(
+        (input: RequestInfo | URL, init?: RequestInit) =>
+          online || !String(input instanceof Request ? input.url : input).endsWith("/transfer")
+            ? fetch(input, init)
+            : Promise.reject(new TypeError("The network is down.")),
+        { preconnect: fetch.preconnect },
+      );
+      const start = async () => {
+        await Effect.runPromise(wallet.service.dispose());
+        wallet = new Wallet(storePath, cipher, page, api.baseUrl, network);
+        await Effect.runPromise(wallet.service.load());
+        return new PaymentChat(wallet.service);
+      };
+      let chat = await start();
+
+      api.latencyMs = (_method, path) => {
+        if (path.endsWith("/transfer")) wallet.gateway.signedIn = false;
+        return 0;
+      };
+      const signedOut = await Effect.runPromise(chat.pay("signed-out", "0.01"));
+      const cardSignedOut = chat.card("signed-out");
+      api.latencyMs = () => 0;
+      wallet.gateway.signedIn = true;
+      const afterSignIn = await Effect.runPromise(chat.pay("after-sign-in", "0.01"));
+      details.set("signedOut", { signedOut, cardSignedOut, afterSignIn, transfers: transfers() });
+      assert.equal(cardSignedOut, "uncertain", "an error after the send is not a failed payment");
+      assert.ok(refusalText(afterSignIn).includes(alreadyPaid("0.01")));
+      assert.deepEqual([chat.card("signed-out"), transfers()], ["paid", 1]);
+
+      online = false;
+      const offline = await Effect.runPromise(chat.pay("offline", "0.02"));
+      const sentOffline = transfers();
+      online = true;
+      const backOnline = await Effect.runPromise(chat.pay("back-online", "0.02"));
+      details.set("offline", { offline, backOnline, sentOffline, transfers: transfers() });
+      assert.equal(sentOffline, 1, "nothing reached NEAR");
+      assert.ok(refusalText(backOnline).includes(alreadyPaid("0.02")));
+      assert.deepEqual([chat.card("offline"), transfers()], ["paid", 2]);
+
+      online = false;
+      await Effect.runPromise(chat.pay("too-old", "0.03"));
+      online = true;
+      await Effect.runPromise(
+        wallet.store.update((record) => ({
+          ...record,
+          payments: record.payments.map((item) => ({ ...item, createdAt: item.createdAt - 2 * 60 * 60_000 })),
+        })),
+      );
+      const asked = await chat.payAnswered("asked-again", "0.03", "decline");
+      details.set("tooOld", { asked, approvals: chat.approvals.length, transfers: transfers() });
+      assert.equal(asked.success, false);
+      assert.deepEqual(
+        [chat.approvals.length, transfers()],
+        [1, 2],
+        "an unknown result asks the owner, also with a rule",
+      );
+
+      api.latencyMs = (method, path) => (method === "GET" && path === "/v1/status" ? 500 : 0);
+      const stored = cipher.nextWrite("the payment is stored before the restart", (keys) => keys.length > 0);
+      const cut = Effect.runFork(chat.pay("cut-by-restart", "0.04"));
+      await stored;
+      chat = await start();
+      await Effect.runPromise(Fiber.await(cut));
+      api.latencyMs = () => 0;
+      const afterRestart = await Effect.runPromise(chat.pay("after-restart", "0.04"));
+      const settledAfterRestart = await Effect.runPromise(chat.pay("after-restart-2", "0.04"));
+      details.set("restart", { afterRestart, settledAfterRestart, transfers: transfers() });
+      assert.equal(afterRestart.success, false);
+      assert.ok(refusalText(settledAfterRestart).includes("0.04 USDC"));
+      assert.equal(transfers(), 3, "the restart sends nothing again");
+      assert.equal(chat.approvals.length, 0);
+    });
 
     await scenario("freeze stops payments; unfreeze starts them again", async (details) => {
       const visits = page.visits.length;
