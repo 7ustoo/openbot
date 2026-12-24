@@ -322,27 +322,42 @@
     Exch $0
   FunctionEnd
 
+  !macro openBotFindMissingFile OUT
+    Push ""
+    Call openBotFirstMissingFile
+    Pop ${OUT}
+    ${if} ${OUT} == ""
+      ${GetSize} "$INSTDIR" "/S=0K" $1 $2 $3
+      IntOp $1 $1 + 1
+      ${if} $1 < ${APP_64_UNPACKED_SIZE}
+        StrCpy ${OUT} "$INSTDIR"
+      ${endIf}
+    ${endIf}
+  !macroend
+
   !macro openBotCompleteInstalledFiles
     Push $0
+    Push $1
+    Push $2
+    Push $3
     ${ifNot} ${FileExists} "$PLUGINSDIR\7z-out\*.*"
       SetOutPath "$PLUGINSDIR\7z-out"
       Nsis7z::Extract "$PLUGINSDIR\app-$packageArch.7z"
     ${endIf}
     SetOutPath $INSTDIR
-    Push ""
-    Call openBotFirstMissingFile
-    Pop $0
+    !insertmacro openBotFindMissingFile $0
     ${if} $0 != ""
       Nsis7z::Extract "$PLUGINSDIR\app-$packageArch.7z"
-      Push ""
-      Call openBotFirstMissingFile
-      Pop $0
+      !insertmacro openBotFindMissingFile $0
       ${if} $0 != ""
         MessageBox MB_OK|MB_ICONEXCLAMATION "$(openBotFilesMissing)" /SD IDOK
         SetErrorLevel 2
       ${endIf}
     ${endIf}
     ClearErrors
+    Pop $3
+    Pop $2
+    Pop $1
     Pop $0
   !macroend
 
