@@ -65,6 +65,7 @@ export function ChatImageGeneration({
   const { t, sourceText } = useText();
   const [base, accent, surface, muted] = useThemeColor(["muted", "accent", "surface-secondary", "muted"]);
   const [previewError, setPreviewError] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [loaded, setLoaded] = useState<ImageDimensions | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [watched, setWatched] = useState(status === "generating");
@@ -72,14 +73,6 @@ export function ChatImageGeneration({
   const shown = attachment ?? PLACEHOLDER;
   const completed = status === "completed" && Boolean(attachment);
   const copy = useAttachmentFile(serverId, shown, completed, false, true);
-  const unavailable = status === "completed" && !attachment;
-  const downloadFailed = Boolean(copy.query.error) || previewError;
-  const failed = status === "failed" || status === "interrupted" || unavailable || downloadFailed;
-  const ready = status === "completed" && Boolean(copy.uri) && !downloadFailed;
-  const source = useChatImageSource(
-    ready && attachment && isViewableImage(attachment) ? attachment.id : null,
-    FRAME_RADIUS,
-  );
   const hostSize = status === "completed" ? imagePixelSize(generation.resolution) : null;
   const dimensions =
     copy.dimensions ??
@@ -89,9 +82,19 @@ export function ChatImageGeneration({
   const frame = generationFrame(ratio, Math.min(MAX_WIDTH, windowWidth - 64));
   const copyIsSharp =
     Math.max(frame.width, frame.height) * PixelRatio.get() <= ATTACHMENT_PREVIEW_EDGE * COPY_MAX_STRETCH;
-  const needsFull = completed && !copyIsSharp && Boolean(copy.uri);
+  const needsFull = completed && (copyFailed || (!copyIsSharp && Boolean(copy.uri)));
   const full = useAttachmentFile(serverId, needsFull ? shown : PLACEHOLDER, needsFull, false);
-  const uri = full.uri ?? copy.uri;
+  const uri = full.uri ?? (copyFailed ? null : copy.uri);
+  const queryError = copy.query.error ?? (copyFailed ? full.query.error : null);
+  const unavailable = status === "completed" && !attachment;
+  const downloadFailed =
+    Boolean(queryError) || previewError || (copyFailed && Boolean(full.uri) && full.uri === copy.uri);
+  const failed = status === "failed" || status === "interrupted" || unavailable || downloadFailed;
+  const ready = status === "completed" && Boolean(uri) && !downloadFailed;
+  const source = useChatImageSource(
+    ready && attachment && isViewableImage(attachment) ? attachment.id : null,
+    FRAME_RADIUS,
+  );
   const label = unavailable
     ? t("mobile.chat.imageGeneration.unavailable")
     : downloadFailed
@@ -106,8 +109,8 @@ export function ChatImageGeneration({
               ? t("mobile.chat.imageGeneration.loading")
               : t("mobile.chat.imageGeneration.generating");
   const error = downloadFailed
-    ? copy.query.error
-      ? sourceText(copy.query.error.message)
+    ? queryError
+      ? sourceText(queryError.message)
       : t("mobile.chat.imageGeneration.previewUnavailable")
     : unavailable
       ? t("mobile.chat.imageGeneration.previewUnavailable")
@@ -174,7 +177,7 @@ export function ChatImageGeneration({
         {ready && uri ? (
           <GeneratedImageReveal
             uri={uri}
-            copyUri={copy.uri}
+            copyUri={copyFailed ? null : copy.uri}
             width={frame.width}
             height={frame.height}
             prompt={generation.prompt}
@@ -183,7 +186,7 @@ export function ChatImageGeneration({
               setLoaded((current) => (current?.width === size.width && current.height === size.height ? current : size))
             }
             onRevealed={() => setRevealed(true)}
-            onError={() => setPreviewError(true)}
+            onError={() => (uri === copy.uri && !copyFailed ? setCopyFailed(true) : setPreviewError(true))}
             hiddenStyle={source.hiddenStyle}
             onPress={() => {
               if (attachment) source.open?.(attachment);
@@ -217,6 +220,7 @@ export function ChatImageGeneration({
           className="self-start"
           onPress={() => {
             setPreviewError(false);
+            setCopyFailed(false);
             void copy.query.refetch();
           }}
         >

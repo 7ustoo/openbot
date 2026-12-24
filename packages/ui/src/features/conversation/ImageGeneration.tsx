@@ -74,7 +74,7 @@ export function ImageGeneration(props: ImageGenerationProps) {
   );
   const retry = createImageLoadRetry(imageUrl);
   const showsCopy = () => Boolean(props.copyUrl) && imageUrl() === props.copyUrl;
-  const retrying = () => retry.waiting() || (copyFailed() && imageUrl() === props.copyUrl);
+  const retrying = () => retry.waiting() || (copyFailed() && !previewError() && imageUrl() === props.copyUrl);
   const pending = () => props.loading === true || retrying();
   const failCopy = () => {
     setCopyFailed(true);
