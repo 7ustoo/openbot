@@ -215,15 +215,16 @@ export function redactSourceFile(value: string): string {
 }
 
 const SOURCE_AUTHORIZATION =
-  /(authorization["'`]?[ \t]*[=:]+[ \t]*["'`]?)(?!await\b|new\b|typeof\b)[a-z][a-z0-9_-]{0,31}[ \t]+([A-Za-z0-9._~+/=-]{8,})(?![A-Za-z0-9._~+/=(-])/giu;
+  /(authorization["'`]?[ \t]*[=:]+[ \t]*["'`]?)(?!await\b|new\b|typeof\b)([a-z][a-z0-9_-]{0,31})[ \t]+(?!--)([A-Za-z0-9._~+/=-]{8,})(?![A-Za-z0-9._~+/=(-])/giu;
+const KNOWN_AUTHORIZATION_SCHEME = /^(?:basic|bearer|api-?key|token|negotiate|ntlm|dpop)$/iu;
 const SOURCE_BEARER = /bearer[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
 const SOURCE_COOKIE = /(\bcookie["'`]?[ \t]*:[ \t]*["'`]?)([\w.-]{1,256}=[A-Za-z0-9%+/_-][^\r\n"'`$]{0,4096})/giu;
-const GENERATED_VALUE = /^(?=.{8})(?:.*\d|.*[a-z][A-Z])/u;
+const GENERATED_VALUE = /^(?=.{8}).*\d|^(?=.{16}).*[a-z][A-Z]/u;
 const PASSWORD_PLACEHOLDER =
-  /^(?:\$\{[^}:]*\}|\$\([^)]*\)|\$[A-Za-z_]+|\$[A-Z_][A-Z0-9_]*|\{+[^{}]*\}+|%(?:\([^)]*\))?[a-z]|%[A-Z_][A-Z0-9_]*%|\*+|pass|passwd|password|PASS|PASSWORD)$/u;
-const GENERIC_KEY_PREFIX = /^(?:sk[-_]|xai-|gh[oprsu]_)/u;
+  /^(?:\\?\$\{+[^{}:]*\}+|\.{3}|\$\([^)]*\)|\$[A-Za-z_]+|\$[A-Z_][A-Z0-9_]*|\{+[^{}]*\}+|%(?:\([^)]*\))?[a-z]|%[A-Z_][A-Z0-9_]*%|\*+|pass|passwd|password|PASS|PASSWORD)$/u;
+const GENERIC_KEY_PREFIX = /^(?:sk[-_]|xai-|gh[oprsu]_|xox[a-z]-|xapp-)/u;
 const PEM_KEY_DATA = /[A-Za-z0-9+/=]{32}/u;
-const COOKIE_EXPIRY = /^\s*expires=/iu;
+const COOKIE_ATTRIBUTE = /^\s*(?:expires|max-age|domain|path|samesite)=|^[^=]*$/iu;
 
 function isPlainIdentifier(key: string): boolean {
   return GENERIC_KEY_PREFIX.test(key) && !key.split(/[^A-Za-z0-9]+/u).some((part) => GENERATED_VALUE.test(part));
@@ -237,7 +238,7 @@ function hasWebhookToken(path: string): boolean {
 function hasCookieValue(pairs: string): boolean {
   return pairs
     .split(";")
-    .some((pair) => !COOKIE_EXPIRY.test(pair) && GENERATED_VALUE.test(pair.slice(pair.indexOf("=") + 1).trim()));
+    .some((pair) => !COOKIE_ATTRIBUTE.test(pair) && GENERATED_VALUE.test(pair.slice(pair.indexOf("=") + 1).trim()));
 }
 
 function redactSourceKeyFormats(value: string): string {
@@ -246,14 +247,18 @@ function redactSourceKeyFormats(value: string): string {
     .replace(SOURCE_COOKIE, (match: string, label: string, pairs: string) =>
       hasCookieValue(pairs) ? `${label}[redacted]` : match,
     )
-    .replace(SOURCE_AUTHORIZATION, (match: string, label: string, credential: string) =>
-      GENERATED_VALUE.test(credential) ? `${label}[redacted]` : match,
+    .replace(SOURCE_AUTHORIZATION, (match: string, label: string, scheme: string, credential: string) =>
+      (KNOWN_AUTHORIZATION_SCHEME.test(scheme) ? GENERATED_VALUE : /\d/u).test(credential)
+        ? `${label}[redacted]`
+        : match,
     )
     .replace(SOURCE_BEARER, (match: string, credential: string) =>
       GENERATED_VALUE.test(credential) ? "[redacted]" : match,
     )
-    .replace(URL_PASSWORD, (match: string, address: string) =>
-      PASSWORD_PLACEHOLDER.test(match.slice(address.length)) ? match : `${address}[redacted]`,
+    .replace(URL_PASSWORD, (match: string, address: string, offset: number, text: string) =>
+      PASSWORD_PLACEHOLDER.test(match.slice(address.length)) || text.startsWith("@sha256:", offset + match.length)
+        ? match
+        : `${address}[redacted]`,
     )
     .replace(WEBHOOK_URL_SECRET, (match: string, address: string) =>
       hasWebhookToken(match.slice(address.length)) ? `${address}[redacted]` : match,
