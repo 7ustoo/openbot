@@ -39,6 +39,7 @@ import {
   type McpSignInState,
   mediaApprovalDefaultModelUpdate,
   NO_AGENT_VOICE,
+  openRequestTimes,
   type RoutineFields,
   SERVER_RECAP_EDITION,
   type ServerConnectionState,
@@ -69,6 +70,11 @@ import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/
 import { AGENT_USAGE_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-usage-limit-v1";
 import { AGENT_WAITS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-waits-v1";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
+import {
+  ATTENTION_QUEUE_CAPABILITY,
+  ATTENTION_QUEUE_ROUTES,
+  decodeAttentionQueueResponse,
+} from "@openbot/contracts/team-protocol/attention-queue-v1";
 import { BROWSER_PROFILES_CAPABILITY } from "@openbot/contracts/team-protocol/browser-profiles-v1";
 import { BROWSER_PROXIES_CAPABILITY } from "@openbot/contracts/team-protocol/browser-proxies-v1";
 import { TEAM_BROWSER_VIEW_CAPABILITY } from "@openbot/contracts/team-protocol/browser-view-v1";
@@ -306,6 +312,7 @@ import {
   sidebarAgentWaits,
   sidebarChannelWaits,
 } from "@openbot/ui/features/sidebar/sidebar-agent-states";
+import type { SidebarOpenRequest } from "@openbot/ui/features/sidebar/sidebar-open-requests";
 import { PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
 import { WrappedPromoCard } from "@openbot/ui/features/wrapped/WrappedEntry";
 import { useText } from "@openbot/ui/text";
@@ -518,6 +525,7 @@ import type { HostPromptSuggestionsCalls } from "../settings/provider-prompt-sug
 import type { HostVoiceAudioCalls } from "../settings/provider-voice-audio";
 import { createSettingsShortcut } from "../settings/settings-shortcut";
 import { createCommunityCardVisibility } from "../sidebar/community-card";
+import { createOpenRequests } from "../sidebar/open-requests";
 import { createSidebarAlertCards, SidebarAlertCards } from "../sidebar/SidebarAlertCards";
 import { ServerUpgradeOffer } from "../sidebar/server-upgrade-offer";
 import { isReaderAuthor } from "../team/reader-identity";
@@ -3827,6 +3835,39 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     channels.close();
     await workspace.select(id);
   }
+  const openRequests = createOpenRequests({
+    serverId: () => (workspace.state.status === "online" ? workspace.state.host?.hostId : undefined),
+    waits: threadWaits,
+    agents: () => workspace.profiles(),
+    channels: visibleChannels,
+    channelThreads: () => channels.state.threads,
+    tasksOf: (agentId) => agentThreads()?.tasks.snapshot(agentId)?.tasks ?? [],
+    canAnswer: (agentId) => workspace.state.status === "online" && canChatWithAgent(agentId),
+    readTimes: async (serverId) => {
+      if (!workspace.state.capabilities.includes(ATTENTION_QUEUE_CAPABILITY)) return [];
+      const queue = await hostRequest(serverId)("POST", ATTENTION_QUEUE_ROUTES.list, decodeAttentionQueueResponse, {});
+      return openRequestTimes(queue.items);
+    },
+  });
+  async function sendOpenRequestAnswer(send: () => Promise<unknown>): Promise<boolean> {
+    try {
+      await send();
+      return true;
+    } catch (error) {
+      actionToast.error(text.errorMessage(error, t("uiBlock.error.answerFailed")));
+      return false;
+    }
+  }
+  function openRequestChat(request: SidebarOpenRequest) {
+    const place = openRequests.placeOf(request);
+    if (place?.kind === "channel") {
+      openChannel(place.channelId);
+      return;
+    }
+    agentThreads()?.tabs.open(request.agent.id, place?.taskId ?? MAIN_THREAD_ID);
+    setMobilePane("conversation");
+    void select(request.agent.id);
+  }
   function openChannel(id: string, edit = false) {
     userOpensChat("channel", id);
     setMobilePane("conversation");
@@ -4789,6 +4830,17 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       activeDirectMemberId={null}
                       agentStates={sidebarAgentStates()}
                       channelWaits={sidebarChannelWaitStates()}
+                      openRequests={{
+                        items: openRequests.items(),
+                        media: mediaApproval,
+                        sendShortcut: deviceSendShortcut(),
+                        onAnswer: (request, answers) =>
+                          sendOpenRequestAnswer(() => workspace.answer({ requestId: request.requestId, answers })),
+                        onRespond: (request, decision) =>
+                          sendOpenRequestAnswer(() => workspace.approve({ requestId: request.requestId, decision })),
+                        onOpen: openRequestChat,
+                        onOpenLink: (url) => void openWebLink(url),
+                      }}
                       channelPreviewsPending={!channels.state.listed}
                       agentMoods={sidebarAgentMoods()}
                       layout={workspace.state.sidebarLayout}

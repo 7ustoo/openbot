@@ -5,14 +5,28 @@ import { useText } from "../../text";
 import { SidebarAgentRow } from "./SidebarAgentRow";
 import { SidebarChannelRow } from "./SidebarChannelRow";
 import { SidebarChatOrderSubmenu } from "./SidebarChatOrderSubmenu";
+import { SidebarOpenRequests } from "./SidebarOpenRequests";
 import { useSidebarScope } from "./sidebar-scope";
 import type { SidebarChatItem } from "./sidebar-types";
 
 export function SidebarWaitingGroup() {
-  const { waitingChats } = useSidebarScope();
+  const { props, waitingChats } = useSidebarScope();
   const { t } = useText();
+  const openRequests = () => (props.openRequests?.items.length ? props.openRequests : undefined);
   return (
     <SidebarChatGroup
+      shown={openRequests() !== undefined}
+      heading={(heading) => (
+        <header>
+          <Show when={openRequests()} fallback={heading()}>
+            {(model) => (
+              <h2 class="sidebar-waiting-group-name sidebar-open-requests-name">
+                <SidebarOpenRequests model={model()} title={t("sidebar.waiting.title")} />
+              </h2>
+            )}
+          </Show>
+        </header>
+      )}
       chats={waitingChats()}
       count={waitingChats().length}
       title={t("sidebar.waiting.title")}
@@ -64,6 +78,7 @@ function SidebarChatGroup(props: {
   title: string;
   label: string;
   class?: string;
+  shown?: boolean;
   heading?: (heading: () => JSX.Element) => JSX.Element;
 }) {
   const heading = () => (
@@ -77,7 +92,7 @@ function SidebarChatGroup(props: {
     </h2>
   );
   return (
-    <Show when={props.chats.length > 0}>
+    <Show when={props.chats.length > 0 || props.shown}>
       <section class={["sidebar-chat-group sidebar-waiting-group", props.class]} aria-label={props.label}>
         {props.heading ? props.heading(heading) : <header>{heading()}</header>}
         <For each={props.chats}>

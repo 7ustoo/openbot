@@ -1670,6 +1670,15 @@ folder hides the folders in it. With the capability, its folder menu has "New fo
 "Move to" (`nest`). An instance transfer creates each folder at the top level, because its
 file has no field for the parent.
 
+The heading of the "Needs you" group on the desktop and the web client shows how many requests wait on
+the selected server. It opens a list of all of them, the longest wait first, from every agent, thread
+and channel (`SidebarOpenRequests` in `packages/ui`, `createOpenRequests` in
+`src/renderer/src/features/sidebar/open-requests.ts`). The user answers a question or an approval in
+the list with the card of the chat, or opens the chat. A browser takeover only opens the chat. The list
+is made from the runtime state, so an answer on any device removes the row. The age comes from the host:
+`updatedAt` of the attention queue (`attention-queue-v1`) is the time of the request. A host without
+that capability gives no age, and an older host gives the time of the task.
+
 On the desktop app, ⌘1-9 (Ctrl+1-9 on Windows and Linux) opens the first nine agents in the
 order that the user arranged: pinned agents, then the folders (`sidebarAgentOrder`). The "Needs you"
 and "Unread" groups and the "recent" chat order do not change the numbers, so a number keeps its
