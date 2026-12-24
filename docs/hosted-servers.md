@@ -265,6 +265,13 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
    the cron reads boat again when the webhook does not come. Any other resume failure sets `error` as
    before.
 
+   **Lost start.** When a boat machine does not start in 30 minutes, the cron sets `error` with
+   `observed_error = 'start_failed'` and sends one operator alert, so clients show the failure with
+   Retry. Moves, restores and rate-limited starts are not included. A machine that becomes usable
+   later sets the row to `running`. A machine that boat archives sets the row to `idle` and
+   `stopped`, so the keep-alive start still protects its disk; after a cron start, it starts the
+   server again one time instead.
+
    A paid server whose setup failed has no sandbox. A wake (Retry in the add server dialog) sets
    it up again at once, and the cron does this 10 minutes after each failure. Each attempt sends
    the same request body and the same idempotency key, the host ID. The claim is an HMAC of the

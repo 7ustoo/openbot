@@ -205,6 +205,7 @@ async function workerFailsLostStarts() {
       requestedAt: number;
       moveStartedAt?: number;
       leaseUntil?: number;
+      reason?: "schedule" | "message";
     },
   ) =>
     database
@@ -212,8 +213,8 @@ async function workerFailsLostStarts() {
         `INSERT INTO hosted_servers(
            server_id, owner_user_id, name, provider_sandbox_id, size, plan, billing_interval, currency,
            desired_state, observed_state, observed_error, idempotency_key, created_at, updated_at,
-           start_requested_at, move_started_at, lease_until
-         ) VALUES (?, ?, 'Cloud server', ?, 'default', 'standard', 'month', 'eur', ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+           start_requested_at, move_started_at, lease_until, last_wake_reason
+         ) VALUES (?, ?, 'Cloud server', ?, 'default', 'standard', 'month', 'eur', ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
       )
       .run(
         serverId,
@@ -227,10 +228,18 @@ async function workerFailsLostStarts() {
         fields.requestedAt,
         fields.moveStartedAt ?? null,
         fields.leaseUntil ?? null,
+        fields.reason ?? "message",
       );
   insert("lost-starting", { observed: "starting", requestedAt: lostAt });
   insert("lost-creating", { observed: "creating", requestedAt: lostAt });
   insert("lost-waking", { observed: "waking", requestedAt: lostAt, leaseUntil: lostAt + leaseMs });
+  insert("lost-busy-resume", { observed: "waking", requestedAt: lostAt });
+  insert("lost-schedule", {
+    observed: "waking",
+    requestedAt: lostAt,
+    leaseUntil: lostAt + leaseMs,
+    reason: "schedule",
+  });
   insert("recent-resume", { observed: "waking", requestedAt: lostAt, leaseUntil: NOW - 10 * MINUTE + leaseMs });
   insert("recent-starting", { observed: "starting", requestedAt: NOW - 29 * MINUTE });
   insert("provider-limit", { observed: "waking", error: "provider_limit", requestedAt: lostAt });
@@ -283,7 +292,9 @@ async function workerFailsLostStarts() {
   );
   const row = (serverId: string) =>
     database
-      .prepare("SELECT observed_state, observed_error, start_requested_at FROM hosted_servers WHERE server_id = ?")
+      .prepare(
+        "SELECT desired_state, observed_state, observed_error, start_requested_at FROM hosted_servers WHERE server_id = ?",
+      )
       .get(serverId);
   const failed = (serverId: string) => {
     const value = row(serverId);
@@ -292,10 +303,11 @@ async function workerFailsLostStarts() {
 
   await Effect.runPromise(service.tick(NOW));
   await Promise.all(scheduled.splice(0));
+  const lost = ["lost-starting", "lost-creating", "lost-waking", "lost-busy-resume", "lost-schedule"];
   check(
-    "a start that stays in creating or starting, or in waking after its resume, for 30 minutes becomes a start failure",
-    ["lost-starting", "lost-creating", "lost-waking"].every(failed),
-    ["lost-starting", "lost-creating", "lost-waking"].map(row),
+    "a start that stays in creating, starting or waking for 30 minutes becomes a start failure, also with no lease",
+    lost.every(failed),
+    lost.map(row),
   );
   const kept = ["recent-starting", "recent-resume", "provider-limit", "moving", "idle-wake", "restoring"];
   check(
@@ -305,9 +317,9 @@ async function workerFailsLostStarts() {
   );
   check(
     "each lost start sends one operator alert and one setup failure event",
-    alerts.length === 3 &&
+    alerts.length === lost.length &&
       alerts.every((text) => text.includes("Start lost")) &&
-      setupFailures.length === 3 &&
+      setupFailures.length === lost.length &&
       setupFailures.every((event) => "error" in event && event.error === "start_failed"),
     { alerts, setupFailures },
   );
@@ -317,7 +329,7 @@ async function workerFailsLostStarts() {
   await Promise.all(scheduled.splice(0));
   check(
     "a later tick fails a start that passed the limit since, with no second alert for the earlier ones",
-    alerts.length === 4 && failed("recent-starting") && alerts[3]?.includes("recent-s") === true,
+    alerts.length === lost.length + 1 && failed("recent-starting") && alerts.at(-1)?.includes("recent-s") === true,
     alerts,
   );
   check(
@@ -340,10 +352,22 @@ async function workerFailsLostStarts() {
   await Promise.all(scheduled.splice(0));
   await Effect.runPromise(service.tick(clock.now));
   await Promise.all(scheduled.splice(0));
+  const asleep = row("lost-waking");
   check(
-    "a failed start whose machine is archived stays failed and is not started again with no Retry",
-    failed("lost-waking") && row("lost-waking")?.start_requested_at === lostWakingStart && alerts.length === 4,
-    { lostWaking: row("lost-waking"), alerts },
+    "a failed start whose machine is archived sleeps, so the keep-alive start finds it, and does not start again",
+    asleep?.desired_state === "idle" &&
+      asleep.observed_state === "stopped" &&
+      asleep.observed_error === null &&
+      asleep.start_requested_at === lostWakingStart &&
+      alerts.length === lost.length + 1,
+    { asleep, alerts },
+  );
+  await webhook("lost-schedule", "sandbox.archived", "archived");
+  await Promise.all(scheduled.splice(0));
+  check(
+    "a failed cron start whose machine is archived starts again",
+    row("lost-schedule")?.observed_state === "waking" && row("lost-schedule")?.start_requested_at === clock.now,
+    row("lost-schedule"),
   );
   await webhook("lost-creating", "sandbox.ready", "running");
   await Promise.all(scheduled.splice(0));
