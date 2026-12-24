@@ -158,8 +158,6 @@ function VisualFrame(props: ChatVisualProps) {
       srcdoc={pageDocument()}
       style={filled() ? undefined : `height: ${chatVisualFrameHeight(reported(), props.height)}px`}
       onLoad={() => {
-        pageUsed = false;
-        setHeldReply(null);
         if (frame && untrack(theme)) {
           sendTheme();
           if (props.focusOnLoad?.()) frame.focus({ preventScroll: true });
@@ -323,6 +321,11 @@ function VisualFrame(props: ChatVisualProps) {
       box?.removeEventListener("toggle", onToggle);
       box?.removeEventListener("click", onBoxClick);
     };
+  });
+  const pageSource = createMemo(() => props.html ?? props.src);
+  createEffect(pageSource, () => {
+    pageUsed = false;
+    setHeldReply(null);
   });
   let shownScheme = untrack(documentColorScheme);
   createEffect(documentColorScheme, (scheme) => {
