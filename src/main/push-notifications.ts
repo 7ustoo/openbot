@@ -155,6 +155,7 @@ interface PushNotificationOptions {
     alert: LiveActivityRelayPush["alert"],
     startedAt: number | null,
   ): boolean;
+  replyNotificationSettled?(sessionId: string): void;
   channelForThread?(threadId: string): AgentNotificationChannel | null;
   randomBytes(size: number): Uint8Array;
   now?: () => number;
@@ -181,6 +182,16 @@ interface ReminderSubject {
   channel: AgentNotificationChannel | null;
 }
 
+interface NotifiedReply {
+  unreadCount: number;
+  firstUnreadMessageId: string | null;
+}
+
+export interface NotifiedReplies {
+  readonly sending: readonly string[];
+  readonly sent: ReadonlyMap<string, NotifiedReply>;
+}
+
 interface HeldEvent {
   event: PushNotice;
   at: number;
@@ -192,6 +203,7 @@ interface Registration {
   keys: PushNotificationKeys;
   connected: boolean;
   held: HeldEvent[];
+  replies: { sending: string[]; sent: Map<string, NotifiedReply> };
   flushTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -294,6 +306,10 @@ export class PushNotificationService {
     }
     this.#listen();
     this.#save();
+  }
+
+  notifiedReplies(sessionId: string): NotifiedReplies | null {
+    return this.#registrations.get(sessionId)?.replies ?? null;
   }
 
   setThreadReplies(sessionId: string, replies: boolean): void {
@@ -468,6 +484,7 @@ export class PushNotificationService {
       keys: pushNotificationKeys(secret),
       connected,
       held: previous?.held ?? [],
+      replies: previous?.replies ?? { sending: [], sent: new Map() },
       flushTimer: null,
     });
     return true;
@@ -550,6 +567,14 @@ export class PushNotificationService {
           continue;
         if (stored.value.token === null) continue;
       }
+      const cardAgentId =
+        stored.platform === "android" &&
+        event.type === "turn-completed" &&
+        event.status === "completed" &&
+        agents.some((agent) => agent.id === subject.agentId && agent.threadId === fixed.threadId)
+          ? subject.agentId
+          : null;
+      if (cardAgentId !== null) registration.replies.sending.push(cardAgentId);
       if (value.preview && subject.kind === "reply" && event.type === "turn-completed" && answer === undefined) {
         answer = shown ? shown.answer : yield* this.#answer(event, memberId, agents, thread?.taskId ?? null);
       }
@@ -569,7 +594,9 @@ export class PushNotificationService {
         body: notice.body,
         ...(includeReply && answer ? replyFields(answer) : {}),
       };
-      yield* this.#send(registration, content, fixed.body).pipe(Effect.forkIn(this.#scope, { startImmediately: true }));
+      yield* this.#send(registration, content, fixed.body, cardAgentId).pipe(
+        Effect.forkIn(this.#scope, { startImmediately: true }),
+      );
     }
   });
 
@@ -847,6 +874,7 @@ export class PushNotificationService {
     registration: Registration,
     content: PushNotificationContent,
     shortBody: string,
+    cardAgentId: string | null = null,
   ) {
     const { stored, keys } = registration;
     const seal = (notice: PushNotificationContent) => {
@@ -863,6 +891,10 @@ export class PushNotificationService {
     if (!request) return;
     for (let attempt = 0; ; attempt += 1) {
       const result = yield* Effect.result(this.#options.send(request));
+      if (cardAgentId !== null) {
+        const sent = Result.isSuccess(result) && result.success === "sent";
+        this.#replyAttempted(registration, cardAgentId, { sent, first: attempt === 0 });
+      }
       if (Result.isSuccess(result)) {
         if (result.success === "gone" && this.#registrations.get(stored.sessionId) === registration) {
           this.remove(stored.sessionId);
@@ -878,6 +910,27 @@ export class PushNotificationService {
       if (this.#registrations.get(stored.sessionId) !== registration) return;
     }
   });
+
+  #replyAttempted(
+    { stored, capabilities, replies }: Registration,
+    agentId: string,
+    { sent, first }: { sent: boolean; first: boolean },
+  ): void {
+    const waiting = first ? replies.sending.indexOf(agentId) : -1;
+    if (waiting !== -1) replies.sending.splice(waiting, 1);
+    if (sent) {
+      const reads = this.#options.agents.listConversationReads(
+        stored.memberId,
+        markerExclusionsForCapabilities(capabilities),
+      );
+      const read = reads[agentId];
+      if (read && read.unreadCount > 0) {
+        const { unreadCount, firstUnreadMessageId } = read;
+        replies.sent.set(agentId, { unreadCount, firstUnreadMessageId });
+      } else replies.sent.delete(agentId);
+    }
+    this.#options.replyNotificationSettled?.(stored.sessionId);
+  }
 
   #hold(registration: Registration, event: PushNotice, now: number): void {
     const held = registration.held.filter((item) => now - item.at < HELD_EVENT_MS);

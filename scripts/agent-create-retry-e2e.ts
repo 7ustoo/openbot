@@ -13,6 +13,7 @@ import {
   AGENT_PROVIDERS,
   type AgentEvent,
   type AgentProviderId,
+  defaultProviderModel,
   isAgentProvider,
   isAgentStatus,
   isClientAgentModelOption,
@@ -25,6 +26,7 @@ import {
   TEAM_PROTOCOL_VERSION_HEADER,
 } from "@openbot/contracts/team-protocol";
 import { AGENT_CREATE_OPERATION_CAPABILITY } from "@openbot/contracts/team-protocol/agent-create-operation-v1";
+import { AGENT_PENDING_RUNTIME_ROUTES } from "@openbot/contracts/team-protocol/agent-pending-runtime-v1";
 import { AGENT_QUIET_START_CAPABILITY } from "@openbot/contracts/team-protocol/agent-quiet-start-v1";
 import { teamCapabilitiesForProtocol, teamCapabilityHeaders } from "@openbot/contracts/team-protocol/current";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
@@ -69,16 +71,22 @@ const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
 const fakeState = join(root, "codex-state");
 const fakeClaude = join(root, "claude");
+const fakeClaudeState = join(root, "claude-state");
+const claudeHome = join(root, "claude-home");
 const threeLibrary = join(root, "three-library.js");
 await writeFile(threeLibrary, await threeGameLibrary(resolve(import.meta.dirname, "..")));
 const PRIVATE_REASON = "Unexpected reply from private-host.example";
+const HELD_TURN = "held-turn";
+const CLAUDE_MODEL = defaultProviderModel("claude");
 
 process.env.HOME = home;
 process.env.CODEX_HOME = join(home, ".codex");
 process.env.OPENBOT_CODEX_PATH = fakeCodex;
+for (const name of Object.keys(process.env)) if (/^(ANTHROPIC|CLAUDE)/.test(name)) delete process.env[name];
+process.env.CLAUDE_CONFIG_DIR = claudeHome;
 process.env.OPENBOT_CLAUDE_PATH = fakeClaude;
-process.env.CLAUDE_CONFIG_DIR = join(home, ".claude");
 mkdirSync(home, { recursive: true });
+mkdirSync(claudeHome, { recursive: true });
 
 const FAKE_CODEX = `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require("node:fs");
@@ -123,6 +131,7 @@ const answer = (message) => {
       appendFileSync(LOG, JSON.stringify({ turnId, text }) + "\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
+      if (text.includes(${JSON.stringify(HELD_TURN)})) return;
       return setTimeout(() => {
         const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
@@ -156,39 +165,33 @@ await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
 await writeFile(fakeState, "ready");
 
 const FAKE_CLAUDE = `#!/usr/bin/env node
+const { readFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 if (args.includes("--version")) {
-  process.stdout.write("2.1.329 (Claude Code)\\n");
+  process.stdout.write("2.1.354 (Claude Code)\\n");
   process.exit(0);
 }
-if (args[0] === "auth") {
-  process.stdout.write(JSON.stringify({ loggedIn: true, authMethod: "claude.ai", email: "claude@example.com" }) + "\\n");
+const STATE = readFileSync(${JSON.stringify(fakeClaudeState)}, "utf8");
+if (args.join(" ") === "auth status --json") {
+  process.stdout.write(JSON.stringify(STATE === "signed-in"
+    ? { loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: "claude@example.com", subscriptionType: "max" }
+    : { loggedIn: false, authMethod: "none", apiProvider: "firstParty" }));
   process.exit(0);
 }
-const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-let buffer = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => {
-  buffer += chunk;
-  let newline = buffer.indexOf("\\n");
-  while (newline >= 0) {
-    const line = buffer.slice(0, newline).trim();
-    buffer = buffer.slice(newline + 1);
-    newline = buffer.indexOf("\\n");
-    if (!line) continue;
-    const message = JSON.parse(line);
-    if (message.type === "control_request")
-      write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: { models: [{ value: "claude-sonnet-5-6", displayName: "Sonnet 5.6", description: "" }], commands: [], agents: [] } } });
-  }
-});
-process.stdin.on("end", () => process.exit(0));
+const models = [{ value: ${JSON.stringify(CLAUDE_MODEL)}, resolvedModel: ${JSON.stringify(CLAUDE_MODEL)}, displayName: "Claude", description: "" }];
+require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  const message = JSON.parse(line);
+  if (message.type !== "control_request") return;
+  const response = { subtype: "success", request_id: message.request_id, response: { models, commands: [], agents: [] } };
+  process.stdout.write(JSON.stringify({ type: "control_response", response }) + "\\n");
+}).on("close", () => process.exit(0));
 `;
-const SIGNED_OUT_CLAUDE = FAKE_CLAUDE.replace("loggedIn: true", "loggedIn: false");
 await writeFile(fakeClaude, FAKE_CLAUDE, { mode: 0o755 });
+await writeFile(fakeClaudeState, "signed-out");
 
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
-const { newAgentRefusal } = await import("../src/backend/agent/new-agent-refusal");
+const { providerRefusal } = await import("../src/backend/agent/provider-refusal");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
@@ -335,7 +338,7 @@ interface Host {
 let host: Host | null = null;
 let agentLimit = 500;
 
-async function startHost(userData = readyUserData, runs: readonly AgentProviderId[] = ["codex"]): Promise<Host> {
+async function startHost(userData = readyUserData, on: readonly AgentProviderId[] = ["codex"]): Promise<Host> {
   const database = new OpenBotDatabase(userData);
   const agentStore = new AgentStore(userData, home, database, undefined, undefined, () => agentLimit);
   const mailbox = new MailboxStore(userData, agentStore.sharedRoot, agentStore.database);
@@ -350,7 +353,7 @@ async function startHost(userData = readyUserData, runs: readonly AgentProviderI
     browser: agentBrowser,
     sidebarLayout: sidebar,
     preferredProvider: "codex",
-    offProviders: AGENT_PROVIDERS.filter((provider) => !runs.includes(provider)),
+    offProviders: AGENT_PROVIDERS.filter((provider) => !on.includes(provider)),
     timezone: () => "UTC",
     gameBuild: threeGameHost(threeLibrary),
   });
@@ -894,6 +897,7 @@ try {
     await stopHost();
     await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
     await writeFile(fakeState, "signed-out");
+    await writeFile(fakeClaudeState, "signed-in");
     host = await startHost(join(root, "user-data-other-provider"), ["codex", "claude"]);
     const token = await login(OWNER);
     const body = { name: "Other", description: "", avatarSeed: "other", avatarHue: null, initialMessage: "Say hello." };
@@ -915,7 +919,7 @@ try {
     assert.equal(running.state, "other", JSON.stringify(running));
     assert.equal(running.other?.provider, "claude");
     await stopHost();
-    await writeFile(fakeClaude, SIGNED_OUT_CLAUDE, { mode: 0o755 });
+    await writeFile(fakeClaudeState, "signed-out");
     host = await startHost(join(root, "user-data-default-off-signed-out"), ["claude"]);
     const blocked = await phoneReadiness(await login(OWNER));
     assert.deepEqual(blocked, { state: "blocked", other: null, freeModels: true });
@@ -936,12 +940,12 @@ try {
 
   await step("a signed-out provider keeps its own catalog instruction", async () => {
     const instruction = sourceText("error.provider.deepseekSignIn");
-    assert.equal(newAgentRefusal(new Error(instruction), "deepseek")?.message, instruction);
+    assert.equal(providerRefusal(new Error(instruction), "deepseek")?.message, instruction);
     assert.equal(
-      newAgentRefusal(new Error(PRIVATE_REASON), "deepseek")?.message,
+      providerRefusal(new Error(PRIVATE_REASON), "deepseek")?.message,
       sourceText("error.agent.providerNotConnected", { provider: "DeepSeek" }),
     );
-    assert.equal(newAgentRefusal(new Error(instruction), null), null);
+    assert.equal(providerRefusal(new Error(instruction), null), null);
     return { instruction };
   });
 
@@ -955,6 +959,81 @@ try {
     const readiness = await phoneReadiness(await login(OWNER));
     assert.deepEqual(readiness, { state: "ready", other: null });
     return { status: created.status, readiness };
+  });
+
+  const claudeRefused = {
+    status: 409,
+    body: { error: sourceText("error.agent.providerNotConnected", { provider: "Claude" }) },
+  };
+  const toClaude = { provider: "claude", model: CLAUDE_MODEL, reasoningEffort: "medium" };
+  const runtimeOf = (id: string) => {
+    const agent = current()
+      .agents.listAgents()
+      .find((item) => item.id === id);
+    return { provider: agent?.provider, pending: agent?.pendingRuntime ?? null };
+  };
+  const switchNow = (token: string, id: string) =>
+    call("PATCH", TEAM_API_ROUTES.agent.one(id), { token, body: toClaude });
+  const switchOrQueue = (token: string, id: string) =>
+    call("POST", AGENT_PENDING_RUNTIME_ROUTES.update, { token, body: { agentId: id, ...toClaude } });
+
+  await step("an idle agent stays on its provider when Claude is signed out, and the host says why", async () => {
+    await stopHost();
+    host = await startHost(join(root, "user-data-switch"), ["codex", "claude"]);
+    const token = await login(OWNER);
+    const { id } = await create(token, "switch");
+    assert.ok(id);
+    await settled(id);
+    const listed = (await current().agents.listModels()).some(
+      (model) => model.provider === "claude" && model.id === CLAUDE_MODEL,
+    );
+    assert.ok(listed, "The signed-out Claude lists no model, so this check proves nothing.");
+    assert.deepEqual(await switchNow(token, id), claudeRefused);
+    assert.deepEqual(await switchOrQueue(token, id), claudeRefused);
+    assert.deepEqual(runtimeOf(id), { provider: "codex", pending: null });
+    return claudeRefused;
+  });
+
+  await step("a working agent does not queue a switch to a signed-out Claude", async () => {
+    const token = await login(OWNER);
+    const { id } = await create(token, HELD_TURN);
+    assert.ok(id);
+    await waitFor(() => turns().some((turn) => turn.text.includes(HELD_TURN)));
+    assert.deepEqual(await switchOrQueue(token, id), claudeRefused);
+    assert.deepEqual(runtimeOf(id), { provider: "codex", pending: null });
+    return claudeRefused;
+  });
+
+  await step("after Claude signs in, the same switch works", async () => {
+    await writeFile(fakeClaudeState, "signed-in");
+    const token = await login(OWNER);
+    const { id } = await create(token, "claude-ready");
+    assert.ok(id);
+    await settled(id);
+    const switched = await switchNow(token, id);
+    assert.equal(switched.status, 200, JSON.stringify(switched.body));
+    assert.deepEqual(runtimeOf(id), { provider: "claude", pending: null });
+    return { status: switched.status };
+  });
+
+  await step("a switch to a provider that breaks keeps the unknown reason hidden", async () => {
+    const id = current()
+      .agents.listAgents()
+      .find((agent) => agent.provider === "claude")?.id;
+    assert.ok(id);
+    await stopHost();
+    await writeFile(fakeState, "broken");
+    host = await startHost(join(root, "user-data-switch"), ["codex", "claude"]);
+    const refused = await call("PATCH", TEAM_API_ROUTES.agent.one(id), {
+      token: await login(OWNER),
+      body: { provider: "codex", model: "gpt-6-luna", reasoningEffort: "medium" },
+    });
+    assert.deepEqual(refused, { status: 500, body: { error: sourceText("error.team.requestFailed") } });
+    assert.deepEqual(runtimeOf(id), { provider: "claude", pending: null });
+    await stopHost();
+    await writeFile(fakeState, "ready");
+    host = await startHost(join(root, "user-data-signed-out"));
+    return refused;
   });
 
   await step("a new agent with no model of its own starts on the default model and effort of the host", async () => {
