@@ -26,6 +26,8 @@ const SERVED_KEEP_SHARE = 0.125;
 
 const SERVED_SUMMARY_SHARE = 0.75;
 
+const SERVED_REQUEST_SHARE = 0.99;
+
 const SUMMARY_TOOL_RESULT_TOKENS = 600;
 
 const SMALLEST_ITEM_TOKENS = 128;
@@ -233,22 +235,49 @@ function shortened(text, characters) {
   return text.slice(0, half) + "\\n[... " + omitted + " characters omitted ...]\\n" + text.slice(-half);
 }
 
-function sentTokens(message) {
-  const { role, content } = message;
-  return requestTokens(content === undefined ? message : { role, content });
+function sentItem(item) {
+  if (item?.type !== "toolCall") return item;
+  const { id, name } = item;
+  return { id, type: "function", function: { name, arguments: JSON.stringify(item.arguments) } };
 }
 
-function withShortStrings(value, characters) {
-  if (typeof value === "string") return isMedia(value) ? value : shortened(value, characters);
-  if (Array.isArray(value)) return value.map((item) => withShortStrings(item, characters));
-  if (!value || typeof value !== "object" || value.type === "image" || isMedia(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withShortStrings(item, characters)]));
+function sentTokens(message) {
+  const { role, content, toolCallId } = message;
+  if (content === undefined) return requestTokens(message);
+  return requestTokens({ role, toolCallId, content: Array.isArray(content) ? content.map(sentItem) : content });
+}
+
+const isPicture = (value) => value?.type === "image" || isMedia(value);
+
+function withShortStrings(value, characters, isKept = isPicture) {
+  if (isKept(value)) return value;
+  if (typeof value === "string") return shortened(value, characters);
+  if (Array.isArray(value)) return value.map((item) => withShortStrings(item, characters, isKept));
+  if (!value || typeof value !== "object") return value;
+  if (isKept === isPicture && value.type === "toolCall")
+    return { ...value, arguments: withShortStrings(value.arguments, characters, () => false) };
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, withShortStrings(item, characters, isKept)]),
+  );
+}
+
+function withOneShortText(content, characters) {
+  if (!Array.isArray(content)) return withShortStrings(content, characters);
+  const texts = content.filter(({ type }) => type === "text");
+  const text = shortened(texts.map((item) => item.text).join("\\n"), characters);
+  return content.flatMap((item) => {
+    if (item.type === "toolCall")
+      return [{ ...item, arguments: { shortened: shortened(JSON.stringify(item.arguments), characters) } }];
+    if (item.type !== "text") return [withShortStrings(item, characters)];
+    return item === texts[0] ? [{ type: "text", text }] : [];
+  });
 }
 
 function shortCopy(message, tokens) {
   let copy = message;
-  for (let characters = tokens * 3; sentTokens(copy) > tokens && characters >= ${SHORTEST_STRING}; characters /= 2)
-    copy = { ...message, content: withShortStrings(message.content, Math.floor(characters)) };
+  for (const shortContent of [withShortStrings, withOneShortText])
+    for (let characters = tokens * 3; sentTokens(copy) > tokens && characters >= ${SHORTEST_STRING}; characters /= 2)
+      copy = { ...message, content: shortContent(message.content, Math.floor(characters)) };
   return copy;
 }
 
@@ -294,12 +323,27 @@ function summarizeInParts(pi, served) {
   });
 }
 
+function setupTokensOf(pi, ctx) {
+  const active = new Set(pi.getActiveTools());
+  const tools = pi
+    .getAllTools()
+    .filter(({ name }) => active.has(name))
+    .map(({ name, description, parameters }) => ({
+      type: "function",
+      function: { name, description, parameters, strict: false },
+    }));
+  return requestTokens([ctx.getSystemPrompt(), tools]);
+}
+
 function refuseOversizedRequests(pi, served) {
-  let setupTokens = 0;
+  let measuredSetupTokens;
   pi.on("context", ({ messages }, ctx) => {
     const window = served.get(ctx.model?.provider + "/" + ctx.model?.id);
     if (window === undefined) return undefined;
-    const fitsWindow = (copies) => copies.reduce((sum, message) => sum + sentTokens(message), setupTokens) <= window;
+    const setupTokens = measuredSetupTokens ?? setupTokensOf(pi, ctx);
+    const requestLimit = window * ${SERVED_REQUEST_SHARE};
+    const fitsWindow = (copies) =>
+      copies.reduce((sum, message) => sum + sentTokens(message), setupTokens) <= requestLimit;
     if (fitsWindow(messages)) return undefined;
     const newestQuestion = messages.findLast((message) => message.role === "user");
     const isKept = (message) => message === newestQuestion;
@@ -310,7 +354,7 @@ function refuseOversizedRequests(pi, served) {
     if (window === undefined) return undefined;
     const { messages = [], ...setup } = event.payload;
     const setupMessages = messages.filter(({ role }) => role === "system" || role === "developer");
-    if (setup.tools?.length) setupTokens = requestTokens([setup, setupMessages]);
+    if (setup.tools?.length) measuredSetupTokens = requestTokens([setup, setupMessages]);
     const oversized = oversizedRequest(event.payload, window);
     if (!oversized) return undefined;
     return {

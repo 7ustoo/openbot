@@ -43,6 +43,9 @@ const OLD_CHAT_MODEL = "fake-old-chat";
 const OLD_CHAT_TRIES = 3;
 const LARGE_STEP = "Read and write the large files.";
 const READ_FILE_COUNT = 12;
+const DATA_STEP = "Write the data.";
+const DATA_CHARACTERS = [24_000, 30_000, 37_000, 46_000];
+const DATA_TURNS = 4;
 const LONG_TEXT = "lorem ipsum ".repeat(8_000);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -61,6 +64,7 @@ interface Request {
   tools: number;
   characters: number;
   startsLargeStep: boolean;
+  startsDataStep: boolean;
 }
 
 interface Report {
@@ -75,6 +79,7 @@ interface Report {
   unreachable?: { error: string | null; status: string | null };
   longChatTokens?: number[];
   oldChatTokens?: number[];
+  dataTokens?: number[];
   smallWindow?: { error: string | null; status: string | null };
   extensionFiles?: string[];
   openCodeEndpoints?: string[];
@@ -95,7 +100,10 @@ function header(request: IncomingMessage, name: string): string | null {
 async function requestedModel(
   request: IncomingMessage,
 ): Promise<
-  Pick<Request, "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters" | "startsLargeStep">
+  Pick<
+    Request,
+    "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters" | "startsLargeStep" | "startsDataStep"
+  >
 > {
   const chunks: Buffer[] = [];
   for await (const part of request) chunks.push(Buffer.from(part));
@@ -105,6 +113,8 @@ async function requestedModel(
   const budget = typeof sent === "number" ? sent : null;
   const tools = getArray(value, "tools").length;
   const newest = getArray(value, "messages").at(-1);
+  const starts = (step: string) =>
+    getString(newest, "role") === "user" && JSON.stringify(newest).includes(step) && tools > 0;
   const images = getArray(value, "messages")
     .flatMap((message) => getArray(message, "content"))
     .filter((part) => getString(part, "type") === "image_url").length;
@@ -115,18 +125,44 @@ async function requestedModel(
     images,
     tools,
     characters: text.length,
-    startsLargeStep: getString(newest, "role") === "user" && JSON.stringify(newest).includes(LARGE_STEP) && tools > 0,
+    startsLargeStep: starts(LARGE_STEP),
+    startsDataStep: starts(DATA_STEP),
   };
 }
 
-function largeStep(model: string): string {
+interface ToolCall {
+  name: string;
+  input: { path: string; limit?: number; content?: string; edits?: { oldText: string; newText: string }[] };
+}
+
+function largeStep(): ToolCall[] {
   const reads = Array.from({ length: READ_FILE_COUNT }, () => ({
     name: "read",
     input: { path: largeFile, limit: 150 },
   }));
   const write = { name: "write", input: { path: join(root, "copy.txt"), content: LARGE_TEXT } };
   const longRead = { name: "read", input: { path: largeFile } };
-  const calls = [...reads, longRead, write].map(({ name, input }, index) => ({
+  return [...reads, longRead, write];
+}
+
+function jsonWrite(characters: number): ToolCall {
+  const beds = Array.from({ length: Math.ceil(characters / 40) }, (_, bed) => ({ bed, plants: ["rose", "tulip"] }));
+  const content = JSON.stringify(beds, null, 1).slice(0, characters);
+  return { name: "write", input: { path: join(root, "beds.json"), content } };
+}
+
+function shortEdits(characters: number): ToolCall {
+  const edits = Array.from({ length: Math.ceil(characters / 80) }, (_, bed) => ({
+    oldText: `Bed ${bed} has roses.`,
+    newText: `Bed ${bed} has tulips.`,
+  }));
+  return { name: "edit", input: { path: largeFile, edits } };
+}
+
+let dataStep: ToolCall = jsonWrite(0);
+
+function toolCalls(model: string, steps: readonly ToolCall[]): string {
+  const calls = steps.map(({ name, input }, index) => ({
     index,
     id: `call_${index}`,
     type: "function",
@@ -196,8 +232,9 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
       return;
     }
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
-    if (sent.startsLargeStep) {
-      response.end(`${largeStep(model ?? "")}data: [DONE]\n\n`);
+    if (sent.startsLargeStep || sent.startsDataStep) {
+      const steps = sent.startsLargeStep ? largeStep() : [dataStep];
+      response.end(`${toolCalls(model ?? "", steps)}data: [DONE]\n\n`);
       return;
     }
     response.write(chunk(model ?? "", REPLY));
@@ -548,6 +585,26 @@ try {
     "Pi must not shorten more than is necessary.",
   );
 
+  assert.ok(client.releaseIdleThreads, "Pi must release idle threads.");
+  const dataStart = report.requests.length;
+  for (const step of DATA_CHARACTERS.flatMap((characters) => [jsonWrite(characters), shortEdits(characters)])) {
+    dataStep = step;
+    const dataThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${LONG_CHAT_MODEL}` });
+    for (let turn = 1; turn <= DATA_TURNS; turn += 1) {
+      const text = turn === 1 ? DATA_STEP : "Say pong.";
+      const dataTurn = await runTurn(client, dataThread, { text, timeoutMs: 60_000 });
+      const size = JSON.stringify(step.input).length;
+      assert.equal(
+        dataTurn.status,
+        "completed",
+        `Turn ${turn} of a chat with a ${step.name} of ${size} characters must complete.`,
+      );
+      if (turn === 2) await runCauseEffect(client.releaseIdleThreads());
+    }
+  }
+  report.dataTokens = report.requests.slice(dataStart).map((request) => Math.ceil(request.characters / 4));
+  assert.ok(Math.max(...report.dataTokens) <= LONG_CHAT_WINDOW, "Pi must shorten a large tool call that does not fit.");
+
   const oldThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${OLD_CHAT_MODEL}` });
   for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1)
     await runTurn(client, oldThread, {
@@ -558,7 +615,6 @@ try {
     requests.filter((request) => request.model === OLD_CHAT_MODEL).map((request) => Math.ceil(request.characters / 4));
   assert.ok(Math.max(...sizesOf(report.requests)) > LONG_CHAT_WINDOW, "The old chat must be larger than the window.");
   assert.equal(await runCauseEffect(windows.refresh(`spark-e2e/${OLD_CHAT_MODEL}`, () => true)), true);
-  assert.ok(client.releaseIdleThreads, "Pi must release idle threads.");
   await runCauseEffect(client.releaseIdleThreads());
   const oldRequests = report.requests.length;
   let oldStatus: string | null = null;
