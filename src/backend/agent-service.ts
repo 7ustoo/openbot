@@ -10910,11 +10910,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (timezone !== undefined) this.#routines.noteDeliveryTimezone(delivery.delivery.id, timezone);
     const targetThreadId = task?.threadId ?? agent.threadId;
     const snapshot = this.#conversation.ensureSnapshot(agent.id, targetThreadId);
-    const fromTeammate = sender !== undefined && "agentId" in sender;
-    const person = fromTeammate ? undefined : sender;
-    const fromProgram = fromScript || fromTeammate || (person !== undefined && isMcpTaskSender(person.id));
-    const typedByPerson = !welcome && !agentSetup && !lateAnswer && !reaction && !relayed && !fromProgram;
-    const routineQuestion = typedByPerson ? this.#routineQuestionFor(agent, task, snapshot, input) : null;
+    const person = sender && !("agentId" in sender) ? sender : undefined;
+    const routineQuestion = task && input.typed ? this.#routineQuestionFor(agent, task, snapshot, input) : null;
     if (routineQuestion) {
       const answered = yield* this.#answerRoutineQuestion(agent.id, routineQuestion, input.text.trim(), {
         ...(person ? { sender: person } : {}),
@@ -11737,19 +11734,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #routineQuestionFor(
     agent: AgentSummary,
-    task: Pick<AgentThreadRecord, "taskId" | "threadId"> | null,
+    task: Pick<AgentThreadRecord, "taskId" | "threadId">,
     snapshot: ConversationSnapshot,
     input: SendMessageInput,
   ): TypedAnswerTarget | null {
     const text = input.text.trim();
-    const threadId = task?.threadId ?? agent.threadId;
-    if (!text || text.length > INPUT_LIMITS.promptAnswerText || isSlashCommand(text) || !threadId) return null;
-    if (input.spoken || input.attachmentDraftIds?.length || input.voiceRecordingDraftId || input.replyToMessageId)
-      return null;
-    if (chatTagReferences(text).length > 0) return null;
-    const turnId = this.#turnToSteer(agent.id, task?.taskId ?? null, snapshot);
-    if (!turnId || !this.#routineRunsTurn(agent, task?.threadId ?? null, turnId)) return null;
-    return this.#attention.typedAnswerTarget(agent.id, threadId, turnId);
+    if (!text || text.length > INPUT_LIMITS.promptAnswerText || isSlashCommand(text)) return null;
+    if (input.attachmentDraftIds?.length || input.replyToMessageId || chatTagReferences(text).length > 0) return null;
+    const turnId = this.#turnToSteer(agent.id, task.taskId, snapshot);
+    if (!turnId || !this.#routineRunsTurn(agent, task.threadId, turnId)) return null;
+    return this.#attention.typedAnswerTarget(agent.id, task.threadId, turnId);
   }
 
   #answerRoutineQuestion(

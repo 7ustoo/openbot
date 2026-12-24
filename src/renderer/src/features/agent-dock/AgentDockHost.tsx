@@ -779,6 +779,7 @@ function createServerDock(serverId: string, options: { readWhenHidden: boolean }
           text,
           ...(attachmentDraftIds.length > 0 ? { attachmentDraftIds } : {}),
           clientMessageId: message.id,
+          typed: true,
         });
         return { messageId: message.id };
       } catch (error) {

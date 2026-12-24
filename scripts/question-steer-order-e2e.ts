@@ -71,7 +71,6 @@ process.env.PI_CODING_AGENT_DIR = join(root, "pi-agent");
 process.env.CLAUDE_CONFIG_DIR = claudeConfig;
 mkdirSync(claudeConfig, { recursive: true });
 
-const { mcpTaskSenderId } = await import("../src/backend/agent/mcp-task-access");
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
 const { ClaudeAgentClient } = await import("../src/backend/claude-client");
@@ -607,10 +606,9 @@ try {
 
   answerWindowMs = undefined;
   const member: ConversationMessageSender = { id: "member-typed-answer", name: "Member" };
-  const mcpClient: ConversationMessageSender = { id: mcpTaskSenderId("typed-answer"), name: "MCP client" };
   const typeDuringRoutine = async (
     text: string,
-    options: { legacyChat?: true; sender?: ConversationMessageSender; spoken?: true; waits?: true } = {},
+    options: { legacyChat?: true; sender?: ConversationMessageSender; typed?: true } = {},
   ): Promise<TypedAnswerResult> => {
     const routine = agents.createRoutine(
       {
@@ -642,7 +640,7 @@ try {
               text,
               clientMessageId: `typed-${routine.id}`,
               ...(taskId === null ? {} : { taskId }),
-              ...(options.spoken ? { spoken: true } : {}),
+              ...(options.typed ? { typed: true } : {}),
             },
             options.sender,
           ),
@@ -653,7 +651,8 @@ try {
     assert.equal(await send(), id, "A second try of the same send gives the same receipt.");
     const runStatus = () => agents.listRoutineRuns({ agentId: agent.id, routineId: routine.id })[0]?.status ?? null;
     await waitFor("the end of the routine run", () => runStatus() === "succeeded");
-    if (options.waits) await waitFor("the low-memory notice", () => lowMemoryNotices > noticesBefore);
+    if (!options.typed || options.legacyChat || text.includes("@["))
+      await waitFor("the low-memory notice", () => lowMemoryNotices > noticesBefore);
     const { messages } = await readChat();
     const found: TypedAnswerResult = {
       delivery: statusOf(id),
@@ -682,25 +681,25 @@ try {
     shownAsMessage: false,
     lowMemoryNotice: false,
   };
-  report.routineAnswers = {
-    localUser: await typeDuringRoutine("The fish, please."),
-    member: await typeDuringRoutine("A small dog from the member.", { sender: member }),
-    olderClientChat: await typeDuringRoutine("The old cat.", { legacyChat: true }),
-    spoken: await typeDuringRoutine("I said a parrot.", { spoken: true, waits: true }),
-    mcpClient: await typeDuringRoutine("Any pet, says the MCP client.", {
-      legacyChat: true,
-      sender: mcpClient,
-      waits: true,
-    }),
-    tagged: await typeDuringRoutine("Read @[Pet list](tab:pet-list) first.", { waits: true }),
+  const waits: TypedAnswerResult = {
+    ...answered,
+    delivery: "queued",
+    agentGotAnswer: false,
+    answerOnCard: false,
+    lowMemoryNotice: true,
   };
-  for (const name of ["localUser", "member", "olderClientChat"])
-    assert.deepEqual(report.routineAnswers[name], answered, `Typed text answers the waiting routine run: ${name}.`);
-  for (const name of ["spoken", "mcpClient", "tagged"])
+  report.routineAnswers = {
+    typedByLocalUser: await typeDuringRoutine("The fish, please.", { typed: true }),
+    typedByMember: await typeDuringRoutine("A small dog from the member.", { typed: true, sender: member }),
+    voiceCallOrOlderClient: await typeDuringRoutine("I said a parrot."),
+    typedWithTag: await typeDuringRoutine("Read @[Pet list](tab:pet-list) first.", { typed: true }),
+    mainChatOfOlderClient: await typeDuringRoutine("The old cat.", { typed: true, legacyChat: true }),
+  };
+  for (const [name, found] of Object.entries(report.routineAnswers))
     assert.deepEqual(
-      report.routineAnswers[name],
-      { ...answered, delivery: "queued", agentGotAnswer: false, answerOnCard: false, lowMemoryNotice: true },
-      `The message closes the question and waits: ${name}.`,
+      found,
+      name === "typedByLocalUser" || name === "typedByMember" ? answered : waits,
+      `Only text from the message box of the thread answers the waiting run: ${name}.`,
     );
 
   const piLines = () => (existsSync(piLog) ? completeLines(readFileSync(piLog, "utf8")) : []);
@@ -731,7 +730,9 @@ try {
   assert.ok(piTaskId, "The Pi run has its own thread.");
   await waitFor("the Pi dialog", () => agents.pendingPrompts()[0]);
   agents.readTask(piAgent.id, piTaskId, "chat", "local-reader");
-  const typed = await runCauseEffect(agents.sendMessage({ agentId: piAgent.id, taskId: piTaskId, text: PI_YES }));
+  const typed = await runCauseEffect(
+    agents.sendMessage({ agentId: piAgent.id, taskId: piTaskId, text: PI_YES, typed: true }),
+  );
   const typedId = typed.deliveries[0]?.id;
   assert.ok(typedId, "The typed text has a delivery.");
   await waitFor("the end of the typed message", () => !OPEN_STATUSES.has(statusOf(typedId) ?? ""));
