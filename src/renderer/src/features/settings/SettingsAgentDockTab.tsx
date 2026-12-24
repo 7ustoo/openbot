@@ -64,6 +64,13 @@ export function SettingsAgentDockTab(props: { model: AgentDockSettingsModel; sel
   const screenSupport = () =>
     preference().shown && preference().placement === "screen" ? platform.appInfo()?.aboveAppsSupport : undefined;
   const aboveApps = () => preference().shown && preference().placement === "screen";
+  const autoHideDescriptionKey = () => {
+    const info = platform.appInfo();
+    const onScreen = aboveApps() && info !== null && !info.aboveAppsSupport;
+    return onScreen && preference().display.kind === "window"
+      ? "settings.agentDock.autoHide.descriptionOverWindow"
+      : "settings.agentDock.autoHide.description";
+  };
   const seats = createMemo(() => {
     const server = props.model.server;
     return server
@@ -176,7 +183,7 @@ export function SettingsAgentDockTab(props: { model: AgentDockSettingsModel; sel
             disabled={!aboveApps()}
             onChange={(autoHide) => setAgentDockPreference({ autoHide })}
             label={i18n.t("settings.agentDock.autoHide.title")}
-            description={i18n.t("settings.agentDock.autoHide.description")}
+            description={i18n.t(autoHideDescriptionKey())}
           />
           <SwitchField
             data-settings-row="settings.agentDock.edgeStrip.title"
