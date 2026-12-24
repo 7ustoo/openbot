@@ -1972,6 +1972,15 @@ function pageLocate(input: {
       field.matches(`${fields}, [role=textbox], [role=combobox], [role=searchbox]`)
     );
   };
+  const fitsPurpose = (element: Element) => {
+    if (input.purpose === "select") return fieldOf(element) instanceof HTMLSelectElement;
+    if (input.purpose === "type") return takesText(element);
+    return (
+      element.matches(input.interactive) ||
+      fieldOf(element).matches(fields) ||
+      getComputedStyle(element).cursor === "pointer"
+    );
+  };
   let element: Element | null = null;
   let rank = 0;
   if ("ref" in target) {
@@ -2002,7 +2011,7 @@ function pageLocate(input: {
       if (!loose && name.includes(wanted)) loose = candidate;
     }
     if (namedDropdown && shownName(namedDropdown).toLowerCase() === wanted) element ??= namedDropdown;
-    rank = element ? 0 : loose ? 1 : 2;
+    const exact = element;
     element ??= loose;
     if (!element && document.body) {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -2014,15 +2023,9 @@ function pageLocate(input: {
         }
       }
     }
-    const isControl = (found: Element) =>
-      found.matches(input.interactive) ||
-      fieldOf(found).matches(fields) ||
-      getComputedStyle(found).cursor === "pointer";
-    if (rank === 2 && element && isControl(element)) rank = 1;
-    if (namedDropdown && !(element && takesText(element))) {
-      element = namedDropdown;
-      rank = 0;
-    }
+    if (namedDropdown && !(element && takesText(element))) element = namedDropdown;
+    if (element && fitsPurpose(element)) rank = element === exact ? 0 : 1;
+    else rank = 2;
   } else {
     element =
       document.elementsFromPoint(target.x, target.y).find((found) => found.localName !== "openbot-agent-overlay") ??

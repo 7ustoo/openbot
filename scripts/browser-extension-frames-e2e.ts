@@ -70,6 +70,7 @@ const framed = Bun.serve({
   fetch: () =>
     html(`<title>Report</title><table><tr><td>Quarterly report ${run}</td><td>42</td></tr></table>
 <button type="button" onclick="document.body.dataset.clicked='yes'">Export</button><a href="#updates">Email updates</a>
+<label>Size <select><option>Small</option><option>Large</option></select></label>
 <input aria-label="Card number" autocomplete="cc-number">
 <div contenteditable="true" aria-label="Comment" style="min-height:30px;border:1px solid #999"></div>
 <iframe title="Inner editor" srcdoc="<body contenteditable=true aria-label=Inner></body>" style="width:300px;height:60px"></iframe>`),
@@ -81,7 +82,7 @@ const top = Bun.serve({
   hostname: "127.0.0.1",
   fetch: () =>
     html(`<title>Outer ${run}</title><h1>Outer page</h1><p>Export notes are below.</p>
-<label>Email <input id="email"></label>
+<label>Email <input id="email"></label> <a href="#size">Size guide</a> <a href="#policy">Comment policy</a>
 <iframe src="${framedOrigin}/report" style="width:600px;height:240px;border:4px solid #888"></iframe>
 <iframe title="Text editor area" srcdoc="${editor}" style="width:600px;height:120px"></iframe>`),
 });
@@ -144,6 +145,8 @@ interface Report {
   ambiguous?: string;
   denied?: string;
   label?: string;
+  frameSelect?: string;
+  frameField?: string;
   frameMoved?: string;
   made?: Record<string, string>;
   asks?: Ask[];
@@ -287,6 +290,20 @@ try {
     await page.locator("#email").inputValue(),
     "a@b.c",
     "A labelled field of the top page wins over a frame link that only contains its label.",
+  );
+
+  report.frameSelect = await command({ kind: "select", tabId, target: { text: "Size" }, values: ["Large"] });
+  assert.equal(
+    await reportFrame.evaluate(() => document.querySelector("select")?.value),
+    "Large",
+    "A top-page link that contains the name does not hide a dropdown in the frame.",
+  );
+  const named = `Named ${run}`;
+  report.frameField = await command({ kind: "type", tabId, target: { text: "Comment" }, text: named, submit: false });
+  assert.equal(
+    await commentText(),
+    named,
+    "A top-page link that contains the name does not hide a field in the frame.",
   );
 
   await worker.evaluate(`globalThis.holdAt = ${JSON.stringify(framedOrigin)}`);
