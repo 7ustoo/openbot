@@ -129,6 +129,13 @@ export const messages = {
   "settings.keepAwake.title": "Manter o computador ativo",
   "settings.keepAwake.description":
     "As rotinas rodam no horário enquanto o computador está ligado na tomada. A tela ainda pode desligar.",
+  "settings.keepAwakeOffer.title": "Manter o computador ativo enquanto está na tomada?",
+  "settings.keepAwakeOffer.body":
+    "Seu celular e os membros só acessam seus agentes enquanto este computador está ativo. A tela ainda pode desligar. Na bateria ou com a tampa fechada, o computador ainda pode entrar em repouso.",
+  "settings.keepAwakeOffer.accept": "Manter ativo",
+  "settings.keepAwakeOffer.decline": "Não, obrigado",
+  "settings.keepAwakeOffer.accepted":
+    "Este computador fica ativo enquanto está na tomada. Você pode mudar isso em Configurações > Geral.",
   "settings.keepAwakeOnBattery.title": "Também na bateria",
   "settings.keepAwakeOnBattery.description":
     "Mantenha o computador acordado também na bateria. A bateria descarrega mais rápido.",

@@ -123,6 +123,13 @@ export const messages = {
   "settings.keepAwake.title": "إبقاء هذا الحاسوب في وضع التشغيل",
   "settings.keepAwake.description":
     "تعمل المهام الدورية في موعدها ما دام الحاسوب متصلًا بالكهرباء. يمكن أن تنطفئ الشاشة مع ذلك.",
+  "settings.keepAwakeOffer.title": "هل تريد إبقاء هذا الحاسوب في وضع التشغيل أثناء توصيله بالكهرباء؟",
+  "settings.keepAwakeOffer.body":
+    "لا يمكن لهاتفك وللأعضاء الوصول إلى وكلائك إلا عندما يكون هذا الحاسوب في وضع التشغيل. ما زال بإمكان الشاشة أن تنطفئ. وعند استخدام البطارية أو إغلاق الغطاء، قد يدخل الحاسوب في وضع السكون.",
+  "settings.keepAwakeOffer.accept": "إبقاؤه مشغّلًا",
+  "settings.keepAwakeOffer.decline": "لا، شكرًا",
+  "settings.keepAwakeOffer.accepted":
+    "يبقى هذا الحاسوب في وضع التشغيل أثناء توصيله بالكهرباء. يمكنك تغيير ذلك في الإعدادات > عام.",
   "settings.keepAwakeOnBattery.title": "على البطارية أيضًا",
   "settings.keepAwakeOnBattery.description": "إبقاء الحاسوب في وضع التشغيل على البطارية أيضًا. تنفد البطارية أسرع.",
   "settings.restoreWorkspace.title": "استعادة آخر مساحة عمل عند التشغيل",

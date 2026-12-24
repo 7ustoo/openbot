@@ -129,6 +129,13 @@ export const messages = {
   "settings.keepAwake.title": "Mantener el ordenador activo",
   "settings.keepAwake.description":
     "Las rutinas se ejecutan a tiempo mientras el ordenador está conectado a la corriente. La pantalla puede apagarse.",
+  "settings.keepAwakeOffer.title": "¿Mantener el ordenador activo mientras está enchufado?",
+  "settings.keepAwakeOffer.body":
+    "Tu teléfono y los miembros solo pueden acceder a tus agentes mientras este ordenador está activo. La pantalla puede apagarse. Con batería o con la tapa cerrada, el ordenador aún puede entrar en reposo.",
+  "settings.keepAwakeOffer.accept": "Mantener activo",
+  "settings.keepAwakeOffer.decline": "No, gracias",
+  "settings.keepAwakeOffer.accepted":
+    "Este ordenador permanece activo mientras está enchufado. Puedes cambiarlo en Ajustes > General.",
   "settings.keepAwakeOnBattery.title": "También con batería",
   "settings.keepAwakeOnBattery.description":
     "Mantener el ordenador activo también con batería. La batería se agota antes.",

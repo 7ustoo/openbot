@@ -129,6 +129,13 @@ export const messages = {
   "settings.keepAwake.title": "Mantieni attivo il computer",
   "settings.keepAwake.description":
     "Le routine partono in orario finché il computer è collegato alla corrente. Lo schermo può comunque spegnersi.",
+  "settings.keepAwakeOffer.title": "Mantenere attivo il computer quando è collegato alla corrente?",
+  "settings.keepAwakeOffer.body":
+    "Il tuo telefono e i membri possono raggiungere i tuoi agenti solo quando questo computer è attivo. Lo schermo può comunque spegnersi. A batteria o con il coperchio chiuso, il computer può comunque andare in stop.",
+  "settings.keepAwakeOffer.accept": "Mantieni attivo",
+  "settings.keepAwakeOffer.decline": "No, grazie",
+  "settings.keepAwakeOffer.accepted":
+    "Questo computer resta attivo quando è collegato alla corrente. Puoi cambiarlo in Impostazioni > Generali.",
   "settings.keepAwakeOnBattery.title": "Anche a batteria",
   "settings.keepAwakeOnBattery.description":
     "Mantieni il computer attivo anche a batteria. La batteria si scarica più in fretta.",

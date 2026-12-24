@@ -127,6 +127,13 @@ export const messages = {
   "settings.keepAwake.title": "Nie usypiaj komputera",
   "settings.keepAwake.description":
     "Rutyny działają o czasie, gdy komputer jest podłączony do zasilania. Ekran nadal może się wyłączyć.",
+  "settings.keepAwakeOffer.title": "Nie usypiać komputera, gdy jest podłączony do zasilania?",
+  "settings.keepAwakeOffer.body":
+    "Telefon i członkowie mogą połączyć się z Twoimi agentami tylko wtedy, gdy ten komputer nie śpi. Ekran nadal może się wyłączyć. Na baterii lub z zamkniętą pokrywą komputer nadal może się uśpić.",
+  "settings.keepAwakeOffer.accept": "Nie usypiaj",
+  "settings.keepAwakeOffer.decline": "Nie, dziękuję",
+  "settings.keepAwakeOffer.accepted":
+    "Ten komputer nie uśpi się, gdy jest podłączony do zasilania. Możesz to zmienić w Ustawienia > Ogólne.",
   "settings.keepAwakeOnBattery.title": "Także na baterii",
   "settings.keepAwakeOnBattery.description": "Nie usypiaj komputera także na baterii. Bateria rozładuje się szybciej.",
   "settings.restoreWorkspace.title": "Przywracaj ostatni obszar roboczy po uruchomieniu",

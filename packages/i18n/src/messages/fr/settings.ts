@@ -130,6 +130,13 @@ export const messages = {
   "settings.keepAwake.title": "Empêcher la mise en veille",
   "settings.keepAwake.description":
     "Les routines s’exécutent à l’heure tant que l’ordinateur est branché. L’écran peut quand même s’éteindre.",
+  "settings.keepAwakeOffer.title": "Garder cet ordinateur actif lorsqu’il est branché ?",
+  "settings.keepAwakeOffer.body":
+    "Votre téléphone et les membres ne peuvent joindre vos agents que si cet ordinateur est actif. L’écran peut toujours s’éteindre. Sur batterie ou capot fermé, l’ordinateur peut toujours se mettre en veille.",
+  "settings.keepAwakeOffer.accept": "Garder actif",
+  "settings.keepAwakeOffer.decline": "Non, merci",
+  "settings.keepAwakeOffer.accepted":
+    "Cet ordinateur reste actif lorsqu’il est branché. Vous pouvez modifier ce choix dans Réglages > Général.",
   "settings.keepAwakeOnBattery.title": "Aussi sur batterie",
   "settings.keepAwakeOnBattery.description":
     "Garder l’ordinateur éveillé aussi sur batterie. La batterie se décharge plus vite.",

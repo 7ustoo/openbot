@@ -299,6 +299,7 @@ const APP_BEHAVIOR_SWITCHES = [
   "showInDock",
   "keepAwake",
   "keepAwakeOnBattery",
+  "keepAwakeOfferAnswered",
   "useGpu",
 ] as const;
 

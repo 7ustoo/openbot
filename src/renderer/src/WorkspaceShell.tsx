@@ -51,9 +51,11 @@ import { followsServerUpdate, ServerUpdateDialogHost, serverUpdateBadge } from "
 import { useServers } from "./features/servers/servers-context";
 import { serversPort } from "./features/servers/servers-port";
 import { WorkspaceServerRail } from "./features/servers/WorkspaceServerRail";
+import { createKeepAwakeOffer } from "./features/settings/keep-awake-offer";
 import { useSettings } from "./features/settings/settings-context";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar";
 import { TasksPanel } from "./features/tasks/TasksPanel";
+import { usePresence } from "./features/team/team-context";
 import { createHostRestartToasts, type HostRestartView, noteServerAgents } from "./features/updates/host-restart-toast";
 import { useUsage } from "./features/usage/usage-context";
 import { finishRestartedStart, startsAfterRestart } from "./features/window/restarted-start";
@@ -416,6 +418,11 @@ export function WorkspaceShell(props: {
   const noticeScene = (cover: LoadingCover | null) =>
     secondaryWindow && cover === "window" ? "quiet" : noticeLoadingScene(cover);
   if (!secondaryWindow && !platform.landingPreview) {
+    createKeepAwakeOffer({
+      server: activeServer,
+      presence: usePresence().teamPresence,
+      turnOn: settings.turnOnKeepAwake,
+    });
     createStartupWindowMemory(() =>
       serversLoaded() && !fullWindowLoading() && !loadingCover() && !props.behindSplash?.() && !connectionShown()
         ? (activeServer()?.id ?? null)
