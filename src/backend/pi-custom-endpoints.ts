@@ -20,6 +20,14 @@ const CHILD_EXTENSION_ID = "openbot-custom-endpoints";
 
 const DEFAULT_CONTEXT_WINDOW = 128_000;
 
+const SERVED_RESERVE_SHARE = 0.2;
+
+const SERVED_KEEP_SHARE = 0.125;
+
+const PI_HOST_IMPORT = 'import * as PiHost from "@earendil-works/pi-coding-agent";';
+
+const NO_PI_HOST = "const PiHost = {};";
+
 interface EndpointPayload {
   readonly id: string;
   readonly name: string;
@@ -184,16 +192,36 @@ function sendSessionId(pi) {
   });
 }
 
-function refuseOversizedRequests(pi, endpoints) {
-  const served = new Map(
+function servedWindows(endpoints) {
+  return new Map(
     endpoints.flatMap((endpoint) =>
       endpoint.models.flatMap((model) =>
         model.servedWindow === undefined ? [] : [[endpoint.id + "/" + model.id, model.servedWindow]],
       ),
     ),
   );
-  if (served.size === 0) return;
+}
+
+function compactWithinServedWindow(served) {
+  const settingsManager = PiHost.SettingsManager?.prototype;
+  const savedSettings = settingsManager?.getCompactionSettings;
+  if (typeof savedSettings !== "function") return;
+  settingsManager.getCompactionSettings = function (model) {
+    const settings = savedSettings.call(this, model);
+    const window = served.get(model?.provider + "/" + model?.id);
+    if (window === undefined) return settings;
+    return {
+      ...settings,
+      reserveTokens: Math.min(settings.reserveTokens, Math.floor(window * ${SERVED_RESERVE_SHARE})),
+      keepRecentTokens: Math.min(settings.keepRecentTokens, Math.floor(window * ${SERVED_KEEP_SHARE})),
+    };
+  };
+}
+
+function refuseOversizedRequests(pi, served) {
   pi.on("before_provider_request", (event, ctx) => {
+    const writesSummary = !event.payload.tools?.length;
+    if (writesSummary) return undefined;
     const oversized = oversizedRequest(event.payload, served.get(ctx.model?.provider + "/" + ctx.model?.id));
     if (!oversized) return undefined;
     return {
@@ -215,7 +243,11 @@ export default function (pi) {
   sendSessionId(pi);
   const literal = (value) => value.replaceAll("$", "$$$$").replace(/^!/, "$$!");
   const endpoints = JSON.parse(payload);
-  refuseOversizedRequests(pi, endpoints);
+  const served = servedWindows(endpoints);
+  if (served.size > 0) {
+    compactWithinServedWindow(served);
+    refuseOversizedRequests(pi, served);
+  }
   for (const endpoint of endpoints) {
     pi.registerProvider(endpoint.id, {
       name: endpoint.name,
@@ -281,8 +313,9 @@ export const createPiCustomEndpointExtension = Effect.fn("PiCustomEndpoints.crea
   const folder = yield* folders.make(directory);
   const path = join(folder, EXTENSION_FILE);
   const json = JSON.stringify(usable.map(payload));
+  const host = usable.some((endpoint) => endpoint.servedWindows) ? PI_HOST_IMPORT : NO_PI_HOST;
   yield* providerCall(async () => {
-    await writeFile(path, SOURCE, { mode: 0o600 });
+    await writeFile(path, `${host}\n${SOURCE}`, { mode: 0o600 });
     await writeFile(join(folder, PAYLOAD_FILE), json, { mode: 0o600 });
   }).pipe(Effect.onError(() => folders.remove(folder).pipe(Effect.orDie)));
   return {

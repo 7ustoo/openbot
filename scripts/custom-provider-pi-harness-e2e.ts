@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { isAgentModel, savedCustomModelId } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import type { AgentClient } from "../src/backend/agent-client";
@@ -35,6 +36,9 @@ const OWN_SESSION_MODEL = "fake-own-session";
 const OWN_SESSION = "my-own-session";
 const SMALL_MODEL = "fake-small-window";
 const SMALL_WINDOW = 1_024;
+const LONG_CHAT_MODEL = "fake-long-chat";
+const LONG_CHAT_WINDOW = 16_384;
+const LONG_CHAT_TURNS = 24;
 const LONG_TEXT = "lorem ipsum ".repeat(8_000);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -50,6 +54,8 @@ interface Request {
   budget: number | null;
   reasoningEffort: string | null;
   images: number;
+  tools: number;
+  characters: number;
 }
 
 interface Report {
@@ -62,6 +68,7 @@ interface Report {
   status?: string | null;
   failure?: { error: string | null; status: string | null; messages: string[] };
   unreachable?: { error: string | null; status: string | null };
+  longChatTokens?: number[];
   smallWindow?: { error: string | null; status: string | null };
   extensionFiles?: string[];
   openCodeEndpoints?: string[];
@@ -79,7 +86,7 @@ function header(request: IncomingMessage, name: string): string | null {
 
 async function requestedModel(
   request: IncomingMessage,
-): Promise<Pick<Request, "model" | "budget" | "reasoningEffort" | "images">> {
+): Promise<Pick<Request, "model" | "budget" | "reasoningEffort" | "images" | "tools" | "characters">> {
   const chunks: Buffer[] = [];
   for await (const part of request) chunks.push(Buffer.from(part));
   const text = Buffer.concat(chunks).toString("utf8");
@@ -89,7 +96,14 @@ async function requestedModel(
   const images = getArray(value, "messages")
     .flatMap((message) => getArray(message, "content"))
     .filter((part) => getString(part, "type") === "image_url").length;
-  return { model: getString(value, "model"), budget, reasoningEffort: getString(value, "reasoning_effort"), images };
+  return {
+    model: getString(value, "model"),
+    budget,
+    reasoningEffort: getString(value, "reasoning_effort"),
+    images,
+    tools: getArray(value, "tools").length,
+    characters: text.length,
+  };
 }
 
 function chunk(model: string, content: string | null): string {
@@ -104,7 +118,15 @@ const OLLAMA_ANSWERS: ReadonlyMap<string, string> = new Map([
   ["/api/version", JSON.stringify({ version: "0.0.0-e2e" })],
   ["/api/show", JSON.stringify({ capabilities: ["completion", "tools"] })],
   ["/api/generate", JSON.stringify({ done: true, done_reason: "load" })],
-  ["/api/ps", JSON.stringify({ models: [{ model: SMALL_MODEL, context_length: SMALL_WINDOW }] })],
+  [
+    "/api/ps",
+    JSON.stringify({
+      models: [
+        { model: SMALL_MODEL, context_length: SMALL_WINDOW },
+        { model: LONG_CHAT_MODEL, context_length: LONG_CHAT_WINDOW },
+      ],
+    }),
+  ],
 ]);
 
 const server = createServer((request: IncomingMessage, response: ServerResponse) => {
@@ -188,6 +210,16 @@ async function extensionFiles(directory: string): Promise<{ names: string[]; tex
   return { names, text };
 }
 
+async function idleThreadsClosed(directory: string): Promise<void> {
+  const openThreads = async () =>
+    (await extensionFiles(directory)).names.filter((name) => name.endsWith("/startup-dialogs.mjs")).length;
+  const deadline = Date.now() + 20_000;
+  while ((await openThreads()) > 1) {
+    assert.ok(Date.now() < deadline, "Pi must close the threads that are idle.");
+    await sleep(50);
+  }
+}
+
 try {
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   const address = server.address();
@@ -218,6 +250,7 @@ try {
       { id: EFFORT_MODEL, name: "Fake thinker", reasoningEfforts: [...SAVED_EFFORTS] },
       { id: VISION_MODEL, name: "Fake vision", inputs: ["image", "pdf"] },
       { id: SMALL_MODEL, name: "Fake small window" },
+      { id: LONG_CHAT_MODEL, name: "Fake long chat" },
       ...VENDOR_MODELS.map((id) => ({ id, name: id })),
     ],
     harness: "pi",
@@ -258,6 +291,7 @@ try {
   const windows = createServedWindows(() => [onPi, onOpenCode, commandCode, ownSession, stopped]);
   const source = () => windows.configs();
   assert.equal(await runCauseEffect(windows.refresh(`spark-e2e/${SMALL_MODEL}`, () => true)), true);
+  assert.equal(await runCauseEffect(windows.refresh(`spark-e2e/${LONG_CHAT_MODEL}`, () => true)), true);
   assert.equal(await runCauseEffect(windows.refresh("stopped-e2e/stopped-model", () => true)), false);
   assert.equal(
     source()[0]?.models.find(({ id }) => id === SMALL_MODEL)?.contextWindow,
@@ -437,6 +471,22 @@ try {
   );
 
   const smallThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${SMALL_MODEL}` });
+  const longThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${LONG_CHAT_MODEL}` });
+  for (let turn = 1; turn <= LONG_CHAT_TURNS; turn += 1) {
+    const longTurn = await runTurn(client, longThread, {
+      text: `Note ${turn}. ${"The garden has roses. ".repeat(200)}`,
+      timeoutMs: 60_000,
+    });
+    assert.equal(longTurn.status, "completed", `Turn ${turn} of a long chat must complete: ${longTurn.error}`);
+    assert.match(longTurn.reply, new RegExp(REPLY, "u"));
+  }
+  const longSizes = report.requests
+    .filter((request) => request.model === LONG_CHAT_MODEL && request.tools > 0)
+    .map((request) => Math.ceil(request.characters / 4));
+  report.longChatTokens = longSizes;
+  assert.ok(longSizes.length >= LONG_CHAT_TURNS, "Each turn of a long chat must reach the server.");
+  assert.ok(Math.max(...longSizes) <= LONG_CHAT_WINDOW, "Pi must compact before the server cuts the chat.");
+
   const smallErrors: string[] = [];
   client.on("notification", (notification) => {
     if (notification.method !== "error" || getString(notification.params, "threadId") !== smallThread) return;
@@ -447,7 +497,7 @@ try {
   assert.equal(smallTurn.status, "failed");
   assert.equal(smallErrors.at(-1), sourceText("error.provider.opencodeContextTooSmall"));
   assert.ok(
-    !report.requests.some((request) => request.model === SMALL_MODEL),
+    !report.requests.some((request) => request.model === SMALL_MODEL && request.tools > 0),
     "A request that the server would cut must not go out.",
   );
 
@@ -456,6 +506,7 @@ try {
     assert.ok(!message.includes(HEADER_VALUE), `A message holds the header value: ${message}`);
   }
 
+  await idleThreadsClosed(stateDirectory);
   await stopClients(clients);
   assert.deepEqual((await extensionFiles(stateDirectory)).names, [], "The client must remove the extension.");
   report.passed = true;

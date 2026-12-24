@@ -1537,8 +1537,13 @@ extension (`before_provider_request`) and the OpenCode plugin `openbot-served-wi
 `error.provider.opencodeContextTooSmall`. They count JSON characters / 4 (`oversized-request.ts`), only
 for a window that OpenBot read, and without media. OpenCode gets one compaction first, except when the
 instructions and tools alone are too large. Its `context` event holds a copy of the text in `metadata`,
-which it does not send. OpenCode 1 has no plugins, so there only the limit applies. Pi keeps 20,000
-recent tokens when it compacts, so a long Pi chat needs a window of about 48,000 tokens.
+which it does not send. OpenCode 1 has no plugins, so there only the limit applies.
+Pi keeps 20,000 recent tokens when it compacts and reserves 16,384, so it had nothing to compact below
+about 48,000 tokens. For a window that OpenBot read, the extension lowers both values in its own Pi process
+(`compactWithinServedWindow` in `pi-custom-endpoints.ts`): it keeps at most 1/8 of the window and reserves
+at most 1/5. The user's Pi settings file does not change, and a lower saved value stays. The check lets a
+Pi request with no tools pass, because it is a summary. When Pi has nothing to compact and the request
+still fits the window, the chat shows no text.
 
 In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row
 (OpenCode issue anomalyco/opencode#58394). OpenCode finds that row by the provider's `integrationID`.
