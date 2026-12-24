@@ -456,13 +456,17 @@ async function create(
   return { status: response.status, id };
 }
 
-async function phoneReadiness(token: string) {
+async function phoneReadiness(token: string, brokenProvider: string | null = null) {
   const status = await call("GET", TEAM_API_ROUTES.agents.status, { token });
   const models = await call("GET", TEAM_API_ROUTES.agents.models, { token });
   assert.ok(isAgentStatus(status.body), "The host sent no provider status.");
   assert.ok(Array.isArray(models.body) && models.body.every(isClientAgentModelOption), "The host sent no models.");
   return newAgentReadiness({
-    providers: status.body.providers,
+    providers: status.body.providers?.map((row) =>
+      row.id === brokenProvider
+        ? { ...row, state: "error" as const, message: sourceText("error.provider.hermesNotStarted") }
+        : row,
+    ),
     models: models.body.flatMap(({ provider, ...model }) =>
       isAgentProvider(provider) ? [{ ...model, provider }] : [],
     ),
@@ -904,7 +908,11 @@ try {
     host = await startHost(join(root, "user-data-default-off-signed-out"), ["claude"]);
     const blocked = await phoneReadiness(await login(OWNER));
     assert.deepEqual(blocked, { state: "blocked", other: null, freeModels: true });
-    return { running, blocked };
+    const brokenFallback = await phoneReadiness(await login(OWNER), "hermes");
+    assert.equal(brokenFallback.state, "blocked", JSON.stringify(brokenFallback));
+    const brokenDefault = await phoneReadiness(await login(OWNER), "codex");
+    assert.equal(brokenDefault.state, "ready", JSON.stringify(brokenDefault));
+    return { running, blocked, brokenFallback, brokenDefault };
   });
 
   await step("a starter opens while no AI is connected", async () => {

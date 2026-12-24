@@ -58,11 +58,12 @@ export function newAgentReadiness(host: NewAgentHost): NewAgentReadiness {
   }
   if (other) return { state: "ready", other };
 
+  const fallbackOnly = (provider: AgentProviderRef) => Boolean(defaultProvider) && provider !== defaultProvider;
   const refused = providers.every(
     (row) =>
       turnedOff.has(row.id) ||
       REFUSED_STATES.has(row.state) ||
-      (row.state === "error" && saysProviderMissing(row.message)) ||
+      (row.state === "error" && (fallbackOnly(row.id) || saysProviderMissing(row.message))) ||
       (row.state === "available" && !hasModel(row.id)),
   );
   const otherModels = savedEndpoints.length > 0 || Boolean(models?.some((model) => model.provider === "acp"));

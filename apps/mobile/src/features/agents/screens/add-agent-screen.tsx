@@ -130,6 +130,7 @@ export function AddAgentScreen() {
         pendingLabel={t("mobile.agent.add.creating")}
         onSave={() => void submit()}
       />
+      <NewAgentNotice serverId={serverId} readiness={runtime.provider === undefined ? readiness : HOST_CHOOSES} />
       <AgentAppearancePicker
         seed={avatarSeed}
         hue={avatarColor.hue}
@@ -172,7 +173,6 @@ export function AddAgentScreen() {
         onChange={(value) => setRuntime((current) => ({ ...current, ...value }))}
       />
 
-      <NewAgentNotice serverId={serverId} readiness={runtime.provider === undefined ? readiness : HOST_CHOOSES} />
       <SaveError failure={failure} align="center" />
     </SheetScrollView>
   );
