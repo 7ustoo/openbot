@@ -1,5 +1,6 @@
 import type { ServerSummary, TeamPresenceSnapshot } from "@openbot/contracts/ipc";
 import { toast } from "@openbot/ui";
+import { runsOnThisComputer } from "@openbot/ui/features/servers/ServerRail";
 import { currentText } from "@openbot/ui/text";
 import { createEffect, createSignal } from "solid-js";
 import { actionToast } from "../../action-toast";
@@ -10,10 +11,6 @@ const NEW_MEMBER_MS = 24 * 60 * 60 * 1_000;
 
 const [requested, setRequested] = createSignal(false);
 let shownThisSession = false;
-
-export function runsOnThisComputer(server: Pick<ServerSummary, "kind" | "thisComputer"> | undefined): boolean {
-  return server?.kind === "local" || server?.thisComputer === true;
-}
 
 export function requestKeepAwakeOffer(): void {
   if (!shownThisSession) setRequested(true);

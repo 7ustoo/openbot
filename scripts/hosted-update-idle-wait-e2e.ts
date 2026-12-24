@@ -394,6 +394,7 @@ function desktopSurroundings(change: Partial<UnattendedInstallSurroundings> = {}
     databasePath: join(folder, "openbot.db"),
     awaySeconds: 600,
     minimumReleaseAgeMs: 1_000,
+    routineDueMaximumWaitMs: 60_000,
     idleSeconds: () => 3_600,
     resumedAt: () => null,
     onBattery: () => false,
@@ -557,6 +558,26 @@ const hostChecks = Object.entries(hostBlockers).map(([label, [reason, change]]) 
   );
 });
 await Promise.all([...surroundingChecks, ...hostChecks]);
+
+const ROUTINE_WAIT_MS = 400;
+const everyThreeMinutes = () => new Date(Date.now() + 3 * 60_000).toISOString();
+const frequent = desktopSurroundings({
+  nextRoutineDueAt: everyThreeMinutes,
+  routineDueMaximumWaitMs: ROUTINE_WAIT_MS,
+  onBattery: () => true,
+});
+const frequentApp = desktopApp(frequent);
+await until("the wait for the battery", () => hasLine(frequentApp.log, "waits for: battery"));
+const batteryFrom = Date.now();
+await until("a battery wait past the routine limit", () => Date.now() - batteryFrom > 2 * ROUTINE_WAIT_MS);
+assert.equal(frequentApp.updater.installs, 0, "The routine limit also ended the wait for the battery.");
+const routineFrom = Date.now();
+frequent.onBattery = () => false;
+await until("the wait for the routine", () => hasLine(frequentApp.log, "waits for: routine-due."));
+await until("the install past a routine of each 3 minutes", () => frequentApp.updater.installs === 1);
+const routineWaitMs = Date.now() - routineFrom;
+assert.ok(routineWaitMs >= ROUTINE_WAIT_MS, `The routine delayed the install for only ${routineWaitMs} ms.`);
+await frequentApp.close();
 
 const lateInput = desktopSurroundings();
 const inputDuringStage = desktopApp(lateInput);
@@ -769,6 +790,7 @@ const report = {
       Object.entries(preferenceCases).map(([label, [, , expected]]) => [label, expected]),
     ),
     blockers: blockerResults,
+    frequentRoutine: { limitMs: ROUTINE_WAIT_MS, installedAfterMs: routineWaitMs },
     refusals: refusedResults,
     startStates,
     failedInstall: { installs: failing.updater.installs, installsAfterRestart: afterFailure.updater.installs },

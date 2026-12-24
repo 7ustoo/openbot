@@ -412,6 +412,7 @@ import { showMcpStartFailureToast } from "../agents/mcp-start-failure-toast";
 import { showModelSwitchErrorToast } from "../agents/model-switch-error-toast";
 import { createRemoteAgentAdmin, updateRemoteAgent } from "../agents/remote-agent-admin";
 import { PaymentDueBanner } from "../billing/PaymentDueBanner";
+import { createPaymentDue } from "../billing/payment-due";
 import type { ServerBrowserProfilesOptions } from "../browser/ServerBrowserProfilesPanel";
 import { createBrowserProfilesStore } from "../browser/stores/browser-profiles-store";
 import { ChannelErrorNotice } from "../channels/ChannelConversationParts";
@@ -2155,6 +2156,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const [licenseStart, setLicenseStart] = createSignal<{ order: PricingOrder | null } | null>(null);
   const billingCalls = createWebBillingCalls(props.accountFetch);
   const billing = createBillingStore(() => billingCalls, billingOpen);
+  const paymentDue = createPaymentDue(() => billingCalls);
   const licenseCalls = createWebLicenseCalls(props.accountFetch);
   async function readMemberMessageStats(serverId: string) {
     if (!workspace.state.capabilities.includes(MEMBER_MESSAGE_STATS_CAPABILITY)) return null;
@@ -4458,7 +4460,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               initialLoading={hostOffline()}
               connection={
                 <>
-                  <PaymentDueBanner accountId={props.accountId} billing={billingCalls} />
+                  <PaymentDueBanner accountId={props.accountId} paymentDue={paymentDue} />
                   <Show when={connectionShown() && !fullWindowLoading()}>{connectionNotice()}</Show>
                   <Show when={loadingCover() === "pane"}>{connectionNotice("pane")}</Show>
                   <Show when={workspace.state.status === "online" && workspace.state.panelsFailed}>
@@ -5573,12 +5575,15 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     setAgentAvatar({ avatarSeed, avatarHue, avatarColor })
                   }
                   onClose={() => setCreating(false)}
-                  onSaved={async (agentId) => {
-                    const serverId = untrack(firstAgent) ? untrack(server)?.id : undefined;
-                    if (serverId) startFirstMorning({ accountId: props.accountId, serverId, agentId });
-                    await workspace.refresh();
-                    setAgentAvatar(newAgentAvatar());
-                    await select(agentId);
+                  onSave={() => {
+                    const firstAgentServerId = untrack(firstAgent) ? untrack(server)?.id : undefined;
+                    return async (agentId) => {
+                      if (firstAgentServerId)
+                        startFirstMorning({ accountId: props.accountId, serverId: firstAgentServerId, agentId });
+                      await workspace.refresh();
+                      setAgentAvatar(newAgentAvatar());
+                      await select(agentId);
+                    };
                   }}
                 />
               </Show>

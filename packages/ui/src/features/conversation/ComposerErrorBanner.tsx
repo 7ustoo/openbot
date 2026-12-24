@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { ComposerNotice } from "./ComposerNotice";
 
 export function ComposerErrorBanner(props: {
@@ -14,9 +14,15 @@ export function ComposerErrorBanner(props: {
   action?: JSX.Element;
 }): JSX.Element {
   const shown = createMemo(() => JSON.stringify([props.conversationKey ?? null, props.message]));
-  createEffect(shown, () => {
-    props.onShown?.(props.message);
-  });
+  createEffect(
+    () => {
+      shown();
+      return untrack(() => ({ message: props.message, onShown: props.onShown }));
+    },
+    ({ message, onShown }) => {
+      onShown?.(message);
+    },
+  );
   return (
     <ComposerNotice
       tone={props.tone ?? "danger"}

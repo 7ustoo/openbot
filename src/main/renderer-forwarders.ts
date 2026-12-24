@@ -582,7 +582,9 @@ export function createRendererForwarders({
     const channelId = channel?.id ?? null;
     const open = notifyLevel(levels, null, channelId);
     const hiddenLookup =
-      open === "all" && event.type !== "usage-limit-reached" && !agentEventNeedsUser(event)
+      open === "all" &&
+      event.type !== "usage-limit-reached" &&
+      (!agentEventNeedsUser(event) || (byRules && event.type === "routine-paused"))
         ? userHiddenAgentIds(serverId)
         : null;
     const level =

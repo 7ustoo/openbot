@@ -1,6 +1,6 @@
+import { runsOnThisComputer } from "@openbot/ui/features/servers/ServerRail";
 import { createEffect, createSignal, untrack } from "solid-js";
 import { useAuth } from "../account/account-context";
-import { runsOnThisComputer } from "../settings/keep-awake-offer";
 import { useSettings } from "../settings/settings-context";
 import { FirstMorningPrompt } from "./FirstMorningPrompt";
 import type { FirstMorningController } from "./first-morning-controller";

@@ -47,7 +47,7 @@ export function createAgentDockVoice(serverId: () => string, runtime?: Conversat
   const [elapsedSeconds, setElapsedSeconds] = createSignal(0);
   const [liveText, setLiveText] = createSignal("");
   const [modelProgress, setModelProgress] = createSignal<number | null>(null);
-  reportUnsavedWork("agent-dock-voice", () => (phase() === "idle" ? [] : ["voice"]));
+  reportUnsavedWork(`agent-dock-voice:${crypto.randomUUID()}`, () => (phase() === "idle" ? [] : ["voice"]));
   let current: AgentDockVoiceTarget | undefined;
   const target = () => current;
   let mounted = true;

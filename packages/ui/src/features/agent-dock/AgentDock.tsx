@@ -1112,12 +1112,23 @@ export function AgentDock(props: AgentDockProps) {
     },
   );
 
-  createEffect(
+  const reachableKeys = createMemo(
     () =>
-      Object.values(state.drafts).some((text) => text.trim() !== "") ||
-      Object.values(state.attachments).some((attachments) => attachments.length > 0),
-    (unsaved) => {
-      props.onUnsavedDraftChange?.(unsaved);
+      new Set([
+        ...props.seats.map((seat) => agentDockSeatKey(seatRef(seat))),
+        ...props.available.map((agent) => agentDockSeatKey({ kind: "agent", id: agent.id })),
+        ...props.availableChannels.map((channel) => agentDockSeatKey({ kind: "channel", id: channel.id })),
+      ]),
+  );
+  const hasUnsavedDraft = createMemo(
+    () =>
+      Object.entries(state.drafts).some(([id, text]) => text.trim() !== "" && reachableKeys().has(id)) ||
+      Object.entries(state.attachments).some(([id, attachments]) => attachments.length > 0 && reachableKeys().has(id)),
+  );
+  createEffect(
+    () => ({ unsaved: hasUnsavedDraft(), report: untrack(() => props.onUnsavedDraftChange) }),
+    ({ unsaved, report }) => {
+      report?.(unsaved);
     },
   );
 

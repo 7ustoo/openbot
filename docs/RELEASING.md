@@ -871,7 +871,9 @@ when all of this is true:
 - Nobody uses the computer: no input for 10 minutes, and no wake from sleep in the last 10 minutes.
 - No work is lost: no unsaved draft or settings edit, no recording or voice call, no open terminal,
   browser view, remote desktop session or second window, no download or file transfer, no agent work,
-  no open question, no connected client in use, and no routine due in 15 minutes.
+  no open question, no connected client in use, and no routine due in 15 minutes. A routine that is due
+  soon delays the install for a maximum of 30 minutes after the last other reason of the computer ends,
+  because a routine can run each 3 minutes. OpenBot holds the routines during the restart and runs them after it.
 - The computer has external power, and has 2 GiB of free disk space plus two times the database size.
 - The install shows no prompt. The application folder must be writable, a Windows install must be in the
   programs folder of the user, and a Linux install must be an AppImage. A macOS copy in App

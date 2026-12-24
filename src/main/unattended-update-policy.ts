@@ -9,6 +9,7 @@ import type { UnattendedInstallPolicy, UnattendedInstallRefusal } from "./reques
 export const AUTOMATIC_UPDATE_RECORD_FILE = "openbot-automatic-update-v1.json";
 export const PERSON_AWAY_SECONDS = 10 * 60;
 export const MINIMUM_RELEASE_AGE_MS = 12 * 60 * 60 * 1_000;
+export const ROUTINE_DUE_MAXIMUM_WAIT_MS = 30 * 60 * 1_000;
 const SETTLE_AFTER_RESUME_MS = 10 * 60 * 1_000;
 const ROUTINE_DUE_SOON_MS = 15 * 60 * 1_000;
 const QUIET_START_MAX_AGE_MS = 10 * 60 * 1_000;
@@ -76,6 +77,7 @@ export interface UnattendedInstallSurroundings {
   readonly databasePath: string;
   readonly awaySeconds: number;
   readonly minimumReleaseAgeMs: number;
+  readonly routineDueMaximumWaitMs: number;
   idleSeconds(): number;
   resumedAt(): number | null;
   onBattery(): boolean;
@@ -95,6 +97,7 @@ export interface UnattendedInstallSurroundings {
 
 export function createUnattendedInstallPolicy(surroundings: UnattendedInstallSurroundings): UnattendedInstallPolicy {
   let recordFailed = false;
+  const routineWait = createRoutineWait(surroundings.routineDueMaximumWaitMs);
   const update = (change: (record: AutomaticUpdateRecord) => AutomaticUpdateRecord) => {
     try {
       writeRecord(surroundings.recordPath, change(readRecord(surroundings.recordPath)));
@@ -105,7 +108,13 @@ export function createUnattendedInstallPolicy(surroundings: UnattendedInstallSur
     }
   };
   return {
-    waitingFor: () => describeAttendedUse(surroundings, Date.now()),
+    waitingFor: () => {
+      const now = Date.now();
+      const reasons = describeAttendedUse(surroundings, now);
+      const mayWaitForRoutine = routineWait.permits(now, reasons.length > 0);
+      if (mayWaitForRoutine && isRoutineDueSoon(surroundings, now)) reasons.push("routine-due");
+      return reasons;
+    },
     findRefusal: (required) =>
       Effect.gen(function* () {
         const place = yield* findPlaceRefusal(surroundings);
@@ -129,10 +138,27 @@ export function createUnattendedInstallPolicy(surroundings: UnattendedInstallSur
   };
 }
 
+function createRoutineWait(maximumMs: number) {
+  let startedAt: number | null = null;
+  let askedAt = 0;
+  return {
+    permits: (now: number, waitsForMore: boolean): boolean => {
+      const askedRecently = now - askedAt < maximumMs;
+      askedAt = now;
+      startedAt = waitsForMore ? null : askedRecently ? (startedAt ?? now) : now;
+      return startedAt === null || now - startedAt < maximumMs;
+    },
+  };
+}
+
+function isRoutineDueSoon(surroundings: UnattendedInstallSurroundings, now: number): boolean {
+  const dueAt = surroundings.nextRoutineDueAt();
+  return dueAt !== null && Date.parse(dueAt) - now < ROUTINE_DUE_SOON_MS;
+}
+
 function describeAttendedUse(surroundings: UnattendedInstallSurroundings, now: number): string[] {
   const resumedAt = surroundings.resumedAt();
   const settling = resumedAt !== null && now - resumedAt < SETTLE_AFTER_RESUME_MS;
-  const dueAt = surroundings.nextRoutineDueAt();
   const reasons: string[] = [];
   if (surroundings.idleSeconds() < surroundings.awaySeconds || settling) reasons.push("computer-in-use");
   const unsaved = surroundings.unsavedWork();
@@ -142,7 +168,6 @@ function describeAttendedUse(surroundings: UnattendedInstallSurroundings, now: n
   if (surroundings.voiceCalls() > 0 || unsaved.includes("voice")) reasons.push("voice-call");
   if (surroundings.activeDownloads() > 0) reasons.push("file-transfer");
   if (surroundings.onBattery()) reasons.push("battery");
-  if (dueAt !== null && Date.parse(dueAt) - now < ROUTINE_DUE_SOON_MS) reasons.push("routine-due");
   return reasons;
 }
 

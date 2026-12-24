@@ -497,7 +497,9 @@ import { sideSessionUsageObserver, workflowUsageObserver } from "./agent/usage-c
 import {
   BACKUP_WAIT_RETURN_CAUSE,
   type HigherBackupCheck,
+  type RunAccount,
   returnsAfterProviderError,
+  runAccountKey,
   runAccountOf,
   toUsageReadFailed,
   UsageLimitGate,
@@ -1048,7 +1050,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #settlingStaleTaskTurns = new Set<string>();
   readonly signInWaits = new ProviderSignInWaits((agentId) => this.#store.get(agentId) !== undefined);
   #signInProviders: ReadonlySet<AgentProvider> = new Set();
-  readonly #providersThatAnswered = new Set<AgentProvider>();
+  readonly #accountsThatAnswered = new Set<string>();
   readonly #planContinuation = new PlanContinuation({ limit: 30 });
   readonly #poolReads = new Map<AgentProvider, number>();
   readonly #poolReading = new Set<AgentProvider>();
@@ -1587,7 +1589,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           return agent !== undefined && this.#routineModels.runsOwnModel(agent, routineId);
         },
         routineRunsOn: (agentId, routineId) => this.#routineRunsOn(agentId, routineId),
-        signInFailed: (provider) => this.#providersThatAnswered.delete(provider),
+        signInFailed: (account) => this.#accountsThatAnswered.delete(runAccountKey(account)),
         waitsForBackup: (agentId, routineId) =>
           this.#routineAtLimit(agentId, routineId) === null && this.#usageLimits.waitsForBackup(agentId),
         awaitsRecovery: (deliveryId) => this.#boot.awaitsRecovery(deliveryId),
@@ -2813,7 +2815,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             Effect.asVoid,
           ),
         credentialChanged: (provider, accountId) => {
-          if (this.#hasSignIn(provider, accountId)) this.#resumeRoutinesAfterSignIn(provider);
+          if (this.#hasSignIn(provider, accountId)) this.#resumeRoutinesAfterSignIn({ provider, accountId });
         },
         signInCoversAccount: (provider) => ProviderAccounts.signInCoversAccount(provider),
         readsUsage: (provider) => agentProviderDescriptor(provider).reportsUsage,
@@ -6765,10 +6767,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #routineRunsOn(agentId: string, routineId: string): RoutineRunsOn | null {
     const agent = this.#store.get(agentId);
     if (!agent) return null;
-    const choice = agentModelChoice(this.#routineModels.runAgent(agent, routineId));
+    const run = this.#routineModels.runAgent(agent, routineId);
+    const choice = agentModelChoice(run);
     const { provider, model, providerAccountId } = choice;
     return {
-      provider,
+      ...runAccountOf(run),
       choice: JSON.stringify([provider, providerAccountId ?? null, model]),
       limitEndsAt: this.#usageLimits.reachedLimit(usageLimitOf(choice), agentId)?.endsAt ?? null,
     };
@@ -10049,17 +10052,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { reason: "sign-in", provider: providerForAgent(agent) };
   }
 
-  #resumeRoutinesAfterSignIn(provider: AgentProvider): void {
-    for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, provider);
+  #resumeRoutinesAfterSignIn(account: RunAccount): void {
+    for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, account);
   }
 
-  #resumeRoutinesAfterFirstAnswer(agentId: string, threadId: string): void {
+  #resumeRoutinesAfterFirstAnswer(agentId: string, threadId: string, turnId: string): void {
     const agent = this.#store.get(agentId);
     if (!agent) return;
-    const provider = providerForAgent(this.#threadAgent(agent, threadId));
-    if (this.#providersThatAnswered.has(provider)) return;
-    this.#providersThatAnswered.add(provider);
-    queueMicrotask(() => this.#resumeRoutinesAfterSignIn(provider));
+    const account = this.#drain.accountForTurn(agentId, turnId) ?? runAccountOf(this.#threadAgent(agent, threadId));
+    const key = runAccountKey(account);
+    if (this.#accountsThatAnswered.has(key)) return;
+    this.#accountsThatAnswered.add(key);
+    queueMicrotask(() => this.#resumeRoutinesAfterSignIn(account));
   }
 
   #providerStatusChanged(status: AgentStatus): void {
@@ -12435,7 +12439,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     if (event.type === "turn-completed") this.#sessionSettings?.turnCompleted(event.agentId);
     if (event.type === "turn-completed" && event.status === "completed" && !event.endReason)
-      this.#resumeRoutinesAfterFirstAnswer(event.agentId, event.threadId);
+      this.#resumeRoutinesAfterFirstAnswer(event.agentId, event.threadId, event.turnId);
     const keptFromAgentChat = this.channels?.event(event) || this.messaging?.event(event, this.#scope);
     const keptByThread = !keptFromAgentChat && this.#tasks?.event(event);
     const keptFromClients = keptFromAgentChat || keptByThread;

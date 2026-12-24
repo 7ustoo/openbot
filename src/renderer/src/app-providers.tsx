@@ -16,6 +16,7 @@ import { AgentActionsProvider } from "./features/agents/agent-actions";
 import { AgentEventBridge } from "./features/agents/agent-event-bridge";
 import { AgentReadTrackingProvider } from "./features/agents/agent-read-tracking";
 import { AgentsProvider } from "./features/agents/agents-context";
+import { PaymentDueProvider } from "./features/billing/payment-due-context";
 import { BrowserTabsProvider } from "./features/browser/browser-context";
 import { ServerBrowserWindowBridge } from "./features/browser/ServerBrowserWindowBridge";
 import { ChannelsProvider } from "./features/channels/channels-context";
@@ -107,18 +108,20 @@ export function AppProviders(props: ParentProps<AppProps>): JSX.Element {
                                       <UiErrorsProvider>
                                         <UsageProvider>
                                           <CreditModelsProvider models={creditModels}>
-                                            <WindowPageProvider>
-                                              <AgentReadTrackingProvider>
-                                                <Show when={!secondaryWindow}>
-                                                  <AppBootstrap />
-                                                </Show>
-                                                <ChatChartProvider>
-                                                  <ServerScopeBoundary stableConversation={stableConversation}>
-                                                    {props.children}
-                                                  </ServerScopeBoundary>
-                                                </ChatChartProvider>
-                                              </AgentReadTrackingProvider>
-                                            </WindowPageProvider>
+                                            <PaymentDueProvider>
+                                              <WindowPageProvider>
+                                                <AgentReadTrackingProvider>
+                                                  <Show when={!secondaryWindow}>
+                                                    <AppBootstrap />
+                                                  </Show>
+                                                  <ChatChartProvider>
+                                                    <ServerScopeBoundary stableConversation={stableConversation}>
+                                                      {props.children}
+                                                    </ServerScopeBoundary>
+                                                  </ChatChartProvider>
+                                                </AgentReadTrackingProvider>
+                                              </WindowPageProvider>
+                                            </PaymentDueProvider>
                                           </CreditModelsProvider>
                                         </UsageProvider>
                                       </UiErrorsProvider>

@@ -86,6 +86,10 @@ export function runAccountOf(agent: { provider: AgentProvider; providerAccountId
   return { provider: providerForAgent(agent), accountId: accountOf(agent) };
 }
 
+export function runAccountKey({ provider, accountId }: RunAccount): string {
+  return JSON.stringify([provider, accountId]);
+}
+
 interface ProviderFailure extends UsageLimitKey {
   onlyAgentId: string | null;
   noAnswer: boolean;

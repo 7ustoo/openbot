@@ -4,9 +4,9 @@ import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-
 import { type CauseCode, isCauseCode } from "@openbot/telemetry";
 import { readCommandResults } from "../database/database-core";
 import type { OpenBotDatabase } from "../openbot-database";
+import type { RunAccount } from "./usage-limit-gate";
 
-export interface RoutineRunsOn {
-  provider: AgentProviderId;
+export interface RoutineRunsOn extends RunAccount {
   choice: string;
   limitEndsAt: number | null;
 }
@@ -27,6 +27,7 @@ export interface RoutineFailureStreak {
   kindCount: number;
   kindSince: string;
   provider: AgentProviderId | null;
+  accountId: string | null;
   choice: string | null;
   holdUntil: string | null;
   pausedAt: string | null;
@@ -96,6 +97,7 @@ export function nextFailureStreak(
     kindCount: (sameKind?.kindCount ?? 0) + 1,
     kindSince: sameKind?.kindSince ?? at,
     provider: failure.runsOn?.provider ?? null,
+    accountId: failure.runsOn?.accountId ?? null,
     choice: failure.runsOn?.choice ?? null,
     holdUntil: count < SLOW_AFTER_FAILURES ? null : holdEnd(kind, count, failure, now),
     pausedAt: null,
@@ -152,6 +154,7 @@ function savedStreak(value: unknown): RoutineFailureStreak | null {
     kindCount,
     kindSince,
     provider: isAgentProvider(value.provider) ? value.provider : null,
+    accountId: isString(value.accountId) ? value.accountId : null,
     choice: isString(value.choice) ? value.choice : null,
     holdUntil: isString(holdUntil) ? holdUntil : null,
     pausedAt: isString(pausedAt) ? pausedAt : null,

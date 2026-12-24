@@ -3,11 +3,24 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { AGENT_PROVIDERS, type AgentContextState } from "@openbot/contracts/ipc";
+import {
+  AGENT_PROVIDERS,
+  type AgentContextState,
+  GITHUB_CONNECTOR_MCP_SERVER_ID,
+  type McpServerConfig,
+} from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
+import { Effect } from "effect";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
-import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
+import {
+  type AppServerNotification,
+  type AppServerRequest,
+  getRecord,
+  getString,
+  type RequestId,
+  type ResponseDecoder,
+} from "../src/backend/protocol";
 import { providerSync } from "../src/backend/provider-client-effects";
 import {
   idleAgentBrowser,
@@ -53,6 +66,12 @@ interface ClientEvents {
   diagnostic: [message: string, origin?: DiagnosticOrigin];
 }
 
+const signIn: { ended: boolean; holdsTurnEnd: boolean; refuseTurn: (() => void) | null } = {
+  ended: false,
+  holdsTurnEnd: false,
+  refuseTurn: null,
+};
+
 class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   readonly provider = "pi";
   readonly contextCompaction = "request";
@@ -66,9 +85,31 @@ class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
       mcpServers: () => [],
       promptCacheTtl: () => "1h",
     });
-    this.#real.on("notification", (notification) => this.emit("notification", notification));
+    this.#real.on("notification", (notification) => {
+      if (!signIn.holdsTurnEnd || !this.#holds(notification)) this.emit("notification", notification);
+    });
     this.#real.on("request", (request) => this.emit("request", request));
     this.#real.on("diagnostic", (message) => this.emit("diagnostic", message));
+  }
+
+  #holds({ method, params }: AppServerNotification): boolean {
+    if (method.startsWith("item/")) return true;
+    if (method !== "turn/completed") return false;
+    const threadId = getString(params, "threadId");
+    const turnId = getString(getRecord(params, "turn"), "id");
+    signIn.refuseTurn = () => {
+      signIn.holdsTurnEnd = false;
+      const error = { message: "401 Unauthorized" };
+      this.emit("notification", {
+        method: "error",
+        params: { threadId, turnId, message: error.message, causeCode: "authentication" },
+      });
+      this.emit("notification", {
+        method: "turn/completed",
+        params: { threadId, turnId, turn: { id: turnId, status: "failed", error } },
+      });
+    };
+    return true;
   }
 
   get running(): boolean {
@@ -90,7 +131,7 @@ class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   request<T>(method: string, params: unknown, decoder: ResponseDecoder<T>, timeoutMs?: number) {
     switch (method) {
       case "account/read":
-        return providerSync(() => decoder({ account: { type: "pi", email: null } }));
+        return providerSync(() => decoder({ account: signIn.ended ? null : { type: "pi", email: null } }));
       case "account/rateLimits/read":
         return providerSync(() => decoder({ rateLimits: null, rateLimitsByLimitId: null }));
       case "model/list":
@@ -138,6 +179,7 @@ const report: {
     { status: string | null; beforeTokens: number | null; usedTokens: number | null; errors: number }
   >;
   piCompactsItself?: Record<string, { status: string | null; beforeTokens: number | null; usedTokens: number | null }>;
+  endedSignIn?: { hold: string; statusAfterSignIn: string; holdAfterSignIn: string | null };
   passed: boolean;
   failures: string[];
   error?: string;
@@ -146,13 +188,37 @@ const report: {
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+let agentWithoutGitHub: string | null = null;
+const githubServer: McpServerConfig = {
+  id: GITHUB_CONNECTOR_MCP_SERVER_ID,
+  name: "github",
+  transport: "http",
+  enabled: true,
+  command: "",
+  args: [],
+  env: [],
+  envPassthrough: [],
+  workingDirectory: "",
+  url: "http://127.0.0.1:9/mcp",
+  headers: [],
+};
+const clients: PiStandIn[] = [];
 const agents = new AgentService({
   store,
   mailbox,
   browser: idleAgentBrowser,
   preferredProvider: "pi",
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "pi"),
-  clientFactory: (_provider, cli) => new PiStandIn(cli),
+  clientFactory: (_provider, cli) => {
+    const client = new PiStandIn(cli);
+    clients.push(client);
+    return client;
+  },
+  githubConnector: {
+    mcpServer: () => (agentWithoutGitHub ? githubServer : null),
+    mcpAuthorization: () => Effect.succeed("stand-in"),
+  },
+  mcpAgentAccess: (serverId, agentId) => serverId !== GITHUB_CONNECTOR_MCP_SERVER_ID || agentId !== agentWithoutGitHub,
   cacheExpiryCompaction: () => false,
 });
 const errors: AgentError[] = [];
@@ -195,6 +261,44 @@ async function compactByHand(agentId: string, previous: string | null): Promise<
     return current && current.id !== previous && current.status !== "running" ? current : null;
   });
   return compaction.status;
+}
+
+async function signInEndsWithPendingCompaction() {
+  setContextTokens(TOKENS_AFTER_REPLY);
+  const { id } = await createAgent("Signed-out");
+  agentWithoutGitHub = id;
+  setContextTokens(FULL_TOKENS);
+  signIn.holdsTurnEnd = true;
+  const clientsBefore = clients.length;
+  const receipt = await runCauseEffect(agents.sendMessage({ agentId: id, text: "Message before the sign-in ends." }));
+  const deliveryId = receipt.deliveries[0]?.id ?? "";
+  const status = () => mailbox.getDelivery(deliveryId)?.delivery.status ?? "missing";
+  const refuseTurn = await waitForProvider("the turn to reach its end", () => signIn.refuseTurn);
+  if (clients.length === clientsBefore) report.failures.push("The agent got no process of its own.");
+  signIn.ended = true;
+  clients[0]?.emit("exit", new Error("The shared process stopped."));
+  await waitForProvider("the ended sign-in", () =>
+    agents.getStatus().providers?.some(({ id: provider, state }) => provider === "pi" && state === "sign-in-required"),
+  );
+  setContextTokens(TOKENS_AFTER_REPLY);
+  refuseTurn();
+  await waitForProvider("the message to wait again", () => status() === "queued");
+  const hold = await waitForProvider("the hold", () => agents.listQueue(id).hold?.reason);
+  signIn.ended = false;
+  await runCauseEffect(agents.refreshProvider("pi"));
+  const statusAfterSignIn = await waitForProvider(
+    "the message after the sign-in",
+    () => status() === "completed" && status(),
+  ).catch(status);
+  report.endedSignIn = {
+    hold,
+    statusAfterSignIn,
+    holdAfterSignIn: agents.listQueue(id).hold?.reason ?? null,
+  };
+  if (hold !== "sign-in" || statusAfterSignIn !== "completed")
+    report.failures.push(
+      `A sign-in that ended with a compaction due left the message ${JSON.stringify(report.endedSignIn)}.`,
+    );
 }
 
 try {
@@ -344,6 +448,10 @@ try {
     if (seen.status !== "completed" || seen.beforeTokens !== TOKENS_BEFORE_COMPACTION || seen.usedTokens !== null)
       report.failures.push(`After Pi compacts itself (earlier: ${earlier}), the state is ${JSON.stringify(seen)}.`);
   }
+
+  await rm(join(root, "compacts-itself"), { force: true });
+  await rm(join(root, "compact-fails"), { force: true });
+  await signInEndsWithPendingCompaction();
 
   report.passed = report.failures.length === 0;
 } catch (error) {

@@ -31,12 +31,14 @@ const claudeExecutable = join(root, "claude");
 const CLAUDE_MODEL = defaultProviderModel("claude");
 const OTHER_MODEL = "claude-sonnet-5-5";
 const NOTICE_MS = 600;
+const SLOW_STOP_MS = 800;
 const QUIET_MS = 2_000;
 const RESETS_AT = Math.floor(Date.now() / 1_000) + 3 * 3_600;
 
 type Mode =
   | "answer"
   | "silent"
+  | "silent-slow-stop"
   | "tool-runs"
   | "work-then-silent"
   | "thinking"
@@ -75,6 +77,7 @@ const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n")
 const base = () => ({ parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID() });
 let timers = [];
 let open = false;
+let stopMs = 0;
 const later = (ms, run) => timers.push(setTimeout(run, ms));
 const result = (fields) => {
   for (const timer of timers) clearTimeout(timer);
@@ -107,6 +110,7 @@ const stream = (event) => write({ type: "stream_event", ...base(), event });
 const modes = {
   answer,
   silent: () => {},
+  "silent-slow-stop": () => { stopMs = ${SLOW_STOP_MS}; },
   "tool-runs": () => { startTool(); },
   "work-then-silent": () => {
     const id = startTool();
@@ -132,6 +136,7 @@ const turn = (message) => {
   const mode = JSON.parse(fs.readFileSync(${JSON.stringify(controlPath)}, "utf8"))[name] ?? "answer";
   fs.appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ name, mode, model, hasFile: text.includes("note-of-the-user.txt") }) + "\\n");
   open = true;
+  stopMs = 0;
   modes[mode]();
 };
 let buffer = "";
@@ -148,9 +153,12 @@ process.stdin.on("data", (chunk) => {
     if (message.type === "control_request") {
       if (message.request?.subtype === "set_model") model = message.request.model ?? model;
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
-      if (message.request?.subtype === "interrupt" && open)
-        result({ subtype: "error_during_execution", is_error: true, errors: ["Request was aborted."],
-          terminal_reason: "aborted_streaming" });
+      const abort = () => result({ subtype: "error_during_execution", is_error: true, errors: ["Request was aborted."],
+        terminal_reason: "aborted_streaming" });
+      if (message.request?.subtype === "interrupt" && open) {
+        if (stopMs) setTimeout(() => { if (open) abort(); }, stopMs);
+        else abort();
+      }
     } else if (message.type === "user") turn(message);
   }
 });
@@ -492,6 +500,57 @@ async function stopKeepsTheTurnStopped(service: Service) {
   pass("Stop on the notice ends the turn and does not run it again", turnsOf(name).length === 1, turnsOf(name));
 }
 
+async function stopAfterRetryKeepsTheTurnStopped(service: Service) {
+  const name = "case-late-stop";
+  const agentId = await service.create(name);
+  setMode(name, "silent-slow-stop");
+  const delivery = await service.send(agentId, name);
+  const notice = await waitFor("the notice", () => service.silent(agentId));
+  setMode(name, "answer");
+  const retried = service.retry(agentId, notice.turnId);
+  await waitFor("Retry to stop the turn", () => service.silent(agentId) === undefined);
+  const statusAtStop = service.statusOf(delivery);
+  const stopped = runCauseEffect(service.agents.interrupt(agentId, notice.turnId));
+  await Promise.all([retried, stopped]);
+  await waitFor("the stopped turn to end", () => service.statusOf(delivery) !== "running");
+  await service.completed(await service.send(agentId, "case-after-stop"));
+  pass(
+    "Stop after Retry, while the provider still ends the turn, does not run the message again",
+    statusAtStop === "running" && turnsOf(name).length === 1 && service.statusOf(delivery) !== "completed",
+    { statusAtStop, status: service.statusOf(delivery), turns: turnsOf(name) },
+  );
+}
+
+async function routineRunOffersNoRetry(service: Service) {
+  const name = "case-silent-routine";
+  const agentId = await service.create(name);
+  setMode(name, "silent");
+  const routine = service.agents.createRoutine(
+    {
+      agentId,
+      name: "Silent routine",
+      instruction: name,
+      active: false,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "03:00" },
+      runIn: "chat",
+    },
+    { legacyChat: true },
+  );
+  await runCauseEffect(service.agents.testRoutine({ agentId, routineId: routine.id }));
+  const notice = await waitFor("the notice of the routine run", () => service.silent(agentId));
+  const refused = await service.retry(agentId, notice.turnId);
+  pass(
+    "A silent routine run offers no Retry, and a Retry request does not stop it",
+    !notice.retry &&
+      refused === sourceText("error.agent.retryAfterWork") &&
+      service.silent(agentId)?.turnId === notice.turnId,
+    { notice, refused },
+  );
+  await runCauseEffect(service.agents.interrupt(agentId, notice.turnId));
+  await waitFor("the routine run to end", () => service.silent(agentId) === undefined);
+}
+
 async function limitHoldsTheMessage(first: Service) {
   const agentId = await first.create("case-limit");
   const cancelled = await first.create("case-cancel");
@@ -586,10 +645,16 @@ async function pausedRoutineStartsAgainAfterTheFirstAnswer() {
   let agentId: string;
   let signInRoutine: string;
   let otherRoutine: string;
+  let otherAccountRoutine: string;
   try {
     await runCauseEffect(first.agents.initialize());
     agentId = await first.create("case-routine");
-    const pausedRoutine = (name: string, kind: RoutineFailureStreak["kind"], cause: RoutineFailureStreak["cause"]) => {
+    const pausedRoutine = (
+      name: string,
+      kind: RoutineFailureStreak["kind"],
+      cause: RoutineFailureStreak["cause"],
+      accountId: string | null = null,
+    ) => {
       const routine = first.agents.createRoutine({
         agentId,
         name,
@@ -608,6 +673,7 @@ async function pausedRoutineStartsAgainAfterTheFirstAnswer() {
         kindCount: 5,
         kindSince: at,
         provider: "claude",
+        accountId,
         choice: null,
         holdUntil: null,
         pausedAt: at,
@@ -616,6 +682,7 @@ async function pausedRoutineStartsAgainAfterTheFirstAnswer() {
     };
     signInRoutine = pausedRoutine("Sign-in routine", "sign-in", "authentication");
     otherRoutine = pausedRoutine("Billing routine", "billing", "billing");
+    otherAccountRoutine = pausedRoutine("Other account routine", "sign-in", "authentication", "second-account");
   } finally {
     await first.close();
   }
@@ -631,6 +698,10 @@ async function pausedRoutineStartsAgainAfterTheFirstAnswer() {
     pass(
       "The first answer after a restart starts the routine that a refused sign-in paused, and no other routine",
       active(otherRoutine) === false,
+    );
+    pass(
+      "An answer on one account does not start a routine that a refused sign-in of another account paused",
+      active(otherAccountRoutine) === false,
     );
   } finally {
     await second.close();
@@ -650,6 +721,8 @@ try {
     finishedWorkDoesNotRunAgain(service),
     outputAfterTheNotice(service),
     stopKeepsTheTurnStopped(service),
+    stopAfterRetryKeepsTheTurnStopped(service),
+    routineRunOffersNoRetry(service),
   ]);
   await limitHoldsTheMessage(service);
   await limitWithoutResetHoldsTheMessage();

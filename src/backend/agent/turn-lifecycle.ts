@@ -1000,7 +1000,10 @@ export class TurnLifecycle {
         turnId,
         since: Math.max(silence.since, running.lastEventAt),
         noticeAfterMs: silence.noticeAfterMs,
-        retry: this.#mayRunSilentTurnAgain(agentId, turnId, running),
+        retry:
+          !this.#conversation.isRoutineSession(threadId) &&
+          !this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId) &&
+          this.#mayRunSilentTurnAgain(agentId, turnId, running),
       });
     }
     return candidates;
@@ -4857,6 +4860,8 @@ export class TurnLifecycle {
       this.#markEnded(turnId);
       this.#completingTurns.add(turnId);
       const stopReason = this.#keepStopNote(agentId, threadId, turnId, status);
+      if (this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId))
+        this.#silentRetries.delete(turnId);
       const silentRetry = this.#silentRetries.has(turnId) && status !== "completed";
       const userDeclined = this.#attention.takeUserDecline(agentId, threadId);
       const toolOutcomes = this.#traces.toolOutcomes(turnId);
@@ -5369,6 +5374,7 @@ export class TurnLifecycle {
           undefined,
           running.failureReports,
         );
+        this.#compaction.dropReservation(agentId, threadId, turnId);
         this.#hooks.scheduleDrain(agentId);
         return;
       }

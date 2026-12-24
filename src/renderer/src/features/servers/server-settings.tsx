@@ -11,12 +11,13 @@ import type {
   UpdateTeamMemberInput,
 } from "@openbot/contracts/ipc";
 import { accountRestartsServer } from "@openbot/ui/features/servers/ServerActionItems";
+import { runsOnThisComputer } from "@openbot/ui/features/servers/ServerRail";
 import { currentText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, flush, onCleanup } from "solid-js";
 import { desktopAnalytics } from "../../analytics";
 import { createSimpleContext } from "../../simple-context";
 import { useAuth } from "../account/account-context";
-import { requestKeepAwakeOffer, runsOnThisComputer } from "../settings/keep-awake-offer";
+import { requestKeepAwakeOffer } from "../settings/keep-awake-offer";
 import { FALLBACK_SERVER_NAME } from "./hosted-server-name";
 import type { ServerSettingsSection } from "./ServerSettingsModal";
 import {

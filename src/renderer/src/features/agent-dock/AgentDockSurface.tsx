@@ -505,7 +505,8 @@ export function AgentDockSurface() {
     if (server && presentation()?.canAskScreen) return (agentId: string) => openScreenAsk(server, agentId);
   };
   const voice = createAgentDockVoice(() => serverId() ?? "");
-  createEffect(serverId, () => {
+  createEffect(serverId, (server) => {
+    if (server === null) setUnsavedDraft(false);
     untrack(voice.onCancel);
     setScreenChat(null);
     chatOpen = false;

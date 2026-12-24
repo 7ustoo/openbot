@@ -3,7 +3,6 @@ import { sortConversationMessages } from "@openbot/contracts/conversation-order"
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AgentEvent,
-  AgentProviderId,
   AgentSummary,
   AgentWait,
   ConversationMessage,
@@ -105,6 +104,7 @@ import {
   routineToolSchedule,
   routineToolString,
 } from "./routine-tools";
+import type { RunAccount } from "./usage-limit-gate";
 import {
   CREATE_WEBHOOK_ROUTINE_ARGUMENTS,
   CREATE_WEBHOOK_ROUTINE_TOOL,
@@ -146,7 +146,7 @@ export interface RoutineHooks {
   continuedRunEnded?(deliveryId: string): void;
   hasOwnModel?(agentId: string, routineId: string): boolean;
   routineRunsOn?(agentId: string, routineId: string): RoutineRunsOn | null;
-  signInFailed?(provider: AgentProviderId): void;
+  signInFailed?(account: RunAccount): void;
   waitsForBackup?(agentId: string, routineId: string): boolean;
   routineThread(
     agentId: string,
@@ -791,7 +791,7 @@ export class RoutineScheduler implements RoutineDueSource {
     }
   }
 
-  resumeFixed(agentId: string, signedIn: AgentProviderId | null = null): void {
+  resumeFixed(agentId: string, signedIn: RunAccount | null = null): void {
     try {
       const routines = this.#routines.list(agentId);
       const streaks = routines.length === 0 ? null : this.#streaks.ofEach(routines);
@@ -811,9 +811,12 @@ export class RoutineScheduler implements RoutineDueSource {
     }
   }
 
-  #fixed(agentId: string, routineId: string, streak: RoutineFailureStreak, signedIn: AgentProviderId | null): boolean {
+  #fixed(agentId: string, routineId: string, streak: RoutineFailureStreak, signedIn: RunAccount | null): boolean {
     if (!fixedByOtherModel(streak)) return false;
-    if (signedIn !== null) return streak.kind === "sign-in" && streak.provider === signedIn;
+    if (signedIn !== null)
+      return (
+        streak.kind === "sign-in" && streak.provider === signedIn.provider && streak.accountId === signedIn.accountId
+      );
     const runsOn = this.#hooks.routineRunsOn?.(agentId, routineId);
     return runsOn !== undefined && runsOn !== null && streak.choice !== null && runsOn.choice !== streak.choice;
   }
@@ -1596,7 +1599,8 @@ export class RoutineScheduler implements RoutineDueSource {
   #settleFailure({ routine, streak, pausesAt }: FailedRoutine): void {
     this.#failureStep(routine.agentId, () => {
       this.#streaks.save(routine.id, streak);
-      if (streak.kind === "sign-in" && streak.provider) this.#hooks.signInFailed?.(streak.provider);
+      if (streak.kind === "sign-in" && streak.provider)
+        this.#hooks.signInFailed?.({ provider: streak.provider, accountId: streak.accountId });
       if (pausesAt === null) {
         if (slowsRoutine(streak)) this.stateChanged(routine.agentId);
         return;

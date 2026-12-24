@@ -21,6 +21,7 @@ import { AgentDockHost, useAgentDockPlacement } from "./features/agent-dock/Agen
 import { useAgents } from "./features/agents/agents-context";
 import { WorkspaceAgentSetup } from "./features/agents/WorkspaceAgentSetup";
 import { PaymentDueBanner } from "./features/billing/PaymentDueBanner";
+import { usePaymentDue } from "./features/billing/payment-due-context";
 import { useChannels } from "./features/channels/channels-context";
 import { WorkspaceChannelConversation } from "./features/channels/WorkspaceChannelConversation";
 import { ConnectorsProvider } from "./features/connectors/connectors-context";
@@ -100,6 +101,7 @@ export function WorkspaceShell(props: {
   useAccountUsagePolling();
   useCustomAgentUsagePolling();
   const layout = useLayout();
+  const paymentDue = usePaymentDue();
   const {
     activeServer,
     activeServerSupportsCapability,
@@ -568,7 +570,7 @@ export function WorkspaceShell(props: {
           connection={
             <>
               <Show when={!secondaryWindow && !platform.landingPreview}>
-                <PaymentDueBanner accountId={props.account().id} billing={appPort().billing} />
+                <PaymentDueBanner accountId={props.account().id} paymentDue={paymentDue} />
               </Show>
               <Show when={connectionShown() && !fullWindowLoading()}>{connectionNotice()}</Show>
               <Show when={loadingCover() === "pane"}>{connectionNotice("pane")}</Show>

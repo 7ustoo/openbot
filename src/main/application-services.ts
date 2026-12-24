@@ -642,6 +642,7 @@ import {
   createUnattendedInstallPolicy,
   MINIMUM_RELEASE_AGE_MS,
   PERSON_AWAY_SECONDS,
+  ROUTINE_DUE_MAXIMUM_WAIT_MS,
 } from "./unattended-update-policy";
 import { UnsavedWork } from "./unsaved-work";
 import {
@@ -6130,6 +6131,7 @@ export async function createApplicationServices({
         databasePath: store.database.path,
         awaySeconds: Number.isInteger(awaySeconds) && awaySeconds > 0 ? awaySeconds : PERSON_AWAY_SECONDS,
         minimumReleaseAgeMs: MINIMUM_RELEASE_AGE_MS,
+        routineDueMaximumWaitMs: ROUTINE_DUE_MAXIMUM_WAIT_MS,
         idleSeconds: () => computerIdle.seconds(),
         resumedAt: () => resumedAt,
         onBattery: () => powerMonitor.isOnBatteryPower(),

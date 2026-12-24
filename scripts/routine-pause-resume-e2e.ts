@@ -12,6 +12,7 @@ import {
   routinePausedNotice,
   type UpdateRoutineInput,
 } from "@openbot/contracts/ipc";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import type { CauseCode } from "@openbot/telemetry";
 import { Deferred, Effect, Fiber } from "effect";
@@ -38,15 +39,20 @@ type Fixture = Awaited<ReturnType<typeof openFixture>>;
 
 async function openFixture(root: string, checkScriptSkips = () => Effect.succeed(false)) {
   const events: AgentEvent[] = [];
-  const failedSignIns: string[] = [];
-  const runsOn: RoutineRunsOn = { provider: "codex", choice: "codex/first-model", limitEndsAt: null };
+  const failedSignIns: Pick<RoutineRunsOn, "provider" | "accountId">[] = [];
+  const runsOn: RoutineRunsOn = {
+    provider: "codex",
+    accountId: null,
+    choice: "codex/first-model",
+    limitEndsAt: null,
+  };
   const host = await openRoutineFixture(root, {
     profile: { name: "Pause fixture", description: "Synthetic pause fixture", avatarSeed: "routine-pause" },
     hooks: {
       emit: (event) => events.push(event),
       checkScriptSkips,
       routineRunsOn: () => ({ ...runsOn }),
-      signInFailed: (provider) => failedSignIns.push(provider),
+      signInFailed: (account) => failedSignIns.push(account),
       redactMcp: (text) => text.replace("test-private-value", "[redacted]"),
     },
   });
@@ -648,11 +654,13 @@ try {
     const paused = routine(id);
     assert.equal(paused.active, false);
     assert.deepEqual(paused.failureHold, { state: "paused", kind: "sign-in", failures, nextAt: null });
-    assert.deepEqual(
-      new Set(current().failedSignIns),
-      new Set(["codex"]),
-      "Each failed sign-in clears the last good answer of its provider.",
-    );
+    assert.equal(current().failedSignIns.length, failures);
+    for (const account of current().failedSignIns)
+      assert.deepEqual(
+        account,
+        { provider: "codex", accountId: null },
+        "Each failed sign-in clears the last good answer of its account.",
+      );
     assert.equal(paused.ended, undefined, "Old clients read a normal pause.");
     assert.deepEqual(pausedEvents(), [
       {
@@ -675,10 +683,10 @@ try {
     fixture = await openFixture(join(root, "sign-in"));
     assert.deepEqual(routine(id).failureHold, paused.failureHold, "The reason stays after a restart.");
     assert.equal(current().pauseNotices().length, 1);
-    current().scheduler.resumeFixed(current().agentId, "claude");
+    current().scheduler.resumeFixed(current().agentId, { provider: "claude", accountId: null });
     assert.equal(routine(id).active, false, "A sign-in to another provider fixes nothing.");
     setSystemTime(new Date(Date.now() + 60_000));
-    current().scheduler.resumeFixed(current().agentId, "codex");
+    current().scheduler.resumeFixed(current().agentId, { provider: "codex", accountId: null });
     const resumed = routine(id);
     assert.equal(resumed.active, true);
     assert.equal(resumed.failureHold, undefined);
@@ -690,6 +698,65 @@ try {
     assert.equal(routine(id).failureHold, undefined, "Resume starts a new count.");
     assert.deepEqual(current().errors, []);
     return { failures, gaps, days, text: notice.text };
+  });
+
+  await step("Only a sign-in on the account that failed ends the wait or the pause of a routine", async () => {
+    setSystemTime(at("08:01"));
+    await freshFixture("sign-in-account");
+    const own = { provider: "codex", accountId: null } as const;
+    const second = { provider: "codex", accountId: "second-account" } as const;
+    const signIn = (account: typeof own | typeof second) => {
+      setSystemTime(new Date(Date.now() + 60_000));
+      current().scheduler.resumeFixed(current().agentId, account);
+    };
+    Object.assign(current().runsOn, second);
+    const id = createEvery("Second account report", 5);
+    for (let run = 0; run < 3; run++) await settleScheduled(id, "failed", "authentication", 5);
+    const hold = routine(id).failureHold;
+    assert.equal(hold?.state, "slowed");
+    signIn(own);
+    assert.deepEqual(routine(id).failureHold, hold, "A sign-in on another account ended the wait.");
+    signIn(second);
+    assert.notDeepEqual(routine(id).failureHold, hold, "A sign-in on the failed account did not end the wait.");
+
+    await freshFixture("sign-in-account-paused");
+    Object.assign(current().runsOn, second);
+    const pausedId = createEvery("Paused second account report", 1_440);
+    await failUntilPaused(pausedId, "authentication", 1_440);
+    assert.deepEqual(current().failedSignIns.at(-1), second);
+    signIn(own);
+    assert.equal(routine(pausedId).active, false, "A sign-in on another account turned the routine on.");
+    signIn(second);
+    assert.equal(routine(pausedId).active, true, "A sign-in on the failed account did not turn the routine on.");
+
+    await freshFixture("sign-in-account-earlier-record");
+    const savedBefore = createEvery("Report with an earlier record", 1_440);
+    await failUntilPaused(savedBefore, "authentication", 1_440);
+    const key = `routine:failure-streak:${savedBefore}`;
+    const { database } = current();
+    const saved = database.commandResult(key);
+    assert.ok(isDynamicRecord(saved) && saved.accountId === null);
+    const { accountId: _account, ...earlier } = saved;
+    database.deleteEventsAndReceipt(key);
+    database.dispatch(
+      key,
+      [
+        {
+          aggregateType: "routine-failure-streak",
+          aggregateId: savedBefore,
+          eventType: "routine.failure-streak",
+          payload: earlier,
+        },
+      ],
+      () => earlier,
+    );
+    assert.equal(routine(savedBefore).failureHold?.state, "paused", "A record with no account was not read.");
+    signIn(second);
+    assert.equal(routine(savedBefore).active, false, "A record with no account followed another account.");
+    signIn(own);
+    assert.equal(routine(savedBefore).active, true, "A record with no account did not follow the own sign-in.");
+    assert.deepEqual(current().errors, []);
+    return { hold };
   });
 
   await step("A restart keeps the slow rate, and a success ends it", async () => {

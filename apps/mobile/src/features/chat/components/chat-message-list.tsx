@@ -2058,10 +2058,12 @@ function SilentTurnNotice({
   provider,
   turn,
   serverId,
+  canSend,
 }: {
   provider: string;
   turn: AgentRuntimeSilentTurn;
   serverId: string;
+  canSend: boolean;
 }) {
   const { t, errorMessage } = useText();
   const canRetry = useMobileWorkspaceSelector((workspace) => workspace.canRetryTurn(serverId)) && turn.retry;
@@ -2090,6 +2092,12 @@ function SilentTurnNotice({
       })
       .finally(() => setRunning(null));
   };
+  if (!canSend)
+    return (
+      <View className="items-end gap-1.5 pb-3">
+        <ChatAgentNotice icon={Clock} tone="muted" text={t("mobile.chat.noAnswerTitle")} />
+      </View>
+    );
   const detail = canRetry
     ? t("mobile.chat.noAnswerRetry", { provider })
     : t("mobile.chat.noAnswerWorked", { provider });
@@ -3285,6 +3293,7 @@ export const ChatMessageList = memo(function ChatMessageList({
           provider={agentProviderName(silenceProvider)}
           turn={silentTurn}
           serverId={target.serverId}
+          canSend={canSend}
         />
       ) : null}
       {silentProviderName && providerSilentMinutes !== null ? (

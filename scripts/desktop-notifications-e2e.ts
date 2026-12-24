@@ -770,6 +770,18 @@ try {
     desktop(paused("model"));
     ownRules = null;
     assert.deepEqual(shownSince(from).slice(2), [texts[0]], "Needs me shows sign-ins and no other failures.");
+    const service = agents;
+    assert.ok(service);
+    const hiddenFrom = shown.length;
+    ownRules = savedRules();
+    await runCauseEffect(service.setAgentHidden({ agentId, hidden: true }));
+    desktop(paused("model"));
+    desktop(paused("sign-in"));
+    assert.deepEqual(shownSince(hiddenFrom), [texts[0]], "With saved rules, a hidden agent shows only a sign-in.");
+    await runCauseEffect(service.setAgentHidden({ agentId, hidden: false }));
+    desktop(paused("model"));
+    ownRules = null;
+    assert.deepEqual(shownSince(hiddenFrom), texts, "A shown agent did not show the failed routine.");
     return { shown: shownSince(from) };
   });
 

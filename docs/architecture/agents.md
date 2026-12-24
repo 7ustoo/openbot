@@ -1004,9 +1004,10 @@ wait ends at that time. The streak is a `routine.failure-streak` event with one 
 routine, which the next failure replaces. Thus it needs no migration and a restart does not change it. When
 OpenBot pauses a routine, it records a `routine.paused-after-failures` event, adds one marker to the chat of
 the agent and emits the agent event `routine-paused`, which makes one desktop or phone notification. The
-marker has one button: sign in, change the model, open the routine, or turn it on again. A sign-in or model
-change that makes the provider available turns the routine on again. Resume starts at the next scheduled
-time.
+marker has one button: sign in, change the model, open the routine, or turn it on again. A sign-in on
+the account that failed, or an answer from that account, turns the routine on again. A sign-in on another
+account of the same provider does not. A change to another model or account also turns it on. Resume starts
+at the next scheduled time.
 
 The Routines settings show the hold. A joined host serves it on the optional
 `routine-failure-holds-v1` capability
