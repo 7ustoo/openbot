@@ -100,6 +100,7 @@ import {
   type FinishCheckChatLine,
   type FinishCheckInput,
   type FinishCheckResult,
+  finishCheckAwaitsWork,
   finishCheckGap,
   finishCheckNeedsUser,
   historySearchSummary,
@@ -110,6 +111,7 @@ import {
   shownFileNames,
   skippedFormLine,
   stepFolder,
+  stepMustWait,
   waitsForApproval,
 } from "./finish-check";
 import { readCapturedSteps } from "./handoff-tool-steps";
@@ -129,6 +131,7 @@ import {
   continuationPlan,
   earlierPlanOf,
   type FinishCheckMode,
+  type FinishCheckPending,
   leavesWorkUndone,
   onlyAcknowledgesRequest,
   type PlanContinuation,
@@ -333,6 +336,8 @@ export function failsOver(causeCode: CauseCode, params: unknown, message: string
 }
 
 const CODEX_SAFETY_BLOCKS: ReadonlySet<string> = new Set(["cyberPolicy", "misalignmentPolicyViolation"]);
+const CODEX_CYBER_REROUTE = "highRiskCyberActivity";
+const OPENAI_CYBER_ACCESS_URL = "https://chatgpt.com/cyber";
 const CODEX_USAGE_POLICY_REFUSAL = /\bflagged as potentially violating our usage policy\b/iu;
 const CONTENT_BLOCKED_REPLY = /\bcontent[_-]blocked\b/iu;
 const PROMPT_HOOK_PROVIDERS: ReadonlySet<AgentProviderId> = new Set(["codex", "claude"]);
@@ -1762,13 +1767,13 @@ export class TurnLifecycle {
     workspaceRoots: readonly string[],
     plan: ConversationPlan | null,
     answer: string,
-    continuations: number,
-    earlierGaps: readonly string[],
+    pending: FinishCheckPending,
     awaitsTeammate: boolean,
     origin: DeliveryContext | null,
     onlyStopsPlan: boolean,
     nextTurnWaits: () => boolean,
   ): Effect.Effect<FinishCheckOutcome> {
+    const { continuations, earlierGaps, openStep } = pending;
     const check = this.#hooks.checkFinish;
     if (!check) return Effect.succeed(NO_VERDICT);
     const redact = (text: string) => redactText(this.#hooks.redactMcp(text));
@@ -1895,6 +1900,7 @@ export class TurnLifecycle {
       ...(this.#hooks.waitOpenInChat(agentId, taskId) ? { awaitsEvent: true } : {}),
       ...(this.#briefedThread(agentId, taskId, deliveries) ? { briefedThread: true } : {}),
       ...(onlyStopsPlan ? { decidesOpenPlan: true } : {}),
+      ...(onlyStopsPlan && openStep !== undefined ? { openStep: redact(openStep) } : {}),
       ...(firstRequest && zone
         ? { clock: { now: new Date().toISOString(), requestedAt: firstRequest.createdAt, ...zone } }
         : {}),
@@ -1918,13 +1924,23 @@ export class TurnLifecycle {
         if (!mayContinue()) return CHECK_ENDS;
         if (result === null) return NO_VERDICT;
         if (onlyStopsPlan) {
-          if (!finishCheckNeedsUser(result)) return NO_VERDICT;
-          logger.info("The agent needs the user, so its open plan waits.", {
-            agentId,
-            turnId,
-            verdict: result.verdict,
-          });
-          return WAITS_FOR_USER;
+          if (finishCheckNeedsUser(result)) {
+            logger.info("The agent needs the user, so its open plan waits.", {
+              agentId,
+              turnId,
+              verdict: result.verdict,
+            });
+            return WAITS_FOR_USER;
+          }
+          if (finishCheckAwaitsWork(result, input)) {
+            logger.info("The agent needs work that still runs, so its open plan waits for the result.", {
+              agentId,
+              turnId,
+            });
+            return CHECK_ENDS;
+          }
+          if (pending.elseStops || !awaitsTeammate || result.verdict !== "continue" || !stepMustWait(result))
+            return NO_VERDICT;
         }
         if (result.verdict === "continue" && result.otherSubject === true) {
           logger.info("A finish check asked for work on an earlier topic of the chat, so the request ends.", {
@@ -3774,6 +3790,16 @@ export class TurnLifecycle {
         }
         return;
       }
+      case "model/rerouted": {
+        if (
+          agentId &&
+          threadId &&
+          source.provider === "codex" &&
+          this.#conversation.loadedClientFor(threadId) === source
+        )
+          this.#noteReroute(agentId, params);
+        return;
+      }
       case "error":
       case "warning": {
         const error = getRecord(params, "error");
@@ -4336,6 +4362,23 @@ export class TurnLifecycle {
         severity: "warning",
         causeCode,
       },
+    );
+  }
+
+  #noteReroute(agentId: string, params: unknown): void {
+    const fromModel = getString(params, "fromModel");
+    const toModel = getString(params, "toModel");
+    if (!fromModel || !toModel || fromModel === toModel) return;
+    const cyber = getString(params, "reason") === CODEX_CYBER_REROUTE;
+    this.#hooks.emitError(
+      "agent_warning",
+      sourceText(cyber ? "error.backend.providerModelReroutedCyber" : "error.backend.providerModelRerouted", {
+        fromModel,
+        toModel,
+      }),
+      agentId,
+      { provider: "codex", model: toModel, turnId: getString(params, "turnId"), severity: "warning" },
+      cyber ? OPENAI_CYBER_ACCESS_URL : undefined,
     );
   }
 
@@ -5628,7 +5671,9 @@ export class TurnLifecycle {
       }
       const checked: FinishCheckOutcome =
         proposed?.kind === "check" &&
-        (proposed.earlierGaps.length === 0 || !this.#briefedThread(agentId, laneTaskId, deliveries))
+        (proposed.earlierGaps.length === 0 ||
+          (awaitsEarlierRequest && proposed.replaces === "plan") ||
+          !this.#briefedThread(agentId, laneTaskId, deliveries))
           ? yield* this.#checkFinish(
               agentId,
               laneTaskId,
@@ -5640,8 +5685,7 @@ export class TurnLifecycle {
               yield* this.#workspaceRoots(agentId),
               turnPlan,
               checkedAnswer ?? "",
-              proposed.continuations,
-              proposed.earlierGaps,
+              proposed,
               awaitsEarlierRequest,
               origin,
               proposed.replaces === "plan" && (proposed.elseStops === true || !eventWaitOpen),

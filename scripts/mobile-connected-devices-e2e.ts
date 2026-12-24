@@ -10,6 +10,7 @@ import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-
 import { Effect } from "effect";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { CentralAuthManager } from "../src/main/central-auth-manager";
+import { createPhonePublishNoticeStore } from "../src/main/phone-publish-notice-store";
 import { RemoteServerManager } from "../src/main/remote-server-manager";
 import { RemoteServerStore } from "../src/main/remote-server-store";
 import { RemoteWorkflowError, toRemoteWorkflowError } from "../src/main/remote-service-effects";
@@ -120,32 +121,36 @@ try {
     let publishes = 0;
     let notices = 0;
     let phase: "idle" | "error" | "online" = "idle";
-    const waitingPhone = new WaitingPhoneHost({
-      accountId: () => {
-        const state = desktop.getState();
-        return state.status === "signed_in" ? state.user.id : null;
-      },
-      host: {
-        getStatus: () => ({ configured: team.configured, phase }),
-        publishFirstTime: () => {
-          publishes += 1;
-          phase = "error";
-          return team.configureWithAccount("OpenBot", signedIn.user, undefined, { enabledOnLaunch: true });
+    const noticePath = join(root, "phone-publish-notice.json");
+    const startWaitingPhone = () =>
+      new WaitingPhoneHost({
+        accountId: () => {
+          const state = desktop.getState();
+          return state.status === "signed_in" ? state.user.id : null;
         },
-      },
-      savedServers: () => [{ kind: "local" }],
-      refreshServers: () => Effect.succeed(directory),
-      hasPhone: () => {
-        phoneRequests += 1;
-        return accountServiceOffline
-          ? Effect.fail(new RemoteWorkflowError({ cause: new Error("offline") }))
-          : desktop.accountHasPhone().pipe(toRemoteWorkflowError);
-      },
-      announce: () => {
-        notices += 1;
-      },
-      now: () => clock,
-    });
+        host: {
+          getStatus: () => ({ configured: team.configured, phase }),
+          publishFirstTime: () => {
+            publishes += 1;
+            phase = "error";
+            return team.configureWithAccount("OpenBot", signedIn.user, undefined, { enabledOnLaunch: true });
+          },
+        },
+        savedServers: () => [{ kind: "local" }],
+        refreshServers: () => Effect.succeed(directory),
+        hasPhone: () => {
+          phoneRequests += 1;
+          return accountServiceOffline
+            ? Effect.fail(new RemoteWorkflowError({ cause: new Error("offline") }))
+            : desktop.accountHasPhone().pipe(toRemoteWorkflowError);
+        },
+        announce: () => {
+          notices += 1;
+        },
+        notices: createPhonePublishNoticeStore(noticePath),
+        now: () => clock,
+      });
+    let waitingPhone = startWaitingPhone();
     await runCauseEffect(waitingPhone.check());
     check("a computer whose account has no phone does not publish itself", publishes === 0 && phoneRequests === 1);
     await runCauseEffect(waitingPhone.check());
@@ -247,8 +252,16 @@ try {
       publishes,
       notices,
     });
+    waitingPhone.signedOut();
+    waitingPhone = startWaitingPhone();
     phase = "online";
-    await runCauseEffect(waitingPhone.check());
+    await runCauseEffect(waitingPhone.announceWhenOnline());
+    check("a computer that comes online after a restart shows the notice", publishes === 1 && notices === 1, {
+      publishes,
+      notices,
+    });
+    await runCauseEffect(waitingPhone.announceWhenOnline());
+    waitingPhone = startWaitingPhone();
     await runCauseEffect(waitingPhone.check());
     const relaunched = new TeamStore(identityPath);
     await runCauseEffect(relaunched.initialize());

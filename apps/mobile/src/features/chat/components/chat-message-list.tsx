@@ -113,6 +113,7 @@ import type { QuestionPromptController } from "@/features/chat/components/use-qu
 import { approvalTitle } from "@/features/chat/model/approval-text";
 import { chatListView } from "@/features/chat/model/chat-list-view";
 import {
+  answersAbovePlacedFiles,
   type ChatBubbleMessage,
   type ChatMarkerGroup,
   type ChatMessage,
@@ -2844,8 +2845,10 @@ export const ChatMessageList = memo(function ChatMessageList({
     [unreadLineColor, unreadLineAnimated],
   );
   const highlight = useMemo(() => ({ color: highlightColor, shown: highlightShown }), [highlightColor, highlightShown]);
+  const placedFiles = useMemo(() => answersAbovePlacedFiles(messages), [messages]);
   const lastMessage = messages.findLast(
     (message) =>
+      !placedFiles.has(message.id) &&
       message.kind !== "skill" &&
       message.kind !== "skill-suggestion" &&
       message.kind !== "site" &&

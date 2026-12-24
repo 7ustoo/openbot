@@ -16,7 +16,7 @@ import {
   type ServerSummary,
 } from "@openbot/contracts/ipc";
 import { createFormat, localeDirection, resolveLocale, translateFor, withHourCycle } from "@openbot/i18n";
-import { localizeSourceText } from "@openbot/i18n/source";
+import { localizeSourceText } from "@openbot/i18n/source-languages";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { ACCOUNT_LIVE_CHECK_INTERVAL_MS } from "@openbot/team-client/account-live";
 import { createRemoteDirectoryRefresh, REMOTE_ACCOUNT_CHECK_INTERVAL_MS } from "@openbot/team-client/remote-directory";
@@ -197,6 +197,7 @@ import { MessageLinkRelay, openMessageLink } from "./message-link-relay";
 import { recoverFromBlockedWindow, recoverFromNewerDatabase } from "./newer-database-recovery";
 import { removeOrcaPaneEnvironment } from "./orca-pane-environment";
 import { forwardOwnerTransferReloads } from "./owner-transfer-reloads";
+import { createPhonePublishNoticeStore, PHONE_PUBLISH_NOTICE_FILE } from "./phone-publish-notice-store";
 import { flushMainLog, startMainLog } from "./provider-log";
 import { completeMessagingInstall } from "./relayed-messaging-installs";
 import { notifyPublishedForPhone, notifyRemoteControlStarted } from "./remote-control-question";
@@ -1562,6 +1563,19 @@ function centralAuthPrincipalId(state: CentralAuthState): string | null {
   return state.status === "signed_in" ? state.user.id : null;
 }
 
+function announcePublishedForPhone(): void {
+  if (!waitingPhoneHost) return;
+  Effect.runFork(
+    waitingPhoneHost
+      .announceWhenOnline()
+      .pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => logger.error("Unable to save the phone publish notice:", toLogValue(error.cause))),
+        ),
+      ),
+  );
+}
+
 const publishForWaitingPhone = Effect.fn("Application.publishForWaitingPhone")(function* () {
   if (!waitingPhoneHost) return;
   yield* waitingPhoneHost
@@ -1945,6 +1959,7 @@ if (!hasSingleInstanceLock) {
           savedServers: () => built.remoteServers.list(),
           refreshServers: () => built.remoteServers.syncRemoteHosts(),
           hasPhone: () => built.centralAuth.accountHasPhone().pipe(toRemoteWorkflowError),
+          notices: createPhonePublishNoticeStore(join(app.getPath("userData"), PHONE_PUBLISH_NOTICE_FILE)),
           announce: () => notifyPublishedForPhone(language.translate),
         });
       if (built.localServers?.cleanupPending)
@@ -2086,7 +2101,7 @@ if (!hasSingleInstanceLock) {
         const hostIdentityChanged = status.serverId !== webhookHostId;
         webhookHostId = status.serverId;
         forwardHostStatus(status);
-        waitingPhoneHost?.announceWhenOnline();
+        announcePublishedForPhone();
         const principalId = built.webhookPrincipal();
         if (hostIdentityChanged && principalId !== null && status.serverId !== null)
           built.eventsRuntime.syncRoutes({ all: true });

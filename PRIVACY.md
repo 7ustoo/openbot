@@ -186,6 +186,8 @@ them. It also keeps your OpenBot credit records, so that payments and balances c
 If your account got the welcome credits with a Gmail address, it also keeps that address, so that the
 same inbox does not get them again.
 Data on your computers and servers stays there.
+Encrypted copies of the account databases can keep the deleted data for up to 14 more days (see
+[Central data retention](#central-data-retention)).
 Once a day, the account service sends OpenPanel the number of accounts that were active on the
 day before, with no account ID. It counts each account once, on all its computers, phones and
 servers. It does not count an account whose analytics answer is off, an account whose computer has
@@ -1028,6 +1030,15 @@ Cloudflare runs a maintenance task once each day. The task removes:
 These technical records are normally removed within 24 hours after they become inactive. A failed
 maintenance run can keep them until a later successful run. The task logs only aggregate deletion
 counts. It does not log account IDs, email addresses, IP addresses, tokens, or ticket values.
+
+Once a day, OpenBot makes an encrypted copy of the account service databases (accounts, memberships,
+servers, billing and credit records) and keeps it on an OpenBot server at
+[Hetzner](https://www.hetzner.com) in Germany, outside Cloudflare, to restore the service after a loss
+of data. The copy is encrypted before it leaves the computer that makes it, and that server does not
+have the key. The copy has no sign-in sessions, sign-in codes, chats or files. Each copy is deleted
+after 14 days at most. Data that you delete, and the data of a deleted account, stays in the older
+copies until then. If OpenBot must restore a copy, it deletes again the accounts that were deleted
+after that copy was made.
 
 Replacing or deleting an account avatar or host logo removes the previous R2 object on a best-effort
 basis. Account/device sessions and logical remote sessions deliberately have no time-based expiration.
@@ -2178,7 +2189,8 @@ Network traffic can also occur when:
   a voice conversation. While the microphone records, OpenBot streams the audio and the chosen
   language to `api.elevenlabs.io` with the user's own API key. When a voice conversation turn ends,
   OpenBot sends the recorded audio of the turn and the chosen language to `api.elevenlabs.io` in one
-  request with the same key. In both cases it receives the text. Nothing else is sent: no
+  request with the same key. It sends the sound of a video that an agent reads in the same way, as
+  described for `openbot.read_video`. In each case it receives the text. Nothing else is sent: no
   conversation, file or agent instruction. ElevenLabs handles the audio and the text under its own
   policy and the user's ElevenLabs plan. The local models send nothing;
 - the user selects Groq Whisper large-v3 turbo or Groq Whisper large-v3 in **Settings → Voice** and
@@ -2290,9 +2302,11 @@ Network traffic can also occur when:
   link, as a browser does, with no cookies or sign-in. The file goes to a temporary folder on this
   computer and is deleted after the read. A hidden OpenBot window takes still frames and the sound on
   this computer. Only a speech recognition model that the user set up in **Settings → Voice**
-  transcribes the sound: a local model keeps it on this computer, and Groq or a voice server gets the
-  sound in parts of 60 seconds as described for dictation. The agent gets the title, the author, the
-  counts, the description, the transcript and the frames;
+  transcribes the sound: a local model keeps it on this computer, and ElevenLabs, Groq or a voice
+  server gets the sound of the first 30 minutes at most, in parts of 60 seconds, with the user's own
+  API key when there is one. ElevenLabs or Groq can bill the user for it. A video with captions that
+  OpenBot can read sends no sound. The agent gets the title, the author, the counts, the description,
+  the transcript and the frames;
 - the user connects Bitwarden. OpenBot runs the installed `bw` CLI to sync with the server already
   configured in that CLI, including a self-hosted server. It syncs before listing or filling logins.
   These calls send no OpenBot conversations, files, or agent instructions to Bitwarden. For a
