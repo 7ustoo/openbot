@@ -163,6 +163,7 @@ import {
   cliSpawnTarget,
 } from "./cli";
 import {
+  claudeUpdateText,
   isClaudeCompactionSummary,
   isClaudeInterruptMarker,
   isClaudeLocalCommand,
@@ -4728,7 +4729,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const { key, text } = turn.heldUpdate;
     turn.heldUpdate = null;
     turn.updateBlocks.add(key);
-    if (text.trim()) this.#emitNarration(runtime, turn, text.trim(), `${turn.id}:narration:${turn.narrationCount}`);
+    const update = claudeUpdateText(text);
+    if (update) this.#emitNarration(runtime, turn, update, `${turn.id}:narration:${turn.narrationCount}`);
   }
 
   #setThinkingBlock(runtime: ThreadRuntime, key: string, text: string, streamed: boolean): void {
