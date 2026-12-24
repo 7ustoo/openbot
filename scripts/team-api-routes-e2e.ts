@@ -925,6 +925,7 @@ import {
 } from "@openbot/contracts/team-protocol/thread-message-search-v1";
 import { UI_BLOCK_PREVIEW_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/ui-block-preview-edit-v1";
 import { USAGE_CREDITS_CAPABILITY, USAGE_CREDITS_ROUTES } from "@openbot/contracts/team-protocol/usage-credits-v1";
+import { USAGE_REFRESH_CAPABILITY, USAGE_REFRESH_ROUTES } from "@openbot/contracts/team-protocol/usage-refresh-v1";
 import { USAGE_LIMIT_EVENT_CAPABILITY } from "@openbot/contracts/team-protocol/usage-limit-event-v1";
 import {
   TEAM_APP_VERSION_HEADER,
@@ -1844,6 +1845,7 @@ const PROVIDER_ACCOUNT_USAGE_LIMITS: AccountUsageLimit[] = [
   FREE_ACCOUNT_USAGE,
 ];
 let providerAccountUsageLimits = PROVIDER_ACCOUNT_USAGE_LIMITS;
+let failedUsageAccountIds: string[] = [];
 const ARGON_MODEL: AgentModelOption = {
   provider: "antigravity",
   id: "gemini-4-argon",
@@ -2494,6 +2496,10 @@ const fakeAgents: TeamApiAgents = {
         ...moneyUsageLimits,
       ],
     }),
+  refreshUsage: (provider) => {
+    record("refreshUsage", provider);
+    return Effect.succeed({ failedAccountIds: failedUsageAccountIds });
+  },
   getAnalytics: unused("getAnalytics"),
   getHostAnalytics: unused("getHostAnalytics"),
   getMemberMessageStats: (senderIds) => {
@@ -21426,6 +21432,63 @@ try {
         }),
       summary(memberList),
     );
+  }
+
+  {
+    const newer = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const refresh = (provider: string, capabilities?: string[], token = bobToken) =>
+      call("POST", USAGE_REFRESH_ROUTES.refresh, {
+        token,
+        json: { provider },
+        ...(capabilities ? { capabilities } : {}),
+      });
+    const unsupported = await refresh("codex");
+    const callsWithout = callsOf("refreshUsage").length;
+    check(
+      "the usage refresh is offered to a protocol 10 peer only, and a peer without the capability gets 400 and reads nothing (#16257)",
+      list(field(newer.body, "capabilities")).includes(USAGE_REFRESH_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(USAGE_REFRESH_CAPABILITY) &&
+        errorIs(unsupported, 400, sourceText("error.team.providersUnsupported")) &&
+        callsWithout === 0,
+      summary(unsupported),
+    );
+    agentStatus = NO_STATUS;
+    const read = await refresh("codex", [USAGE_REFRESH_CAPABILITY]);
+    failedUsageAccountIds = ["default"];
+    const failed = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+    const unknown = await refresh("no-such-provider", [USAGE_REFRESH_CAPABILITY]);
+    check(
+      "a member refreshes the usage of one provider and hears when its read failed, and an unknown provider reads nothing (#16257)",
+      read.status === 200 &&
+        isDeepStrictEqual(read.body, { failed: false }) &&
+        failed.status === 200 &&
+        isDeepStrictEqual(failed.body, { failed: true }) &&
+        unknown.status === 400 &&
+        isDeepStrictEqual(callsOf("refreshUsage"), [["codex"], ["claude"]]),
+      [summary(read), summary(failed), summary(unknown)],
+    );
+    const ada = agents.find((candidate) => candidate.id === "agent-ada");
+    if (!ada) throw new Error("agent-ada is missing.");
+    try {
+      failedUsageAccountIds = [CLAUDE_B];
+      agentStatus = { ...NO_STATUS, providers: [{ id: "claude", state: "available", version: "2.1.0", message: null }] };
+      const memberUnused = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+      const admin = await refresh("claude", [USAGE_REFRESH_CAPABILITY], adaToken);
+      ada.providerAccountId = CLAUDE_B;
+      const memberUsed = await refresh("claude", [USAGE_REFRESH_CAPABILITY]);
+      check(
+        "a member hears about the failed read of an extra account only when a visible agent uses it, and an admin always does (#16257)",
+        isDeepStrictEqual(memberUnused.body, { failed: false }) &&
+          isDeepStrictEqual(admin.body, { failed: true }) &&
+          isDeepStrictEqual(memberUsed.body, { failed: true }),
+        [summary(memberUnused), summary(admin), summary(memberUsed)],
+      );
+    } finally {
+      delete ada.providerAccountId;
+      agentStatus = null;
+      failedUsageAccountIds = [];
+    }
   }
 
   {
