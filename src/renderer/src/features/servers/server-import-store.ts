@@ -55,7 +55,8 @@ export function createServerImportStore(
   function follow(running: RunningImport): void {
     void running.pending.then((outcome) => {
       running.settledAt ??= Date.now();
-      if (disposed || runningImports.get(serverId) !== running) return;
+      const latest = runningImports.get(serverId) ?? (outcome.phase === "review" ? running : null);
+      if (disposed || latest !== running) return;
       runningImports.delete(serverId);
       show(outcome);
     });
@@ -63,10 +64,9 @@ export function createServerImportStore(
 
   if (restored) follow(restored);
 
-  function run(source: AgentImportSkillSource, shown: ImportState, pending: Promise<ImportState>): void {
-    const running: RunningImport = { source, shown, pending, settledAt: null };
+  function run(running: RunningImport, preview: AgentImportPreview | null): void {
     runningImports.set(serverId, running);
-    show(shown);
+    show({ ...running.shown, preview });
     follow(running);
   }
 
@@ -89,16 +89,16 @@ export function createServerImportStore(
   }
 
   function choose(source: AgentImportSkillSource): void {
-    run(source, { ...IDLE, phase: "reading", preview: openPreview }, readExport(openPreview));
+    const preview = openPreview;
+    const shown: ImportState = { ...IDLE, phase: "reading", preview };
+    run({ source, shown, pending: readExport(preview), settledAt: null }, preview);
   }
 
   function apply(source: AgentImportSkillSource, keys: string[], channelKeys: string[]): void {
-    if (!openPreview) return;
-    run(
-      source,
-      { ...IDLE, phase: "importing", preview: openPreview },
-      importAgents(openPreview.token, keys, channelKeys),
-    );
+    const preview = openPreview;
+    if (!preview) return;
+    const shown: ImportState = { ...IDLE, phase: "importing", preview: selected(preview, keys, channelKeys) };
+    run({ source, shown, pending: importAgents(preview.token, keys, channelKeys), settledAt: null }, preview);
   }
 
   function reset(): void {
@@ -108,6 +108,14 @@ export function createServerImportStore(
   }
 
   return { state, restoredSource: restored?.source ?? null, choose, apply, reset };
+}
+
+function selected(preview: AgentImportPreview, keys: string[], channelKeys: string[]): AgentImportPreview {
+  return {
+    ...preview,
+    agents: preview.agents.filter((agent) => keys.includes(agent.key)),
+    channels: preview.channels.filter((channel) => channelKeys.includes(channel.key)),
+  };
 }
 
 function message(error: unknown, fallback: "server.import.readFailed" | "server.import.applyFailed"): string {
