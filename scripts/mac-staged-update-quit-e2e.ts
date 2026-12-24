@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { UpdateStatus } from "@openbot/contracts/ipc";
@@ -9,7 +9,7 @@ import { createOpenBotLogger } from "@openbot/logging";
 import { Effect, Option, Schema } from "effect";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { stageSquirrelUpdate } from "../src/main/mac-squirrel-stage";
-import { readNotInstalledUpdate } from "../src/main/update-install-guard";
+import { readNotInstalledUpdate, writeUpdateInstallRecord } from "../src/main/update-install-guard";
 import {
   type UpdateAdapter,
   type UpdateCheckOutcome,
@@ -341,11 +341,54 @@ async function runRepeatedInstallFailure(platform: "darwin" | "win32") {
   return { name: `the download page replaces the installer after two failed installs on ${platform}`, starts };
 }
 
+async function runMemberRequestOnAdministratorMac(failedInstalls: number) {
+  const directory = await mkdtemp(join(tmpdir(), "openbot-administrator-mac-"));
+  const applications = join(directory, "Applications");
+  const appBundlePath = join(applications, "OpenBot.app");
+  const installRecordPath = join(directory, "update-install.json");
+  const events: string[] = [];
+  await mkdir(appBundlePath, { recursive: true });
+  await chmod(applications, 0o555);
+  await Effect.runPromise(writeUpdateInstallRecord(installRecordPath, CURRENT, RELEASE, failedInstalls, true));
+  const service = new UpdateService(new ProbeUpdater(events), {
+    currentVersion: CURRENT,
+    enabled: true,
+    autoDownload: true,
+    platform: "darwin",
+    appBundlePath,
+    installRecordPath,
+    notInstalledUpdate: Effect.runSync(readNotInstalledUpdate(installRecordPath, CURRENT)),
+    openDownloadPage: () => Effect.sync(() => void events.push("openDownloadPage")),
+    beforeInstall: async () => undefined,
+  });
+  try {
+    const ready = phaseReached(service, "ready");
+    service.start(false);
+    await Effect.runPromise(service.checkForUpdates());
+    await ready;
+    const refusal = await Effect.runPromise(Effect.flip(service.assertUnattendedInstall()));
+    assert.equal(String(refusal.cause), `Error: ${sourceText("error.update.needsAdministrator")}`);
+    const { phase, message } = service.getStatus();
+    const opensDownloadPage = await Effect.runPromise(service.openDownloadPageIfInstallKeepsFailing());
+    return {
+      name: `a member request on a Mac that needs an administrator after ${failedInstalls} failed installs`,
+      phase,
+      message,
+      opensDownloadPage,
+    };
+  } finally {
+    await Effect.runPromise(service.stop());
+    await chmod(applications, 0o755);
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
 const results: Array<
   | ScenarioResult
   | MissingDownloadResult
   | Awaited<ReturnType<typeof runRejectedUpdate>>
   | Awaited<ReturnType<typeof runRepeatedInstallFailure>>
+  | Awaited<ReturnType<typeof runMemberRequestOnAdministratorMac>>
 > = [];
 results.push(await runRejectedUpdate("install"), await runRejectedUpdate("stage"));
 
@@ -361,6 +404,19 @@ for (const platform of ["darwin", "win32"] as const) {
     },
     { version: "1.2.0", message: null, events: ["quitAndInstall"] },
   ]);
+  results.push(result);
+}
+
+for (const failedInstalls of [1, 2]) {
+  const result = await runMemberRequestOnAdministratorMac(failedInstalls);
+  const again = failedInstalls === 2;
+  assert.equal(result.phase, "ready");
+  assert.equal(result.opensDownloadPage, again);
+  assert.equal(
+    result.message,
+    sourceText(again ? "error.update.notInstalledAgain" : "error.update.needsAdministrator"),
+    "the message agrees with what the click does",
+  );
   results.push(result);
 }
 
