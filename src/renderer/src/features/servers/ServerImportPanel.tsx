@@ -208,6 +208,7 @@ export function ServerImportPanel(
     releaseHermes();
     showHermes({ phase: "reading", error: null, preview: null, result: null });
     setFolder(false);
+    store.markSeen();
   };
   const openSource = (next: AgentImportSkillSource) => {
     setSource(next);
