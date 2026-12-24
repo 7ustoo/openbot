@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type { AgentEvent, AttachmentSummary, ConversationMessage } from "@openbot/contracts/ipc";
 import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { translateFor } from "@openbot/i18n";
@@ -16,7 +16,7 @@ import { AgentThreadStore } from "../src/backend/agent-threads/agent-thread-stor
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { StorageUsageScanner } from "../src/backend/storage-usage";
+import { StorageUsageScanner, StorageUsageService } from "../src/backend/storage-usage";
 
 const OUT = join(resolve(import.meta.dirname, ".."), ".openbot-build", "branch-shared-files-e2e");
 const BRANCHES = 7;
@@ -406,45 +406,81 @@ try {
     return { attachments: bytes("attachments"), generated: bytes("generated") };
   });
 
-  await step("Open gives a new copy, and only old copies with no change are removed", async () => {
+  await step("Open gives one copy in a visible folder, and keeps the edits of the user", async () => {
     const app = await profile("open");
     const original = await app.attach("answer", app.source("image.png", image));
+    const second = await app.attach("second", app.source("second.png", randomBytes(4000)));
     const [branched] = app.filesOf((await app.branch("answer")).threadId);
     assert.ok(branched);
     const { openAttachmentForServer } = await import("../src/main/ipc/attachment-handlers");
+    const { openedAttachmentsFolder } = await import("../src/main/opened-attachments");
+    const openedAttachmentsRoot = openedAttachmentsFolder(app.store.downloadsRoot);
     const platform = Object.getOwnPropertyDescriptor(process, "platform");
     assert.ok(platform);
     Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
-    const open = async () => {
+    const open = async (attachmentId: string) => {
+      const before = opened.length;
       await openAttachmentForServer(
         {
           mailbox: app.mailbox,
           remoteServers: { downloadAttachment: () => Effect.die(new Error("No joined server.")) },
           getMainWindow: () => null,
           translate: translateFor("en"),
+          openedAttachmentsRoot,
         },
         LOCAL_SERVER_ID,
-        { attachmentId: original.id, action: "open" },
+        { attachmentId, action: "open" },
       );
-      const path = opened.at(-1);
+      const path = opened[before];
       assert.ok(path);
       return path;
     };
+    const copies = () => readdirSync(openedAttachmentsRoot).length;
     try {
-      const edited = await open();
-      writeFileSync(edited, "My edit");
+      const path = await open(original.id);
+      assert.equal(basename(path), "image.png");
+      assert.deepEqual(readFileSync(path), image);
+      const inHome = relative(join(root, "open", "home"), path).split(sep);
+      assert.equal(
+        inHome.some((part) => part.startsWith(".")),
+        false,
+        "Sandboxed apps cannot read a hidden folder.",
+      );
+      await Promise.all([open(original.id), open(original.id)]);
+      assert.equal(await open(original.id), path, "A second Open gives the same file.");
+      assert.equal(copies(), 1, "Each Open of one file uses one copy.");
+
+      writeFileSync(path, "My edit");
       assert.equal(await app.readable([original.id, branched]), 2, "A save in another app changes no stored file.");
-      const unchanged = await open();
-      assert.notEqual(unchanged, edited);
-      assert.equal(basename(unchanged), "image.png");
-      assert.deepEqual(readFileSync(unchanged), image);
+      const caches = join(root, "open", "caches");
+      mkdirSync(join(caches, "server-file"), { recursive: true });
+      const sources = {
+        roots: {
+          database: join(root, "open", "state", "openbot.db"),
+          downloads: app.store.downloadsRoot,
+          caches: [caches],
+          logs: [],
+          runtimes: null,
+          data: join(root, "open"),
+        },
+        database: () => app.database.connection,
+        mailbox: app.mailbox,
+        agents: () => [],
+      };
+      const storage = new StorageUsageService(new StorageUsageScanner(sources), sources);
+      await runCauseEffect(storage.clear("caches"));
+      await Effect.runPromise(storage.dispose());
+      assert.equal(readdirSync(caches).length, 0);
+      assert.equal(await open(original.id), path);
+      assert.equal(readFileSync(path, "utf8"), "My edit", "Clear and Open keep the edit.");
+
+      const unchanged = await open(second.id);
       const old = new Date(Date.now() - 8 * DAY_MS);
-      for (const path of [edited, unchanged]) utimesSync(dirname(path), old, old);
-      const recent = await open();
-      const latest = await open();
+      for (const copy of [path, unchanged]) utimesSync(dirname(copy), old, old);
+      await open(branched);
       assert.equal(existsSync(unchanged), false, "An old copy with no change is removed.");
-      assert.equal(readFileSync(edited, "utf8"), "My edit", "An edited copy stays.");
-      assert.ok(existsSync(recent) && existsSync(latest));
+      assert.equal(readFileSync(path, "utf8"), "My edit", "An old edited copy stays.");
+      assert.ok(existsSync(await open(second.id)), "A removed copy is made again.");
     } finally {
       Object.defineProperty(process, "platform", platform);
     }

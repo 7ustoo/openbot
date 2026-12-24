@@ -1,19 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import {
-  chmod,
-  copyFile,
-  type FileHandle,
-  mkdir,
-  open,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  utimes,
-  writeFile,
-} from "node:fs/promises";
+import { chmod, copyFile, type FileHandle, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import {
   ARCHIVE_ATTACHMENT_EXTENSIONS,
@@ -74,6 +61,7 @@ import { downloadsFolderForSave, downloadsSaveDialogPath } from "../downloads-fo
 import { openWithXdg } from "../external-link-opener";
 import { filePreviewFromBytes, localFilePreview, mimeTypeForName } from "../file-preview";
 import { filePreviewPages } from "../file-preview-pages";
+import { openedCopy } from "../opened-attachments";
 import { AttachmentDownloadStopped } from "../remote-attachment-cache";
 import { decodeVoid } from "../remote-host-decoding";
 import type { RemoteServerManager } from "../remote-server-manager";
@@ -127,6 +115,7 @@ export interface AttachmentIpcDependencies {
     | "listLocalWorkspaceDirectory"
   >;
   mailbox: Pick<MailboxStore, "resolveAttachment">;
+  openedAttachmentsRoot: string;
   remoteServers: Pick<
     RemoteServerManager,
     | "supportsCapability"
@@ -145,6 +134,7 @@ export interface AttachmentIpcDependencies {
 export function attachmentIpcHandlers({
   service,
   mailbox,
+  openedAttachmentsRoot,
   remoteServers,
   getMainWindow,
   translate,
@@ -323,6 +313,7 @@ export function attachmentIpcHandlers({
             remoteServers,
             getMainWindow: () => BrowserWindow.fromWebContents(event.sender) ?? getMainWindow(),
             translate,
+            openedAttachmentsRoot,
           },
           scoped.serverId,
           scoped.payload,
@@ -473,13 +464,16 @@ export function attachmentIpcHandlers({
   };
 }
 
-export type OpenAttachmentDependencies = Pick<AttachmentIpcDependencies, "getMainWindow" | "translate"> & {
+export type OpenAttachmentDependencies = Pick<
+  AttachmentIpcDependencies,
+  "getMainWindow" | "translate" | "openedAttachmentsRoot"
+> & {
   mailbox: Pick<MailboxStore, "resolveAttachment">;
   remoteServers: Pick<RemoteServerManager, "downloadAttachment">;
 };
 
 export function openAttachmentForServer(
-  { mailbox, remoteServers, getMainWindow, translate }: OpenAttachmentDependencies,
+  { mailbox, remoteServers, getMainWindow, translate, openedAttachmentsRoot }: OpenAttachmentDependencies,
   serverId: string,
   input: Omit<OpenAttachmentInput, "action"> & { action: OpenStoredFileInput["action"] },
 ): Promise<void> {
@@ -503,8 +497,14 @@ export function openAttachmentForServer(
         shell.showItemInFolder(attachment.path);
         return;
       }
-      if (isOpenableAttachmentName(attachment.path)) await openPath(await copyForOpening(attachment));
-      else shell.showItemInFolder(attachment.path);
+      if (!isOpenableAttachmentName(attachment.path)) {
+        shell.showItemInFolder(attachment.path);
+        return;
+      }
+      const fileName = safeFileName(attachment.name) || basename(attachment.path);
+      await openPath(
+        await openedCopy(openedAttachmentsRoot, { id: input.attachmentId, path: attachment.path, fileName }),
+      );
     },
     remote: async (target) => {
       const chosenPath =
@@ -558,40 +558,6 @@ async function cacheRemoteFile(
   await writeFile(target, downloaded.bytes, { mode: 0o600 });
   await chmod(target, 0o600);
   return target;
-}
-
-export const OPENED_ATTACHMENTS_DIRECTORY = "opened-attachments";
-const UNCHANGED_COPY_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
-const COPY_TIME_BEFORE_OPEN_MS = 60_000;
-const FILE_TIME_PRECISION_MS = 2000;
-
-async function copyForOpening(attachment: { path: string; name: string }): Promise<string> {
-  const root = join(app.getPath("userData"), OPENED_ATTACHMENTS_DIRECTORY);
-  await removeUnchangedCopies(root);
-  const stored = await stat(attachment.path);
-  const copyTime = new Date(Math.min(stored.mtime.getTime(), Date.now() - COPY_TIME_BEFORE_OPEN_MS));
-  const folder = join(root, `${copyTime.getTime()}-${randomUUID()}`);
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  const target = join(folder, safeFileName(attachment.name) || basename(attachment.path));
-  await copyFile(attachment.path, target, constants.COPYFILE_EXCL);
-  await chmod(target, 0o600);
-  await utimes(target, copyTime, copyTime);
-  return target;
-}
-
-async function removeUnchangedCopies(root: string): Promise<void> {
-  const folders = await readdir(root).catch(() => []);
-  await Promise.allSettled(folders.map((name) => removeUnchangedCopy(join(root, name), Number(name.split("-", 1)[0]))));
-}
-
-async function removeUnchangedCopy(folder: string, copyTime: number): Promise<void> {
-  const files = await readdir(folder);
-  const [file] = files;
-  if (files.length !== 1 || !file) return;
-  const [folderInfo, fileInfo] = await Promise.all([stat(folder), stat(join(folder, file))]);
-  const unchanged = Math.abs(fileInfo.mtimeMs - copyTime) <= FILE_TIME_PRECISION_MS;
-  if (unchanged && Date.now() - folderInfo.mtimeMs > UNCHANGED_COPY_KEPT_MS)
-    await rm(folder, { recursive: true, force: true });
 }
 
 async function openPath(path: string): Promise<void> {

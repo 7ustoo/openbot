@@ -407,7 +407,7 @@ import { IdleRestart } from "./idle-restart";
 import { loadIngressQueueKey } from "./ingress-queue-key";
 import { InstanceTransferService } from "./instance-transfer-service";
 import { InterfaceSizeService } from "./interface-size-service";
-import { OPENED_ATTACHMENTS_DIRECTORY, uploadRemoteImports } from "./ipc/attachment-handlers";
+import { uploadRemoteImports } from "./ipc/attachment-handlers";
 import { prepareToolRuntimeForTest } from "./ipc/mcp-server-handlers";
 import { LanguageService } from "./language-service";
 import { LibraryFoldersService } from "./library-folders-service";
@@ -519,6 +519,7 @@ import { OnePasswordConnectorService } from "./onepassword-connector-service";
 import { OnePasswordConnectorStore } from "./onepassword-connector-store";
 import { routeOnePasswordFetchThroughSession } from "./onepassword-fetch";
 import { OpenBotMcpServer } from "./openbot-mcp-server";
+import { openedAttachmentsFolder, removeOldOpenedCopies } from "./opened-attachments";
 import { EncryptedRecordStore } from "./password-managers/encrypted-record-store";
 import { PasswordManagersService } from "./password-managers/password-managers-service";
 import { managedProtonPassCli } from "./password-managers/proton-pass-cli-installer";
@@ -932,6 +933,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   vault: VaultService;
   mailbox: MailboxStore;
   storageUsage: StorageUsageService;
+  openedAttachmentsRoot: string;
   libraryFoldersService: LibraryFoldersService;
   dashboardService: DashboardService;
   dashboardPagesService: DashboardPagesService;
@@ -2854,8 +2856,8 @@ export async function createApplicationServices({
       database: store.database.path,
       downloads: store.downloadsRoot,
       shared: { root: store.sharedRoot, skippedFolders: [TRANSFERS_FOLDER] },
-      caches: ["remote-attachments", "remote-shared-files", "remote-workspace-files", OPENED_ATTACHMENTS_DIRECTORY].map(
-        (name) => join(userData, name),
+      caches: ["remote-attachments", "remote-shared-files", "remote-workspace-files"].map((name) =>
+        join(userData, name),
       ),
       logs: [
         join(userData, "logs", "remote"),
@@ -2894,6 +2896,8 @@ export async function createApplicationServices({
       }),
   };
   const storageUsage = new StorageUsageService(new StorageUsageScanner(storageSources), storageSources);
+  const openedAttachmentsRoot = openedAttachmentsFolder(store.downloadsRoot);
+  void removeOldOpenedCopies(openedAttachmentsRoot);
   teardown.push(TEARDOWN_ORDER.storageUsage, "storage scans", () => Effect.runPromise(storageUsage.dispose()));
   const libraryFoldersService = new LibraryFoldersService({
     store: libraryFolders,
@@ -6301,6 +6305,7 @@ export async function createApplicationServices({
     vault,
     mailbox,
     storageUsage,
+    openedAttachmentsRoot,
     libraryFoldersService,
     dashboardService,
     dashboardPagesService,
