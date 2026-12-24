@@ -2931,9 +2931,8 @@ export class TurnLifecycle {
       if (notification.method === "item/reasoning/summaryPartAdded" && !message.text) return;
     }
     const text = this.#replyMask.append({ agentId, threadId, turnId }, itemId, message.text, delta);
-    const rewritten = !text.startsWith(message.text);
-    if (rewritten) this.#deltas.flush(`${threadId}:${turnId}:${itemId}`);
-    const shown = rewritten ? "" : text.slice(message.text.length);
+    const addedText = this.#replyMask.lastAddedText(itemId);
+    if (addedText === null) this.#deltas.flush(`${threadId}:${turnId}:${itemId}`);
     message.text = text;
     message.status = "streaming";
     if (
@@ -2941,7 +2940,7 @@ export class TurnLifecycle {
       this.#holdsQuietAnswer(agentId, threadId, publicThreadId, turnId, snapshot, message, fresh)
     )
       return;
-    if (held !== undefined || rewritten) {
+    if (held !== undefined || addedText === null) {
       this.#conversation.emitConversation(snapshot);
       return;
     }
@@ -2951,7 +2950,7 @@ export class TurnLifecycle {
       publicThreadId,
       turnId,
       messageId: itemId,
-      text: shown,
+      text: addedText,
       createdAt: message.createdAt,
       ...(message.itemType === undefined ? {} : { itemType: message.itemType }),
     });
