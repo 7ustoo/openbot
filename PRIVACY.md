@@ -833,7 +833,10 @@ The service stores:
   for a refund or a lost dispute, the credit that it took back. The account that invited sees the
   first name and the initial of the last name of each invited account, the day it joined, whether
   it pays now, has no plan or stopped paying, and the credit that the invited account gave it, which is
-  10% of what the invited account paid. It never sees an email or a plan of an invited account. Deleting either account removes these rows.
+  10% of what the invited account paid. It never sees an email or a plan of an invited account. Deleting an
+  account removes its invite code and its invite links to other accounts. The records of the
+  invoices and credits stay with the billing records after you delete the account, with the ID of its
+  empty account record.
 - hosted sites: the hostname, title, description, framework, state, owner account ID, lifecycle
   times, and for each deployment the file list, sizes and content types. The published site files
   are in R2. Anyone can read a published site. Deleting a site removes its files.
