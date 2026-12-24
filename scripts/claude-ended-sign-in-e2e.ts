@@ -396,7 +396,13 @@ async function openService(name: string, startKey: string | null, startVariables
       const waitsAgain = current?.status === "queued" && turnsWith(text).length > 0;
       return current && (current.status === "completed" || current.status === "failed" || waitsAgain) ? current : null;
     });
-    return { id: deliveryId, status: delivery.status, error: delivery.error ?? null, turns: turnsWith(text) };
+    return {
+      id: deliveryId,
+      turnId: delivery.turnId,
+      status: delivery.status,
+      error: delivery.error ?? null,
+      turns: turnsWith(text),
+    };
   };
   const lastNotice = async (agentId: string) =>
     (await runCauseEffect(agents.readConversation(agentId))).messages.findLast(
@@ -820,7 +826,9 @@ async function refusedPlan() {
 
 async function refusedPlanKeepsMessages() {
   writeSignIn("rt-waits");
-  const service = await openService("refused-plan-waits", null);
+  let service = await openService("refused-plan-waits", null);
+  const noticesIn = async (agentId: string) =>
+    (await runCauseEffect(service.agents.readConversation(agentId))).messages.filter(({ text }) => text === EXPIRED);
   const setTimer = globalThis.setTimeout;
   try {
     await runCauseEffect(service.agents.initialize());
@@ -850,8 +858,7 @@ async function refusedPlanKeepsMessages() {
     await runCauseEffect(service.agents.sendMessage({ agentId: agent, text: "WAITS-TWO" }));
     await waitFor("the second try to end", () => service.agents.listQueue(agent).hold?.reason === "sign-in");
     const waiting = during();
-    const conversation = await runCauseEffect(service.agents.readConversation(agent));
-    const notices = conversation.messages.filter((message) => message.text === EXPIRED);
+    const notices = await noticesIn(agent);
     pass(
       "User messages, a routine run and side work wait for a refused sign-in, with one notice and no error result",
       waiting.length === 3 &&
@@ -883,6 +890,7 @@ async function refusedPlanKeepsMessages() {
       service.deliveries().some(({ id, status }) => id === alone.id && status === "completed"),
     );
     pass("A waiting message runs again with no action of the user", alone.status === "queued", alone);
+    pass("No sign-in notice stays after the waiting messages run", (await noticesIn(agent)).length === 0);
     globalThis.setTimeout = setTimer;
 
     writeFileSync(refusalFile, TOKEN_REFUSED);
@@ -891,6 +899,21 @@ async function refusedPlanKeepsMessages() {
       "A turn that did work before the refusal fails and does not run again",
       acted.status === "failed" && acted.error === EXPIRED && acted.turns.length === 1,
       acted,
+    );
+    const kept = await service.send(agent, "WAITS-RESTART");
+    const whileWaiting = (await noticesIn(agent)).length;
+    await service.close();
+    await rm(refusalFile);
+    service = await openService("refused-plan-waits", null);
+    await runCauseEffect(service.agents.initialize());
+    await waitFor("the waiting message to run after a restart", () =>
+      service.deliveries().some(({ id, status }) => id === kept.id && status === "completed"),
+    );
+    const left = await noticesIn(agent);
+    pass(
+      "After a restart the message runs and its notice goes, and the notice of the failed message stays",
+      whileWaiting === 2 && left.length === 1 && left[0]?.id.startsWith(`${acted.turnId}:`) === true,
+      { whileWaiting, left },
     );
   } finally {
     globalThis.setTimeout = setTimer;

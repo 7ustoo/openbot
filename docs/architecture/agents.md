@@ -2221,7 +2221,8 @@ starts a try at once. A turn that works, or `credentialChanged`, ends the hold a
 The hold is not saved: after a restart the messages try again. These turns still fail: a turn that did
 work or sent a message, channel work, external chats, and a refusal that a new sign-in does not
 fix (an API key, a token variable, a 403 or a Claude folder problem). The chat gets one
-`sign-in-failure` notice for each hold. From the second refusal, a backup model that becomes ready
+`sign-in-failure` notice for each hold, and the next turn that works in that chat removes it. The notice of a
+message that really failed stays. From the second refusal, a backup model that becomes ready
 takes the waiting messages.
 
 A message in the agent's own chat, in a task or from a routine that waits because the provider needs a
