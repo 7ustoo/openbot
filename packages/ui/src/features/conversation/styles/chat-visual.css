@@ -150,6 +150,20 @@
   font-size: var(--openbot-text-sm);
 }
 
+.chat-visual-stage:not([data-fill]) > .chat-visual-held-reply {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-block-start: var(--openbot-space-2);
+  padding-inline: var(--openbot-space-3);
+  border-radius: var(--openbot-radius-lg);
+  background: var(--openbot-bg-surface-raised);
+}
+
+.scroll-to-latest ~ * .chat-visual-stage:not([data-fill]) > .chat-visual-held-reply {
+  inset-block-end: 64px;
+}
+
 .chat-visual-held-reply-body {
   display: grid;
   flex: 1 1 12rem;
