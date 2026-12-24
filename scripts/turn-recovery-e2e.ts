@@ -12,6 +12,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
+import type { RoutineFailureStreak } from "../src/backend/agent/routine-failure-streak";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type { ClaudeCliInfo } from "../src/backend/cli";
@@ -47,6 +48,7 @@ process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
 mkdirSync(home, { recursive: true });
 
+const { RoutineFailureStreaks } = await import("../src/backend/agent/routine-failure-streak");
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
 const { ClaudeAgentClient } = await import("../src/backend/claude-client");
@@ -579,6 +581,62 @@ async function limitWithoutResetHoldsTheMessage() {
   }
 }
 
+async function pausedRoutineStartsAgainAfterTheFirstAnswer() {
+  const first = openService();
+  let agentId: string;
+  let signInRoutine: string;
+  let otherRoutine: string;
+  try {
+    await runCauseEffect(first.agents.initialize());
+    agentId = await first.create("case-routine");
+    const pausedRoutine = (name: string, kind: RoutineFailureStreak["kind"], cause: RoutineFailureStreak["cause"]) => {
+      const routine = first.agents.createRoutine({
+        agentId,
+        name,
+        instruction: "Say hello.",
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "daily", time: "03:00" },
+      });
+      const at = new Date().toISOString();
+      new RoutineFailureStreaks(first.store.database).save(routine.id, {
+        routineUpdatedAt: routine.updatedAt,
+        kind,
+        cause,
+        count: 5,
+        firstAt: at,
+        kindCount: 5,
+        kindSince: at,
+        provider: "claude",
+        choice: null,
+        holdUntil: null,
+        pausedAt: at,
+      });
+      return routine.id;
+    };
+    signInRoutine = pausedRoutine("Sign-in routine", "sign-in", "authentication");
+    otherRoutine = pausedRoutine("Billing routine", "billing", "billing");
+  } finally {
+    await first.close();
+  }
+
+  const second = openService();
+  try {
+    await runCauseEffect(second.agents.initialize());
+    const active = (routineId: string) =>
+      second.agents.listRoutines(agentId).find(({ id }) => id === routineId)?.active;
+    pass("A restart alone does not start a routine that a refused sign-in paused", active(signInRoutine) === false);
+    await second.completed(await second.send(agentId, "case-routine"));
+    await waitFor("the routine to start again", () => active(signInRoutine) === true);
+    pass(
+      "The first answer after a restart starts the routine that a refused sign-in paused, and no other routine",
+      active(otherRoutine) === false,
+    );
+  } finally {
+    await second.close();
+  }
+}
+
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
 await writeFile(turnLog, "");
 await writeFile(controlPath, "{}");
@@ -595,6 +653,7 @@ try {
   ]);
   await limitHoldsTheMessage(service);
   await limitWithoutResetHoldsTheMessage();
+  await pausedRoutineStartsAgainAfterTheFirstAnswer();
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

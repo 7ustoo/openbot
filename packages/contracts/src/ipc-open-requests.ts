@@ -15,11 +15,12 @@ export function openRequestId(kind: OpenRequestKind, agentId: string, requestId:
 }
 
 export function openRequestTimes(
-  items: readonly Pick<AttentionQueueItem, "id" | "kind" | "updatedAt">[],
+  items: readonly Pick<AttentionQueueItem, "id" | "kind" | "updatedAt" | "askedAt">[],
 ): OpenRequestTime[] {
-  return items.flatMap(({ id, kind, updatedAt }) =>
-    Object.hasOwn(REQUEST_KINDS, kind) && updatedAt !== null ? [{ id, askedAt: updatedAt }] : [],
-  );
+  return items.flatMap(({ id, kind, updatedAt, askedAt }) => {
+    const time = askedAt ?? updatedAt;
+    return Object.hasOwn(REQUEST_KINDS, kind) && time !== null ? [{ id, askedAt: time }] : [];
+  });
 }
 
 function isOpenRequestTime(value: unknown): value is OpenRequestTime {

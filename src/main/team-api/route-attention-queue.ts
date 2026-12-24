@@ -1,5 +1,6 @@
 import { agentAccessRank, isWorkflowBuilderAgentId } from "@openbot/contracts/ipc";
 import {
+  ATTENTION_QUEUE_ASKED_AT_CAPABILITY,
   ATTENTION_QUEUE_CAPABILITY,
   ATTENTION_QUEUE_ROUTES,
   type AttentionQueueItem,
@@ -30,9 +31,14 @@ export async function routeAttentionQueue(
           agentAccessRank(context.agentLevel(agentId)) > 0,
       ),
   );
+  const items = agents.attentionQueue(shownAgentIds, member.id, markerExclusionsForCapabilities(capabilities));
   return json(200, {
-    items: inFrame(agents.attentionQueue(shownAgentIds, member.id, markerExclusionsForCapabilities(capabilities))),
+    items: inFrame(capabilities.has(ATTENTION_QUEUE_ASKED_AT_CAPABILITY) ? items : items.map(withoutAskedAt)),
   });
+}
+
+function withoutAskedAt({ askedAt: _askedAt, ...item }: AttentionQueueItem): AttentionQueueItem {
+  return item;
 }
 
 function inFrame(items: readonly AttentionQueueItem[]): AttentionQueueItem[] {

@@ -317,6 +317,7 @@ import {
   attachmentRangePath,
 } from "@openbot/contracts/team-protocol/attachment-ranges-v1";
 import {
+  ATTENTION_QUEUE_ASKED_AT_CAPABILITY,
   ATTENTION_QUEUE_CAPABILITY,
   ATTENTION_QUEUE_ROUTES,
   decodeAttentionQueueResponse,
@@ -2905,6 +2906,7 @@ const fakeAgents: TeamApiAgents = {
         { id: `picture-${agentId}`, name: "page.png", size: 2048, mimeType: "image/png", width: 640, height: 480 },
       ],
       updatedAt: "2026-12-03T10:00:00.000Z",
+      askedAt: "2026-12-03T10:05:00.000Z",
     }));
   },
   pendingPrompts: () => {
@@ -27042,6 +27044,21 @@ try {
         queue.items.length === shown.length &&
         queue.items.every((item) => shown.includes(item.agentId) && item.pictures.length === 1),
       { status: listed.status, shown, items: queue.items.length },
+    );
+    const timed = await call("POST", ATTENTION_QUEUE_ROUTES.list, {
+      token: bobToken,
+      protocol: TEAM_PROTOCOL_V10,
+      capabilities: [ATTENTION_QUEUE_CAPABILITY, ATTENTION_QUEUE_ASKED_AT_CAPABILITY],
+      json: {},
+    });
+    const timedQueue = timed.status === 200 ? decodeAttentionQueueResponse(timed.body) : { items: [] };
+    check(
+      "the time of a request goes only to a client that asks for it, and the task time keeps its meaning",
+      timedQueue.items.length === queue.items.length &&
+        timedQueue.items.every((item) => item.askedAt === "2026-12-03T10:05:00.000Z") &&
+        list(field(listed.body, "items")).every((item) => field(item, "askedAt") === undefined) &&
+        [...timedQueue.items, ...queue.items].every((item) => item.updatedAt === "2026-12-03T10:00:00.000Z"),
+      { timed: summary(timed), items: timedQueue.items.length },
     );
     accessLevels = { revision: 97, everyone: { "agent-ada": "none" }, roles: [] };
     const blocked = await call("POST", ATTENTION_QUEUE_ROUTES.list, { token: bobToken, ...v10, json: {} });

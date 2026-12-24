@@ -1711,8 +1711,9 @@ and channel (`SidebarOpenRequests` in `packages/ui`, `createOpenRequests` in
 `src/renderer/src/features/sidebar/open-requests.ts`). The user answers a question or an approval in
 the list with the card of the chat, or opens the chat. A browser takeover only opens the chat. The list
 is made from the runtime state, so an answer on any device removes the row. The age comes from the host:
-`updatedAt` of the attention queue (`attention-queue-v1`) is the time of the request. A host without
-that capability gives no age, and an older host gives the time of the task.
+`askedAt` of an attention queue item (`attention-queue-asked-at-v1`) is the time of the request. A host
+without that capability gives `updatedAt`, the time of the task, and a host without
+`attention-queue-v1` gives no age.
 
 On the desktop app, ⌘1-9 (Ctrl+1-9 on Windows and Linux) opens the first nine agents in the
 order that the user arranged: pinned agents, then the folders (`sidebarAgentOrder`). The "Needs you"

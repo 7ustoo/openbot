@@ -14,4 +14,6 @@
 
 - When an automatic update fails or you cancel it, OpenBot does not try the same version again by
   itself. You can still install it from the update notice.
+- When OpenBot closes for an update and the installer does not start, OpenBot now opens again on the
+  same version.
 - A change of the update settings now shows immediately in all open OpenBot windows.

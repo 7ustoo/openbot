@@ -606,6 +606,8 @@ let systemSessionEnding = false;
 let systemSessionEndFlushStarted = false;
 let relaunchRequested = false;
 let quitStarted = false;
+let shutdownInstallsUpdate = false;
+let failedInstallExitStarted = false;
 type RendererDeepLink = Exclude<
   DeepLink,
   { kind: "mcp-auth" | "slack-workspace" | "discord-guild" | "near-signature" }
@@ -2184,7 +2186,7 @@ if (!hasSingleInstanceLock) {
       updater.on("status", (status) => {
         if (!shutdownStarted || status.errorCode !== "install_failed") return;
         logger.error("OpenBot update install failed after shutdown preparation and will exit now.");
-        exitAfterLogFlush();
+        exitAfterFailedInstall();
       });
       built.requestedUpdate.on("preference", forwardUpdatePreference);
       updater.start();
@@ -2648,6 +2650,7 @@ function reopenMainWindow(page?: "settings" | "updates"): void {
     .catch((error) => logger.error("Unable to open the main window:", toLogValue(error)));
 }
 
+const STAGED_INSTALL_HANDOVER_MS = 5_000;
 const SHUTDOWN_DEADLINE_MS = serverMode || hostedServer ? 90_000 : 30_000;
 
 function forceExitAfterShutdownDeadline(deadlineMs: number): void {
@@ -2655,8 +2658,33 @@ function forceExitAfterShutdownDeadline(deadlineMs: number): void {
     logger.error(`OpenBot did not quit within ${deadlineMs} ms and will exit now.`);
     runMarker?.quitTimedOut();
     closeDatabaseBeforeExit("The database did not close before the forced exit.");
-    exitAfterLogFlush();
+    exitAfterFailedInstall();
   }, deadlineMs);
+}
+
+function exitAfterFailedInstall(): void {
+  const restart =
+    shutdownInstallsUpdate &&
+    !systemSessionEnding &&
+    app.isPackaged &&
+    !serverMode &&
+    !hostedServer &&
+    !localServerChild
+      ? (services?.updater.failedInstallRestart() ?? "none")
+      : "none";
+  if (failedInstallExitStarted || restart === "none") {
+    exitAfterLogFlush();
+    return;
+  }
+  failedInstallExitStarted = true;
+  if (restart === "app") {
+    relaunchApp(app, process.argv.slice(1));
+    exitAfterLogFlush();
+    return;
+  }
+  setTimeout(exitAfterLogFlush, STAGED_INSTALL_HANDOVER_MS);
+  shutdownDone = true;
+  services?.updater.installStagedUpdate();
 }
 
 function exitAfterLogFlush(): void {
@@ -2678,6 +2706,7 @@ async function prepareForUpdateInstall(deadlineMs = UPDATE_INSTALL_TIMEOUT_MS): 
   holdRoutinesOverUpdateRestart();
   recordExit("update");
   if (services) await runCauseEffect(services.browser.flushPersistentStorage());
+  if (!shutdownPromise) shutdownInstallsUpdate = true;
   await prepareForShutdown(deadlineMs);
 }
 

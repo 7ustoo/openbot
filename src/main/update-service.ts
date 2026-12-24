@@ -32,6 +32,8 @@ export type UpdateCancellationToken = {
   cancel: () => void;
 };
 
+export type FailedInstallRestart = "app" | "installer" | "none";
+
 export type UpdateCheckOutcome = {
   readonly isUpdateAvailable: boolean;
   readonly updateInfo: { readonly version: string };
@@ -219,6 +221,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   #installStarted = false;
   #pendingInstallRequests = 0;
   #installHandedOver = false;
+  #installerRefused = false;
   #installedCopyRestart: Deferred.Deferred<boolean> | null = null;
   #operation: UpdateOperation = "check";
   #history: UpdateDiagnosticEvent[] = [];
@@ -333,6 +336,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       if (this.#operation === "install" && this.#installHandedOver && this.#isInstallLive()) {
         this.#installGeneration += 1;
         this.#activeInstall = null;
+        this.#installerRefused = true;
         logUpdateFailure("OpenBot update install failed.", error);
         this.#setError("install_failed", INSTALL_FAILED_MESSAGE);
         return;
@@ -905,7 +909,13 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
           if (this.#checkRequest) yield* Deferred.await(this.#checkRequest).pipe(Effect.catch(() => Effect.void));
           if (this.#installGeneration !== generation) return;
           this.#installHandedOver = true;
-          yield* updateSync(() => this.#updater.quitAndInstall(silent, true));
+          yield* updateSync(() => this.#updater.quitAndInstall(silent, true)).pipe(
+            Effect.tapError(() =>
+              Effect.sync(() => {
+                this.#installerRefused = true;
+              }),
+            ),
+          );
           this.#armPhaseTimer();
         }),
       );
@@ -983,6 +993,25 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     const { currentUid } = this.#options;
     const differentAccount = currentUid === undefined || siblings.some(({ uid }) => uid !== currentUid);
     return differentAccount ? SIBLING_SESSION_MESSAGE : sourceText("error.update.siblingSessionSameAccount");
+  }
+
+  failedInstallRestart(): FailedInstallRestart {
+    if (!this.#teardownCommitted) return "none";
+    const staged = this.#options.stageInstall !== undefined && this.#staging?.version === this.#downloadedVersion;
+    if (staged) return this.#installHandedOver ? "none" : "installer";
+    return this.#installHandedOver && !this.#installerRefused ? "none" : "app";
+  }
+
+  installStagedUpdate(): void {
+    if (this.failedInstallRestart() !== "installer") return;
+    this.#installGeneration += 1;
+    this.#activeInstall = null;
+    this.#installHandedOver = true;
+    try {
+      this.#updater.quitAndInstall(true, true);
+    } catch (error) {
+      logUpdateFailure("OpenBot could not hand the staged update over to the installer.", error);
+    }
   }
 
   stop(): Effect.Effect<void> {

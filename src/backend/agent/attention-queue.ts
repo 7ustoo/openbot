@@ -132,7 +132,8 @@ function waitItem(
     title: clip(wait.title, ATTENTION_QUEUE_TITLE_LIMIT),
     summary: clip(wait.summary, ATTENTION_QUEUE_SUMMARY_LIMIT),
     pictures: [],
-    updatedAt: wait.askedAt === null ? (task?.updatedAt ?? null) : new Date(wait.askedAt).toISOString(),
+    updatedAt: task?.updatedAt ?? null,
+    ...(wait.askedAt === null ? {} : { askedAt: new Date(wait.askedAt).toISOString() }),
   };
 }
 
@@ -151,7 +152,7 @@ function approvalText(approval: AgentApproval): { title: string; summary: string
 }
 
 const newestFirst = (left: AttentionQueueItem, right: AttentionQueueItem) =>
-  (right.updatedAt ?? "").localeCompare(left.updatedAt ?? "");
+  (right.askedAt ?? right.updatedAt ?? "").localeCompare(left.askedAt ?? left.updatedAt ?? "");
 
 export function buildAttentionQueue(sources: AttentionQueueSources): AttentionQueueItem[] {
   const contexts = new Map<string, AgentContext>(

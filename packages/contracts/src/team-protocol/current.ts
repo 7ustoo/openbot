@@ -92,7 +92,7 @@ import { TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY } from "./attachment-dimensions-v
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "./attachment-preview-v1";
 import { ATTACHMENT_RANGES_CAPABILITY } from "./attachment-ranges-v1";
 import { ATTACHMENT_THUMBHASH_CAPABILITY } from "./attachment-thumbhash-v1";
-import { ATTENTION_QUEUE_CAPABILITY } from "./attention-queue-v1";
+import { ATTENTION_QUEUE_ASKED_AT_CAPABILITY, ATTENTION_QUEUE_CAPABILITY } from "./attention-queue-v1";
 import { BACKGROUND_COMPACTION_CAPABILITY } from "./background-compaction-v1";
 import { BACKGROUND_PROCESSES_CAPABILITY } from "./background-processes-v1";
 import { BITWARDEN_CONNECTOR_CAPABILITY } from "./bitwarden-connector-v1";
@@ -1331,6 +1331,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [ROUTINE_FAILURE_HOLDS_CAPABILITY, V10],
   [AGENT_SILENT_TURNS_CAPABILITY, V10],
   [AGENT_SIGN_IN_RETRY_CAPABILITY, V10],
+  [ATTENTION_QUEUE_ASKED_AT_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

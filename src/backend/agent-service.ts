@@ -1043,6 +1043,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #settlingStaleTaskTurns = new Set<string>();
   readonly signInWaits = new ProviderSignInWaits((agentId) => this.#store.get(agentId) !== undefined);
   #signInProviders: ReadonlySet<AgentProvider> = new Set();
+  readonly #providersThatAnswered = new Set<AgentProvider>();
   readonly #planContinuation = new PlanContinuation({ limit: 30 });
   readonly #poolReads = new Map<AgentProvider, number>();
   readonly #poolReading = new Set<AgentProvider>();
@@ -2784,8 +2785,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             Effect.asVoid,
           ),
         credentialChanged: (provider, accountId) => {
-          if (this.#hasSignIn(provider, accountId))
-            for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, provider);
+          if (this.#hasSignIn(provider, accountId)) this.#resumeRoutinesAfterSignIn(provider);
         },
         signInCoversAccount: (provider) => ProviderAccounts.signInCoversAccount(provider),
         readsUsage: (provider) => agentProviderDescriptor(provider).reportsUsage,
@@ -9981,6 +9981,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { reason: "sign-in", provider: providerForAgent(agent) };
   }
 
+  #resumeRoutinesAfterSignIn(provider: AgentProvider): void {
+    for (const agent of this.#store.list()) this.#routines.resumeFixed(agent.id, provider);
+  }
+
+  #resumeRoutinesAfterFirstAnswer(agentId: string): void {
+    const agent = this.#store.get(agentId);
+    if (!agent) return;
+    const provider = providerForAgent(agent);
+    if (this.#providersThatAnswered.has(provider)) return;
+    this.#providersThatAnswered.add(provider);
+    queueMicrotask(() => this.#resumeRoutinesAfterSignIn(provider));
+  }
+
   #providerStatusChanged(status: AgentStatus): void {
     this.signInWaits.statusChanged(status);
     queueMicrotask(() => this.#drain.releaseEndedSignInRefusals());
@@ -12293,6 +12306,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#steerAfterTurnStart(event.agentId, event.threadId);
     }
     if (event.type === "turn-completed") this.#sessionSettings?.turnCompleted(event.agentId);
+    if (event.type === "turn-completed" && event.status === "completed" && !event.endReason)
+      this.#resumeRoutinesAfterFirstAnswer(event.agentId);
     const keptFromAgentChat = this.channels?.event(event) || this.messaging?.event(event, this.#scope);
     const keptByThread = !keptFromAgentChat && this.#tasks?.event(event);
     const keptFromClients = keptFromAgentChat || keptByThread;
