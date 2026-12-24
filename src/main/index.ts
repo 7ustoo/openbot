@@ -1848,6 +1848,7 @@ if (!hasSingleInstanceLock) {
       hideExceptionErrorBox();
       performance.mark("openbot:when-ready");
       replaceInvalidLinuxSystemLanguages();
+      powerMonitor.setMaxListeners(20);
       powerMonitor.on("suspend", () => runMarker?.suspend());
       powerMonitor.on("resume", () => runMarker?.resume());
       powerMonitor.on("shutdown", () => {
