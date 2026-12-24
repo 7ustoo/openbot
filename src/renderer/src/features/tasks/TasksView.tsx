@@ -21,6 +21,7 @@ import { Input } from "@openbot/ui";
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
 import type { AgentTaskWait } from "@openbot/ui/features/conversation/AgentTasks";
 import type { AttachmentDownloads, AttachmentMediaSource } from "@openbot/ui/features/conversation/AttachmentCards";
+import { CardAgent } from "@openbot/ui/features/conversation/CardAgent";
 import {
   type ComposerPasteResult,
   type ComposerSelection,
@@ -61,6 +62,7 @@ import { droppedFiles } from "../conversation/dropped-files";
 import { classicThreadRows, naturalThreadRows } from "../conversation/narration-rows";
 import { importPastedFiles, type PastePreview, pastePreviewTracker } from "../conversation/stores/composer-actions";
 import { createThreadQuestionCard } from "../conversation/ThreadQuestionCard";
+import { linesUntilTrace, type TurnStepLines } from "../conversation/turn-step-lines";
 import { createTurnSteps } from "../conversation/turn-steps";
 import { createTurnStreamHold } from "../conversation/turn-stream-hold";
 import { useTurnTrace } from "../conversation/turn-trace";
@@ -121,6 +123,7 @@ interface TasksViewProps {
   onOpenInChat?: ((task: AgentTask) => void) | undefined;
   sendShortcut?: SendShortcut | undefined;
   responseStyle?: ResponseStyle | undefined;
+  turnStepLines?: TurnStepLines | undefined;
 }
 
 interface PendingStart {
@@ -764,10 +767,12 @@ export function TasksView(props: TasksViewProps) {
       onSelectAgent: () => undefined,
       onOpenLink: (url) => props.onOpenLink(url),
     });
+    const stepLines = createMemo(() => linesUntilTrace(props.turnStepLines, messages, hosted()?.activeTurnId));
     const turnSteps = createTurnSteps({
       messages: () => messages,
-      lines: () => undefined,
+      lines: stepLines,
       activeTurnId: () => hosted()?.activeTurnId,
+      shownRows: shownMessages,
     });
     const turnTrace = useTurnTrace({
       turnSteps,
@@ -800,9 +805,13 @@ export function TasksView(props: TasksViewProps) {
     const readOnly = () => state.snapshots[task()?.agentId ?? ""]?.readOnly;
     const takesFiles = () => filesAccepted() && !readOnly() && hosted() !== null;
     const chatAction = () => (props.onOpenInChat ? () => void openInChat() : undefined);
-    const answerCard = (agentName: string) => {
+    const answerCard = (agent: AgentProfile) => {
       if (wait() !== "answer") return undefined;
-      return <TaskAnswerCard agentName={agentName} onAnswer={chatAction()} />;
+      return (
+        <CardAgent agent={agent}>
+          <TaskAnswerCard agentName={agent.name} onAnswer={chatAction()} />
+        </CardAgent>
+      );
     };
     createEffect(
       () => {
@@ -888,11 +897,12 @@ export function TasksView(props: TasksViewProps) {
                 return current ? props.onRespondApproval(current, decision) : false;
               }}
               waitsForAnswer={wait() === "answer"}
-              attention={answerCard(agent().name)}
+              attention={answerCard(agent())}
               stepsAbove={turnSteps.stepsAbove}
               factsAbove={turnSteps.factsAbove}
               traceAbove={turnTrace}
               activeSteps={turnSteps.activeSteps()}
+              latestStepInChat={turnSteps.latestStepInChat()}
               stepsOpenByDefault={showAgentSteps()}
               sendShortcut={props.sendShortcut}
               messageCard={questionCard}
