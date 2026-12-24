@@ -1,11 +1,5 @@
 import { INPUT_LIMITS } from "../input-limits";
-import {
-  isRoutineCalendar,
-  isRoutineEndTime,
-  isRoutineSchedule,
-  type RoutineCalendar,
-  type RoutineCalendarRun,
-} from "../ipc-routines";
+import { isRoutineCalendar, isRoutineSchedule, type RoutineCalendar, type RoutineCalendarRun } from "../ipc-routines";
 import { isDynamicRecord, isNumber, isString } from "../runtime-values";
 import {
   type AdminDecoder,
@@ -20,6 +14,7 @@ import {
   string,
   variant,
 } from "./admin-wire";
+import { endTime } from "./routine-end-times-v1";
 import { decodeTeamProtocolV2Json } from "./webrtc-framing";
 
 export const ROUTINE_CALENDAR_CAPABILITY = "routine-calendar-v1";
@@ -33,11 +28,6 @@ const timestamp = string(40);
 const schedule: AdminDecoder = (value) => {
   if (!isRoutineSchedule(value)) throw new Error("Invalid routine schedule.");
   return decodeTeamProtocolV2Json(value);
-};
-
-const endTime: AdminDecoder = (value) => {
-  if (!isRoutineEndTime(value)) throw new Error("Invalid routine end time.");
-  return value;
 };
 
 const owner = variant({
