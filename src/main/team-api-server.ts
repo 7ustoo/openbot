@@ -388,6 +388,7 @@ import { ANDROID_LIVE_ACTIVITY_PUSH_CAPABILITY } from "@openbot/contracts/team-p
 import { LIVE_VOICE_ACCOUNT_CAPABILITY } from "@openbot/contracts/team-protocol/live-voice-account-v1";
 import {
   LIVE_VOICE_CAPABILITY,
+  LIVE_VOICE_LANGUAGES_CAPABILITY,
   LIVE_VOICE_MODEL_CAPABILITY,
   LIVE_VOICE_THREADS_CAPABILITY,
 } from "@openbot/contracts/team-protocol/live-voice-v1";
@@ -4206,6 +4207,7 @@ export class TeamApiServer {
         if (
           capability === LIVE_VOICE_CAPABILITY ||
           capability === LIVE_VOICE_MODEL_CAPABILITY ||
+          capability === LIVE_VOICE_LANGUAGES_CAPABILITY ||
           capability === VOICE_AGENT_PREPARE_CAPABILITY
         )
           return this.#options.liveVoice !== undefined;

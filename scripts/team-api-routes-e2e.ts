@@ -638,6 +638,7 @@ import {
 } from "@openbot/contracts/team-protocol/live-voice-account-v1";
 import {
   LIVE_VOICE_CAPABILITY,
+  LIVE_VOICE_LANGUAGES_CAPABILITY,
   LIVE_VOICE_MODEL_CAPABILITY,
   LIVE_VOICE_THREADS_CAPABILITY,
   LIVE_VOICE_ROUTES,
@@ -25619,6 +25620,37 @@ try {
         startsAfterRefusedThreads === startsBeforeThread &&
         isDeepStrictEqual(callsOf("startLiveVoice").at(-1), [threadStart, null, bobId, bobId, false]),
       [summary(threadUnsupported), summary(badThread), callsOf("startLiveVoice").at(-1)],
+    );
+    const startsBeforeLanguages = starts();
+    const wrongLanguages = await Promise.all(
+      [["Thai"], ["th", 1], "th", Array.from({ length: 10 }, () => "th")].map((languages) =>
+        call("POST", LIVE_VOICE_ROUTES.start, {
+          token: bobToken,
+          ...v10,
+          json: { agentId: "agent-ada", sdp: "offer-without-sign-in", languages },
+        }),
+      ),
+    );
+    const startsAfterWrongLanguages = starts();
+    await call("POST", LIVE_VOICE_ROUTES.start, {
+      token: bobToken,
+      ...v10,
+      json: { agentId: "agent-ada", sdp: "offer-without-sign-in", languages: ["th", "en"] },
+    });
+    check(
+      "a member starts live voice with the languages that they speak, a protocol 9 peer does not see the choice, and a value that is no short list of codes starts no voice (#16958)",
+      list(field(current.body, "capabilities")).includes(LIVE_VOICE_LANGUAGES_CAPABILITY) &&
+        !list(field(compatibility.body, "capabilities")).includes(LIVE_VOICE_LANGUAGES_CAPABILITY) &&
+        wrongLanguages.every((response) => response.status === 400) &&
+        startsAfterWrongLanguages === startsBeforeLanguages &&
+        isDeepStrictEqual(callsOf("startLiveVoice").at(-1), [
+          { agentId: "agent-ada", sdp: "offer-without-sign-in", languages: ["th", "en"] },
+          null,
+          bobId,
+          bobId,
+          false,
+        ]),
+      [wrongLanguages.map(summary), callsOf("startLiveVoice").at(-1)],
     );
     const codexFailed = await call("POST", LIVE_VOICE_ROUTES.start, {
       token: bobToken,

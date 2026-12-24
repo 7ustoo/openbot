@@ -2202,22 +2202,24 @@ Network traffic can also occur when:
   text, as for a typed message, and no recording is kept. Recordings show in the Storage tab of
   **Server Settings**, where the user can delete them, and are part of a data export. A recording is
   deleted with the agent's or channel's data;
-- the user turns on Codex live voice in **Settings → Voice** and starts a voice conversation with an agent on
-  this computer, with any provider. OpenBot starts a separate Codex App Server process for the
-  session. The app window sends a WebRTC offer to it, and it opens a realtime voice session with
-  OpenAI through the user's own Codex sign-in: the agent's own Codex account for an agent on Codex,
-  else the default Codex sign-in. The microphone audio then goes from this computer to OpenAI, and the
-  spoken reply comes back, until the pane closes. OpenAI gets the voice instructions and the agent's
-  name. OpenBot does not send the chat history to the voice. The voice can answer simple questions
-  directly. These exchanges do not appear in the chat. For work or questions about the user's chat
-  or files, the voice sends the request to the agent. The request appears in the chat. The agent's
-  provider also gets recent lines from the call as context for the request. The agent's
-  text answer then goes to OpenAI to be spoken. OpenBot never reads the Codex credentials. The voice
-  transcript is not added to the chat; no recording is kept. OpenAI handles the audio and the text
-  under its own policy and the user's ChatGPT plan. The setting is saved in `speech-preference.json`
-  in the application data folder. It is off by default;
+- the user turns on Codex live voice in **Settings → Voice** and starts a voice conversation with an
+  agent on this computer, with any provider. OpenBot starts a separate Codex App Server process for the
+  session. The app window sends a WebRTC offer to it, and it opens a realtime voice session with OpenAI
+  through the user's own Codex sign-in: the agent's own Codex account for an agent on Codex, else the
+  default Codex sign-in. The microphone audio then goes from this computer to OpenAI, and the spoken
+  reply comes back, until the pane closes. OpenAI gets the voice instructions, the agent's name and the
+  names of the languages that the user speaks: the dictation language and the preferred languages in
+  **Settings → Voice**, or the languages of the app and the system if they are not only English. OpenBot does not send the chat
+  history to the voice. The voice can answer simple questions directly. These exchanges do not appear in
+  the chat. For work or questions about the user's chat or files, the voice sends the request to the
+  agent. The request appears in the chat. The agent's provider also gets recent lines from the call as
+  context for the request. The agent's text answer then goes to OpenAI to be spoken. OpenBot never reads
+  the Codex credentials. The voice transcript is not added to the chat; no recording is kept. OpenAI
+  handles the audio and the text under its own policy and the user's ChatGPT plan. The setting is saved
+  in `speech-preference.json` in the application data folder. It is off by default;
 - a member of a server that this computer hosts starts live voice in an agent's chat from their
-  desktop or phone. The member's device sends a WebRTC offer to this computer through the Team API,
+  desktop or phone, or in the web client. The member's device sends a WebRTC offer and the language codes of
+  the member (in the web client, the languages of the app and the browser) to this computer through the Team API,
   and OpenBot answers it as above, with the Codex sign-in of this computer: the call uses the ChatGPT
   account of the host owner. The microphone audio and the spoken reply then go directly between the
   member's device and OpenAI, not through this computer. Direct answers stay out of the chat.
