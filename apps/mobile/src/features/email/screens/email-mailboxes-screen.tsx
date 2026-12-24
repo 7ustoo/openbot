@@ -449,8 +449,8 @@ export function EmailMailboxesScreen() {
                   depth={entry.depth}
                   leading={<FolderGlyph icon={folder.icon} />}
                   label={folder.name}
-                  count={folder.unread}
-                  current={isCurrent(target)}
+                  count={entry.group ? undefined : folder.unread}
+                  current={entry.group ? undefined : isCurrent(target)}
                   editing={editing}
                   disclosure={{
                     shown: branched,
@@ -458,12 +458,16 @@ export function EmailMailboxesScreen() {
                     label: t("mobile.email.folders.children", { name: folder.name }),
                     onToggle: () => mailbox.toggleCollapsed(key),
                   }}
-                  menu={{
-                    label: t("mobile.email.side.more", { name: folder.name }),
-                    actions: folderMenuActions(entry, context),
-                    onAction: (id) => runFolderAction(id, entry, deps),
-                  }}
-                  onPress={() => choose(target)}
+                  menu={
+                    entry.group
+                      ? undefined
+                      : {
+                          label: t("mobile.email.side.more", { name: folder.name }),
+                          actions: folderMenuActions(entry, context),
+                          onAction: (id) => runFolderAction(id, entry, deps),
+                        }
+                  }
+                  onPress={() => (entry.group ? mailbox.toggleCollapsed(key) : choose(target))}
                 />
               );
             })}
