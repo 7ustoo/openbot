@@ -671,6 +671,11 @@ export const messages = {
   "error.backend.browserInputProtected": "Browserinvoer is beveiligd tijdens de verificatie.",
   "error.backend.browserScreenshotViewportCut":
     "De schermafbeelding kon niet de hele geëmuleerde viewport tonen, omdat de browserweergave tijdens het vastleggen van grootte veranderde. Maak de schermafbeelding opnieuw.",
+  "error.backend.browserTypingValueRefused":
+    "Het veld accepteerde de tekst niet en behield zijn waarde. Gebruik de notatie {format}.",
+  "error.backend.browserTypingReadOnly": "Het veld is alleen-lezen en behield zijn waarde.",
+  "error.backend.browserTypingValueChanged":
+    "De pagina heeft de waarde na het invoeren gewijzigd. Lees de waarde van het veld voordat je verdergaat.",
   "error.backend.mcpServerHttpCredentials":
     "De server antwoordde met {status}. Controleer de API-sleutel of andere inloggegevens.",
   "error.backend.mcpServerHttpUrl":
