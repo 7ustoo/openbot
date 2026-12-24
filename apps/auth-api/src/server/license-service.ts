@@ -1449,6 +1449,7 @@ function memberLimitView(
 }
 
 const PAYMENT_ACTION_CODES: ReadonlySet<string> = new Set([
+  "subscription_payment_intent_requires_action",
   "invoice_payment_intent_requires_action",
   "authentication_required",
 ]);

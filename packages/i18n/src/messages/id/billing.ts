@@ -177,6 +177,8 @@ export const messages = {
   },
   "billing.license.change.increase": "Anda membayar biaya pengguna tambahan untuk sisa bulan ini sekarang.",
   "billing.license.change.increaseYear": "Anda membayar biaya pengguna tambahan untuk sisa tahun ini sekarang.",
+  "billing.license.change.confirmPayment":
+    "Bank Anda harus mengonfirmasi pembayaran. Konfirmasikan di halaman yang terbuka. Setelah itu lisensi mendapat pengguna baru.",
   "billing.license.plan.teamDescription": "Team untuk {min} hingga {max} pengguna.",
   "billing.license.plan.yearDescription": "Bayar setahun dan hemat {percent}%.",
   "billing.license.plan.confirm": "Ganti paket",
