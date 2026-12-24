@@ -6210,7 +6210,10 @@ function linkSignIn(
       Deferred.await(page).pipe(Effect.map((verificationUrl): CliCodePrompt => ({ flow: "link", verificationUrl }))),
       done.pipe(
         Effect.as(null),
-        Effect.mapError((cause) => new CliCodeLoginFailed({ cause })),
+        Effect.mapError(
+          (error) =>
+            new CliCodeLoginFailed({ cause: error.cause instanceof ProviderSignInError ? error.cause : error }),
+        ),
       ),
     ).pipe(
       Effect.timeoutOrElse({ duration: PROMPT_TIMEOUT_MS, orElse: () => Effect.fail(noLink()) }),
