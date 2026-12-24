@@ -2207,6 +2207,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         return sameServerRecovery(server, next) ? current : current.map((item, at) => (at === index ? next : item));
       });
       connectionWaits.setResuming(hostId, resuming && status.phase !== "online");
+      connectionWaits.setConnecting(hostId, status.phase === "connecting");
       if (status.phase === "online") {
         connectionWaits.settle(hostId, null);
         resendFailedReads(hostId);
@@ -2760,6 +2761,15 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const actions = useMemo<MobileWorkspaceActions>(() => {
     const currentActiveServer = () =>
       serversRef.current.find((server) => server.id === activeServerIdRef.current) ?? EMPTY_SERVER;
+    const readyToCreate = async (serverId: string) => {
+      try {
+        await connectionWaits.whenReady(serverId);
+      } catch (error) {
+        if (!stoppedInBackground(error)) throw error;
+        await untilActive();
+        await connectionWaits.whenOnlineAgain(serverId);
+      }
+    };
     const currentPinnedAgentIds = () =>
       (activeServerIdRef.current ? preferencesRef.current[activeServerIdRef.current]?.pinned : null) ?? NO_IDS;
     const agentServerId = (agentId: string, targetServerId: string | undefined) => {
@@ -3149,6 +3159,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       },
       createAgent: async (input: NewAgentInput) => {
         const serverId = currentActiveServer().id;
+        if (serverId) await readyToCreate(serverId);
         const firstTask = input.firstTask?.trim() ?? "";
         const welcome = hasCapability(serverCapabilities.current, serverId, AGENT_WELCOME_CAPABILITY);
         const body = {
@@ -3179,6 +3190,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           TEAM_API_ROUTES.agents.all,
           decodeAgent,
           operation ? { ...body, operationId: operation.id } : body,
+          serverId,
         ).catch((error: unknown) => {
           operation?.failed();
           throw error;

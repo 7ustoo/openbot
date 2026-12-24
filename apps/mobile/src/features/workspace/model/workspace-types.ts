@@ -38,6 +38,7 @@ import type {
   AgentReasoningEffort,
   AgentSessionSettings,
   AgentSpeedSettings,
+  AgentStatus,
   AgentTask,
   AgentTaskInput,
   AgentTaskLimitSettings,
@@ -794,6 +795,7 @@ export interface MobileWorkspaceContextValue {
   giveEventRoutineSecretToAgent: (input: EventRoutineRef, serverId: string) => Promise<AgentWebhookSecret>;
   listEventActivity: (input: ListEventActivityInput, serverId: string) => Promise<EventActivity[]>;
   loadAgentModels: (serverId: string) => Promise<AgentModelOption[]>;
+  loadAgentStatus: (serverId: string) => Promise<AgentStatus>;
   loadAgentMemorySelection: (agentId: string, serverId: string) => Promise<AgentMemorySelectionState | null>;
   setAgentMemoryInclusion: (
     input: SetAgentMemoryInclusionInput,
