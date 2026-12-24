@@ -39,16 +39,23 @@ export function resolveSessionProxy(url: string): Effect.Effect<string> {
   );
 }
 
-const connectsDirectly = Effect.fn("ModelServerFetch.connectsDirectly")(function* (url: string) {
+type ModelServerRoute = "direct" | "proxy" | "unknown";
+
+const modelServerRoute = Effect.fn("ModelServerFetch.route")(function* (
+  url: string,
+): Effect.fn.Return<ModelServerRoute> {
   const addresses = yield* hostAddresses(new URL(url), systemAddressLookup).pipe(
     Effect.timeout(ADDRESS_LOOKUP_TIMEOUT_MS),
     Effect.catch(() => Effect.succeed<readonly string[]>([])),
   );
-  if (addresses.length > 0 && !addresses.some(isPublicAddress)) return true;
-  const rules = yield* resolveSessionProxy(url).pipe(
-    Effect.timeoutOrElse({ duration: PROXY_LOOKUP_TIMEOUT_MS, orElse: () => Effect.succeed("DIRECT") }),
+  if (addresses.length > 0 && !addresses.some(isPublicAddress)) return "direct";
+  return yield* resolveSessionProxy(url).pipe(
+    Effect.map((rules): ModelServerRoute => (rules === "DIRECT" ? "direct" : "proxy")),
+    Effect.timeoutOrElse({
+      duration: PROXY_LOOKUP_TIMEOUT_MS,
+      orElse: () => Effect.succeed<ModelServerRoute>("unknown"),
+    }),
   );
-  return rules === "DIRECT";
 });
 
 async function fetchBeforeDeadline(url: string, init: RequestInit): Promise<Response> {
@@ -62,8 +69,7 @@ async function fetchBeforeDeadline(url: string, init: RequestInit): Promise<Resp
   }
 }
 
-export async function modelServerFetch(url: string, init: RequestInit): Promise<Response> {
-  if (await Effect.runPromise(connectsDirectly(url))) return await fetch(url, init);
+async function fetchThroughProxy(url: string, init: RequestInit): Promise<Response> {
   let proxied: Response;
   try {
     proxied = await sessionFetch(url, init);
@@ -81,4 +87,11 @@ export async function modelServerFetch(url: string, init: RequestInit): Promise<
   } catch {
     return proxied;
   }
+}
+
+export async function modelServerFetch(url: string, init: RequestInit): Promise<Response> {
+  const route = await Effect.runPromise(modelServerRoute(url));
+  if (route === "direct") return await fetch(url, init);
+  if (route === "proxy") return await fetchThroughProxy(url, init);
+  return await Promise.any([fetch(url, init), fetchThroughProxy(url, init)]);
 }
