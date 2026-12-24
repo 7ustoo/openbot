@@ -225,6 +225,7 @@ function withEffort(
 function accountInPool(
   providers: AgentStatus["providers"],
   provider: AgentProviderId,
+  model: AgentModelId,
   picked: string | null | undefined,
 ): string | null | undefined {
   const pool = poolOf(providers, provider);
@@ -232,10 +233,10 @@ function accountInPool(
   const members = (providers?.find((status) => status.id === provider)?.accounts ?? []).filter((account) =>
     isPoolMember(account, provider, pool),
   );
-  const member =
-    members.find((account) => account.id === pool.inUse) ??
-    members.find((account) => account.state === "connected") ??
-    members[0];
+  const connected = members.filter((account) => account.state === "connected");
+  const listing = connected.filter((account) => account.models?.some((option) => option.id === model));
+  const usable = [listing, connected, members].find((accounts) => accounts.length > 0) ?? [];
+  const member = usable.find((account) => account.id === pool.inUse) ?? usable[0];
   return member?.id ?? picked;
 }
 
@@ -248,7 +249,7 @@ function pickedChoice(
 ): AgentModelChoice {
   const picked =
     accountId === undefined ? (provider === current.provider ? current.providerAccountId : undefined) : accountId;
-  const account = accountInPool(providers, provider, picked);
+  const account = accountInPool(providers, provider, model, picked);
   return {
     provider,
     model,
