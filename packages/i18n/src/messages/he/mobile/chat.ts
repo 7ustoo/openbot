@@ -560,6 +560,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "ממתין להודעה שלא נשלחה",
   "mobile.chat.outbox.retryHeld": "נסה שוב לשלוח את ההודעה שלא נשלחה",
   "mobile.chat.outbox.failed": "לא נשלח",
+  "mobile.chat.outbox.expired": "ההודעה הזו חיכתה יותר מ-24 שעות. לשלוח אותה עכשיו?",
+  "mobile.chat.outbox.sendNow": "שליחה עכשיו",
   "mobile.chat.outbox.cancelSend": "לא לשלוח",
   "mobile.chat.outbox.menuHint": "מציג את האפשרויות להודעה הזו.",
   "mobile.chat.outbox.unconfirmed":

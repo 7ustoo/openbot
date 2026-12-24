@@ -549,6 +549,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "보내지 못한 메시지를 기다리는 중",
   "mobile.chat.outbox.retryHeld": "보내지 못한 메시지 다시 시도",
   "mobile.chat.outbox.failed": "보내지 못함",
+  "mobile.chat.outbox.expired": "이 메시지는 24시간 넘게 대기했어요. 지금 보낼까요?",
+  "mobile.chat.outbox.sendNow": "지금 보내기",
   "mobile.chat.outbox.cancelSend": "보내지 않기",
   "mobile.chat.outbox.menuHint": "이 메시지의 옵션을 보여 줘요.",
   "mobile.chat.outbox.unconfirmed": "확인되지 않았어요. 채팅을 확인한 다음 메시지를 길게 눌러 수정하거나 취소하세요.",

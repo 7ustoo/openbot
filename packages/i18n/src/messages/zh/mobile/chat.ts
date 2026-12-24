@@ -543,6 +543,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "正在等待未发送的消息",
   "mobile.chat.outbox.retryHeld": "重试未发送的消息",
   "mobile.chat.outbox.failed": "发送失败",
+  "mobile.chat.outbox.expired": "这条消息已等待超过 24 小时。现在发送吗？",
+  "mobile.chat.outbox.sendNow": "立即发送",
   "mobile.chat.outbox.cancelSend": "取消发送",
   "mobile.chat.outbox.menuHint": "显示此消息的选项。",
   "mobile.chat.outbox.unconfirmed": "尚未确认。请先查看对话，然后长按该消息进行编辑或取消。",
