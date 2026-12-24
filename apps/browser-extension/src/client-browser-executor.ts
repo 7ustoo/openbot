@@ -998,32 +998,26 @@ const embeddedFrames = (frames: Map<string, Frame>) =>
     (frame) => frame.parent !== undefined && (frame.url.startsWith("about:") || isWebUrl(frame.url)),
   );
 
-const EXACT_MATCH = 0;
-const TEXT_NODE_MATCH = 2;
-
 type Purpose = "click" | "type" | "select";
 
 const searched = (purpose: Purpose) => (purpose === "select" ? "select" : INTERACTIVE);
 
-async function framesWith(
-  id: number,
-  target: ClientBrowserTarget,
-  purpose: Purpose,
-): Promise<{ frame: Frame; rank: number }[]> {
+async function framesWith(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame[]> {
   const frames = await listFrames(id);
   const deadline = Date.now() + FRAME_BUDGET_MS;
   const input = { target, focus: false, probe: true, interactive: searched(purpose), purpose };
-  const matches: { frame: Frame; rank: number }[] = [];
+  const exact: Frame[] = [];
+  const partial: Frame[] = [];
   let read = 0;
   for (const frame of embeddedFrames(frames)) {
     if (read === MAX_FRAMES || Date.now() > deadline) break;
     const box = await frameBox(id, frame, frames).catch(quiet);
     if (box && (box.width < 1 || box.height < 1)) continue;
     read += 1;
-    const value = await inPage(id, pageLocate, input, frame).catch(quiet);
-    if (value?.found === true && isNumber(value.rank)) matches.push({ frame, rank: value.rank });
+    const match = await inPage(id, pageLocate, input, frame).catch(quiet);
+    if (match?.usable === true) (match.exact === true ? exact : partial).push(frame);
   }
-  return matches;
+  return exact.length ? exact : partial;
 }
 
 async function targetFrame(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame | undefined> {
@@ -1031,17 +1025,14 @@ async function targetFrame(id: number, target: ClientBrowserTarget, purpose: Pur
   await attachForInput(id);
   const input = { target, focus: false, probe: true, interactive: searched(purpose), purpose };
   const top = await inPage(id, pageLocate, input);
-  if (isString(top.reason) || (top.found === true && top.rank !== TEXT_NODE_MATCH)) return undefined;
+  if (isString(top.reason) || (purpose === "select" ? top.usable : top.found) === true) return undefined;
   const matches = await framesWith(id, target, purpose);
-  const best = Math.min(...matches.map((match) => match.rank));
-  if (top.found === true && best > EXACT_MATCH) return undefined;
-  const chosen = matches.filter((match) => match.rank === best);
-  if (chosen.length > 1)
+  if (matches.length > 1)
     throw new BrowserCommandError(
       "failed",
-      `${targetWords(target)} matches elements in ${chosen.length} embedded frames. Use the ref from the snapshot.`,
+      `${targetWords(target)} matches elements in ${matches.length} embedded frames. Use the ref from the snapshot.`,
     );
-  return chosen[0]?.frame;
+  return matches[0];
 }
 
 async function frameSections(id: number, budget: { start: number; elements: number; text: number }) {
@@ -1972,17 +1963,7 @@ function pageLocate(input: {
       field.matches(`${fields}, [role=textbox], [role=combobox], [role=searchbox]`)
     );
   };
-  const fitsPurpose = (element: Element) => {
-    if (input.purpose === "select") return fieldOf(element) instanceof HTMLSelectElement;
-    if (input.purpose === "type") return takesText(element);
-    return (
-      element.matches(input.interactive) ||
-      fieldOf(element).matches(fields) ||
-      getComputedStyle(element).cursor === "pointer"
-    );
-  };
   let element: Element | null = null;
-  let rank = 0;
   if ("ref" in target) {
     const found = globalThis.openbotRefs?.get(target.ref)?.deref();
     element = found?.isConnected ? found : null;
@@ -2008,33 +1989,21 @@ function pageLocate(input: {
         if (settled || !element) element = candidate;
         if (settled) break;
       }
-      const better = !loose || (input.purpose === "type" && !takesText(loose) && takesText(candidate));
-      if (better && name.includes(wanted)) loose = candidate;
+      if (!loose && name.includes(wanted)) loose = candidate;
     }
     if (namedDropdown && shownName(namedDropdown).toLowerCase() === wanted) element ??= namedDropdown;
-    const exact = element;
-    const seeksField = input.purpose === "type" && !namedDropdown;
-    const needsField = () => seeksField && !(element && takesText(element));
-    if (!element || (needsField() && loose && takesText(loose))) element = loose;
-    let fits = element !== null && fitsPurpose(element);
-    if ((!element || needsField()) && document.body) {
+    element ??= loose;
+    if (!element && document.body) {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
         if (parent && visible(parent) && (node.textContent ?? "").toLowerCase().includes(wanted)) {
-          const candidate = parent.closest(input.interactive) ?? parent;
-          fits = fitsPurpose(candidate);
-          if (!element || (fits && !namedDropdown)) element = candidate;
-          if (fits) break;
+          element = parent.closest(input.interactive) ?? parent;
+          break;
         }
       }
     }
-    if (namedDropdown && !(element && takesText(element))) {
-      element = namedDropdown;
-      fits = true;
-    }
-    if (!fits) rank = 2;
-    else if (element !== exact) rank = 1;
+    if (namedDropdown && !(element && takesText(element))) element = namedDropdown;
   } else {
     element =
       document.elementsFromPoint(target.x, target.y).find((found) => found.localName !== "openbot-agent-overlay") ??
@@ -2046,7 +2015,22 @@ function pageLocate(input: {
     }
   }
   if (!element) return { found: false };
-  if (input.probe) return { found: true, rank };
+  if (input.probe) {
+    const plain = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+    const wanted = "text" in target ? plain(target.text) : null;
+    const probed = fieldOf(element);
+    const dropdown = probed instanceof HTMLSelectElement;
+    const labelled =
+      wanted === null ||
+      !probed.contains(element) ||
+      ["aria-label", "placeholder", "title"].some((name) => plain(probed.getAttribute(name)).includes(wanted));
+    const takes = dropdown || (takesText(element) && labelled);
+    return {
+      found: true,
+      usable: { click: true, type: takes, select: dropdown }[input.purpose],
+      exact: wanted === null || plain(nameOf(element)) === wanted,
+    };
+  }
   const field = fieldOf(element);
   globalThis.openbotField = new WeakRef(field);
   const opaque = (node: Element) =>

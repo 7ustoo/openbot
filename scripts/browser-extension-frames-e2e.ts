@@ -70,7 +70,7 @@ const framed = Bun.serve({
   fetch: () =>
     html(`<title>Report</title><table><tr><td>Quarterly report ${run}</td><td>42</td></tr></table>
 <button type="button" onclick="document.body.dataset.clicked='yes'">Export</button><a href="#updates">Email updates</a>
-<button type="button">Renew</button> <label>Size <select><option>Small</option><option>Large</option></select></label>
+<button type="button" onclick="document.body.dataset.dark='yes'">Dark</button> <label>Size <select><option>Small</option><option>Large</option></select></label>
 <input aria-label="Card number" autocomplete="cc-number"> <input aria-label="Email"> <input aria-label="Plan">
 <div contenteditable="true" aria-label="Comment" style="min-height:30px;border:1px solid #999"></div>
 <iframe title="Inner editor" srcdoc="<body contenteditable=true aria-label=Inner></body>" style="width:300px;height:60px"></iframe>`),
@@ -81,12 +81,16 @@ const top = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
   fetch: () =>
-    html(`<title>Outer ${run}</title><h1>Outer page</h1><p>Export notes are below.</p>
-<a href="#email">Email us</a> <label>Email <input id="email"></label> <a href="#size">Size guide</a> <a href="#policy">Comment policy</a>
-<p>Renew notes</p><div id="renew" style="cursor:pointer" onclick="this.dataset.clicked='yes'">Renew</div>
+    html(`<title>Outer ${run}</title><h1>Outer page</h1>
+<a href="#email">Email us</a> <a href="#size">Size guide</a>
 <select aria-label="Plan"><option>Free</option></select>
+<div id="dark" role="menuitemradio" onclick="this.dataset.clicked='yes'">Dark</div>
+<div id="darkroom" style="cursor:pointer" onclick="this.dataset.clicked='yes'">Darkroom project</div>
+<div role="button" tabindex="0">Draft</div>
+<div id="document" contenteditable="true">My draft text</div>
 <iframe src="${framedOrigin}/report" style="width:600px;height:240px;border:4px solid #888"></iframe>
-<iframe title="Text editor area" srcdoc="${editor}" style="width:600px;height:120px"></iframe>`),
+<iframe title="Text editor area" srcdoc="${editor}" style="width:600px;height:120px"></iframe>
+<iframe title="Help" srcdoc="<p>Export help</p>" style="width:300px;height:60px"></iframe>`),
 });
 const madePage = `<title>Made ${run}</title><p>Made report ${run}</p><button type="button" onclick="document.body.dataset.clicked='yes'">Approve</button>`;
 const OPENS: Record<string, string> = {
@@ -147,7 +151,9 @@ interface Report {
   ambiguous?: string;
   denied?: string;
   label?: string;
-  pointer?: string;
+  topItem?: string;
+  editor?: string;
+  frameContent?: string;
   dropdown?: string;
   frameSelect?: string;
   frameField?: string;
@@ -280,7 +286,7 @@ try {
     "A text or CSS target in the cross-origin frame asks the site approval for the frame origin.",
   );
 
-  report.ambiguous = await refused({ kind: "click", tabId, target: { css: "[contenteditable]" } });
+  report.ambiguous = await refused({ kind: "click", tabId, target: { css: "body[contenteditable]" } });
   assert.match(report.ambiguous, /embedded frames\. Use the ref/, "A target in more than one frame asks for a ref.");
 
   await worker.evaluate(`globalThis.deny = ${JSON.stringify(framedOrigin)}`);
@@ -291,17 +297,36 @@ try {
 
   report.label = await command({ kind: "type", tabId, target: { text: "Email" }, text: "a@b.c", submit: false });
   assert.equal(
-    await page.locator("#email").inputValue(),
-    "a@b.c",
-    "A labelled field of the top page wins over a field with the same name in the frame.",
+    await reportFrame.evaluate(() => document.querySelector<HTMLInputElement>("[aria-label=Email]")?.value),
+    "",
+    "Text for a match in the top page does not go into a frame field.",
   );
-
-  report.pointer = await command({ kind: "click", tabId, target: { text: "Renew" } });
+  report.topItem = await command({ kind: "click", tabId, target: { text: "Dark" } });
+  assert.deepEqual(
+    [
+      await page.locator("#dark").getAttribute("data-clicked"),
+      await page.locator("#darkroom").getAttribute("data-clicked"),
+      await reportFrame.evaluate(() => document.body.dataset.dark),
+    ],
+    ["yes", null, undefined],
+    "A click reaches the top-page item, not a later partial match or the frame button.",
+  );
+  report.editor = await command({ kind: "type", tabId, target: { text: "Draft" }, text: "New", submit: false });
   assert.equal(
-    await page.locator("#renew").getAttribute("data-clicked"),
-    "yes",
-    "A click reaches the pointer element of the top page, not the text before it or the frame button.",
+    await page.locator("#document").innerText(),
+    "My draft text",
+    "Text for a button does not replace an editor that contains its name.",
   );
+  const kept = await editorFrame.evaluate(() => document.body.innerText);
+  report.frameContent = await refused({
+    kind: "type",
+    tabId,
+    target: { text: "Hello frames" },
+    text: "New",
+    submit: false,
+  });
+  assert.match(report.frameContent, /No element matches/, "The content of a frame editor is not its name.");
+  assert.equal(await editorFrame.evaluate(() => document.body.innerText), kept, "The frame editor keeps its text.");
   report.dropdown = await refused({ kind: "type", tabId, target: { text: "Plan" }, text: "Pro", submit: false });
   assert.match(
     report.dropdown,
@@ -317,11 +342,7 @@ try {
   );
   const named = `Named ${run}`;
   report.frameField = await command({ kind: "type", tabId, target: { text: "Comment" }, text: named, submit: false });
-  assert.equal(
-    await commentText(),
-    named,
-    "A top-page link that contains the name does not hide a field in the frame.",
-  );
+  assert.equal(await commentText(), named, "Typing by name reached the editor in the frame.");
 
   await worker.evaluate(`globalThis.holdAt = ${JSON.stringify(framedOrigin)}`);
   const held = refused({ kind: "click", tabId, target: { text: "Export" } });
