@@ -375,7 +375,7 @@ import {
   MACHINE_RESOURCES_CAPABILITY,
   type MachineAlertEvent,
 } from "@openbot/contracts/team-protocol/machine-resources-v1";
-import { MCP_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-access-v1";
+import { GITHUB_AGENT_ACCESS_CAPABILITY, MCP_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-access-v1";
 import { MCP_MANY_SERVERS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-many-servers-v1";
 import { MEDIA_APPROVAL_CREDITS_CAPABILITY } from "@openbot/contracts/team-protocol/media-approval-credits-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
@@ -743,6 +743,7 @@ import { routeMcpSignInApp } from "./team-api/route-mcp-sign-in-app";
 import { routeMediaApprovalChoice } from "./team-api/route-media-approval-choice";
 import { routeMediaApprovalCredits } from "./team-api/route-media-approval-credits";
 import { routeMeetModel } from "./team-api/route-meet-model";
+import { routeMemberAccountUsage } from "./team-api/route-member-account-usage";
 import { routeMemberMessageStats } from "./team-api/route-member-message-stats";
 import { routeMemoryReview } from "./team-api/route-memory-review";
 import { routeMessageDelete } from "./team-api/route-message-delete";
@@ -1887,6 +1888,11 @@ export class TeamApiServer {
       if ((await routeProviderAccountCode(context, this.#options.providerAccounts)) === "handled") return;
       if ((await routeProviderUsageReset(context, this.#options.providerUsageResets)) === "handled") return;
       if ((await routeUsageCredits(context, this.#options.agents, this.#options.providerAccounts)) === "handled")
+        return;
+      if (
+        (await routeMemberAccountUsage(context, this.#options.agents, this.#options.providerAccounts, hidden)) ===
+        "handled"
+      )
         return;
       if ((await routeProviderSignOut(context, this.#options.providerSignOut)) === "handled") return;
       if (
@@ -4130,7 +4136,7 @@ export class TeamApiServer {
           return this.#options.mcpServers !== undefined && this.#options.mcpServerOwners !== undefined;
         if (capability === OPENBOT_MCP_CAPABILITY || capability === MCP_LINK_CHECK_CAPABILITY)
           return this.#options.openbotMcp !== undefined;
-        if (capability === MCP_ACCESS_CAPABILITY)
+        if (capability === MCP_ACCESS_CAPABILITY || capability === GITHUB_AGENT_ACCESS_CAPABILITY)
           return this.#options.mcpServers !== undefined && this.#options.mcpAccess !== undefined;
         if (capability === MCP_SIGN_IN_APP_CAPABILITY)
           return this.#options.mcpServers !== undefined && this.#options.mcpSignIns !== undefined;

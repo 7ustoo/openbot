@@ -147,6 +147,15 @@ const HERMES_TURNS = [
   { prompt: "PARTIAL", answerOptional: false, status: "completed", reply: PARTIAL_WITH_NOTICE, error: null },
 ] as const;
 
+const HERMES_ACCEPTED_MODEL = "openai-codex:gpt-6.2-astra";
+const HERMES_REFUSED_MODELS = {
+  "openai-codex:gpt-6.2-luna": "a model that Hermes does not know",
+  "openai-codex:gpt-6.2-sol": "a provider whose sign-in expired",
+  "openai-codex:gpt-6.2-terra": "a model change that was not confirmed",
+  "custom:removed:qwen": "a model of an endpoint that Hermes no longer has",
+};
+const HERMES_NEVER_ASKED_MODEL = "custom:removed:qwen";
+
 const HERMES_FAILURES = [
   ["context_overflow", "context_too_long"],
   ["model_not_found", "model_not_found"],
@@ -244,6 +253,13 @@ interface HermesCase {
   error: string | null;
 }
 
+interface HermesUnlistedModel {
+  flavor: string;
+  ranOn: string[];
+  sets: number;
+  refusals: Record<string, string | null>;
+}
+
 interface NextStepNotes {
   kind: string;
   desktop: string[];
@@ -291,9 +307,11 @@ interface Report {
     error: string | null;
   }[];
   hermesReasoningBlocks: HermesBlockCase[];
+  hermesUnlistedModels: HermesUnlistedModel[];
   relayPlanContinuation: RelayPlanContinuation | null;
   cursorPlanContinuation: RelayPlanContinuation | null;
   checkedRelay: RelayPlanContinuation | null;
+  antigravityStepList: RelayPlanContinuation | null;
 }
 
 const RELAY_AGENT_ID = "relay-agent";
@@ -301,6 +319,7 @@ const RELAY_MODEL = `${RELAY_AGENT_ID}/relay`;
 const RELAY_REQUEST = "DISPATCH the report job";
 const UNANSWERED_REQUEST = "Stay silent";
 const CURSOR_VERSION = "2026.12.02-5c6ebdc";
+const ANTIGRAVITY_VERSION = "1.6.1";
 const SETTLED = ["completed", "failed", "interrupted", "cancelled"];
 
 const unusedBrowserCall = () => Effect.die(new Error("Not used by this check."));
@@ -327,7 +346,7 @@ const noBrowser: AgentBrowserHost = {
 
 async function runRelayPlanContinuation(
   parent: string,
-  provider: "acp" | "cursor",
+  provider: "acp" | "cursor" | "antigravity",
   model: string,
   finishCheck = false,
 ): Promise<RelayPlanContinuation> {
@@ -339,9 +358,11 @@ async function runRelayPlanContinuation(
   await installFakeAgent(executable, "acp-plan-relay", {
     FAKE_LOG: log,
     FAKE_RELEASE: release,
-    FAKE_VERSION: CURSOR_VERSION,
+    FAKE_VERSION: provider === "antigravity" ? ANTIGRAVITY_VERSION : CURSOR_VERSION,
   });
   process.env.OPENBOT_CURSOR_PATH = executable;
+  process.env.OPENBOT_ANTIGRAVITY_PATH = executable;
+  process.env.GEMINI_HOME = join(root, "gemini");
   process.env.CURSOR_DATA_DIR = join(root, "cursor-data");
   const customAgents = new CustomAgentStore({ path: join(root, "agents.json"), cipher: xorCipher });
   await runCauseEffect(customAgents.load());
@@ -447,6 +468,11 @@ async function runRelayPlanContinuation(
       for (const kind of ["NOTES", "QUOTE", "PLAN", "PRICE"]) nextSteps.push(await readNotesTurns(kind));
       return { ...NOTHING_CONTINUED, nextSteps };
     }
+    if (provider === "antigravity") {
+      for (const kind of ["STEPS", "OPENSTEPS", "CLOSEDSTEPS", "CLOSEDWORKEDSTEPS", "WORKEDSTEPS", "RESULTSTEPS"])
+        nextSteps.push(await readNotesTurns(kind));
+      return { ...NOTHING_CONTINUED, nextSteps };
+    }
     const agent = await createAgent("Relay");
     const threadId = store.list().find((item) => item.id === agent.id)?.threadId;
     if (!threadId) throw new Error("The relay agent has no chat thread.");
@@ -549,10 +575,12 @@ const report: Report = {
   hermesFailures: [],
   cursorConnection: [],
   hermesReasoningBlocks: [],
+  hermesUnlistedModels: [],
   noWorkNotices: [],
   relayPlanContinuation: null,
   cursorPlanContinuation: null,
   checkedRelay: null,
+  antigravityStepList: null,
 };
 const clients: AgentClient[] = [];
 
@@ -747,6 +775,60 @@ try {
     assert.equal(cause, "network");
   }
 
+  for (const entry of HERMES_FLAVORS) {
+    const executable = join(root, `hermes-unlisted-${entry.name}`, "bin", "hermes");
+    const log = join(root, `hermes-unlisted-${entry.name}.jsonl`);
+    await installFakeAgent(executable, "hermes-unlisted-model", { FAKE_LOG: log });
+    const client = new AcpAgentClient({ executable, version: "0.23.5", source: "managed" }, 20_000, {
+      provider: entry.provider,
+      flavor: entry.flavor,
+      argv: ["acp"],
+      env: {},
+      label: HERMES_LABEL,
+      signInMessage: "Sign in to the fake Hermes.",
+    });
+    clients.push(client);
+    client.start();
+    const accepted = await startThread(client, { cwd: workspace, model: HERMES_ACCEPTED_MODEL });
+    const turns = [
+      await runTurn(client, accepted, { model: HERMES_ACCEPTED_MODEL, timeoutMs: 10_000 }),
+      await runTurn(client, accepted, { model: HERMES_ACCEPTED_MODEL, timeoutMs: 10_000 }),
+    ];
+    const refusals: HermesUnlistedModel["refusals"] = {};
+    for (const model of Object.keys(HERMES_REFUSED_MODELS)) {
+      const refused = await startThread(client, { cwd: workspace, model });
+      refusals[model] = await runTurn(client, refused, { model, timeoutMs: 10_000 }).then(
+        () => null,
+        (error: unknown) => String(error),
+      );
+    }
+    const allSets = await readJsonl<{ sessionId: string; value: string }>(log);
+    const sets = allSets.filter(({ sessionId }) => sessionId === accepted);
+    const probeSession = allSets.find(({ sessionId }) => sessionId.endsWith("-1"))?.sessionId;
+    report.hermesUnlistedModels.push({
+      flavor: entry.name,
+      ranOn: turns.map(({ reply }) => reply),
+      sets: sets.length,
+      refusals,
+    });
+    assert.deepEqual(
+      turns.map(({ status, reply }) => ({ status, reply })),
+      Array(2).fill({ status: "completed", reply: HERMES_ACCEPTED_MODEL }),
+      `${entry.name} Hermes: a model that the session leaves out runs when Hermes accepts it.`,
+    );
+    assert.equal(sets.length, 1, `${entry.name} Hermes: the next turn does not set the same model again.`);
+    assert.ok(
+      !allSets.some(({ sessionId, value }) => sessionId !== probeSession && value === HERMES_NEVER_ASKED_MODEL),
+      `${entry.name} Hermes: OpenBot does not ask for a model that Hermes would send to its default endpoint.`,
+    );
+    for (const [model, reason] of Object.entries(HERMES_REFUSED_MODELS))
+      assert.equal(
+        refusals[model],
+        `ProviderModelNotOfferedError: ${sourceText("error.provider.acpModelNotOffered", { provider: HERMES_LABEL, model })}`,
+        `${entry.name} Hermes: ${reason} keeps the clear message and can move to the backup.`,
+      );
+  }
+
   for (const flavor of NO_WORK_FLAVORS) {
     const client = new AcpAgentClient({ executable: hermes, version: "0.23.3", source: "managed" }, 20_000, {
       provider: "acp",
@@ -815,6 +897,17 @@ try {
   report.relayPlanContinuation = await runRelayPlanContinuation(root, "acp", RELAY_MODEL);
   report.checkedRelay = await runRelayPlanContinuation(root, "acp", RELAY_MODEL, true);
   report.cursorPlanContinuation = await runRelayPlanContinuation(root, "cursor", "relay");
+  report.antigravityStepList = await runRelayPlanContinuation(root, "antigravity", "relay");
+  for (const { kind, desktop, phone, preview } of report.antigravityStepList.nextSteps) {
+    const laterResult = new Map([
+      ["WORKEDSTEPS", "I marked OPS-12 as done."],
+      ["RESULTSTEPS", "The plan was updated on 3 May."],
+    ]).get(kind);
+    const shown = laterResult ? ["Part 1 is ready.", laterResult] : ["The notes say hello."];
+    assert.deepEqual(desktop, shown, `${kind}: the desktop chat shows the reply before the last step list.`);
+    assert.deepEqual(phone, shown, `${kind}: the phone chat shows the reply before the last step list.`);
+    assert.equal(preview, shown.at(-1), `${kind}: the preview shows the reply.`);
+  }
   for (const [provider, plan] of [
     ["Relay", report.relayPlanContinuation],
     ["Cursor", report.cursorPlanContinuation],
