@@ -242,9 +242,9 @@ async function extensionFiles(directory: string): Promise<{ names: string[]; tex
   let text = "";
   for (const folder of await readdir(directory).catch(() => [])) {
     if (!folder.startsWith("openbot-pi-")) continue;
-    for (const name of await readdir(join(directory, folder))) {
+    for (const name of await readdir(join(directory, folder)).catch(() => [])) {
       names.push(`${folder}/${name}`);
-      if (name.endsWith(".mjs")) text += await readFile(join(directory, folder, name), "utf8");
+      if (name.endsWith(".mjs")) text += await readFile(join(directory, folder, name), "utf8").catch(() => "");
     }
   }
   return { names, text };
