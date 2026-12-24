@@ -25,6 +25,7 @@ import {
   type AgentClient,
   type DiagnosticOrigin,
   MissingPiSessionError,
+  ProviderStoppedError,
   ProviderTurnActiveError,
   RequestTimeoutError,
 } from "./agent-client";
@@ -644,7 +645,11 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
             : this.#keptModelListing?.models;
           if (listed?.some((entry) => entry.model === model)) yield* this.#releaseIdle(live);
         }
-        const thread = yield* this.#thread(id, params);
+        const thread = yield* this.#thread(id, params).pipe(
+          Effect.mapError((failure) =>
+            method === "turn/start" && !this.#running ? this.#stoppedBeforeStart() : failure,
+          ),
+        );
         response = yield* thread.gate.withPermit(
           method === "turn/steer" ? this.#steer(thread, params) : this.#prompt(thread, params),
         );
@@ -687,6 +692,13 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     }
     return yield* providerSync(() => decoder(response));
   });
+
+  #stoppedBeforeStart(): ProviderClientOperationError {
+    const provider = agentProviderName(this.provider);
+    return providerFailure(
+      new ProviderStoppedError(provider, sourceText("error.provider.stoppedBeforeStart", { provider })),
+    );
+  }
 
   #requestTimeoutMs(): number {
     return this.options.requestTimeoutMs ?? PI_REQUEST_TIMEOUT_MS;

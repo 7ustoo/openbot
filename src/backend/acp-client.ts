@@ -55,7 +55,7 @@ import {
   listedEffort,
   modelsFromSessionSetup,
 } from "./acp-configuration";
-import { AcpConnection, type AcpConnectionOptions, type AcpFailureContext } from "./acp-connection";
+import { AcpConnection, type AcpConnectionOptions, type AcpFailureContext, isClosedConnection } from "./acp-connection";
 import {
   type AcpAgentRetryCause,
   type AcpCompactionNotice,
@@ -1902,9 +1902,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         );
       }
       const beforePrompt = method === "thread/start" || method === "thread/resume" || method === "turn/start";
-      return yield* providerFailure(
-        yield* transport.explainEnd(error, ended, beforePrompt ? "beforePrompt" : "request"),
-      );
+      const failure = yield* transport.explainEnd(error, ended, beforePrompt ? "beforePrompt" : "request");
+      const stoppedUnsent = method === "turn/start" && !this.running && isClosedConnection(failure);
+      return yield* providerFailure(stoppedUnsent ? this.#stoppedBeforeStart() : failure);
     }
   });
 

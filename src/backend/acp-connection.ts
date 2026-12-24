@@ -329,7 +329,7 @@ export class AcpConnection {
   }
 }
 
-function isClosedConnection(error: unknown): boolean {
+export function isClosedConnection(error: unknown): boolean {
   const message = error instanceof Error ? error.message : "";
   return message === "ACP connection closed" || message === "ACP client is not running.";
 }
