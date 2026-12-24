@@ -60,6 +60,7 @@ const MAC_WINDOW = { pid: 1, window_id: 2 };
 const MAC_POINT = { x: 3, y: 4 };
 const DESKTOP_POINT = { scope: "desktop", ...MAC_POINT };
 const DESKTOP_TARGET = { target: { kind: "desktop", display_id: "primary" }, ...MAC_POINT };
+const DESKTOP_FRAME = { coordinate_frame: "desktop", ...MAC_POINT };
 const WINDOW_TARGET = { target: { kind: "window", ...MAC_WINDOW }, ...MAC_POINT };
 const EXISTING_PROFILE = { ...MAC_WINDOW, strategy: { type: "existing_profile" } };
 const DESKTOP_STEPS = {
@@ -77,6 +78,17 @@ const MACOS_CALLS: { name: string; sent: DynamicRecord; reaches: DynamicRecord }
   },
   { name: "click", sent: DESKTOP_POINT, reaches: DESKTOP_POINT },
   { name: "click", sent: DESKTOP_TARGET, reaches: DESKTOP_TARGET },
+  { name: "click", sent: DESKTOP_FRAME, reaches: DESKTOP_FRAME },
+  {
+    name: "click",
+    sent: { ...DESKTOP_TARGET, element_token: "s:1" },
+    reaches: { ...DESKTOP_TARGET, element_token: "s:1", ...IN_FRONT },
+  },
+  {
+    name: "click",
+    sent: { ...DESKTOP_TARGET, ...MAC_WINDOW },
+    reaches: { ...DESKTOP_TARGET, ...MAC_WINDOW, ...IN_FRONT },
+  },
   { name: "click", sent: WINDOW_TARGET, reaches: { ...WINDOW_TARGET, ...IN_FRONT } },
   {
     name: "click",
