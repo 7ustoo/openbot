@@ -219,15 +219,33 @@ const SOURCE_AUTHORIZATION =
 const SOURCE_BEARER = /bearer[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
 const SOURCE_COOKIE = /(\bcookie["'`]?[ \t]*:[ \t]*["'`]?)([\w.-]{1,256}=[A-Za-z0-9%+/_-][^\r\n"'`$]{0,4096})/giu;
 const GENERATED_VALUE = /^(?=.{8})(?:.*\d|.*[a-z][A-Z])/u;
-const VARIABLE_REFERENCE = /^(?:\$\{[^}:]*\}|\$[A-Z_][A-Z0-9_]*|\{+[^{}]*\}+)$/u;
+const PASSWORD_PLACEHOLDER =
+  /^(?:\$\{[^}:]*\}|\$\([^)]*\)|\$[A-Za-z_]+|\{+[^{}]*\}+|%(?:\([^)]*\))?[a-z]|%[A-Za-z_]+%|\*+|pass|passwd|password)$/iu;
+const GENERIC_KEY_PREFIX = /^(?:sk[-_]|xai-|gh[oprsu]_)/u;
+const PEM_KEY_DATA = /[A-Za-z0-9+/=]{32}/u;
+const COOKIE_EXPIRY = /^\s*expires=/iu;
+
+function isPlainIdentifier(key: string): boolean {
+  return GENERIC_KEY_PREFIX.test(key) && !key.split(/[^A-Za-z0-9]+/u).some((part) => GENERATED_VALUE.test(part));
+}
+
+function hasWebhookToken(path: string): boolean {
+  return path
+    .split("/")
+    .some((part) => /^[\w-]{16,}$/u.test(part) && !/^\d+$/u.test(part) && GENERATED_VALUE.test(part));
+}
+
+function hasCookieValue(pairs: string): boolean {
+  return pairs
+    .split(";")
+    .some((pair) => !COOKIE_EXPIRY.test(pair) && GENERATED_VALUE.test(pair.slice(pair.indexOf("=") + 1).trim()));
+}
 
 function redactSourceKeyFormats(value: string): string {
   return value
-    .replace(PEM_PRIVATE_KEY, "[redacted]")
+    .replace(PEM_PRIVATE_KEY, (match: string) => (PEM_KEY_DATA.test(match) ? "[redacted]" : match))
     .replace(SOURCE_COOKIE, (match: string, label: string, pairs: string) =>
-      pairs.split(";").some((pair) => GENERATED_VALUE.test(pair.slice(pair.indexOf("=") + 1).trim()))
-        ? `${label}[redacted]`
-        : match,
+      hasCookieValue(pairs) ? `${label}[redacted]` : match,
     )
     .replace(SOURCE_AUTHORIZATION, (match: string, label: string, credential: string) =>
       GENERATED_VALUE.test(credential) ? `${label}[redacted]` : match,
@@ -236,10 +254,14 @@ function redactSourceKeyFormats(value: string): string {
       GENERATED_VALUE.test(credential) ? "[redacted]" : match,
     )
     .replace(URL_PASSWORD, (match: string, address: string) =>
-      VARIABLE_REFERENCE.test(match.slice(address.length)) ? match : `${address}[redacted]`,
+      PASSWORD_PLACEHOLDER.test(match.slice(address.length)) ? match : `${address}[redacted]`,
     )
-    .replace(WEBHOOK_URL_SECRET, "$1[redacted]")
-    .replace(KNOWN_SECRET_PREFIXES, "$1[redacted]")
+    .replace(WEBHOOK_URL_SECRET, (match: string, address: string) =>
+      hasWebhookToken(match.slice(address.length)) ? `${address}[redacted]` : match,
+    )
+    .replace(KNOWN_SECRET_PREFIXES, (match: string, before: string) =>
+      isPlainIdentifier(match.slice(before.length)) ? match : `${before}[redacted]`,
+    )
     .replace(JSON_WEB_TOKEN, "$1[redacted]");
 }
 

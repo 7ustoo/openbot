@@ -45,6 +45,13 @@ describe("repository files in GitHub replies", () => {
     ["mongod.yaml", "security:\n  authorization: enabled\nreplication:\n  replSetName: rs0\n"],
     ["README.md", "The server uses bearer authentication.\n"],
     ["compose.yaml", `DATABASE_URL: postgres://app:\${DB_PASSWORD}@db/app\n`],
+    ["db.py", 'url = "postgres://%s:%s@%s/%s"\nnamed = "postgres://%(user)s:%(password)s@db"\n'],
+    ["run.sh", 'psql "postgres://$user:$password@$host/$name"\n'],
+    ["docs/proxy.md", "Type an address such as socks5://user:password@host:1080.\n"],
+    ["pem.py", 'START = b"-----BEGIN PRIVATE KEY-----"\nEND = b"-----END PRIVATE KEY-----"\n'],
+    ["publish.py", "ghp_import.ghp_import(site)\n"],
+    ["net/socket.c", "struct sk_buff_head *queue = &sk->sk_receive_queue;\n"],
+    ["docs/slack.md", `https://hooks.slack.com/services/T00000000/B00000000/${"X".repeat(24)}\n`],
   ])("keeps %s exact", (path, text) => {
     const reply = readFile(path, text);
     expect(reply.text).toBe(text);
@@ -65,8 +72,9 @@ describe("repository files in GitHub replies", () => {
     ['"Authorization": "ApiKey abcdef1234567890"', '"Authorization": "[redacted]"'],
     ["curl -H 'X-Auth: Bearer 9f2b3c4d5e6f7a8b'", "curl -H 'X-Auth: [redacted]'"],
     ["Cookie: theme=dark; session=9f2b3c4d5e6f", "Cookie: [redacted]"],
+    ["key: sk-ant-api03-9f2b3c4d5e6f", "key: [redacted]"],
     ["postgres://app:s3cretpw@db/app", "postgres://app:[redacted]@db/app"],
-    ["https://hooks.slack.com/services/T01/B01/abcdef", "https://hooks.slack.com/services/[redacted]"],
+    ["https://hooks.slack.com/services/T01/B01/9f2b3c4d5e6f7a8b", "https://hooks.slack.com/services/[redacted]"],
   ])("masks the credential in %s", (line, expected) => {
     expect(readFile("docs/api.md", `${line}\n`).text).toBe(`${expected}\n`);
   });
