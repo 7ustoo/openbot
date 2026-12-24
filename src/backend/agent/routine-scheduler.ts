@@ -85,6 +85,7 @@ import {
   slowsRoutine,
 } from "./routine-failure-streak";
 import { isNoUpdateAnswer, quietRoutineRun } from "./routine-quiet-runs";
+import { routineRunAnswer } from "./routine-run-answer";
 import {
   COMPLETE_ROUTINE_TOOL,
   localTimezone,
@@ -142,6 +143,7 @@ export interface RoutineHooks {
   isRunning(): boolean;
   usageLimited(agentId: string, routineId: string): boolean;
   awaitsRecovery?(deliveryId: string): boolean;
+  continuedRunEnded?(deliveryId: string): void;
   hasOwnModel?(agentId: string, routineId: string): boolean;
   routineRunsOn?(agentId: string, routineId: string): RoutineRunsOn | null;
   signInFailed?(provider: AgentProviderId): void;
@@ -528,8 +530,9 @@ export class RoutineScheduler implements RoutineDueSource {
     const run = this.#routines.run(delivery.sender.runId);
     if (!run?.deliveryId) return null;
     if (!this.#endedWakes(run).some((wake) => wake.id === deliveryId)) return null;
-    const turnId = this.#mailbox.getDelivery(run.deliveryId)?.delivery.turnId;
-    const answer = turnId ? this.#routines.answerToHandOn(run.agentId, turnId)?.trim() : undefined;
+    const answer = routineRunAnswer(this.#mailbox.getDelivery(run.deliveryId), (turnId) =>
+      this.#routines.answerToHandOn(run.agentId, turnId),
+    )?.trim();
     return {
       status: run.status,
       error: run.error === null ? null : redactText(run.error),
@@ -1028,6 +1031,14 @@ export class RoutineScheduler implements RoutineDueSource {
     return cancelled;
   }
 
+  cancelRunOfDelivery(deliveryId: string): void {
+    const run = this.#routines.runForDelivery(deliveryId);
+    if (!run) return;
+    this.#cancelRun(run);
+    this.#hooks.emitQueue(run.agentId);
+    this.stateChanged(run.agentId);
+  }
+
   #cancelRun(run: RoutineRun): void {
     const current = this.#routines.run(run.id);
     if (!current || current.status === "succeeded" || current.status === "failed" || current.status === "cancelled")
@@ -1520,6 +1531,7 @@ export class RoutineScheduler implements RoutineDueSource {
     if (!run || run.status === "cancelled") return false;
     const status = routineStatusForDelivery(delivery);
     if (run.status === "needs-attention" && ["starting", "running"].includes(delivery.status)) return false;
+    if (run.status === "running" && delivery.status === "starting") return false;
     const error = status === "failed" ? failedRunReason(delivery.error, run) : delivery.error;
     if (run.status === status && run.error === error) return false;
     if (status === "queued") {
@@ -1536,7 +1548,11 @@ export class RoutineScheduler implements RoutineDueSource {
       if (failed) this.#settleFailure(failed);
       else if (status === "succeeded") this.#endFailureStreak(run);
     }
-    if (ENDED_RUN_STATUSES.has(status)) this.#wakeWaitsAfterRun(run);
+    if (ENDED_RUN_STATUSES.has(status)) {
+      this.#wakeWaitsAfterRun(run);
+      const continued = this.#mailbox.getDelivery(delivery.id)?.planContinuation !== undefined;
+      if (continued) this.#hooks.continuedRunEnded?.(delivery.id);
+    }
     return true;
   }
 
