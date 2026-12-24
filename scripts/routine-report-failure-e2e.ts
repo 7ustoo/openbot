@@ -2366,7 +2366,7 @@ try {
     ["LIMIT-ONCE-FILESAGAIN", "Files again after the limit", true],
   ] as const) {
     const paths = ["sales.jpg", "stock.jpg"].map((file) => join(checker.workspacePath, file));
-    for (const path of paths) await writeFile(path, `${marker} ${path}`);
+    for (const path of paths) await writeFile(path, marker);
     const answer = `Daily report for ${marker}.`;
     const filesAtLimit = createRoutine(
       checker.id,

@@ -340,19 +340,17 @@ export class RoutineCards {
   ) {
     const { agentId } = run;
     const threadId = route.sideThreadId ?? this.#store.ensureThreadIdNow(agentId);
-    const context = run.deliveryId ? this.#mailbox.getDelivery(run.deliveryId) : null;
-    const runTurn = context?.delivery.turnId;
+    const firstTurn = run.deliveryId && this.#mailbox.getDelivery(run.deliveryId)?.delivery.turnId;
     const reportId = routineReportMessageId(run.id);
-    const id = runTurn && answer.turnId && answer.turnId !== runTurn ? `${reportId}:reply:${answer.turnId}` : reportId;
+    const id =
+      firstTurn && answer.turnId && answer.turnId !== firstTurn ? `${reportId}:reply:${answer.turnId}` : reportId;
     const files = new Map<string, AttachmentSummary>();
     const staged: string[] = [];
     const answerTurn = worker.messages.filter(
       (message) => message.turnId === answer.turnId && message.author === "assistant",
     );
-    const cutTurnIds =
-      answer.turnId === runTurn
-        ? (context?.resumeAfterUsageLimit?.previousTurnIds ?? []).filter((turnId) => turnId !== runTurn)
-        : [];
+    const answered = answer.turnId ? this.#mailbox.deliveryForProviderMessage(agentId, answer.turnId) : null;
+    const cutTurnIds = (answered?.resumeAfterUsageLimit?.previousTurnIds ?? []).filter((id) => id !== answer.turnId);
     const originals = [...this.#filesOfCutTurns(agentId, cutTurnIds, answerTurn), ...answerTurn];
     const markReported = () => {
       worker.messages = worker.messages.map((message) => {
@@ -427,20 +425,21 @@ export class RoutineCards {
     turnIds: readonly string[],
     answerTurn: readonly ConversationMessage[],
   ): ConversationMessage[] {
-    const shown = new Set(
-      answerTurn.flatMap((message) => message.attachments ?? []).map((file) => this.#mailbox.attachmentSha256(file.id)),
-    );
-    return turnIds
-      .flatMap((turnId) => this.#store.database.readTurnAssistantMessages(agentId, turnId))
-      .flatMap((message) => {
-        const attachments = (message.attachments ?? []).filter((file) => {
-          const digest = this.#mailbox.attachmentSha256(file.id);
-          if (digest === null || shown.has(digest)) return false;
-          shown.add(digest);
-          return true;
-        });
+    const digestsOf = (messages: readonly ConversationMessage[]) =>
+      messages.flatMap((message) => message.attachments ?? []).map((file) => this.#mailbox.attachmentSha256(file.id));
+    const shown = new Set(digestsOf(answerTurn));
+    return turnIds.flatMap((turnId) => {
+      const messages = this.#store.database.readTurnAssistantMessages(agentId, turnId);
+      if (messages.some((message) => message.itemType === ROUTINE_REPORTED_ANSWER_ITEM_TYPE)) return [];
+      const added = messages.flatMap((message) => {
+        const attachments = (message.attachments ?? []).filter(
+          (file) => !shown.has(this.#mailbox.attachmentSha256(file.id)),
+        );
         return attachments.length ? [{ ...message, attachments }] : [];
       });
+      for (const digest of digestsOf(added)) shown.add(digest);
+      return added;
+    });
   }
 
   #publish(
