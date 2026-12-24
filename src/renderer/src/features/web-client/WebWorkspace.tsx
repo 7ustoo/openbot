@@ -447,6 +447,13 @@ import {
   createAgentConversationAccess,
   readerCanDeleteMessage,
 } from "../conversation/message-delete-access";
+import {
+  deliverPendingChannelSend,
+  forgetSendsOfRemovedServers,
+  moveHeldSendsToDrafts,
+  pendingSendAttachmentIds,
+  pendingSendServer,
+} from "../conversation/pending-send-link";
 import { createPromptSuggestionTracker } from "../conversation/prompt-suggestions";
 import { webEventRoutinesApi } from "../conversation/routine-webhooks-api";
 import { absentSentMessageIds } from "../conversation/stores/pending-send-store";
@@ -508,6 +515,7 @@ import {
   serverRotatesHostKey,
 } from "../servers/server-capabilities";
 import { createServerConnectionToast } from "../servers/server-connection-toast";
+import { offlineNextStep, serverLastOnline, trackServerLastOnline } from "../servers/server-last-online";
 import { createServerOpenTiming } from "../servers/server-open-timing";
 import { type HostPersonalityCalls, loadServerPersonality, serverResponseStyle } from "../servers/server-personality";
 import { serverWaveRunning, sweepToServer } from "../servers/server-sweep";
@@ -942,6 +950,39 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     }),
   );
   const server = createMemo(() => servers().find((item) => item.active));
+  createEffect(
+    () => ({ accountId: props.accountId, activeId: server()?.id, active: pendingSendServer(server()) }),
+    ({ accountId, activeId, active }) => {
+      controller.pendingSends.connect({
+        accountId,
+        server: (serverId) => (serverId === activeId ? active : { online: false, repeatSafe: null }),
+        send: (send) => {
+          const { channels } = workspace.runtime;
+          return send.channel && channels
+            ? deliverPendingChannelSend(channels.channelCommand, send)
+            : workspace.send(
+                send.target.agentId,
+                send.text,
+                pendingSendAttachmentIds(send),
+                send.draft.replyToMessageId,
+                send.clientMessageId,
+                send.voiceRecordingDraftId ?? undefined,
+                send.spoken,
+              );
+        },
+      });
+    },
+  );
+  trackServerLastOnline(() =>
+    workspace.state.hostsLoaded && !workspace.state.hostsError
+      ? servers().map(({ id, state }) => ({ id, online: state === "online" }))
+      : null,
+  );
+  forgetSendsOfRemovedServers(controller.pendingSends, () =>
+    workspace.state.hostsLoaded && !workspace.state.hostsError
+      ? { accountId: props.accountId, serverIds: workspace.state.hosts.map((host) => host.hostId) }
+      : null,
+  );
   const agentHost = createMemo((): FirstAgentHost | undefined => {
     const active = server();
     return active && servers().length > 1 ? { kind: "server", name: active.name } : undefined;
@@ -4167,19 +4208,23 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const unavailable = async (): Promise<never> => {
     throw new Error(t("webClient.error.desktopOnly"));
   };
+  const memberComputerOffline = () =>
+    workspace.state.hostOffline && workspace.state.host !== null && workspace.state.host.hosted !== true;
   const connectionDetail = () => {
     if (workspace.state.hostedSleep === "sleeping" || workspace.state.hostedIssue || hostUpdating()) return null;
-    if (workspace.state.hostOffline && workspace.state.host && workspace.state.host.hosted !== true)
+    if (memberComputerOffline())
       return {
-        message: t("server.connection.computerOffline", { name: workspace.state.host.name }),
+        message: t("server.connection.offlineReason"),
         reference: workspace.state.connectionError?.reference ?? null,
       };
     return workspace.state.connectionError ?? null;
   };
-  const unreachableNextStep = () =>
-    connectionPhase() === "waiting" && !workspace.state.hostOffline && workspace.state.host?.hosted !== true
+  const connectionNextStep = () => {
+    if (memberComputerOffline()) return hostUpdating() ? null : offlineNextStep(server()?.role);
+    return connectionPhase() === "waiting" && !workspace.state.hostOffline && workspace.state.host?.hosted !== true
       ? t("server.connection.unreachableHint")
       : null;
+  };
   const frameConnecting = () =>
     connectionShown() &&
     !fullWindowLoading() &&
@@ -4232,7 +4277,10 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         start={workspace.state.hostedStart}
         updateVersion={workspace.state.hostRestart?.version ?? null}
         detail={connectionDetail()?.message ?? null}
-        nextStep={unreachableNextStep()}
+        nextStep={connectionNextStep()}
+        lastOnline={workspace.state.hostOffline ? serverLastOnline(server()?.id ?? "") : null}
+        waitingMessages={controller.pendingSends.heldCount(server()?.id ?? "")}
+        onEditWaiting={() => moveHeldSendsToDrafts(controller, server()?.id ?? "")}
         reference={connectionDetail()?.reference ?? null}
         phase={phase()}
         remainingSeconds={

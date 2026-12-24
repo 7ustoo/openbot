@@ -98,6 +98,7 @@ export const messages = {
   "composer.attachment.attachAgain": "Anexar {name} de novo",
   "composer.placeholder.hostSetup": "Conclua a configuração do provedor no seu computador anfitrião para começar",
   "composer.placeholder.connectHost": "Conecte-se ao seu computador anfitrião para começar",
+  "composer.placeholder.sendLater": "Escreva uma mensagem. Ela será enviada quando {server} voltar",
   "composer.placeholder.hostSleeping": "Este servidor está em repouso. Pressione uma tecla ou clique para acordá-lo",
   "composer.placeholder.hostWaking": "Acordando o servidor…",
   "composer.placeholder.cliSetup": "Termine a configuração da CLI do agente para começar",

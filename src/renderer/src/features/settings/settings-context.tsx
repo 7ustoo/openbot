@@ -752,6 +752,18 @@ const Settings = createSimpleContext({
         .catch(() => undefined);
     });
 
+    async function turnOnKeepAwake(): Promise<boolean> {
+      keepAwakeChanged = true;
+      try {
+        const preference = await settingsPort().setAppBehaviorPreference({ keepAwake: true });
+        setGeneralField("keepAwake", preference.keepAwake);
+        return preference.keepAwake === true;
+      } catch (error) {
+        showSaveFailure(error);
+        return false;
+      }
+    }
+
     const sendTestNotification = () => settingsPort().notifications.test();
     const openNotificationSettings = () => settingsPort().notifications.openSettings();
 
@@ -764,6 +776,7 @@ const Settings = createSimpleContext({
       generalSettings,
       builtInDisplayGeometry,
       updateGeneralSettings,
+      turnOnKeepAwake,
       sendTestNotification,
       openNotificationSettings,
       agentAutoApproves,

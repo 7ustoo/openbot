@@ -557,6 +557,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "送信されなかったメッセージを待っています",
   "mobile.chat.outbox.retryHeld": "送信されなかったメッセージを再試行",
   "mobile.chat.outbox.failed": "未送信",
+  "mobile.chat.outbox.expired": "このメッセージは24時間以上待っていました。今すぐ送信しますか？",
+  "mobile.chat.outbox.sendNow": "今すぐ送信",
   "mobile.chat.outbox.cancelSend": "送信しない",
   "mobile.chat.outbox.menuHint": "このメッセージのオプションを表示します。",
   "mobile.chat.outbox.unconfirmed":

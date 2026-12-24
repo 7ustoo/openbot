@@ -130,6 +130,13 @@ export const messages = {
   "settings.keepAwake.title": "Computer wach halten",
   "settings.keepAwake.description":
     "Routinen laufen pünktlich, solange der Computer am Strom hängt. Der Bildschirm kann sich trotzdem ausschalten.",
+  "settings.keepAwakeOffer.title": "Computer wach halten, solange er am Strom ist?",
+  "settings.keepAwakeOffer.body":
+    "Dein Smartphone und Mitglieder erreichen deine Agenten nur, solange dieser Computer wach ist. Der Bildschirm kann sich weiterhin ausschalten. Im Akkubetrieb oder mit geschlossenem Deckel kann der Computer trotzdem in den Ruhezustand gehen.",
+  "settings.keepAwakeOffer.accept": "Wach halten",
+  "settings.keepAwakeOffer.decline": "Nein, danke",
+  "settings.keepAwakeOffer.accepted":
+    "Dieser Computer bleibt wach, solange er am Strom ist. Du kannst das unter Einstellungen > Allgemein ändern.",
   "settings.keepAwakeOnBattery.title": "Auch im Akkubetrieb",
   "settings.keepAwakeOnBattery.description":
     "Den Computer auch im Akkubetrieb wach halten. Der Akku entlädt sich schneller.",

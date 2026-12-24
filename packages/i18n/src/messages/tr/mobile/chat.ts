@@ -558,6 +558,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "Gönderilemeyen mesajı bekliyor",
   "mobile.chat.outbox.retryHeld": "Gönderilemeyen mesajı yeniden dene",
   "mobile.chat.outbox.failed": "Gönderilmedi",
+  "mobile.chat.outbox.expired": "Bu mesaj 24 saatten uzun süre bekledi. Şimdi gönderilsin mi?",
+  "mobile.chat.outbox.sendNow": "Şimdi gönder",
   "mobile.chat.outbox.cancelSend": "Gönderme",
   "mobile.chat.outbox.menuHint": "Bu mesajın seçeneklerini gösterir.",
   "mobile.chat.outbox.unconfirmed":

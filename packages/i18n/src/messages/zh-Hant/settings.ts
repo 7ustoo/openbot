@@ -122,6 +122,12 @@ export const messages = {
   "settings.showInDock.description": "關閉後，只有在 OpenBot 視窗開啟時，Dock 中才會顯示圖示。",
   "settings.keepAwake.title": "讓這台電腦保持喚醒",
   "settings.keepAwake.description": "電腦接通電源時，自動化任務會按時執行。顯示器仍可關閉。",
+  "settings.keepAwakeOffer.title": "接通電源時讓這台電腦保持喚醒嗎？",
+  "settings.keepAwakeOffer.body":
+    "只有這台電腦處於喚醒狀態時，你的手機和成員才能聯絡你的智慧體。顯示器仍可關閉。使用電池或合上蓋子時，電腦仍可能休眠。",
+  "settings.keepAwakeOffer.accept": "保持喚醒",
+  "settings.keepAwakeOffer.decline": "不用了",
+  "settings.keepAwakeOffer.accepted": "接通電源時，這台電腦會保持喚醒。你可以在「設定」>「通用」中更改。",
   "settings.keepAwakeOnBattery.title": "使用電池時也保持喚醒",
   "settings.keepAwakeOnBattery.description": "使用電池供電時也讓電腦保持喚醒。電池耗電會更快。",
   "settings.restoreWorkspace.title": "啟動時回到上次的工作區",

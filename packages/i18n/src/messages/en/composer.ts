@@ -92,6 +92,7 @@ export const messages = defineMessages("composer", {
   "composer.attachment.attachAgain": "Attach {name} again",
   "composer.placeholder.hostSetup": "Complete provider setup on your host to start",
   "composer.placeholder.connectHost": "Connect to your host to start",
+  "composer.placeholder.sendLater": "Write a message. It is sent when {server} is back",
   "composer.placeholder.hostSleeping": "This server is asleep. Press a key or click to wake it",
   "composer.placeholder.hostWaking": "Waking the server…",
   "composer.placeholder.cliSetup": "Complete agent CLI setup to start",

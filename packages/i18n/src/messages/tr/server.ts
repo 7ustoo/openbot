@@ -26,6 +26,17 @@ export const messages = {
   "server.connection.loadingHint": "Bu sunucu yüklenirken başka bir sunucu seçebilirsiniz.",
   "server.connection.cachedHint":
     "Yüklenen içerik ve taslaklar korunur. Sunucu işlemleri yeniden bağlandıktan sonra devam eder.",
+  "server.connection.waitingMessages": {
+    one: "{name} geri geldiğinde {count} mesaj gönderilecek.",
+    other: "{name} geri geldiğinde {count} mesaj gönderilecek.",
+  },
+  "server.connection.editWaiting": "Taslaklara taşı",
+  "server.connection.offlineReason":
+    "Bilgisayar muhtemelen uyku modunda veya kapalı ya da OpenBot o bilgisayarda kapatılmış. Geri geldiğinde OpenBot otomatik olarak yeniden bağlanır.",
+  "server.connection.offlineOwnerStep":
+    "Mac veya Windows bilgisayarsa OpenBot ayarlarında “{setting}” seçeneğini açın. “{publish}” seçeneğinin açık olduğundan da emin olun.",
+  "server.connection.offlineMemberStep": "Çevrimdışı kalırsa sahibinden bilgisayarı başlatmasını isteyin.",
+  "server.connection.lastOnline": "Son çevrimiçi: {time}",
   "server.connection.computerOffline":
     "{name} çevrimdışı. Bilgisayarının açık olduğundan, OpenBot'un açık olduğundan ve Sunucu ayarları > Üyeler bölümünde Bu sunucuyu yayımla seçeneğinin etkin olduğundan emin olun.",
   "server.connection.conversationFailed": "Konuşma yüklenemedi. Tekrar deneyin.",

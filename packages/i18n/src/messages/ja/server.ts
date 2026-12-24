@@ -26,6 +26,14 @@ export const messages = {
   "server.connection.loadingHint": "このサーバーの読み込み中に、別のサーバーを選択できます。",
   "server.connection.cachedHint":
     "読み込み済みのコンテンツと下書きは保持されます。再接続後にサーバーの操作が再開されます。",
+  "server.connection.waitingMessages": { other: "{name} が復帰したら {count} 件のメッセージを送信します。" },
+  "server.connection.editWaiting": "下書きに移動",
+  "server.connection.offlineReason":
+    "コンピュータがスリープ中か電源オフ、または OpenBot が閉じている可能性があります。復帰すると OpenBot が自動的に再接続します。",
+  "server.connection.offlineOwnerStep":
+    "Mac または Windows の場合は、そのコンピュータの OpenBot の設定で「{setting}」をオンにしてください。「{publish}」がオンになっていることも確認してください。",
+  "server.connection.offlineMemberStep": "オフラインのままの場合は、所有者に起動を依頼してください。",
+  "server.connection.lastOnline": "最終オンライン: {time}",
   "server.connection.computerOffline":
     "{name} はオフラインです。そのコンピューターの電源が入っていて OpenBot が開いていること、また「サーバーの設定」>「メンバー」で「このサーバーを公開」がオンになっていることを確認してください。",
   "server.connection.conversationFailed": "会話を読み込めませんでした。もう一度お試しください。",

@@ -6,12 +6,16 @@ import {
   type AvatarImageInput,
   type CentralAuthState,
   keepUsageCredits,
+  LOCAL_SERVER_ID,
   withReadCredits,
 } from "@openbot/contracts/ipc";
 import { currentText } from "@openbot/ui/text";
 import { createMemo, createSignal, createStore, flush, onCleanup, onSettled } from "solid-js";
 import { type DesktopAnalyticsProperties, desktopAnalytics } from "../../analytics";
 import { createSimpleContext } from "../../simple-context";
+import { clearSavedSends } from "../conversation/stores/pending-send-storage";
+import { clearServerLastOnline } from "../servers/server-last-online";
+import { requestKeepAwakeOffer } from "../settings/keep-awake-offer";
 import { accountPort } from "./account-port";
 
 type MobileConnectAction = DesktopAnalyticsProperties<"mobile_connect_action">["action"];
@@ -156,6 +160,8 @@ const Auth = createSimpleContext({
       try {
         const state = await accountPort().auth.logout();
         analytics.track("account_sign_out", { result: "succeeded" });
+        clearSavedSends();
+        clearServerLastOnline();
         applyCentralAuthState(state);
       } catch (error) {
         analytics.track("account_sign_out", {
@@ -267,8 +273,9 @@ const Auth = createSimpleContext({
       const known = knownMobileDevices;
       if (known?.serverId === serverId) {
         for (const id of ids) {
-          if (!known.ids.has(id))
-            desktopAnalytics.track("mobile_connect_action", { action: "connected", result: "succeeded" });
+          if (known.ids.has(id)) continue;
+          desktopAnalytics.track("mobile_connect_action", { action: "connected", result: "succeeded" });
+          if (serverId === LOCAL_SERVER_ID) requestKeepAwakeOffer();
         }
       }
       knownMobileDevices = { serverId, ids };

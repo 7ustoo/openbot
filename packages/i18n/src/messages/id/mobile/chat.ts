@@ -579,6 +579,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "Menunggu pesan yang tidak terkirim",
   "mobile.chat.outbox.retryHeld": "Coba kirim ulang pesan yang tidak terkirim",
   "mobile.chat.outbox.failed": "Tidak terkirim",
+  "mobile.chat.outbox.expired": "Pesan ini sudah menunggu lebih dari 24 jam. Kirim sekarang?",
+  "mobile.chat.outbox.sendNow": "Kirim sekarang",
   "mobile.chat.outbox.cancelSend": "Jangan kirim",
   "mobile.chat.outbox.menuHint": "Menampilkan opsi untuk pesan ini.",
   "mobile.chat.outbox.unconfirmed":

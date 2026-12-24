@@ -91,6 +91,7 @@ export const messages = {
   "composer.attachment.attachAgain": "לצרף שוב את {name}",
   "composer.placeholder.hostSetup": "יש להשלים את הגדרת הספק במארח כדי להתחיל",
   "composer.placeholder.connectHost": "יש להתחבר למארח כדי להתחיל",
+  "composer.placeholder.sendLater": "אפשר לכתוב הודעה. היא תישלח כאשר {server} יחזור",
   "composer.placeholder.hostSleeping": "השרת במצב שינה. אפשר ללחוץ על מקש או ללחוץ כדי להעיר אותו",
   "composer.placeholder.hostWaking": "מעיר את השרת…",
   "composer.placeholder.cliSetup": "יש להשלים את הגדרת ה-CLI של הסוכן כדי להתחיל",

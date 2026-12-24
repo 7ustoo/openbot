@@ -661,6 +661,7 @@ export function decodeAppBehaviorPreference(value: unknown): AppBehaviorPreferen
     showInDock: nullableBoolean(preference, "showInDock"),
     keepAwake: nullableBoolean(preference, "keepAwake"),
     keepAwakeOnBattery: nullableBoolean(preference, "keepAwakeOnBattery"),
+    keepAwakeOfferAnswered: nullableBoolean(preference, "keepAwakeOfferAnswered"),
     quitGuard: decodeQuitGuard(preference.quitGuard),
     useGpu: nullableBoolean(preference, "useGpu"),
     useGpuAtStart: nullableBoolean(preference, "useGpuAtStart"),

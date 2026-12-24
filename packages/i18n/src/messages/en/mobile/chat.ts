@@ -581,6 +581,8 @@ export const messages = defineMessages("mobile.chat", {
   "mobile.chat.outbox.waitingForFailed": "Waits for the message that was not sent",
   "mobile.chat.outbox.retryHeld": "Retry the message that was not sent",
   "mobile.chat.outbox.failed": "Not sent",
+  "mobile.chat.outbox.expired": "This message waited for more than 24 hours. Send it now?",
+  "mobile.chat.outbox.sendNow": "Send now",
   "mobile.chat.outbox.cancelSend": "Don't send",
   "mobile.chat.outbox.menuHint": "Shows the options for this message.",
   "mobile.chat.outbox.unconfirmed":

@@ -91,6 +91,14 @@ export const messages = {
   "server.connection.loadingHint": "Anda dapat memilih server lain saat server ini dimuat.",
   "server.connection.cachedHint":
     "Konten yang sudah dimuat dan draf tetap disimpan. Tindakan server akan dilanjutkan setelah terhubung kembali.",
+  "server.connection.waitingMessages": { other: "{count} pesan akan dikirim saat {name} kembali." },
+  "server.connection.editWaiting": "Pindahkan ke draf",
+  "server.connection.offlineReason":
+    "Komputer mungkin sedang tidur atau mati, atau OpenBot ditutup di komputer itu. OpenBot terhubung lagi secara otomatis saat komputer kembali.",
+  "server.connection.offlineOwnerStep":
+    "Jika itu komputer Mac atau Windows, aktifkan “{setting}” di pengaturan OpenBot-nya. Pastikan juga “{publish}” aktif.",
+  "server.connection.offlineMemberStep": "Jika tetap offline, minta pemiliknya untuk menyalakannya.",
+  "server.connection.lastOnline": "Terakhir online: {time}",
   "server.connection.computerOffline":
     "{name} sedang offline. Pastikan komputernya menyala, OpenBot terbuka, dan Publikasikan server ini aktif di Pengaturan server > Anggota.",
   "server.connection.conversationFailed": "Gagal memuat percakapan. Coba lagi.",

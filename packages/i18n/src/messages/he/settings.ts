@@ -123,6 +123,12 @@ export const messages = {
   "settings.showInDock.description": "כשהאפשרות כבויה, סמל ה-Dock מוצג רק כשחלון של OpenBot פתוח.",
   "settings.keepAwake.title": "השארת המחשב הזה ער",
   "settings.keepAwake.description": "שגרות רצות בזמן כשהמחשב מחובר לחשמל. התצוגה עדיין יכולה להיכבות.",
+  "settings.keepAwakeOffer.title": "להשאיר את המחשב הזה ער כשהוא מחובר לחשמל?",
+  "settings.keepAwakeOffer.body":
+    "הטלפון שלך והחברים יכולים להגיע לסוכנים שלך רק כשהמחשב הזה ער. המסך עדיין יכול להיכבות. על סוללה או כשהמכסה סגור, המחשב עדיין יכול לעבור למצב שינה.",
+  "settings.keepAwakeOffer.accept": "להשאיר ער",
+  "settings.keepAwakeOffer.decline": "לא, תודה",
+  "settings.keepAwakeOffer.accepted": "המחשב הזה נשאר ער כשהוא מחובר לחשמל. אפשר לשנות זאת בהגדרות > כללי.",
   "settings.keepAwakeOnBattery.title": "גם על סוללה",
   "settings.keepAwakeOnBattery.description": "השארת המחשב ער גם בעבודה על סוללה. הסוללה מתרוקנת מהר יותר.",
   "settings.restoreWorkspace.title": "שחזור סביבת העבודה האחרונה בהפעלה",

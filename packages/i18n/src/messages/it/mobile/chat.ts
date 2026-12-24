@@ -571,6 +571,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "In attesa del messaggio non inviato",
   "mobile.chat.outbox.retryHeld": "Riprova il messaggio non inviato",
   "mobile.chat.outbox.failed": "Non spedito",
+  "mobile.chat.outbox.expired": "Questo messaggio ha atteso più di 24 ore. Inviarlo ora?",
+  "mobile.chat.outbox.sendNow": "Invia ora",
   "mobile.chat.outbox.cancelSend": "Non inviarlo",
   "mobile.chat.outbox.menuHint": "Mostra le opzioni di questo messaggio.",
   "mobile.chat.outbox.unconfirmed":

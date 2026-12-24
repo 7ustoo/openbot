@@ -25,7 +25,9 @@ import { useChannels } from "./features/channels/channels-context";
 import { WorkspaceChannelConversation } from "./features/channels/WorkspaceChannelConversation";
 import { ConnectorsProvider } from "./features/connectors/connectors-context";
 import { useConversation } from "./features/conversation/conversation-context";
+import { useConversationController } from "./features/conversation/conversation-controller-context";
 import { useDirectMessages } from "./features/conversation/direct-messages-context";
+import { moveHeldSendsToDrafts } from "./features/conversation/pending-send-link";
 import { WorkspaceConversation } from "./features/conversation/WorkspaceConversation";
 import { WorkspaceDirectConversation } from "./features/conversation/WorkspaceDirectConversation";
 import { useCustomAgentUsagePolling } from "./features/custom-agents/custom-agent-usage-polling";
@@ -45,6 +47,7 @@ import { createRemoteSyncMarks } from "./features/servers/remote-sync-marks";
 import { renewServerPlan } from "./features/servers/server-actions";
 import { serverCanAdminister, serverConnectionBlocked } from "./features/servers/server-capabilities";
 import { createServerConnectionToast } from "./features/servers/server-connection-toast";
+import { offlineNextStep, serverLastOnline, trackServerLastOnline } from "./features/servers/server-last-online";
 import { useServerScope } from "./features/servers/server-scope";
 import { serverWaveRunning } from "./features/servers/server-sweep";
 import { useServerSwitch } from "./features/servers/server-switch";
@@ -52,9 +55,11 @@ import { followsServerUpdate, ServerUpdateDialogHost, serverUpdateBadge } from "
 import { useServers } from "./features/servers/servers-context";
 import { serversPort } from "./features/servers/servers-port";
 import { WorkspaceServerRail } from "./features/servers/WorkspaceServerRail";
+import { createKeepAwakeOffer } from "./features/settings/keep-awake-offer";
 import { useSettings } from "./features/settings/settings-context";
 import { WorkspaceSidebar } from "./features/sidebar/WorkspaceSidebar";
 import { TasksPanel } from "./features/tasks/TasksPanel";
+import { usePresence } from "./features/team/team-context";
 import { createHostRestartToasts, type HostRestartView, noteServerAgents } from "./features/updates/host-restart-toast";
 import { useUsage } from "./features/usage/usage-context";
 import { finishRestartedStart, startsAfterRestart } from "./features/window/restarted-start";
@@ -89,6 +94,7 @@ export function WorkspaceShell(props: {
   const channels = useChannels();
   const channelOpen = () => channels.state.selectedId !== null;
   const windowPage = useWindowPage();
+  const controller = useConversationController();
   const followUps = createDesktopFollowUps();
   const usage = useUsage();
   useAccountUsagePolling();
@@ -296,12 +302,14 @@ export function WorkspaceShell(props: {
   const hostUnavailable = () =>
     remote() && activeServer()?.issue?.reference === "signal/host_unavailable" && !ownerSignedOutHere();
   const offlineUpsell = createHostedUpsellOffline(hostUnavailable);
+  const memberComputerOffline = () =>
+    hostUnavailable() && activeServer()?.hosted !== true && activeServer()?.hostRestart?.state !== "restarting";
   const connectionFailure = () => {
     if (activeServer()?.hostRestart?.state === "restarting") return null;
     const issue = activeServer()?.issue;
-    if (issue && hostUnavailable() && activeServer()?.hosted !== true)
+    if (issue && memberComputerOffline())
       return {
-        message: t("server.connection.computerOffline", { name: activeServer()?.name ?? "" }),
+        message: t("server.connection.offlineReason"),
         reference: issue.reference ?? null,
       };
     if (issue) return { message: sourceText(issue.message), reference: issue.reference ?? null };
@@ -417,9 +425,21 @@ export function WorkspaceShell(props: {
   const noticeScene = (cover: LoadingCover | null) =>
     secondaryWindow && cover === "window" ? "quiet" : noticeLoadingScene(cover);
   if (!secondaryWindow && !platform.landingPreview) {
+    createKeepAwakeOffer({
+      server: activeServer,
+      presence: usePresence().teamPresence,
+      turnOn: settings.turnOnKeepAwake,
+    });
     createStartupWindowMemory(() =>
       serversLoaded() && !fullWindowLoading() && !loadingCover() && !props.behindSplash?.() && !connectionShown()
         ? (activeServer()?.id ?? null)
+        : null,
+    );
+    trackServerLastOnline(() =>
+      auth.centralAuth().status === "signed_in" && serversLoaded() && !serversLoadFailed()
+        ? servers()
+            .filter((server) => server.kind === "remote")
+            .map(({ id, state }) => ({ id, online: state === "online" }))
         : null,
     );
     createEffect(
@@ -444,6 +464,10 @@ export function WorkspaceShell(props: {
       issue={activeServer()?.hostedIssue ?? null}
       start={activeServer()?.hostedStart ?? null}
       detail={connectionFailure()?.message ?? null}
+      nextStep={memberComputerOffline() ? offlineNextStep(activeServer()?.role) : null}
+      lastOnline={hostUnavailable() ? serverLastOnline(activeServer()?.id ?? "") : null}
+      waitingMessages={controller.pendingSends.heldCount(activeServer()?.id ?? "")}
+      onEditWaiting={() => moveHeldSendsToDrafts(controller, activeServer()?.id ?? "")}
       reference={connectionFailure()?.reference ?? null}
       updateVersion={activeServer()?.hostRestart?.version ?? null}
       phase={connectionPhase()}

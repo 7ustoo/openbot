@@ -1376,7 +1376,8 @@ const Conversation = createSimpleContext({
           failure_code: "send_failed",
         });
         const { t, errorMessage } = currentText();
-        return { error: errorMessage(error, t("chat.errorStatus.send")) };
+        const message = errorMessage(error, t("chat.errorStatus.send"));
+        return isConnectionDrop(error) ? { error: message, connectionDrop: true } : { error: message };
       }
     }
 
@@ -1690,6 +1691,7 @@ const Conversation = createSimpleContext({
       searchAgentMessages,
       searchAgentThreadMessages,
       sendMessage,
+      sendMessageToAgent,
       markAgentMessagesRead,
       markAgentMessagesUnread,
       deleteAgentMessage,

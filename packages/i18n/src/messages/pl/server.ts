@@ -26,6 +26,19 @@ export const messages = {
   "server.connection.loadingHint": "Możesz wybrać inny serwer, gdy ten się wczytuje.",
   "server.connection.cachedHint":
     "Wczytana zawartość i wersje robocze są zachowane. Działania serwera wznowią się po ponownym połączeniu.",
+  "server.connection.waitingMessages": {
+    one: "{count} wiadomość zostanie wysłana, gdy {name} wróci.",
+    few: "{count} wiadomości zostaną wysłane, gdy {name} wróci.",
+    many: "{count} wiadomości zostanie wysłanych, gdy {name} wróci.",
+    other: "{count} wiadomości zostanie wysłane, gdy {name} wróci.",
+  },
+  "server.connection.editWaiting": "Przenieś do szkiców",
+  "server.connection.offlineReason":
+    "Komputer jest prawdopodobnie uśpiony lub wyłączony albo OpenBot jest na nim zamknięty. OpenBot połączy się ponownie automatycznie, gdy komputer wróci.",
+  "server.connection.offlineOwnerStep":
+    "Jeśli to Mac lub komputer z Windows, włącz „{setting}” w jego ustawieniach OpenBot. Sprawdź też, czy opcja „{publish}” jest włączona.",
+  "server.connection.offlineMemberStep": "Jeśli nadal jest offline, poproś właściciela o jego uruchomienie.",
+  "server.connection.lastOnline": "Ostatnio online: {time}",
   "server.connection.computerOffline":
     "{name} jest offline. Sprawdź, czy jego komputer jest włączony, OpenBot jest otwarty, a opcja Opublikuj ten serwer jest włączona w Ustawienia serwera > Członkowie.",
   "server.connection.conversationFailed": "Nie udało się wczytać rozmowy. Spróbuj ponownie.",

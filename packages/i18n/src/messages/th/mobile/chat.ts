@@ -532,6 +532,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "รอข้อความที่ส่งไม่สำเร็จ",
   "mobile.chat.outbox.retryHeld": "ลองส่งข้อความที่ส่งไม่สำเร็จอีกครั้ง",
   "mobile.chat.outbox.failed": "ส่งไม่สำเร็จ",
+  "mobile.chat.outbox.expired": "ข้อความนี้รอมานานกว่า 24 ชั่วโมงแล้ว ส่งตอนนี้ไหม",
+  "mobile.chat.outbox.sendNow": "ส่งตอนนี้",
   "mobile.chat.outbox.cancelSend": "ไม่ต้องส่ง",
   "mobile.chat.outbox.menuHint": "แสดงตัวเลือกสำหรับข้อความนี้",
   "mobile.chat.outbox.unconfirmed": "ยังไม่ได้รับการยืนยัน ตรวจสอบแชท แล้วแตะข้อความค้างไว้เพื่อแก้ไขหรือยกเลิก",

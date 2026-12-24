@@ -125,6 +125,13 @@ export const messages = {
   "settings.keepAwake.title": "Не переводить компьютер в сон",
   "settings.keepAwake.description":
     "Регулярные задачи запускаются вовремя, пока компьютер подключён к сети. Экран всё равно может выключаться.",
+  "settings.keepAwakeOffer.title": "Не переводить компьютер в сон, пока он подключён к питанию?",
+  "settings.keepAwakeOffer.body":
+    "Ваш телефон и участники могут связаться с агентами, только пока этот компьютер не спит. Экран по-прежнему может выключаться. При работе от батареи или с закрытой крышкой компьютер может уснуть.",
+  "settings.keepAwakeOffer.accept": "Не усыплять",
+  "settings.keepAwakeOffer.decline": "Нет, спасибо",
+  "settings.keepAwakeOffer.accepted":
+    "Этот компьютер не будет засыпать, пока он подключён к питанию. Это можно изменить в разделе «Настройки» > «Общие».",
   "settings.keepAwakeOnBattery.title": "И от батареи",
   "settings.keepAwakeOnBattery.description":
     "Не давать компьютеру засыпать и при работе от батареи. Батарея разряжается быстрее.",

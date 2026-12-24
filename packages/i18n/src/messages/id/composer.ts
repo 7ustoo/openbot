@@ -98,6 +98,7 @@ export const messages = {
   "composer.attachment.attachAgain": "Lampirkan lagi {name}",
   "composer.placeholder.hostSetup": "Selesaikan penyiapan penyedia di host Anda untuk memulai",
   "composer.placeholder.connectHost": "Hubungkan ke host Anda untuk memulai",
+  "composer.placeholder.sendLater": "Tulis pesan. Pesan dikirim saat {server} kembali",
   "composer.placeholder.hostSleeping": "Server ini sedang tidur. Tekan tombol atau klik untuk mengaktifkannya",
   "composer.placeholder.hostWaking": "Mengaktifkan server…",
   "composer.placeholder.cliSetup": "Selesaikan penyiapan CLI agen untuk memulai",

@@ -50,12 +50,14 @@ import { syncTextStyle } from "../../text-style-preference";
 import { ChatChartProvider } from "../conversation/chat-chart";
 import { clearStoredQueueEdit, clearStoredThreadQueueEdit } from "../conversation/composer-draft";
 import { clearStoredComposerDrafts } from "../conversation/composer-draft-storage";
+import { clearSavedSends } from "../conversation/stores/pending-send-storage";
 import { clearStorageUsageCache } from "../files/storage-usage";
 import { AnalyticsConsentRow, ConsentNotice } from "../onboarding/AnalyticsConsent";
 import { createOnboardingTeam, onboardingSessionSeed } from "../onboarding/onboarding-avatars";
 import { SignInScene } from "../onboarding/SignInScene";
 import { keepLoadedSchedules } from "../schedule/schedule-cache";
 import { deleteRemoteWorkspaceFrames } from "../servers/remote-workspace-frame";
+import { clearServerLastOnline } from "../servers/server-last-online";
 import { keepUsageReports } from "../usage/usage-report-cache";
 import { WindowBackdropBubbles } from "../window/backdrop-bubbles";
 import { startupWindow } from "../window/startup-window";
@@ -350,6 +352,8 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
     );
     if (ended) {
       clearStoredComposerDrafts();
+      clearSavedSends();
+      clearServerLastOnline();
       clearStoredQueueEdit();
       clearStoredThreadQueueEdit();
     }

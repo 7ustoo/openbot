@@ -23,6 +23,17 @@ export const messages = {
   "server.connection.planHint": "打开账号设置，查看服务器套餐。",
   "server.connection.loadingHint": "加载期间，你可以选择其他服务器。",
   "server.connection.cachedHint": "已加载的内容和草稿会保留。重新连接后，服务器操作会继续。",
+  "server.connection.waitingMessages": {
+    one: "{name} 恢复后将发送 {count} 条消息。",
+    other: "{name} 恢复后将发送 {count} 条消息。",
+  },
+  "server.connection.editWaiting": "移到草稿",
+  "server.connection.offlineReason":
+    "这台电脑可能已休眠或关机，或者 OpenBot 已在上面关闭。恢复后，OpenBot 会自动重新连接。",
+  "server.connection.offlineOwnerStep":
+    "如果是 Mac 或 Windows 电脑，请在它的 OpenBot 设置中打开“{setting}”，并确认“{publish}”已打开。",
+  "server.connection.offlineMemberStep": "如果一直离线，请联系它的所有者启动它。",
+  "server.connection.lastOnline": "上次在线：{time}",
   "server.connection.computerOffline":
     "{name} 已离线。请确认它的电脑已开机并打开了 OpenBot，且已在服务器设置 > 成员中打开发布该服务器。",
   "server.connection.conversationFailed": "无法加载对话。请重试。",

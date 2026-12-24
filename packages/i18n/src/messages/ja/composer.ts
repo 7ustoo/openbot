@@ -98,6 +98,7 @@ export const messages = {
   "composer.attachment.attachAgain": "{name} をもう一度添付",
   "composer.placeholder.hostSetup": "開始するには、ホストでプロバイダーの設定を完了してください",
   "composer.placeholder.connectHost": "開始するには、ホストに接続してください",
+  "composer.placeholder.sendLater": "メッセージを入力してください。{server} が復帰したら送信します",
   "composer.placeholder.hostSleeping": "このサーバーはスリープ中です。キーを押すかクリックして起動してください",
   "composer.placeholder.hostWaking": "サーバーを起動しています…",
   "composer.placeholder.cliSetup": "開始するには、エージェント CLI の設定を完了してください",

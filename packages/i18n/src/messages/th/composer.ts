@@ -89,6 +89,7 @@ export const messages = {
   "composer.attachment.attachAgain": "แนบ {name} อีกครั้ง",
   "composer.placeholder.hostSetup": "ตั้งค่าผู้ให้บริการบนโฮสต์ของคุณให้เสร็จเพื่อเริ่มใช้งาน",
   "composer.placeholder.connectHost": "เชื่อมต่อกับโฮสต์ของคุณเพื่อเริ่มใช้งาน",
+  "composer.placeholder.sendLater": "เขียนข้อความ ข้อความจะถูกส่งเมื่อ {server} กลับมา",
   "composer.placeholder.hostSleeping": "เซิร์ฟเวอร์นี้อยู่ในโหมดพัก กดแป้นใดก็ได้หรือคลิกเพื่อปลุก",
   "composer.placeholder.hostWaking": "กำลังปลุกเซิร์ฟเวอร์…",
   "composer.placeholder.cliSetup": "ตั้งค่า CLI ของเอเจนต์ให้เสร็จเพื่อเริ่มใช้งาน",

@@ -99,6 +99,7 @@ export const messages = {
   "composer.attachment.attachAgain": "{name} dosyasını yeniden ekle",
   "composer.placeholder.hostSetup": "Başlamak için ana makinenizde sağlayıcı kurulumunu bitirin",
   "composer.placeholder.connectHost": "Başlayabilmek için ana makinenize bağlanın",
+  "composer.placeholder.sendLater": "Bir mesaj yazın. {server} geri geldiğinde gönderilir",
   "composer.placeholder.hostSleeping": "Bu sunucu uyku modunda. Uyandırmak için bir tuşa basın ya da tıklayın",
   "composer.placeholder.hostWaking": "Sunucu uyanıyor…",
   "composer.placeholder.cliSetup": "Başlamak için ajan CLI kurulumunu bitirin",

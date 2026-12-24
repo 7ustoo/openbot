@@ -673,6 +673,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     showInDock: true,
     keepAwake: false,
     keepAwakeOnBattery: false,
+    keepAwakeOfferAnswered: false,
     quitGuard: "working",
     useGpu: true,
     useGpuAtStart: true,

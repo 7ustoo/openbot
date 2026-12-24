@@ -693,6 +693,8 @@ export const messages = {
   "mobile.chat.outbox.waitingForFailed": "في انتظار الرسالة التي لم تُرسل",
   "mobile.chat.outbox.retryHeld": "إعادة محاولة إرسال الرسالة التي لم تُرسل",
   "mobile.chat.outbox.failed": "لم يُرسل",
+  "mobile.chat.outbox.expired": "انتظرت هذه الرسالة أكثر من 24 ساعة. هل تريد إرسالها الآن؟",
+  "mobile.chat.outbox.sendNow": "إرسال الآن",
   "mobile.chat.outbox.cancelSend": "عدم الإرسال",
   "mobile.chat.outbox.menuHint": "يعرض خيارات هذه الرسالة.",
   "mobile.chat.outbox.unconfirmed": "غير مؤكد. تحقق من الدردشة، ثم المس الرسالة مع الاستمرار لتعديلها أو إلغائها.",

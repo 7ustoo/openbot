@@ -24,6 +24,14 @@ export const messages = {
   "server.connection.planHint": "계정 설정을 열어 서버 요금제를 확인하세요.",
   "server.connection.loadingHint": "서버를 불러오는 동안 다른 서버를 선택할 수 있어요.",
   "server.connection.cachedHint": "불러온 내용과 초안은 유지돼요. 다시 연결되면 서버 작업이 재개돼요.",
+  "server.connection.waitingMessages": { other: "{name}이(가) 돌아오면 메시지 {count}개가 전송돼요." },
+  "server.connection.editWaiting": "초안으로 이동",
+  "server.connection.offlineReason":
+    "컴퓨터가 절전 모드이거나 꺼져 있거나 OpenBot이 닫혀 있을 수 있어요. 컴퓨터가 돌아오면 OpenBot이 자동으로 다시 연결해요.",
+  "server.connection.offlineOwnerStep":
+    "Mac 또는 Windows 컴퓨터라면 해당 컴퓨터의 OpenBot 설정에서 ‘{setting}’을 켜세요. ‘{publish}’가 켜져 있는지도 확인하세요.",
+  "server.connection.offlineMemberStep": "계속 오프라인이면 소유자에게 컴퓨터를 켜 달라고 요청하세요.",
+  "server.connection.lastOnline": "마지막 온라인: {time}",
   "server.connection.computerOffline":
     "{name}이(가) 오프라인이에요. 그 컴퓨터가 켜져 있고 OpenBot이 열려 있는지, 서버 설정 > 멤버에서 이 서버 게시가 켜져 있는지 확인하세요.",
   "server.connection.conversationFailed": "대화를 불러올 수 없었어요. 다시 시도해 주세요.",

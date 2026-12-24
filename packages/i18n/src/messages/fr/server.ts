@@ -27,6 +27,17 @@ export const messages = {
   "server.connection.loadingHint": "Vous pouvez sélectionner un autre serveur pendant le chargement de celui-ci.",
   "server.connection.cachedHint":
     "Le contenu chargé et les brouillons sont conservés. Les actions du serveur reprendront après la reconnexion.",
+  "server.connection.waitingMessages": {
+    one: "{count} message sera envoyé au retour de {name}.",
+    other: "{count} messages seront envoyés au retour de {name}.",
+  },
+  "server.connection.editWaiting": "Mettre en brouillon",
+  "server.connection.offlineReason":
+    "L’ordinateur est probablement en veille ou éteint, ou OpenBot y est fermé. OpenBot se reconnecte automatiquement à son retour.",
+  "server.connection.offlineOwnerStep":
+    "S’il s’agit d’un Mac ou d’un ordinateur Windows, activez « {setting} » dans ses réglages OpenBot. Vérifiez aussi que « {publish} » est activé.",
+  "server.connection.offlineMemberStep": "S’il reste hors ligne, demandez à son propriétaire de le démarrer.",
+  "server.connection.lastOnline": "Dernière connexion : {time}",
   "server.connection.computerOffline":
     "{name} est hors ligne. Vérifiez que son ordinateur est allumé, qu'OpenBot est ouvert et que Publier ce serveur est activé dans Réglages du serveur > Membres.",
   "server.connection.conversationFailed": "Impossible de charger la conversation. Réessayez.",
