@@ -99,7 +99,7 @@ export function createWebHostLifecycle(options: {
           options.setIssue("plan_ended");
           options.suspend();
         } else {
-          expired = true;
+          expired = status.error === "start_failed";
           options.setIssue("wake_failed");
         }
         return;

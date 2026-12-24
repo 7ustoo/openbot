@@ -237,7 +237,8 @@ when a server is idle or boat stops a sandbox; and `error` and `deleted`. The Wo
      `POST /v2/hosting/servers/:id/wake` on the next key press or click, or when the user selects
      the server. Without this check, an open client would wake the server each time it stops.
    - Any other server that the client cannot reach (a lease end, a crash, `error`) gets a wake at
-     once. This resumes a `stopped` sandbox or one in `error`.
+     once. This resumes a `stopped` sandbox or one in `error`. A client that waited for a start and
+     reads `start_failed` sends no wake by itself: it shows the failure, and Retry sends the wake.
    - A network error gives no wake. A Worker with no status route (404 with another error code) gets
      the old wake path.
 
