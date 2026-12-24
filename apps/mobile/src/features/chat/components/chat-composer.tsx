@@ -86,6 +86,7 @@ import {
 import {
   composerField,
   composerFieldParts,
+  refuseComposerEdit,
   shownComposerField,
   syncComposerField,
   typedComposerField,
@@ -203,6 +204,7 @@ const TAG_GROUPS = [
 const FOCUS_RETRY_MS = 1500;
 const FOCUS_RETRY_INTERVAL_MS = 100;
 const REPLY_KEYBOARD_WAIT_MS = 400;
+const TRANSCRIBING_STATUS_DELAY_MS = 600;
 
 const stateSheetOpen = () => useStateLayer.getState().sheets.length > 0;
 
@@ -231,6 +233,22 @@ function useDictationSend() {
   }
 
   return { pending, inFlight, deferredExit, run };
+}
+
+function useLongWait(waiting: boolean, status: string): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      setLong(true);
+      AccessibilityInfo.announceForAccessibility(status);
+    }, TRANSCRIBING_STATUS_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setLong(false);
+    };
+  }, [waiting, status]);
+  return waiting && long;
 }
 
 export const ChatComposer = memo(function ChatComposer({
@@ -327,12 +345,17 @@ export const ChatComposer = memo(function ChatComposer({
   const voiceOpen = voice?.open ?? false;
   const dictating = dictation?.active ?? false;
   const dictationBusy = dictation?.busy ?? false;
+  const transcribing = dictationBusy && !dictating;
+  const transcribingText = t("mobile.chat.composer.transcribing");
+  const longTranscribing = useLongWait(transcribing, transcribingText);
   const { pending: sendingDictation, inFlight, deferredExit, run: submitDictation } = useDictationSend();
   const dictationPresence = dictation?.presence ?? still;
   const dictationMic = Boolean(dictation?.available);
   const micSlack = dictationMic ? (CONTROL_SIZE + CONTROL_GAP) / 2 : 0;
   const shownSuggestion =
-    promptSuggestion && !draft && files.length === 0 && !disabled && !voiceOpen && !dictating ? promptSuggestion : null;
+    promptSuggestion && !draft && files.length === 0 && !disabled && !voiceOpen && !dictationBusy
+      ? promptSuggestion
+      : null;
   const focusedReplyVersion = useRef(0);
   useEffect(() => {
     if (isFocused && !disabled && replyTarget && focusedReplyVersion.current !== replyFocusVersion) {
@@ -419,6 +442,7 @@ export const ChatComposer = memo(function ChatComposer({
   const [fieldHead, fieldTail] = tagged
     ? [displayText.slice(display.mentions.at(-1)?.end ?? 0), ""]
     : composerFieldParts(syncedField);
+  const mentionSplit = syncedField.split ? 1 : 0;
   const fieldClears = syncedField.clears;
   useLayoutEffect(() => {
     if (fieldClears) inputRef.current?.clear();
@@ -438,7 +462,7 @@ export const ChatComposer = memo(function ChatComposer({
   const trailingInset = ROW_CONTROL_INSET + (dictationMic ? CONTROL_SIZE + CONTROL_GAP : 0);
   const rowTextWidth = barWidth - BAR_INSET * 2 - trailingInset - leadingInset;
   const [wrap, setWrap] = useState({ lines: 1, width: 0, height: lineHeight });
-  const stacked = dictating || wrap.lines > 1 || wrap.width > rowTextWidth;
+  const stacked = dictationBusy || wrap.lines > 1 || wrap.width > rowTextWidth;
   const tallField = hasTallScript(displayText);
   const fieldLineHeight = tallField ? undefined : 22;
   const fieldTextHeight = tallField ? wrap.height : Math.min(MAX_INPUT_LINES, wrap.lines) * lineHeight;
@@ -451,7 +475,9 @@ export const ChatComposer = memo(function ChatComposer({
   const [placeholderWidth, setPlaceholderWidth] = useState(0);
   const placeholderText = dictating
     ? t("mobile.chat.voice.listening")
-    : (shownSuggestion ?? placeholder ?? t("mobile.chat.composer.ask", { name: agentName }));
+    : transcribing
+      ? transcribingText
+      : (shownSuggestion ?? placeholder ?? t("mobile.chat.composer.ask", { name: agentName }));
   const cardWidth = barWidth - BAR_INSET * 2;
   const restHeight = restingComposerHeight(fontScale);
   const restControlOffset = (TOOLBAR_HEIGHT - restHeight) / 2;
@@ -485,7 +511,7 @@ export const ChatComposer = memo(function ChatComposer({
   useEffect(() => {
     if (menuOpen && openedWith?.focused) inputRef.current?.focus();
   }, [menuOpen, openedWith]);
-  const anchored = hasDraft || Boolean(openedWith?.expanded) || dictating;
+  const anchored = hasDraft || Boolean(openedWith?.expanded) || dictationBusy;
   const held = useSharedValue(anchored ? 1 : 0);
   useEffect(() => {
     held.set(
@@ -656,7 +682,9 @@ export const ChatComposer = memo(function ChatComposer({
   }, [disabled]);
 
   const suggestionCount = addressSuggestionCount + tagSuggestions.length;
-  const suggestionsVisible = Boolean((focused || isAndroid) && query && suggestionCount > 0 && !disabled);
+  const suggestionsVisible = Boolean(
+    (focused || isAndroid) && query && suggestionCount > 0 && !disabled && !dictationBusy,
+  );
   useEffect(() => {
     onSuggestionsVisibleChange?.(suggestionsVisible);
   }, [onSuggestionsVisibleChange, suggestionsVisible]);
@@ -1151,6 +1179,7 @@ export const ChatComposer = memo(function ChatComposer({
                           return;
                         }
                         if (dictationBusy) {
+                          setField((current) => refuseComposerEdit(current, text));
                           if (dictating) finishDictation();
                           return;
                         }
@@ -1199,6 +1228,7 @@ export const ChatComposer = memo(function ChatComposer({
                           clearSentTextLeftInField(text);
                           return;
                         }
+                        if (dictationBusy) return;
                         latestTextRef.current = editMentionDraft(latestTextRef.current, text);
                       }}
                     >
@@ -1207,7 +1237,8 @@ export const ChatComposer = memo(function ChatComposer({
                           <NativeText key={mention.start}>
                             {displayText.slice(index ? (display.mentions[index - 1]?.end ?? 0) : 0, mention.start)}
                             <NativeText style={{ color: action }}>
-                              {displayText.slice(mention.start, mention.end)}
+                              {displayText.slice(mention.start, mention.start + mentionSplit)}
+                              {displayText.slice(mention.start + mentionSplit, mention.end)}
                             </NativeText>
                           </NativeText>
                         ))}
@@ -1293,11 +1324,37 @@ export const ChatComposer = memo(function ChatComposer({
                     accent={accentFill}
                   />
                 ) : null}
+                {longTranscribing && displayText ? (
+                  <Animated.View
+                    pointerEvents="none"
+                    entering={PLACEHOLDER_IN}
+                    style={{
+                      position: "absolute",
+                      left: leadingInset,
+                      right: TOOLBAR_PADDING + 2 * (CONTROL_SIZE + CONTROL_GAP),
+                    }}
+                  >
+                    <Typography.Paragraph accessible={false} type="body-sm" numberOfLines={1} color="muted">
+                      {transcribingText}
+                    </Typography.Paragraph>
+                  </Animated.View>
+                ) : null}
                 <Animated.View
                   style={[{ flexDirection: "row", alignItems: "center", gap: CONTROL_GAP }, controlStyle]}
                   pointerEvents={voiceOpen ? "none" : "auto"}
                 >
-                  {dictationMic && dictation ? (
+                  {longTranscribing && dictation ? (
+                    <Pressable
+                      key="discard-dictation"
+                      accessibilityLabel={t("mobile.chat.composer.discardDictation")}
+                      accessibilityRole="button"
+                      hitSlop={4}
+                      className="size-10 items-center justify-center rounded-full"
+                      onPress={dictation.discard}
+                    >
+                      <X color={String(foreground)} size={20} />
+                    </Pressable>
+                  ) : dictationMic && dictation ? (
                     <Animated.View
                       key="dictation-mic"
                       style={dictationMicStyle}

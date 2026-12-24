@@ -18,6 +18,7 @@ export interface ComposerDictation {
   start: () => boolean;
   finish: () => Promise<boolean>;
   finishDraft: () => Promise<string | null>;
+  discard: () => void;
 }
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
@@ -54,6 +55,7 @@ export function useComposerDictation({
   const {
     start: listen,
     finish: stop,
+    cancel: discard,
     phase,
     available,
     level,
@@ -131,8 +133,8 @@ export function useComposerDictation({
 
   const busy = active || phase === "stopping";
   return useMemo<ComposerDictation>(
-    () => ({ active, available, busy, phase, presence, level, start, finish, finishDraft }),
-    [active, available, busy, phase, presence, level, start, finish, finishDraft],
+    () => ({ active, available, busy, phase, presence, level, start, finish, finishDraft, discard }),
+    [active, available, busy, phase, presence, level, start, finish, finishDraft, discard],
   );
 }
 

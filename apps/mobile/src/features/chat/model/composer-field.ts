@@ -32,6 +32,10 @@ export function typedComposerField(field: ComposerField, typed: string): Compose
   return field.typed === typed ? field : { ...field, typed };
 }
 
+export function refuseComposerEdit(field: ComposerField, typed: string): ComposerField {
+  return field.tagged ? { ...field, split: !field.split } : typedComposerField(field, typed);
+}
+
 export function shownComposerField(field: ComposerField): ComposerField {
   return field.blank ? { ...field, blank: false } : field;
 }
