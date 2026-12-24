@@ -896,12 +896,12 @@ in chat returns to that conversation. Later scheduled runs keep their original d
 A test from settings stays in the current view. An agent routine that continues a specific wait in a side thread still uses
 that thread. Channel routines have a separate delivery path.
 
-When a run waits for the answer to one question, a text message that a person types in the chat of
-that run is the answer. The host gives the text to the running turn and cancels the queued copy, so no
-new turn starts and the low-memory hold does not apply. The question card shows the answer. A message
-with a file, a tag, a reply or a slash command, a spoken or script message, and a card that is not one plain
-question keep the usual path: the message closes the question and waits as a new turn. The host does
-not know if a person started the text before the question came.
+When a run waits for the answer to one question, a text message that a person types in the chat of that
+run is the answer. The host gives the text to the running turn and cancels the queued copy, so no new
+turn starts and the low-memory hold does not apply. The question card shows the answer. A message with a
+file, a tag, a reply or a slash command, a message that is spoken or that a script or an MCP client
+sends, and a card that is not one plain question keep the usual path: the message closes the question
+and waits as a new turn. The host does not know if a person started the text before the question came.
 
 The host marks a new routine thread as hidden in its creation receipt. Older threads keep
 their visibility. The host records the first chat visit for each member and thread. A preview,

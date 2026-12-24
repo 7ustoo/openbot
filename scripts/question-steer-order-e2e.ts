@@ -62,6 +62,7 @@ process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
 process.env.CLAUDE_CONFIG_DIR = claudeConfig;
 mkdirSync(claudeConfig, { recursive: true });
 
+const { mcpTaskSenderId } = await import("../src/backend/agent/mcp-task-access");
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
 const { ClaudeAgentClient } = await import("../src/backend/claude-client");
@@ -539,6 +540,7 @@ try {
 
   answerWindowMs = undefined;
   const member: ConversationMessageSender = { id: "member-typed-answer", name: "Member" };
+  const mcpClient: ConversationMessageSender = { id: mcpTaskSenderId("typed-answer"), name: "MCP client" };
   const typeDuringRoutine = async (
     text: string,
     options: { legacyChat?: true; sender?: ConversationMessageSender; spoken?: true; waits?: true } = {},
@@ -618,11 +620,16 @@ try {
     member: await typeDuringRoutine("A small dog from the member.", { sender: member }),
     olderClientChat: await typeDuringRoutine("The old cat.", { legacyChat: true }),
     spoken: await typeDuringRoutine("I said a parrot.", { spoken: true, waits: true }),
+    mcpClient: await typeDuringRoutine("Any pet, says the MCP client.", {
+      legacyChat: true,
+      sender: mcpClient,
+      waits: true,
+    }),
     tagged: await typeDuringRoutine("Read @[Pet list](tab:pet-list) first.", { waits: true }),
   };
   for (const name of ["localUser", "member", "olderClientChat"])
     assert.deepEqual(report.routineAnswers[name], answered, `Typed text answers the waiting routine run: ${name}.`);
-  for (const name of ["spoken", "tagged"])
+  for (const name of ["spoken", "mcpClient", "tagged"])
     assert.deepEqual(
       report.routineAnswers[name],
       { ...answered, delivery: "queued", agentGotAnswer: false, answerOnCard: false, lowMemoryNotice: true },

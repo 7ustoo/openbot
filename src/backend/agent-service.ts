@@ -10912,8 +10912,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const snapshot = this.#conversation.ensureSnapshot(agent.id, targetThreadId);
     const fromTeammate = sender !== undefined && "agentId" in sender;
     const person = fromTeammate ? undefined : sender;
-    const typedByPerson =
-      !welcome && !agentSetup && !lateAnswer && !reaction && !fromScript && !relayed && !fromTeammate;
+    const fromProgram = fromScript || fromTeammate || (person !== undefined && isMcpTaskSender(person.id));
+    const typedByPerson = !welcome && !agentSetup && !lateAnswer && !reaction && !relayed && !fromProgram;
     const routineQuestion = typedByPerson ? this.#routineQuestionFor(agent, task, snapshot, input) : null;
     if (routineQuestion) {
       const answered = yield* this.#answerRoutineQuestion(agent.id, routineQuestion, input.text.trim(), {
