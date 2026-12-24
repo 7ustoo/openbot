@@ -1396,7 +1396,7 @@ of both platforms is required before release.
 ### Event catalog
 
 Every event has `surface=mobile`, `platform=ios|android`, `environment=production`,
-`event_schema_version=9`, `app_version` and `build_number`. Operation outcomes use `result` and,
+`event_schema_version=10`, `app_version` and `build_number`. Operation outcomes use `result` and,
 where available, `duration_ms`. Failure codes are fixed categories, never raw error text.
 
 | Event | Meaning |
@@ -1421,7 +1421,8 @@ where available, `duration_ms`. Failure codes are fixed categories, never raw er
 | `account_sign_in_started` | Email sign-in code request (also a resend); `method=email`, `result` is `code_sent` or `failed`, duration |
 | `account_sign_in_completed` | Email sign-in code check; `method=email`, result, duration |
 | `hosted_server_plans_action` | Hosted server plans sheet `viewed` and `closed`, or a server in setup opened (`setup_opened`); `entry_point` is `drawer` or `onboarding` when known. The mobile sheet has no purchase |
-| `onboarding_step` | First-run `step` (`hello`, `server`, `agent`, `look`, `name`, `role`, `task`, `ready`) with `action` `viewed`, `next`, `back` or `skipped` |
+| `computer_setup_action` | From generation 10, the "Set up your computer" step: `action` is `link_shared`, `link_copied`, `link_emailed`, `checked`, `connected`, `other_account` or `resumed`; `result` is `succeeded`, `failed`, `cancelled`, `rate_limited`, `not_found` or `offline` when the action has one |
+| `onboarding_step` | First-run `step` (`hello`, `server`, `computer` from generation 10, `agent`, `look`, `name`, `role`, `task`, `ready`) with `action` `viewed`, `next`, `back` or `skipped` |
 | `onboarding_completed` | First run ended; `skipped` is true when the user skipped it |
 | `notification_settings_action` | Notifications turned on or off, preview, thread replies or Live Activities switched (`enabled`), or the phone's permission prompt answered (`permission` is `granted`, `denied` or `undetermined`) |
 | `live_activity_action` | The app started or ended a Live Activity or an Android Live Update; updates are not counted |

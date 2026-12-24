@@ -42,6 +42,7 @@ const FAILURE_OPERATIONS: Record<MobileEventName, Operation> = {
   voice_conversation_action: "voice",
   voice_turn: "voice",
   onboarding_step: "other",
+  computer_setup_action: "other",
   onboarding_completed: "other",
 };
 
