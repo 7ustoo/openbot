@@ -1505,8 +1505,9 @@ export class AgentTasks implements TaskLanes {
   #skippableReport(task: AgentThreadRecord, event: AgentTurnCompletedEvent): boolean {
     if (event.status !== "completed") return false;
     const { messages } = this.#conversation.ensureSnapshot(task.agentId, task.threadId);
-    const turnEnd = messages.findLastIndex((message) => message.turnId === event.turnId) + 1;
-    return turnEnd > 0 && runResults(messages.slice(0, turnEnd)).results.length === 0;
+    const turnStart = messages.findIndex((message) => message.turnId === event.turnId);
+    const throughTurn = messages.filter((message, index) => index < turnStart || message.turnId === event.turnId);
+    return turnStart >= 0 && runResults(throughTurn).results.length === 0;
   }
 
   #decideDirectReport(task: AgentThreadRecord, event: AgentTurnCompletedEvent): boolean {

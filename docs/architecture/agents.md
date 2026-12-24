@@ -2482,6 +2482,12 @@ does not carry the flag. The route leaves out a model that the server's model pi
 A host before it does not advertise the capability, so the client keeps "Send now" and the host queues the message. `scripts/custom-agent-steer-e2e.ts` checks the catalog,
 a steer, a `promptRequired` answer and an agent without the extension.
 
+The chat shows a turn as one block at the time of its first message. A steered message (`steered`)
+starts a new part of its turn: that message and the later messages of the turn show at its time, below
+the teammate updates that came before it. `sortConversationMessages` (memory and phone),
+`thread-message-order.ts` (the saved order keys, `turn:<id>#<part>`) and migration 89 use the same rule.
+`scripts/question-steer-order-e2e.ts` checks it.
+
 A steered message joins work that the model already does, and a model that gets it as plain user
 text can drop that work. `QueueControls.steer` therefore puts the `<openbot_steer>` block
 (`steerNote` in `src/backend/agent/developer-instructions.ts`) in front of a message from the person
