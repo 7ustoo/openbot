@@ -2249,7 +2249,8 @@ A completed turn on that account, or a new sign-in (`credentialChanged`), ends t
 When Claude refuses the sign-in inside a turn and no backup takes over, the messages of that turn go back
 to the queue with the `sign-in` hold (`SignInRefusals`, #38283). The provider state stays `available`,
 because `claude auth status` can still say that the user is signed in. So only a turn proves that the
-sign-in works. The hold is for the provider account: all agents on it wait, and one message at a time
+sign-in works. The hold is for the provider account of the run, also for a routine with its own model: all runs on that
+account wait, and one message at a time
 makes a try, after 30 seconds, 1, 2 and 5 minutes, and then each 15 minutes. A new message of the user
 starts a try at once. A turn that works, or `credentialChanged`, ends the hold and wakes each agent.
 The hold is not saved: after a restart the messages try again. These turns still fail: a turn that did

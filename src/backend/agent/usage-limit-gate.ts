@@ -66,6 +66,7 @@ export interface UsageLimitHooks {
   signInCoversAccount(provider: AgentProvider): boolean;
   readsUsage(provider: AgentProvider): boolean;
   offeredNoMore(limit: UsageLimitKey): void;
+  queuedRuns?(agentId: string): readonly RunAccount[];
 }
 
 export interface UsageLimitGateOptions {
@@ -159,7 +160,7 @@ export class UsageLimitGate {
   readonly #recovery: ModelRecovery;
   readonly #signInRefusals = new SignInRefusals((account) => {
     for (const agent of this.#store.list())
-      if (accountKey(runAccountOf(agent)) === account) this.#hooks.scheduleDrain(agent.id);
+      if (this.#queuedAccounts(agent).includes(account)) this.#hooks.scheduleDrain(agent.id);
   });
 
   constructor(options: UsageLimitGateOptions) {
@@ -194,7 +195,7 @@ export class UsageLimitGate {
   retry(agentId: string): void {
     const agent = this.#agent(agentId);
     if (!agent) return;
-    this.#signInRefusals.allowTry(accountKey(runAccountOf(agent)));
+    for (const account of this.#queuedAccounts(agent)) this.#signInRefusals.allowTry(account);
     const key = limitKey(providerForAgent(agent), accountOf(agent), agent.model);
     if (this.#limits.has(key)) this.#tries.set(agentId, key);
   }
@@ -209,14 +210,12 @@ export class UsageLimitGate {
     if (account !== null) this.#signInRefusals.served(account, turnStartedAt);
   }
 
-  holdsForSignIn(agentId: string): boolean {
-    const account = this.#signInAccount(agentId);
-    return account !== null && this.#signInRefusals.holds(account);
+  holdsForSignIn(run: RunAccount): boolean {
+    return this.#signInRefusals.holds(accountKey(run));
   }
 
-  signInRefusalOpen(agentId: string): boolean {
-    const account = this.#signInAccount(agentId);
-    return account !== null && this.#signInRefusals.isOpen(account);
+  signInRefusalOpen(provider: AgentProvider): boolean {
+    return this.#signInRefusals.isOpen(`${provider}\u0000`);
   }
 
   signInRefusedAgain(agentId: string): boolean {
@@ -224,9 +223,8 @@ export class UsageLimitGate {
     return account !== null && this.#signInRefusals.refusedAgain(account);
   }
 
-  signInTryStarted(agentId: string): void {
-    const account = this.#signInAccount(agentId);
-    if (account !== null) this.#signInRefusals.tryStarted(account);
+  signInTryStarted(run: RunAccount): void {
+    this.#signInRefusals.tryStarted(accountKey(run));
   }
 
   takeSignInNotice(agentId: string, run: RunAccount | undefined, threadId: string): boolean {
@@ -872,6 +870,10 @@ export class UsageLimitGate {
 
   #agent(agentId: string) {
     return this.#store.list().find((candidate) => candidate.id === agentId);
+  }
+
+  #queuedAccounts(agent: { id: string } & Parameters<typeof runAccountOf>[0]): string[] {
+    return [runAccountOf(agent), ...(this.#hooks.queuedRuns?.(agent.id) ?? [])].map(accountKey);
   }
 
   #signInAccount(agentId: string, run?: RunAccount): string | null {

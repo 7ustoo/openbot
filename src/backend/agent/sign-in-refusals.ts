@@ -36,8 +36,8 @@ export class SignInRefusals {
     return this.#refusals.get(account)?.mayTry === false;
   }
 
-  isOpen(account: string): boolean {
-    return this.#refusals.has(account);
+  isOpen(accountPrefix: string): boolean {
+    return [...this.#refusals.keys()].some((account) => account.startsWith(accountPrefix));
   }
 
   refusedAgain(account: string): boolean {

@@ -572,7 +572,8 @@ export class DrainScheduler {
     }
     if (
       agent &&
-      (this.#providers.signInRequired(providerForAgent(agent)) || this.#usageLimits.holdsForSignIn(agentId)) &&
+      (this.#providers.signInRequired(providerForAgent(agent)) ||
+        this.#usageLimits.holdsForSignIn(runAccountOf(agent))) &&
       this.#waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery) &&
       (ownRun !== null || !this.#leavesMoveUp(agentId, agent.model, undefined))
     )
@@ -666,6 +667,13 @@ export class DrainScheduler {
   busyWithOtherWork(agentId: string, taskId: string | null): boolean {
     const hold = this.#heldBy({ agentId, taskId });
     return hold !== null && OTHER_WORK_HOLDS.has(hold);
+  }
+
+  queuedRuns(agentId: string): RunAccount[] {
+    return this.#mailbox.queuedTaskIds(agentId).flatMap((taskId) => {
+      const run = this.#ownRun({ agentId, taskId });
+      return run ? [runAccountOf(run)] : [];
+    });
   }
 
   waitsForMissingSignIn(agentId: string): boolean {
@@ -1083,7 +1091,8 @@ export class DrainScheduler {
     }
     this.#reportedHolds.delete(key);
     const next = this.#mailbox.nextQueued(agentId, taskId)?.delivery;
-    if (next && this.#waitsForSignIn(next)) this.#usageLimits.signInTryStarted(agentId);
+    const run = this.#runAgent(lane);
+    if (run && next && this.#waitsForSignIn(next)) this.#usageLimits.signInTryStarted(runAccountOf(run));
     this.#drainingLanes.add(key);
     yield* Effect.gen({ self: this }, function* () {
       if (this.#laneTurnActive(lane)) return;

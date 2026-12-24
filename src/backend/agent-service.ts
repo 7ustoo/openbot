@@ -1031,7 +1031,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #settlingStaleTaskTurns = new Set<string>();
   readonly signInWaits = new ProviderSignInWaits(
     (agentId) => this.#store.get(agentId) !== undefined,
-    (agentId) => this.#usageLimits.signInRefusalOpen(agentId),
+    (provider) => this.#usageLimits.signInRefusalOpen(provider),
   );
   #signInProviders: ReadonlySet<AgentProvider> = new Set();
   readonly #planContinuation = new PlanContinuation({ limit: 30 });
@@ -2721,6 +2721,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#usageLimits = new UsageLimitGate({
       store,
       hooks: {
+        queuedRuns: (agentId) => this.#drain.queuedRuns(agentId),
         emit: (event) => this.#emit(event),
         emitRuntimeSnapshot: () => this.#emitRuntimeSnapshot(),
         scheduleDrain: (agentId) => this.#drain.scheduleDrain(agentId),

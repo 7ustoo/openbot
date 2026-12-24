@@ -153,7 +153,7 @@ process.stdin.on("data", (chunk) => {
       const answer = () => {
       const missing = served().refused === model ? "There's an issue with the selected model (" + model + "). It may not exist or you may not have access to it." : null;
       const local = JSON.stringify(message.message).includes("LOCAL-COMMAND");
-      const refusal = local || (key && key === served().acceptedKey) || (served().refusedKey && key !== served().refusedKey) ? null : missing ?? (() => { try { return fs.readFileSync(${JSON.stringify(refusalFile)}, "utf8"); } catch { return null; } })();
+      const refusal = local || (key && key === served().acceptedKey) || (served().refusedKey && key !== served().refusedKey) || (served().refusedFolder && !folder.includes(served().refusedFolder)) ? null : missing ?? (() => { try { return fs.readFileSync(${JSON.stringify(refusalFile)}, "utf8"); } catch { return null; } })();
       if (refusal !== null) {
         write({ type: "assistant", error: missing ? "model_not_found" : served().refusalError ?? "authentication_failed", parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID(),
           message: { id: randomUUID(), type: "message", role: "assistant", model: "<synthetic>", content: [{ type: "text", text: refusal }],
@@ -936,6 +936,67 @@ async function refusedPlanKeepsMessages() {
   }
 }
 
+async function routineAccountKeepsItsOwnWait() {
+  writeSignIn("rt-routine");
+  const service = await openService("routine-account", null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const agent = await service.create("Routine", "ROUTINE-ACCOUNT-FIRST");
+    const accountId = await service.addPlanAccount();
+    await runCauseEffect(service.agents.restartProvider("claude"));
+    await waitFor("the added account to connect", () => service.account(accountId)?.state === "connected");
+    const routine = service.agents.createRoutine({
+      agentId: agent,
+      name: "Own account",
+      instruction: "OWN-ACCOUNT-ROUTINE",
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "once", date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), time: "09:00" },
+      missedPolicy: "run-once",
+    });
+    service.agents.setRoutineModel({
+      agentId: agent,
+      routineId: routine.id,
+      model: { provider: "claude", model: MODEL, providerAccountId: accountId },
+    });
+    const runRoutine = () => runCauseEffect(service.agents.testRoutine({ agentId: agent, routineId: routine.id }));
+    const lastRun = () => service.deliveries().findLast(({ sender }) => sender === "routine")?.status;
+
+    writeFileSync(servedFile, JSON.stringify({ refusedFolder: accountId }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    await runRoutine();
+    await waitFor(
+      "the routine run to wait",
+      () => turnsWith("OWN-ACCOUNT-ROUTINE").length > 0 && lastRun() === "queued",
+    );
+    const works = await service.send(agent, "OTHER-ACCOUNT-WORKS");
+    const tries = turnsWith("OWN-ACCOUNT-ROUTINE").length;
+    pass(
+      "A routine on a refused account waits with no repeated starts, and the agent works on its own account",
+      works.status === "completed" && lastRun() === "queued" && tries <= 2,
+      { works, tries, run: lastRun() },
+    );
+    await rm(refusalFile);
+    await service.send(agent, "ROUTINE-TRY");
+    await waitFor("the routine run to end", () => lastRun() === "completed");
+
+    writeFileSync(servedFile, JSON.stringify({ refusedFolder: "own-sign-in" }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    const waits = await service.send(agent, "OWN-ACCOUNT-REFUSED");
+    const runs = turnsWith("OWN-ACCOUNT-ROUTINE").length;
+    await runRoutine();
+    await waitFor(
+      "the routine to run on its own account",
+      () => turnsWith("OWN-ACCOUNT-ROUTINE").length > runs && lastRun() === "completed",
+    );
+    pass("A routine on an account that works runs while the agent waits", waits.status === "queued", waits);
+  } finally {
+    await rm(refusalFile, { force: true });
+    await rm(servedFile, { force: true });
+    await service.close();
+  }
+}
+
 function claudeFolderPathsInTheChat() {
   for (const path of ["~/.claude", "/home/ana/claude", "/Volumes/Work/claude", "C:\\Users\\ana\\.claude"])
     for (const key of ["error.provider.claudeFolderUnavailable", "error.provider.claudeFolderReadOnly"] as const) {
@@ -1635,6 +1696,7 @@ try {
   await firstKeyAfterTerminalSignIn();
   await refusedPlan();
   await refusedPlanKeepsMessages();
+  await routineAccountKeepsItsOwnWait();
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();
