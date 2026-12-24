@@ -69,7 +69,7 @@ import {
   setLiveActivityLinkKeys,
 } from "./model/live-activity-link";
 import { liveActivityRegistrationFile } from "./model/live-activity-registration-file";
-import { LiveActivityRemovals } from "./model/live-activity-removals";
+import { emptyLiveActivityRegistrations, LiveActivityRemovals } from "./model/live-activity-removals";
 import { LiveActivitySync, RESTART_AFTER_MS } from "./model/live-activity-sync";
 
 const STALE_AFTER_BACKGROUND_MS = 5 * 60 * 1000;
@@ -736,7 +736,7 @@ export function useLiveActivity({
     removals.current = created;
     return () => {
       removals.current = null;
-      created.clear();
+      created.dispose();
     };
   }, [live, enqueueRegistration]);
   const wasForeground = useRef(false);
@@ -864,25 +864,27 @@ export function useLiveActivity({
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
       resetLiveActivityActions();
-      const previous = registered.current;
       registered.current = null;
       hostRegistered.current = null;
-      if (previous) {
-        void enqueueRegistration(() => postRef.current(previous.serverId, PUSH_ROUTES.remove, {}));
-      }
-      void resetLiveActivitySecret().catch(() => undefined);
-      if (!live) return;
-      live.native.setSealKeys(null, unreadableProps(currentText().t));
-      live.native.removeAvatars(new Set());
-      avatars.current.clear();
-      keptAvatars.current = 0;
-      setPhotos({});
-      void syncFor(live.native).show(null);
-      updateDismissals(emptyLiveActivityDismissals());
     };
-  }, [live, syncFor, enqueueRegistration, updateDismissals]);
+  }, []);
 
   return applyTeamEvent;
+}
+
+export function resetLiveActivity(): void {
+  resetLiveActivityActions();
+  void resetLiveActivitySecret().catch(() => undefined);
+  const native = agentLiveActivity();
+  if (!native) return;
+  liveActivityRegistrationFile.save(emptyLiveActivityRegistrations());
+  native.setSealKeys(null, unreadableProps(currentText().t));
+  native.removeAvatars(new Set());
+  void new LiveActivitySync(native.starter, {
+    change: (action) => mobileAnalytics.track("live_activity_action", { action }),
+  }).show(null);
+  native.removeSavedState?.();
+  saveLiveActivityDismissals(emptyLiveActivityDismissals());
 }
 
 function unreadableProps(t: MobileTranslate): AgentLiveActivityProps {
