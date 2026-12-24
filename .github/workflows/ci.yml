@@ -21,6 +21,11 @@ env:
   GIT_CONFIG_COUNT: 1
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  WITHOUT_LARGE_IMAGES: |
+    /*
+    !/apps/auth-api/public/social/
+    !/apps/auth-api/content-art/
+    !/docs/store-assets/
 
 jobs:
   detect:
@@ -325,6 +330,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -381,6 +389,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - parallel:
           - name: Set up Bun
@@ -412,6 +423,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
           fetch-depth: 2
 
       - name: Set up Bun
@@ -451,6 +464,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -488,6 +504,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -534,6 +553,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -592,6 +614,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -643,6 +668,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ${{ env.WITHOUT_LARGE_IMAGES }}
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun

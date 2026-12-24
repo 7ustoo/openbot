@@ -100,6 +100,10 @@ Macs.
   passes saves an empty cache entry `ci-pass-<job>-<hash>-<shard>` (`.github/actions/ci-pass`).
   On the next push, `detect` lists these entries and skips each job that has an entry for each
   shard. A push to `main` runs all jobs. When the lookup fails, no job is skipped.
+- **No large images.** The jobs that do not read `apps/auth-api/public/social`,
+  `apps/auth-api/content-art` and `docs/store-assets` do not check them out
+  (`WITHOUT_LARGE_IMAGES` in `ci.yml`): 199 MB of a 259 MB clone. Check, API and Cloudflare
+  deployments read them. A test that reads one of these folders needs the full checkout.
 - **Warm image.** The image has Node from `.nvmrc` in `/opt/hostedtoolcache`, the Bun version of
   `setup-bun`, a Bun package cache and the Electron cache from a `bun install` of `main`, Google
   Chrome, the Docker CLI with the compose plugin, and a clone of the repository at
