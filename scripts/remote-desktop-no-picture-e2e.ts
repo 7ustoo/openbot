@@ -34,6 +34,7 @@ const NO_PICTURE_TEXT = sourceText("error.remote.noPictureSwitchEncoder");
 const TOO_SLOW_TEXT = sourceText("error.remote.streamTooSlowLowerQuality");
 const NO_KEY_FRAME_TEXT = "ConnectionTerminated with code -101";
 const PEER_FAILED_TEXT = "Changing Peer State to failed";
+const CONTROL_DECLINED_TEXT = sourceText("error.remote.controlDeclined");
 const NO_ACTIVE_DISPLAY_TEXT = sourceText("error.remote.hostNoActiveDisplay");
 const XRANDR_SCREEN = "Screen 0: minimum 320 x 200, current 1920 x 1080, maximum 16384 x 16384";
 const XRANDR_QUERIES = {
@@ -280,7 +281,14 @@ async function readLinuxOutputs() {
   }
 }
 
-async function startLinuxSession(outputsOff: boolean) {
+const LINUX_SESSION = { memberId: "no-output-e2e-member", teamSessionId: "no-output-e2e-team-session" };
+const REVOCATIONS = {
+  member: (gateway: RemoteScreenGateway) => gateway.revokeMember(LINUX_SESSION.memberId),
+  teamSession: (gateway: RemoteScreenGateway) => gateway.revokeTeamSession(LINUX_SESSION.teamSessionId),
+  allSessions: (gateway: RemoteScreenGateway) => gateway.closeAllSessions(),
+};
+
+async function startLinuxSession(outputsOff: boolean, revoke?: (typeof REVOCATIONS)["member"]) {
   const stateDirectory = await mkdtemp(join(tmpdir(), "openbot-no-output-e2e-"));
   const declined = new RemoteScreenError(403, "remote_control_declined", "declined by the E2E host");
   const counts = { outputReads: 0, hostQuestions: 0, runtimeStarts: 0 };
@@ -294,8 +302,9 @@ async function startLinuxSession(outputsOff: boolean) {
     getDisplays: () => [DISPLAY],
     getIceServers: () => Effect.succeed([]),
     noActiveOutput: () =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         counts.outputReads += 1;
+        if (revoke) yield* revoke(gateway).pipe(Effect.orDie);
         return outputsOff;
       }),
     confirmSession: () =>
@@ -313,15 +322,15 @@ async function startLinuxSession(outputsOff: boolean) {
       Effect.flip(
         gateway.createSession({
           serverId: "no-output-e2e",
-          memberId: "no-output-e2e-member",
-          teamSessionId: "no-output-e2e-team-session",
+          ...LINUX_SESSION,
           teamSessionExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
           publicHttpBaseUrl: "http://127.0.0.1:9",
         }),
       ),
     );
-    assert.ok(failure.cause instanceof RemoteScreenError);
-    return { code: failure.cause.code, message: failure.cause.message, ...counts };
+    assert.ok(failure.cause instanceof Error);
+    const code = failure.cause instanceof RemoteScreenError ? failure.cause.code : null;
+    return { code, message: failure.cause.message, ...counts };
   } finally {
     await runCauseEffect(gateway.stop());
     await rm(stateDirectory, { force: true, recursive: true });
@@ -342,7 +351,14 @@ async function refuseLinuxWithoutActiveOutput() {
   assert.equal(outputOn.code, "remote_control_declined", "With a monitor on, the host asks as before.");
   assert.equal(outputOn.outputReads, 1);
   assert.equal(outputOn.hostQuestions, 1);
-  return { outputs, outputsOff, outputOn };
+  const revoked = await Promise.all(Object.values(REVOCATIONS).map((revoke) => startLinuxSession(false, revoke)));
+  for (const refusal of revoked)
+    assert.deepEqual(
+      refusal,
+      { code: null, message: CONTROL_DECLINED_TEXT, outputReads: 1, hostQuestions: 0, runtimeStarts: 0 },
+      "A request whose member or session is revoked during the output read does not continue.",
+    );
+  return { outputs, outputsOff, outputOn, revoked };
 }
 
 async function markerUntil(stateDirectory: string): Promise<number | null> {

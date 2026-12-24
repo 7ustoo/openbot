@@ -581,18 +581,21 @@ export class RemoteScreenGateway {
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.macScreenLocked")),
       });
     }
-    if (yield* this.#linuxOutputsStayOff()) {
-      return yield* new RemoteWorkflowError({
-        cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.hostNoActiveDisplay")),
-      });
-    }
     if (this.#testSessionId)
       return yield* new RemoteWorkflowError({
         cause: new RemoteScreenError(409, "session_capacity_reached", sourceText("error.remote.testActive")),
       });
     const starting = { memberId: input.memberId, teamSessionId: input.teamSessionId, refused: false };
     this.#requestsAfterQuestion.add(starting);
-    yield* this.#confirm(input).pipe(
+    yield* Effect.gen({ self: this }, function* () {
+      if (yield* this.#linuxOutputsStayOff()) {
+        return yield* new RemoteWorkflowError({
+          cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.hostNoActiveDisplay")),
+        });
+      }
+      if (starting.refused) return yield* new RemoteWorkflowError({ cause: remoteControlDeclined() });
+      yield* this.#confirm(input);
+    }).pipe(
       Effect.andThen(
         this.#ensureRuntime().pipe(
           Effect.catchDefect((defect) => Effect.fail(new RemoteWorkflowError({ cause: defect }))),
