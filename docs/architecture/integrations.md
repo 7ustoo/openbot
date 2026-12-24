@@ -1516,9 +1516,12 @@ data channel is necessary. The model is the same as for the member's Chrome (abo
   (a name of at most 64 characters, arguments of at most 200,000 characters as JSON) and needs the
   same approval as the other actions. The host refuses both with "not shared" for a computer without
   the flag, because an older desktop cannot decode them. While it runs, the hub remembers which computer
-  of which member had the flag (the last 1000). When such a computer loses the flag, the tool says that
-  Computer Use stopped, to try again in about a minute and to read the window again, and names Settings >
-  Computer Use on that computer. A computer that never had the flag gets the update and setup text. The
+  of which member had the flag (the last 1000). When such a computer loses the flag, a call waits on the
+  hub until the flag is back, for at most 35 s from the loss. This covers the first four driver restarts
+  (2, 5, 15 and 30 s). The call that waited never runs: the tool says that Computer Use is back and to
+  read the window again. When it does not come back in time, the tool names Settings > Computer Use on
+  that computer. The wait ends when the turn stops or the computer goes away. A computer that never had
+  the flag gets the update and setup text at once. The
   desktop (`src/main/client-computer-use.ts`)
   sends the call through the tap socket of the agent session `remote:<serverId>:<agentId>`, so the
   member sees the agent cursor, the rim glow and the agent name and color (`agentColor` in the command

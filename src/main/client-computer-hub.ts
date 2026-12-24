@@ -35,10 +35,16 @@ interface Pending {
 }
 
 const RECONNECT_WAIT_MS = 10_000;
+const COMPUTER_USE_RESTART_MS = 35_000;
 const REMEMBERED_COMPUTERS = 1_000;
 
 function memberComputerKey(memberId: string, computerId: string): string {
   return JSON.stringify([memberId, computerId]);
+}
+
+interface ComputerUseWait {
+  key: string;
+  end: () => void;
 }
 
 function refused(id: string, code: "not-shared" | "timeout"): ClientComputerAnswer {
@@ -48,6 +54,7 @@ function refused(id: string, code: "not-shared" | "timeout"): ClientComputerAnsw
 export interface ClientComputerHubTiming {
   presenceMs: number;
   reconnectMs: number;
+  computerUseRestartMs?: number;
   waitMs: (command: ClientComputerCommand) => number;
 }
 
@@ -55,7 +62,8 @@ export class ClientComputerHub implements ClientComputer {
   readonly #presence = new Map<string, Presence>();
   readonly #pending = new Map<string, Pending>();
   readonly #deliver = new Set<Deliver>();
-  readonly #hadComputerUse = new Set<string>();
+  readonly #computerUseLostAt = new Map<string, number | null>();
+  readonly #computerUseWaits = new Set<ComputerUseWait>();
   readonly #timing: ClientComputerHubTiming;
   readonly #agentColor: (agentId: string) => string | null;
   #order = 0;
@@ -76,7 +84,6 @@ export class ClientComputerHub implements ClientComputer {
     const current = this.#presence.get(sessionId);
     if (!presence.sharing || (current && current.memberId !== memberId)) this.sessionEnded(sessionId);
     if (!presence.sharing) return;
-    if (presence.computer.computerUse) this.#rememberComputerUse(memberId, presence.computer.id);
     const kept = this.#presence.get(sessionId);
     if (kept) clearTimeout(kept.expiry);
     const expiry = setTimeout(() => this.sessionEnded(sessionId), this.#timing.presenceMs);
@@ -88,6 +95,7 @@ export class ClientComputerHub implements ClientComputer {
       expiry,
       reconnecting: kept?.reconnecting ?? null,
     });
+    this.#noteComputerUse(memberComputerKey(memberId, presence.computer.id), presence.computer.computerUse === true);
   }
 
   connectionLost(sessionId: string): void {
@@ -118,6 +126,7 @@ export class ClientComputerHub implements ClientComputer {
       if (presence.reconnecting) clearTimeout(presence.reconnecting);
     }
     this.#presence.delete(sessionId);
+    if (presence) this.#endComputerUseWaits(memberComputerKey(presence.memberId, presence.computer.id));
     for (const [id, pending] of this.#pending)
       if (pending.sessionId === sessionId) {
         this.#pending.delete(id);
@@ -134,7 +143,22 @@ export class ClientComputerHub implements ClientComputer {
   }
 
   hadComputerUse(memberId: string, computerId: string): boolean {
-    return this.#hadComputerUse.has(memberComputerKey(memberId, computerId));
+    return this.#computerUseLostAt.has(memberComputerKey(memberId, computerId));
+  }
+
+  waitForComputerUse(memberId: string, computerId: string): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const key = memberComputerKey(memberId, computerId);
+      const lostAt = this.#computerUseLostAt.get(key) ?? null;
+      if (lostAt === null) return Effect.void;
+      const left = lostAt + (this.#timing.computerUseRestartMs ?? COMPUTER_USE_RESTART_MS) - Date.now();
+      if (left <= 0) return Effect.void;
+      return Effect.callback<void>((resume) => {
+        const wait: ComputerUseWait = { key, end: () => resume(Effect.void) };
+        this.#computerUseWaits.add(wait);
+        return Effect.sync(() => this.#computerUseWaits.delete(wait));
+      }).pipe(Effect.timeoutOrElse({ duration: left, orElse: () => Effect.void }));
+    });
   }
 
   call(
@@ -206,17 +230,30 @@ export class ClientComputerHub implements ClientComputer {
     for (const [id, pending] of this.#pending) pending.answer(refused(id, "not-shared"));
     this.#pending.clear();
     this.#deliver.clear();
-    this.#hadComputerUse.clear();
+    this.#endComputerUseWaits();
+    this.#computerUseLostAt.clear();
   }
 
-  #rememberComputerUse(memberId: string, computerId: string): void {
-    const key = memberComputerKey(memberId, computerId);
-    this.#hadComputerUse.delete(key);
-    this.#hadComputerUse.add(key);
-    for (const oldest of this.#hadComputerUse) {
-      if (this.#hadComputerUse.size <= REMEMBERED_COMPUTERS) return;
-      this.#hadComputerUse.delete(oldest);
+  #noteComputerUse(key: string, available: boolean): void {
+    if (!available) {
+      if (this.#computerUseLostAt.get(key) === null) this.#computerUseLostAt.set(key, Date.now());
+      return;
     }
+    this.#computerUseLostAt.delete(key);
+    this.#computerUseLostAt.set(key, null);
+    for (const oldest of this.#computerUseLostAt.keys()) {
+      if (this.#computerUseLostAt.size <= REMEMBERED_COMPUTERS) break;
+      this.#computerUseLostAt.delete(oldest);
+    }
+    this.#endComputerUseWaits(key);
+  }
+
+  #endComputerUseWaits(key?: string): void {
+    for (const wait of [...this.#computerUseWaits])
+      if (key === undefined || wait.key === key) {
+        this.#computerUseWaits.delete(wait);
+        wait.end();
+      }
   }
 
   #cancel(id: string): void {

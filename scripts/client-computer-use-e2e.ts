@@ -413,12 +413,19 @@ async function main() {
 
   async function driverStop(): Promise<void> {
     const listWindows = { action: "computer_use", tool: "list_windows", arguments: {} };
-    const saysStopped = (result: ToolResult) =>
+    const readsAgain = (result: ToolResult) =>
       !result.success &&
-      text(result).startsWith('Computer Use stopped on "bob-mac"') &&
-      text(result).includes("open Settings > Computer Use") &&
       text(result).includes("read the window again") &&
       !text(result).includes("must update OpenBot");
+    const saysStopped = (result: ToolResult) =>
+      readsAgain(result) &&
+      text(result).startsWith('Computer Use stopped on "bob-mac" and is not back yet') &&
+      text(result).includes("open Settings > Computer Use");
+    const saysBack = (result: ToolResult) =>
+      readsAgain(result) &&
+      text(result).startsWith('Computer Use stopped on "bob-mac" and is back now') &&
+      text(result).includes("do only that action again") &&
+      !text(result).includes("Settings");
     const saysSetUp = (result: ToolResult) => !result.success && text(result).includes("must update OpenBot");
 
     await Effect.runPromise(runtime.state());
@@ -429,40 +436,101 @@ async function main() {
     const eventsBeforeStop = events.length;
     driverProcess?.kill("SIGKILL");
     const gone = await until(() => shared() !== null && shared()?.computerUse === undefined);
-    const stopped = await tool(listWindows);
-    const stoppedTools = await tool({ action: "computer_tools" });
+    const stoppedAt = Date.now();
+    const [held, heldTools] = await Promise.all([tool(listWindows), tool({ action: "computer_tools" })]);
+    const heldMs = Date.now() - stoppedAt;
+    const eventsAfterWait = events.length;
+    const after = await tool(listWindows);
     check(
-      "when the driver stops, the agent is told to try again and to read the window again, not to update or set up, and no command is sent",
-      before.success && gone && saysStopped(stopped) && saysStopped(stoppedTools) && events.length === eventsBeforeStop,
-      { before: summary(before), stopped: text(stopped), stoppedTools: summary(stoppedTools) },
+      "when the driver stops, a call waits until it is back, does not run, and tells the agent to read the window again; the next call works",
+      before.success &&
+        gone &&
+        saysBack(held) &&
+        saysBack(heldTools) &&
+        eventsAfterWait === eventsBeforeStop &&
+        after.success,
+      { before: summary(before), heldMs, held: text(held), heldTools: summary(heldTools), after: summary(after) },
     );
 
     const computer = shared();
     if (computer === null) throw new Error("The shared computer is gone.");
-    hub.sessionEnded(SESSION_ID);
-    hub.setPresence(MEMBER_ID, "session-bob-restarted", { sharing: true, computer });
-    const newSession = await tool(listWindows);
-    hub.sessionEnded("session-bob-restarted");
-    hub.setPresence(MEMBER_ID, "session-bob-laptop", {
-      sharing: true,
-      computer: { ...computer, id: "machine-bob-laptop", name: "bob-laptop" },
+    const { computerUse: _computerUse, ...withoutComputerUse } = computer;
+    const restartMs = 600;
+    const quick = new ClientComputerHub({
+      presenceMs: 60_000,
+      reconnectMs: 60_000,
+      waitMs: () => 60_000,
+      computerUseRestartMs: restartMs,
     });
-    const neverHad = await tool(listWindows);
-    hub.sessionEnded("session-bob-laptop");
-    hub.setPresence("member-eve", "session-eve", { sharing: true, computer });
-    const otherMember = await Effect.runPromise(runUserComputerTool(hub, ["member-eve"], AGENT, listWindows));
-    hub.sessionEnded("session-eve");
-    check(
-      "a new session of the same computer still says that Computer Use stopped, and a computer that never had it, or the same id of another member, keeps the setup text",
-      saysStopped(newSession) && saysSetUp(neverHad) && saysSetUp(otherMember),
-      { newSession: summary(newSession), neverHad: summary(neverHad), otherMember: summary(otherMember) },
-    );
+    const share = (memberId: string, sessionId: string, info: typeof computer) =>
+      quick.setPresence(memberId, sessionId, { sharing: true, computer: info });
+    const quickCall = (memberId: string) => runUserComputerTool(quick, [memberId], AGENT, listWindows);
+    const timed = async (call: Promise<ToolResult>) => {
+      const start = Date.now();
+      const result = await call;
+      return { result, ms: Date.now() - start };
+    };
+    const stopAgain = () => {
+      share(MEMBER_ID, SESSION_ID, computer);
+      share(MEMBER_ID, SESSION_ID, withoutComputerUse);
+    };
+    try {
+      stopAgain();
+      const staysOff = await timed(Effect.runPromise(quickCall(MEMBER_ID)));
+      share(MEMBER_ID, SESSION_ID, withoutComputerUse);
+      const secondCall = await timed(Effect.runPromise(quickCall(MEMBER_ID)));
+      check(
+        "when Computer Use stays off, the wait ends after its limit with the Settings step, and a later call does not wait again",
+        saysStopped(staysOff.result) &&
+          staysOff.ms >= restartMs - 50 &&
+          saysStopped(secondCall.result) &&
+          secondCall.ms < restartMs / 2,
+        { staysOffMs: staysOff.ms, secondCallMs: secondCall.ms, staysOff: text(staysOff.result) },
+      );
 
-    const back = await until(() => shared()?.computerUse === true, 30_000);
-    const after = await tool(listWindows);
-    check("when the driver is back, the same call works again with no visit to Settings", back && after.success, {
-      after: summary(after),
-    });
+      quick.sessionEnded(SESSION_ID);
+      share(MEMBER_ID, "session-bob-restarted", withoutComputerUse);
+      const newSession = await Effect.runPromise(quickCall(MEMBER_ID));
+      quick.sessionEnded("session-bob-restarted");
+      share(MEMBER_ID, "session-bob-laptop", { ...withoutComputerUse, id: "machine-bob-laptop", name: "bob-laptop" });
+      const neverHad = await timed(Effect.runPromise(quickCall(MEMBER_ID)));
+      quick.sessionEnded("session-bob-laptop");
+      share("member-eve", "session-eve", withoutComputerUse);
+      const otherMember = await timed(Effect.runPromise(quickCall("member-eve")));
+      check(
+        "a new session of the same computer still says that Computer Use stopped, and a computer that never had it, or the same id of another member, gets the setup text with no wait",
+        saysStopped(newSession) &&
+          saysSetUp(neverHad.result) &&
+          neverHad.ms < restartMs / 2 &&
+          saysSetUp(otherMember.result) &&
+          otherMember.ms < restartMs / 2,
+        {
+          newSession: summary(newSession),
+          neverHad: summary(neverHad.result),
+          otherMember: summary(otherMember.result),
+        },
+      );
+
+      stopAgain();
+      const goneCall = timed(Effect.runPromise(quickCall(MEMBER_ID)));
+      quick.sessionEnded(SESSION_ID);
+      const computerGone = await goneCall;
+      stopAgain();
+      const cancelStart = Date.now();
+      const cancelledCall = Effect.runFork(quickCall(MEMBER_ID));
+      await Effect.runPromise(Fiber.interrupt(cancelledCall));
+      const cancelMs = Date.now() - cancelStart;
+      check(
+        "the wait ends at once when the computer goes away or the agent's turn stops",
+        !computerGone.result.success &&
+          text(computerGone.result).includes("cannot reach a computer of the person") &&
+          computerGone.ms < restartMs / 2 &&
+          cancelMs < restartMs / 2,
+        { computerGone: summary(computerGone.result), computerGoneMs: computerGone.ms, cancelMs },
+      );
+    } finally {
+      quick.dispose();
+    }
   }
 }
 
