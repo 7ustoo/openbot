@@ -601,7 +601,7 @@ try {
 
   assert.ok(client.releaseIdleThreads, "Pi must release idle threads.");
   const dataStart = report.requests.length;
-  for (const step of DATA_CHARACTERS.flatMap((characters) => [jsonWrite(characters), shortEdits(characters)])) {
+  for (const step of DATA_CHARACTERS.flatMap((characters) => [jsonWrite(characters), shortEdits(characters * 2)])) {
     dataSteps = [step, { name: "read", input: SHORT_READ }];
     const dataThread = await startThread(client, { cwd: workspace, model: `spark-e2e/${LONG_CHAT_MODEL}` });
     for (let turn = 1; turn <= DATA_TURNS; turn += 1) {
