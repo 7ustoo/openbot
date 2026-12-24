@@ -602,13 +602,12 @@ async function checkAuthFileKeys(cli: AgentCliInfo, workspace: string) {
   insert.run("cred_second", "two-keys", oldKey, null, importedAt, importedAt);
   const configFolder = join(root, "config", "opencode");
   await mkdir(configFolder, { recursive: true });
-  await writeFile(
-    join(configFolder, "opencode.json"),
-    JSON.stringify({
-      provider: { "own-config-key": { options: { apiKey: "own" } } },
-      providers: { "own-native-config-key": { settings: { apiKey: "own" } } },
-    }),
-  );
+  const configFile = join(configFolder, "opencode.json");
+  const userConfig = JSON.stringify({
+    provider: { "own-config-key": { options: { apiKey: "own" } } },
+    providers: { "own-native-config-key": { settings: { apiKey: "own" } } },
+  });
+  await writeFile(configFile, userConfig);
   await writeFile(authFile, JSON.stringify(newKeys));
   const driver = requireProviderDriver("opencode");
   const credentials = {
@@ -643,7 +642,7 @@ async function checkAuthFileKeys(cli: AgentCliInfo, workspace: string) {
     ["imported=new-imported-key"],
     "Only a plain key that OpenCode 2 imported once and never changed is replaced (#24766).",
   );
-  const plugin = current.plugins.find((address) => address.endsWith("/openbot-auth-file-keys"));
+  const plugin = current.plugins.find((address) => address.includes("/openbot-auth-file-keys-"));
   assert.ok(plugin, "The plugin that makes the new key win is loaded.");
   const pluginSource = await readFile(join(fileURLToPath(plugin), "index.js"), "utf8");
   assert.ok(!pluginSource.includes("new-imported-key"), "The plugin file has no key in it.");
@@ -659,6 +658,11 @@ async function checkAuthFileKeys(cli: AgentCliInfo, workspace: string) {
   await writeFile(authFile, "{");
   const unreadableFile = outdated();
   assert.equal(unreadableFile, false, "A file that OpenBot cannot read stops no process.");
+  await writeFile(authFile, JSON.stringify(newKeys));
+  await writeFile(configFile, "{");
+  const unreadableConfig = outdated();
+  assert.equal(unreadableConfig, false, "An OpenCode config that OpenBot cannot read stops no process.");
+  await writeFile(configFile, userConfig);
   await writeFile(authFile, JSON.stringify({ ...newKeys, imported: plainKey("newest-key") }));
   const keyChanged = outdated();
   assert.equal(keyChanged, true, "A new key in auth.json makes the process outdated.");
@@ -690,6 +694,6 @@ async function checkAuthFileKeys(cli: AgentCliInfo, workspace: string) {
     profile,
     notSent,
     failure,
-    outdated: { unchanged, unreadableFile, keyChanged, changedInOpenCode2 },
+    outdated: { unchanged, unreadableFile, unreadableConfig, keyChanged, changedInOpenCode2 },
   };
 }

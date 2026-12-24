@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
-import { openCodeUserConfigSetsKey } from "./opencode-agent-defaults";
+import { openCodeUserConfigKeyProviders } from "./opencode-agent-defaults";
 import { type OpenCodePlugin, openCodeLoadsPlugins, writeOpenCodePlugin } from "./opencode-plugin";
 import { readNewerOpenCodeAuthFileKeys } from "./opencode-usage";
 
@@ -14,13 +15,15 @@ export interface OpenCodeAuthFileKeys {
 }
 
 function authFileKeysPlugin(providers: readonly string[]): OpenCodePlugin {
+  const ids = JSON.stringify(providers);
+  const id = `${PLUGIN_ID}-${createHash("sha256").update(ids).digest("hex").slice(0, 12)}`;
   return {
-    id: PLUGIN_ID,
+    id,
     source: `export default {
-  id: ${JSON.stringify(PLUGIN_ID)},
+  id: ${JSON.stringify(id)},
   async setup(context) {
     await context.provider.transform((providers) => {
-      for (const id of ${JSON.stringify(providers)}) {
+      for (const id of ${ids}) {
         const current = providers.get(id);
         if (!current || current.sourceConnection) continue;
         const info = { ...current.provider, integrationID: ${JSON.stringify(`${PLUGIN_ID}:`)} + id };
@@ -65,10 +68,11 @@ export class OpenCodeAuthFileKeysOfProcess {
     if (!this.source || !openCodeLoadsPlugins(this.source.cliVersion)) return null;
     const env = this.source.env();
     const keys = Effect.runSync(readNewerOpenCodeAuthFileKeys(env));
-    if (keys === null) return null;
+    const configured = openCodeUserConfigKeyProviders(env);
+    if (keys === null || configured === null) return null;
     const custom = new Set(this.source.customProviderIds());
     return Object.fromEntries(
-      Object.entries(keys).filter(([provider]) => !custom.has(provider) && !openCodeUserConfigSetsKey(env, provider)),
+      Object.entries(keys).filter(([provider]) => !custom.has(provider) && !configured.has(provider)),
     );
   }
 

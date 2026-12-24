@@ -1157,11 +1157,9 @@ export class ProviderRuntime implements ProviderPort {
         confined.lastUsed = now;
         continue;
       }
-      const busy = this.#hooks.isAgentBusy(agentId);
-      if (busy) confined.lastUsed = now;
-      const recent =
-        now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider, this.#idleRelease);
-      if (recent && (busy || confined.client.holdsOutdatedSignIn?.() !== true)) continue;
+      if (this.#hooks.isAgentBusy(agentId)) confined.lastUsed = now;
+      if (now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider, this.#idleRelease))
+        continue;
       logger.info("Stopped an idle Workspace only provider process.", { provider: confined.client.provider, agentId });
       yield* this.#stopConfined(agentId, confined);
     }
@@ -3545,7 +3543,7 @@ export class ProviderRuntime implements ProviderPort {
         current &&
         current.key === key &&
         !(yield* this.#mustReplace(current.client)) &&
-        !this.#confinedHoldsRetiredMcpServers(agent.id, current.client)
+        !this.#confinedIsOutdated(agent.id, current.client)
       ) {
         current.lastUsed = Date.now();
         return current.client;
@@ -3758,8 +3756,9 @@ export class ProviderRuntime implements ProviderPort {
     return this.#confined.get(agentId)?.client.holdsRetiredMcpServers?.() === true;
   }
 
-  #confinedHoldsRetiredMcpServers(agentId: string, client: AgentClient): boolean {
-    return client.holdsRetiredMcpServers?.() === true && !this.#hooks.isAgentBusy(agentId);
+  #confinedIsOutdated(agentId: string, client: AgentClient): boolean {
+    const outdated = client.holdsRetiredMcpServers?.() === true || client.holdsOutdatedSignIn?.() === true;
+    return outdated && !this.#hooks.isAgentBusy(agentId);
   }
 
   readonly #restartWhenIdle = Effect.fn("ProviderRuntime.restartWhenIdle")(function* (

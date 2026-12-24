@@ -1550,9 +1550,10 @@ OpenCode 2 imports the keys of `auth.json` only once, and OpenCode 1 saves a new
 `auth.json`. So after a key change in an installed OpenCode 1, OpenBot's downloaded OpenCode 2 kept
 sending the old key (#24766). Before it starts the downloaded OpenCode 2, OpenBot now compares both
 stores read-only (`readNewerOpenCodeAuthFileKeys` in `opencode-usage.ts`). For a provider with a newer
-key it sends the `auth.json` key in the config, and the plugin `openbot-auth-file-keys`
+key it sends the `auth.json` key in the config, and the plugin `openbot-auth-file-keys-<hash>`
 (`opencode-auth-file-keys.ts`) gives the provider an `integrationID` that has no row. The plugin file
-has the provider IDs and no key, and the client masks the keys (`redactValues`).
+has the provider IDs and no key, and the client masks the keys (`redactValues`). A running OpenCode
+reads the file again for each new folder, so each set of provider IDs has its own plugin.
 
 `auth.json` has one change time for all providers, and OpenCode 1 writes the whole file also when it
 renews a browser sign-in. So the time alone does not show which key is newer. OpenBot replaces a row
@@ -1561,8 +1562,9 @@ imported it and nobody changed the key there: a new or switched key in OpenCode 
 OpenBot also changes nothing for `opencode` and `opencode-go`, a browser sign-in, a key with
 `metadata`, a custom provider with the same ID, a provider with a key in the user's OpenCode config,
 an added OpenCode account, `OPENCODE_AUTH_CONTENT`, an installed OpenCode, or a store that it cannot
-read. When the keys change while OpenCode runs, `holdsOutdatedSignIn` ends the process at the next
-idle check (each minute), and the next message starts it with the new key.
+read. When the keys change while OpenCode runs, `holdsOutdatedSignIn` ends the idle process at the
+next check (each minute), and the next message starts it with the new key. The own process of a
+**Workspace only** agent is replaced when the next message of that agent arrives.
 `scripts/opencode-expired-key-e2e.ts` checks these rules, and
 `scripts/opencode-saved-go-key-e2e.ts` checks the sent key with a real OpenCode.
 
