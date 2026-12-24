@@ -634,6 +634,7 @@ export class NearWalletService implements NearWallet {
     yield* this.#createAccount(owner, input.dailyBudgetUsd);
     yield* this.#issueGrant(false);
     yield* this.#refresh(true);
+    this.#started = true;
   });
 
   readonly #createAccount = Effect.fn("NearWallet.createAccount")(function* (

@@ -269,6 +269,32 @@ function payment(requestId: string, overrides: Partial<NearPaymentRequest> = {})
   };
 }
 
+function keepUnfinished(wallet: Wallet, requestId: string, correlationId: string) {
+  return Effect.runPromise(
+    wallet.store.update((record) => ({
+      ...record,
+      payments: [
+        {
+          idempotencyKey: `openbot-${requestId}`,
+          kind: "transfer",
+          assetId: USDC,
+          atomicAmount: "1000000",
+          recipient: MERCHANT,
+          chain: null,
+          domain: DOMAIN,
+          agentId: AGENT_A,
+          amountCents: 100,
+          createdAt: Date.now(),
+          correlationId,
+          threadId: "thread-1",
+          turnId: "turn-1",
+          requestId,
+        },
+      ],
+    })),
+  );
+}
+
 function decoded<T>(value: T | null, name: string): T {
   assert.ok(value !== null, `the contract parser takes the ${name}`);
   return value;
@@ -800,6 +826,23 @@ async function main(): Promise<void> {
       assert.equal(wallet.store.read().payments.length, 0, "the stored payment is removed when paid");
     });
 
+    await scenario("opening a wallet made in this run settles a sent payment that has no result", async (details) => {
+      const mark = api.requests.length;
+      await keepUnfinished(wallet, "open-wallet", [...api.executions.values()].at(-1)?.correlationId ?? "");
+      const settled = new Promise<NearPaymentSettlement>((done) => {
+        const stop = wallet.service.onSettled((settlement) => {
+          stop();
+          done(settlement);
+        });
+      });
+      await Effect.runPromise(wallet.service.refresh());
+      const settlement = await withDeadline("opening the wallet settles the payment", settled);
+      details.set("settlement", settlement);
+      assert.deepEqual([settlement.requestId, settlement.result.status], ["open-wallet", "paid"]);
+      assert.equal(wallet.store.read().payments.length, 0);
+      assert.equal(api.requests.slice(mark).filter(isTransfer).length, 0, "nothing is sent again");
+    });
+
     await scenario("a payment over the API daily budget fails", async (details) => {
       const mark = api.requests.length;
       const ask = await wallet.prepare(payment("pay-budget", { recipient: "big.near", amount: "60" }));
@@ -1065,61 +1108,22 @@ async function main(): Promise<void> {
       },
     );
 
-    await scenario(
-      "a sent payment with no result settles when the wallet opens, and a result before the chats load is kept",
-      async (details) => {
-        const mark = api.requests.length;
-        const correlationId = [...api.executions.values()].at(-1)?.correlationId ?? "";
-        const keepUnfinished = (requestId: string) =>
-          Effect.runPromise(
-            wallet.store.update((record) => ({
-              ...record,
-              payments: [
-                {
-                  idempotencyKey: `openbot-${requestId}`,
-                  kind: "transfer" as const,
-                  assetId: USDC,
-                  atomicAmount: "1000000",
-                  recipient: MERCHANT,
-                  chain: null,
-                  domain: DOMAIN,
-                  agentId: AGENT_A,
-                  amountCents: 100,
-                  createdAt: Date.now(),
-                  correlationId,
-                  threadId: "thread-1",
-                  turnId: "turn-1",
-                  requestId,
-                },
-              ],
-            })),
-          );
-        const heard: string[] = [];
-        const listen = () =>
-          wallet.service.onSettled(({ requestId, result }) => heard.push(`${requestId} ${result.status}`));
-
-        await keepUnfinished("open-wallet");
-        const stop = listen();
-        const settledOnOpen = cipher.nextWrite("opening the wallet settles the payment", (keys) => keys.length === 0);
-        await Effect.runPromise(wallet.service.refresh());
-        await settledOnOpen;
-        await Effect.runPromise(wallet.store.update((record) => record));
-        stop();
-
-        await keepUnfinished("early-result");
-        await Effect.runPromise(wallet.service.dispose());
-        wallet = new Wallet(storePath, cipher, page, api.baseUrl);
-        const settledOnStart = cipher.nextWrite("the start settles the payment", (keys) => keys.length === 0);
-        await Effect.runPromise(wallet.service.load());
-        await settledOnStart;
-        await Effect.runPromise(wallet.store.update((record) => record));
-        listen()();
-        listen()();
-        details.set("heard", heard);
-        assert.deepEqual(heard, ["open-wallet paid", "early-result paid"]);
-        assert.equal(api.requests.slice(mark).filter(isTransfer).length, 0, "nothing is sent again");
-      },
-    );
+    await scenario("a payment result that comes before the chats load is kept", async (details) => {
+      const mark = api.requests.length;
+      await keepUnfinished(wallet, "early-result", [...api.executions.values()].at(-1)?.correlationId ?? "");
+      await Effect.runPromise(wallet.service.dispose());
+      wallet = new Wallet(storePath, cipher, page, api.baseUrl);
+      const settledOnStart = cipher.nextWrite("the start settles the payment", (keys) => keys.length === 0);
+      await Effect.runPromise(wallet.service.load());
+      await settledOnStart;
+      await Effect.runPromise(wallet.store.update((record) => record));
+      const heard: string[] = [];
+      for (let index = 0; index < 2; index += 1)
+        wallet.service.onSettled(({ requestId, result }) => heard.push(`${requestId} ${result.status}`))();
+      details.set("heard", heard);
+      assert.deepEqual(heard, ["early-result paid"]);
+      assert.equal(api.requests.slice(mark).filter(isTransfer).length, 0, "nothing is sent again");
+    });
 
     await scenario("freeze stops payments; unfreeze starts them again", async (details) => {
       const visits = page.visits.length;
