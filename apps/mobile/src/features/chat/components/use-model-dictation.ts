@@ -535,7 +535,6 @@ export function useModelDictation({
     const now = performance.now();
     const current: CaptureSession = {
       ...kept,
-      base: readRetryDraftRef.current?.() ?? kept.base,
       abort: new AbortController(),
       heard: false,
       listeningAt: now - audio.byteLength / RECORDING_BYTES_PER_MS,

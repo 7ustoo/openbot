@@ -55,7 +55,7 @@ export function useComposerDictation({
   const {
     start: listen,
     finish: stop,
-    cancel: discard,
+    cancel,
     phase,
     available,
     level,
@@ -109,8 +109,15 @@ export function useComposerDictation({
     return pending?.draft ?? readDraftRef.current();
   }, [endSession]);
 
+  const discard = useCallback(() => {
+    const draft = readDraftRef.current();
+    const changedElsewhere = draft !== recording.current?.draft;
+    cancel();
+    if (changedElsewhere) onDraft(draft);
+  }, [cancel, onDraft]);
+
   useEffect(() => {
-    if (active && phase === "idle") closeRecording();
+    if (active && (phase === "idle" || phase === "stopping")) closeRecording();
   }, [active, phase, closeRecording]);
 
   const keepAwakeTag = useId();

@@ -205,6 +205,7 @@ const FOCUS_RETRY_MS = 1500;
 const FOCUS_RETRY_INTERVAL_MS = 100;
 const REPLY_KEYBOARD_WAIT_MS = 400;
 const TRANSCRIBING_STATUS_DELAY_MS = 600;
+const DISCARD_TAP_GUARD_MS = 500;
 
 const stateSheetOpen = () => useStateLayer.getState().sheets.length > 0;
 
@@ -235,20 +236,17 @@ function useDictationSend() {
   return { pending, inFlight, deferredExit, run };
 }
 
-function useLongWait(waiting: boolean, status: string): boolean {
-  const [long, setLong] = useState(false);
+function useLasted(active: boolean, durationMs: number): boolean {
+  const [lasted, setLasted] = useState(false);
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(() => {
-      setLong(true);
-      AccessibilityInfo.announceForAccessibility(status);
-    }, TRANSCRIBING_STATUS_DELAY_MS);
+    if (!active) return;
+    const timer = setTimeout(() => setLasted(true), durationMs);
     return () => {
       clearTimeout(timer);
-      setLong(false);
+      setLasted(false);
     };
-  }, [waiting, status]);
-  return waiting && long;
+  }, [active, durationMs]);
+  return active && lasted;
 }
 
 export const ChatComposer = memo(function ChatComposer({
@@ -341,13 +339,20 @@ export const ChatComposer = memo(function ChatComposer({
   const inputRef = useRef<TextInputInstance>(null);
   const isFocused = useIsFocused();
   const latestTextRef = useRef(draft);
+  useEffect(() => {
+    latestTextRef.current = draft;
+  }, [draft]);
   const [sendGate] = useState(() => createComposerSendGate(isIOS));
   const voiceOpen = voice?.open ?? false;
   const dictating = dictation?.active ?? false;
   const dictationBusy = dictation?.busy ?? false;
   const transcribing = dictationBusy && !dictating;
   const transcribingText = t("mobile.chat.composer.transcribing");
-  const longTranscribing = useLongWait(transcribing, transcribingText);
+  const longTranscribing = useLasted(transcribing, TRANSCRIBING_STATUS_DELAY_MS);
+  const discardReady = useLasted(longTranscribing, DISCARD_TAP_GUARD_MS);
+  useEffect(() => {
+    if (longTranscribing) AccessibilityInfo.announceForAccessibility(transcribingText);
+  }, [longTranscribing, transcribingText]);
   const { pending: sendingDictation, inFlight, deferredExit, run: submitDictation } = useDictationSend();
   const dictationPresence = dictation?.presence ?? still;
   const dictationMic = Boolean(dictation?.available);
@@ -420,7 +425,7 @@ export const ChatComposer = memo(function ChatComposer({
   }, [displayText]);
   const pickedSkillVersion = useRef(skillPickerVersion);
   useEffect(() => {
-    if (pickedSkillVersion.current === skillPickerVersion) return;
+    if (dictationBusy || pickedSkillVersion.current === skillPickerVersion) return;
     pickedSkillVersion.current = skillPickerVersion;
     const source = latestTextRef.current;
     const next = source && !/\s$/u.test(source) ? `${source} @` : `${source}@`;
@@ -431,7 +436,7 @@ export const ChatComposer = memo(function ChatComposer({
     pendingCursor.current = position;
     setSkillPickerOpened(true);
     inputRef.current?.focus();
-  }, [skillPickerVersion, onChangeDraft]);
+  }, [dictationBusy, skillPickerVersion, onChangeDraft]);
   const fontScale = useFontScale();
   const fieldDirection = fieldDirectionStyle(displayText);
   const fieldLook = `${fieldDirection?.writingDirection ?? ""}|${String(foreground)}|${fontScale}`;
@@ -674,10 +679,6 @@ export const ChatComposer = memo(function ChatComposer({
   }, [sendGate, sendRetryVersion]);
 
   useEffect(() => {
-    latestTextRef.current = draft;
-  }, [draft]);
-
-  useEffect(() => {
     if (disabled) inputRef.current?.blur();
   }, [disabled]);
 
@@ -714,7 +715,7 @@ export const ChatComposer = memo(function ChatComposer({
     opacity: leadingBlocked ? 0.45 : 1,
     transform: [{ rotate: `${45 * menuMotion.get()}deg` }],
   }));
-  const restingPlus = resizes && !hasDraft && !focused && !replyActive;
+  const restingPlus = resizes && !hasDraft && !focused && !replyActive && !dictationBusy;
   const plusDrawn = CONTROL_SIZE * (restingPlus ? REST_CONTROL_SCALE : 1);
   const plusInset = (CONTROL_SIZE - plusDrawn) / 2;
   const attachmentAnchor = {
@@ -1348,6 +1349,7 @@ export const ChatComposer = memo(function ChatComposer({
                       key="discard-dictation"
                       accessibilityLabel={t("mobile.chat.composer.discardDictation")}
                       accessibilityRole="button"
+                      disabled={!discardReady}
                       hitSlop={4}
                       className="size-10 items-center justify-center rounded-full"
                       onPress={dictation.discard}
