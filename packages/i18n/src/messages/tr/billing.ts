@@ -133,6 +133,7 @@ export const messages = {
   "billing.license.reminder.support":
     "Lisansınız hataları düzeltmemize ve yeni özellikler geliştirmemize yardımcı olur.",
   "billing.license.reminder.price": "Aylık {price} fiyattan başlar",
+  "billing.license.reminder.priceYearly": "Aylık {price} fiyattan başlar, yıllık faturalandırılır",
   "billing.license.buy": "Lisans satın al",
   "billing.license.offer.title": "Ticari lisans",
   "billing.license.offer.description": "1 kullanıcı için Starter veya {count} ya da daha fazla kullanıcı için Team.",

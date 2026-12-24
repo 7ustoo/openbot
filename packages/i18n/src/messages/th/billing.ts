@@ -124,6 +124,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "สนับสนุนการอัปเดตในอนาคต",
   "billing.license.reminder.support": "การซื้อใบอนุญาตช่วยให้เราแก้ไขข้อผิดพลาดและพัฒนาฟีเจอร์ใหม่",
   "billing.license.reminder.price": "เริ่มต้น {price} ต่อเดือน",
+  "billing.license.reminder.priceYearly": "เริ่มต้น {price} ต่อเดือน เรียกเก็บรายปี",
   "billing.license.buy": "ซื้อไลเซนส์",
   "billing.license.offer.title": "ไลเซนส์เชิงพาณิชย์",
   "billing.license.offer.description": "Starter สำหรับผู้ใช้ 1 คน หรือ Team สำหรับผู้ใช้ {count} คนขึ้นไป",

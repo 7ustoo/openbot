@@ -132,6 +132,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "Dukungan untuk pembaruan mendatang",
   "billing.license.reminder.support": "Lisensi Anda membantu kami memperbaiki bug dan membuat fitur baru.",
   "billing.license.reminder.price": "Mulai {price} per bulan",
+  "billing.license.reminder.priceYearly": "Mulai {price} per bulan, ditagih tahunan",
   "billing.license.buy": "Beli lisensi",
   "billing.license.offer.title": "Lisensi komersial",
   "billing.license.offer.description": "Starter untuk 1 pengguna atau Team untuk {count} pengguna atau lebih.",

@@ -131,6 +131,7 @@ export const messages = defineMessages("billing", {
   "billing.license.reminder.supportTitle": "Support for future updates",
   "billing.license.reminder.support": "Your license helps us fix bugs and build new features.",
   "billing.license.reminder.price": "From {price} a month",
+  "billing.license.reminder.priceYearly": "From {price} a month, billed yearly",
   "billing.license.buy": "Buy a license",
   "billing.license.offer.title": "Commercial license",
   "billing.license.offer.description": "Starter for 1 user, or Team for {count} or more users.",

@@ -130,6 +130,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "دعم التحديثات القادمة",
   "billing.license.reminder.support": "يساعدنا شراء الترخيص على إصلاح الأخطاء وتطوير ميزات جديدة.",
   "billing.license.reminder.price": "ابتداءً من {price} شهريًا",
+  "billing.license.reminder.priceYearly": "ابتداءً من {price} شهريًا، يُفوتر سنويًا",
   "billing.license.buy": "شراء ترخيص",
   "billing.license.offer.title": "ترخيص تجاري",
   "billing.license.offer.description": "Starter لمستخدم واحد، أو Team لـ {count} مستخدمين أو أكثر.",

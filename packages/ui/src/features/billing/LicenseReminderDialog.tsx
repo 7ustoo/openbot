@@ -57,8 +57,12 @@ export function LicenseReminderDialog(props: {
     const { tier, users } = licenseOrderFor(Math.max(1, props.state.used));
     if (users > LICENSE_MAX_USERS) return null;
     const currency = licenseCurrency(props.state);
-    const plan = { tier, interval: "month", bundle: props.state.bundle ?? false } as const;
-    return formatMinorMoney(format, licenseOrderMonthly(plan, users, currency), currency);
+    const interval = props.state.defaultInterval ?? "year";
+    const monthly = licenseOrderMonthly({ tier, interval, bundle: props.state.bundle ?? false }, users, currency);
+    const price = formatMinorMoney(format, monthly, currency);
+    return interval === "year"
+      ? t("billing.license.reminder.priceYearly", { price })
+      : t("billing.license.reminder.price", { price });
   };
   return (
     <Dialog.Root open onOpenChange={(open) => !open && props.onDismiss(dismissMethod)}>
@@ -82,11 +86,7 @@ export function LicenseReminderDialog(props: {
             <LicenseHands />
             <Dialog.Title as="h2">{t("billing.license.reminder.title")}</Dialog.Title>
             <Dialog.Description as="p">{t("billing.license.reminder.description")}</Dialog.Description>
-            <Show when={startingPrice()}>
-              {(price) => (
-                <p class="license-reminder-price">{t("billing.license.reminder.price", { price: price() })}</p>
-              )}
-            </Show>
+            <Show when={startingPrice()}>{(price) => <p class="license-reminder-price">{price()}</p>}</Show>
             <ul>
               <li>
                 <UsersRound aria-hidden="true" />

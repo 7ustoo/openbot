@@ -562,14 +562,15 @@ export function BuyLicenseDialog(props: {
   order?: PricingOrder | undefined;
   billingDetails: BillingDetailsCalls | undefined;
   onContactUs: (() => void) | undefined;
-  onCheckoutClick?: () => void;
+  onCheckoutClick?: (interval: BillingInterval) => void;
   onClose: (reason: "dismissed" | "checkout") => void;
 }): JSX.Element {
   const { t, format } = useText();
   const start = untrack(() => props.order);
   const minimum = untrack(() => Math.min(SLIDER_MAX, licenseOrderFor(Math.max(1, props.state.used)).users));
   const [people, setPeople] = createSignal(Math.max(minimum, start?.license?.users ?? minimum));
-  const [interval, setInterval] = createSignal<BillingInterval>(start?.interval ?? "month");
+  const [chosenInterval, setChosenInterval] = createSignal<BillingInterval | undefined>(start?.interval);
+  const interval = (): BillingInterval => chosenInterval() ?? props.state.defaultInterval ?? "year";
   const currency = untrack(() => licenseCurrency(props.state, start?.currency));
   const contact = () => people() > LICENSE_MAX_USERS;
   const order = () => licenseOrderFor(people());
@@ -592,7 +593,7 @@ export function BuyLicenseDialog(props: {
       tier: order().tier,
       interval: interval(),
     };
-    if (await props.store.openCheckout(request)) props.onClose("checkout");
+    if (await props.store.openCheckout(request, props.state.defaultInterval)) props.onClose("checkout");
   }
   onSettled(() => {
     const license = start?.license;
@@ -622,7 +623,7 @@ export function BuyLicenseDialog(props: {
         props.onClose("dismissed");
       }}
       onConfirm={() => {
-        if (!contact()) props.onCheckoutClick?.();
+        if (!contact()) props.onCheckoutClick?.(interval());
         return confirm();
       }}
     >
@@ -631,7 +632,7 @@ export function BuyLicenseDialog(props: {
           billing={interval() === "year" ? "yearly" : "monthly"}
           discountPercent={LICENSE_YEAR_DISCOUNT_PERCENT}
           disabled={props.store.state.pending !== null}
-          onChange={(billing) => setInterval(billing === "yearly" ? "year" : "month")}
+          onChange={(billing) => setChosenInterval(billing === "yearly" ? "year" : "month")}
         />
         <SliderField
           label={t("billing.license.users.label")}

@@ -132,6 +132,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "今後のアップデートを支援",
   "billing.license.reminder.support": "ライセンスの購入が不具合の修正や新機能の開発に役立ちます。",
   "billing.license.reminder.price": "月額 {price} から",
+  "billing.license.reminder.priceYearly": "月額 {price} から（年払い）",
   "billing.license.buy": "ライセンスを購入",
   "billing.license.offer.title": "商用ライセンス",
   "billing.license.offer.description": "Starter は 1 ユーザー、Team は {count} ユーザー以上。",

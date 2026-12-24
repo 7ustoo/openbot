@@ -124,6 +124,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "支持后续更新",
   "billing.license.reminder.support": "购买许可证有助于我们修复问题并开发新功能。",
   "billing.license.reminder.price": "每月 {price} 起",
+  "billing.license.reminder.priceYearly": "每月 {price} 起，按年计费",
   "billing.license.buy": "购买一份许可证",
   "billing.license.offer.title": "商业许可证",
   "billing.license.offer.description": "入门版适用于 1 位用户，团队版适用于 {count} 位及以上用户。",

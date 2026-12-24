@@ -130,6 +130,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "תמיכה בעדכונים עתידיים",
   "billing.license.reminder.support": "הרישיון שלכם עוזר לנו לתקן תקלות ולפתח תכונות חדשות.",
   "billing.license.reminder.price": "החל מ-{price} לחודש",
+  "billing.license.reminder.priceYearly": "החל מ-{price} לחודש, בחיוב שנתי",
   "billing.license.buy": "רכישת רישיון",
   "billing.license.offer.title": "רישיון מסחרי",
   "billing.license.offer.description": "Starter למשתמש אחד, או Team ל-{count} משתמשים ומעלה.",

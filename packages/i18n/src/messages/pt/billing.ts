@@ -132,6 +132,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "Apoie as próximas atualizações",
   "billing.license.reminder.support": "Sua licença nos ajuda a corrigir erros e desenvolver novos recursos.",
   "billing.license.reminder.price": "A partir de {price} por mês",
+  "billing.license.reminder.priceYearly": "A partir de {price} por mês, cobrado anualmente",
   "billing.license.buy": "Comprar licença",
   "billing.license.offer.title": "Licença comercial",
   "billing.license.offer.description": "Starter para 1 usuário, ou Team para {count} usuários ou mais.",

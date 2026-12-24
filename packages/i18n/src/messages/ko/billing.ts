@@ -131,6 +131,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "향후 업데이트 지원",
   "billing.license.reminder.support": "라이선스 구매는 버그를 수정하고 새 기능을 개발하는 데 도움이 됩니다.",
   "billing.license.reminder.price": "월 {price}부터",
+  "billing.license.reminder.priceYearly": "월 {price}부터, 연간 결제",
   "billing.license.buy": "라이선스 구매",
   "billing.license.offer.title": "상업용 라이선스",
   "billing.license.offer.description": "Starter는 사용자 1명, Team은 사용자 {count}명 이상.",

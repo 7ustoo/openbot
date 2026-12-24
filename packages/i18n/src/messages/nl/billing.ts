@@ -131,6 +131,7 @@ export const messages = {
   "billing.license.reminder.supportTitle": "Steun toekomstige updates",
   "billing.license.reminder.support": "Je licentie helpt ons fouten op te lossen en nieuwe functies te ontwikkelen.",
   "billing.license.reminder.price": "Vanaf {price} per maand",
+  "billing.license.reminder.priceYearly": "Vanaf {price} per maand, jaarlijks gefactureerd",
   "billing.license.buy": "Licentie kopen",
   "billing.license.dueToday": "Vandaag te betalen, excl. btw",
   "billing.license.work.used": "{used} van {users} gebruikers",

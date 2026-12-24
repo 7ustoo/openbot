@@ -53,6 +53,7 @@ export interface OrderFormProps {
   initialServer?: BillingPlanId | null | undefined;
   initialLicense?: LicenseTier | null | undefined;
   initialInterval?: BillingInterval | undefined;
+  defaultInterval?: BillingInterval | undefined;
   initialUsers?: number | undefined;
   noServerTitle?: string | undefined;
   heading?: (() => JSX.Element) | undefined;
@@ -60,6 +61,7 @@ export interface OrderFormProps {
   action: (order: Accessor<OrderFormOrder>) => JSX.Element;
   contact?: (() => JSX.Element) | undefined;
   onOrderChange?: ((order: OrderFormOrder) => void) | undefined;
+  onIntervalChange?: ((interval: BillingInterval) => void) | undefined;
   class?: string | undefined;
 }
 
@@ -387,7 +389,10 @@ export function OrderForm(props: OrderFormProps) {
   const id = createUniqueId();
   const serverTitleId = `order-form-servers-${id}`;
   const licenseTitleId = `order-form-license-${id}`;
-  const [interval, setInterval] = createSignal<BillingInterval>(untrack(() => props.initialInterval) ?? "month");
+  const [chosenInterval, setChosenInterval] = createSignal<BillingInterval | undefined>(
+    untrack(() => props.initialInterval),
+  );
+  const interval = (): BillingInterval => chosenInterval() ?? props.defaultInterval ?? "year";
   const [chosenCurrency, setCurrency] = createSignal<BillingCurrency>(untrack(() => props.currency) ?? "eur");
   const plans = () => props.plans;
   const currencies = createMemo(() => catalogCurrencies(plans()));
@@ -517,7 +522,10 @@ export function OrderForm(props: OrderFormProps) {
           label: option === "month" ? t("billing.order.monthly") : t("billing.order.yearly"),
         }))}
         value={interval()}
-        onChange={setInterval}
+        onChange={(next) => {
+          if (next !== interval()) props.onIntervalChange?.(next);
+          setChosenInterval(next);
+        }}
       />
       <Show
         when={props.controlsMount}
