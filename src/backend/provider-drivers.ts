@@ -795,7 +795,9 @@ function piKeyProvider(provider: "pi" | KeyOnlyProviderId, context: ProviderClie
   return {
     customEndpoints,
     hostedEndpoint: (endpointId: string) =>
-      customEndpoints().some((endpoint) => endpoint.id === endpointId && !isLocalModelServer(endpoint.baseUrl)),
+      customEndpoints().some(
+        (endpoint) => endpoint.id === endpointId && !endpoint.servedWindows && !isLocalModelServer(endpoint.baseUrl),
+      ),
   };
 }
 
