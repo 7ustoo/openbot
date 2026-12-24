@@ -23,8 +23,15 @@ A delete does not change the schema. `MailboxStore.deleteStoredFile` sets `delet
 attachment, persists, and queues the file path, not the transfer folder, in the file-deletion outbox.
 It keeps a path that another live record uses, and it deletes only a real path under the Transfers
 folder. `resolveAttachment` then returns null, so a file card shows "File not found" and a generated image
-shows its unavailable state. An older app ignores the field. Clear removes the remote-server caches and the `logs/remote`,
+shows its unavailable state. An older app ignores the field. Clear removes the remote-server caches, the opened copies and the `logs/remote`,
 `logs/update`, `logs/providers`, `logs/agents` and `logs/main` files; it does not enter `logs/remote/transfers`. Runtimes are read-only.
+
+A branch shares the stored files of its source, so each delete checks the paths in use
+(`#pathsInUse`), which include the records of a branch that is not saved yet. The delete of an agent
+or a channel keeps a folder that has a file in use, and deletes only the other files in it. **Open** on
+this computer gives the default app a new copy in `opened-attachments`, so a save there does not change
+the stored file. A later Open deletes the copies that are older than 7 days and have no change. An
+edited copy stays until the user clears the caches.
 
 Data retention deletes old history on a server. `createRetentionPolicyStore` keeps the policy in
 `openbot-retention-v1.json` in the profile folder of the host. It is off by default, and a file that

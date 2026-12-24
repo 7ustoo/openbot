@@ -407,7 +407,7 @@ import { IdleRestart } from "./idle-restart";
 import { loadIngressQueueKey } from "./ingress-queue-key";
 import { InstanceTransferService } from "./instance-transfer-service";
 import { InterfaceSizeService } from "./interface-size-service";
-import { uploadRemoteImports } from "./ipc/attachment-handlers";
+import { OPENED_ATTACHMENTS_DIRECTORY, uploadRemoteImports } from "./ipc/attachment-handlers";
 import { prepareToolRuntimeForTest } from "./ipc/mcp-server-handlers";
 import { LanguageService } from "./language-service";
 import { LibraryFoldersService } from "./library-folders-service";
@@ -2854,8 +2854,8 @@ export async function createApplicationServices({
       database: store.database.path,
       downloads: store.downloadsRoot,
       shared: { root: store.sharedRoot, skippedFolders: [TRANSFERS_FOLDER] },
-      caches: ["remote-attachments", "remote-shared-files", "remote-workspace-files"].map((name) =>
-        join(userData, name),
+      caches: ["remote-attachments", "remote-shared-files", "remote-workspace-files", OPENED_ATTACHMENTS_DIRECTORY].map(
+        (name) => join(userData, name),
       ),
       logs: [
         join(userData, "logs", "remote"),

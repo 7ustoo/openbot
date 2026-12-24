@@ -1761,7 +1761,8 @@ new side thread of the same agent from the last agent message of a finished turn
 or in a side thread. The button and the message menu item are off while the source has a running
 turn. One dispatch copies the messages through the end of that turn, with new message ids, and writes
 one `thread.branched` snapshot event. It copies no usage rows, deliveries or reactions; a reply link
-and an attachment move to the copy, and each file is copied as a generated attachment of the branch.
+and an attachment move to the copy. Each file gets a new attachment record of the branch
+(`MailboxStore.stageSharedFile`) that points to the stored file of the source, so a branch writes no file.
 Migration 48 adds `branch_source_thread_id`, `branch_source_message_id` and
 `branch_through_message_id` to `projection_agent_threads`: all three are set, or none. The link stays
 when its source is deleted. The title is "{source} #N", or the last user message for a branch of the

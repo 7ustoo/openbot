@@ -140,6 +140,22 @@ export class AttachmentFiles {
     return generatedRootForPath(this.#transfersRoot, path);
   }
 
+  storedFolder(path: string): string | null {
+    return this.generatedRootForPath(path) ?? this.transferRootForPath(path);
+  }
+
+  shareStored(
+    source: StoredAttachment,
+    owner: { ownerAgentId: string; ownerThreadId: string },
+  ): StoredGeneratedAttachment {
+    const id = randomUUID();
+    return {
+      ...attachmentRecord(id, source.name, source.size, source.path, source.sha256, source.mimeType),
+      ownerAgentId: owner.ownerAgentId,
+      ownerThreadId: owner.ownerThreadId,
+    };
+  }
+
   managedTransferFile(path: string): Effect.Effect<string | null, AttachmentOperationError> {
     return Effect.gen({ self: this }, function* () {
       try {

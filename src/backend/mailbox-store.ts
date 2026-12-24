@@ -2110,11 +2110,7 @@ export class MailboxStore {
       for (const delivery of deliveries) this.#changes.deliveryIds.add(delivery.id);
       for (const reaction of reactions)
         this.#changes.reactionKeys.add(mailboxReactionRowKey(reaction.agentId, reaction.messageId, reaction.actor));
-      const inUse = new Set(
-        this.#fileRecords()
-          .filter((record) => !record.deletedAt)
-          .map((record) => record.path),
-      );
+      const inUse = this.#pathsInUse();
       const deletions: string[] = [];
       for (const path of new Set(files.filter((file) => !file.deletedAt).map((file) => file.path))) {
         const managed = inUse.has(path) ? null : managedPaths.get(path);
@@ -2208,11 +2204,7 @@ export class MailboxStore {
         this.#state.messages = this.#state.messages.filter((candidate) => !removedMessageIds.has(candidate.id));
         for (const id of removedMessageIds) this.#changes.messageIds.add(id);
         this.#forgetIdempotencyKeysOf(removedMessageIds);
-        const inUse = new Set(
-          this.#fileRecords()
-            .filter((record) => !record.deletedAt)
-            .map((record) => record.path),
-        );
+        const inUse = this.#pathsInUse();
         for (const path of new Set(
           lastOf.flatMap(messageFiles).flatMap((file) => (file.deletedAt ? [] : [file.path])),
         )) {
@@ -2295,11 +2287,7 @@ export class MailboxStore {
       for (const reaction of reactions)
         this.#changes.reactionKeys.add(mailboxReactionRowKey(reaction.agentId, reaction.messageId, reaction.actor));
       this.#forgetIdempotencyKeysOf(removedIds);
-      const inUse = new Set(
-        this.#fileRecords()
-          .filter((record) => !record.deletedAt)
-          .map((record) => record.path),
-      );
+      const inUse = this.#pathsInUse();
       const deletions: string[] = [];
       for (const path of new Set(
         messages.flatMap(messageFiles).flatMap((file) => (file.deletedAt ? [] : [file.path])),
@@ -3272,6 +3260,7 @@ export class MailboxStore {
           !(attachment.ownerThreadId && channelThreads.has(attachment.ownerThreadId)),
       );
       const removedTransferRoots = new Set<string>();
+      const removedFiles: StoredAttachment[] = [...removedGenerated];
       const messages = this.#messagesById();
       const queueAgentIds = new Set<string>();
       const tasks = new Map<string, string>();
@@ -3289,12 +3278,7 @@ export class MailboxStore {
       this.#state.messages = this.#state.messages.filter((message) => {
         const keep = remainingMessageIds.has(message.id) || message.channelId !== undefined;
         if (!keep) removedMessageIds.add(message.id);
-        if (!keep) {
-          for (const attachment of messageFiles(message)) {
-            const transferRoot = this.#files.transferRootForPath(attachment.path);
-            if (transferRoot) removedTransferRoots.add(transferRoot);
-          }
-        }
+        if (!keep) removedFiles.push(...messageFiles(message));
         return keep;
       });
       for (const messageId of removedMessageIds) removedTransferRoots.add(this.#files.transferRoot(messageId));
@@ -3308,19 +3292,15 @@ export class MailboxStore {
       this.#state.generatedAttachments = this.#state.generatedAttachments.filter(
         (attachment) => !removedGenerated.includes(attachment),
       );
+      for (const file of removedFiles) {
+        const folder = this.#files.storedFolder(file.path);
+        if (folder) removedTransferRoots.add(folder);
+      }
       try {
         this.#persist(
           "mailbox.agent-data-deleted",
           `mailbox:hard-delete:${randomUUID()}`,
-          [
-            ...removedTransferRoots,
-            ...removedGenerated
-              .map(
-                (attachment) =>
-                  this.#files.generatedRootForPath(attachment.path) ?? this.#files.transferRootForPath(attachment.path),
-              )
-              .filter((path): path is string => path !== null),
-          ],
+          this.#unusedStorage(removedTransferRoots, removedFiles),
           true,
         );
       } catch (error) {
@@ -3349,13 +3329,11 @@ export class MailboxStore {
       );
       const removedThreadIds = new Set(threadIds);
       const removedTransferRoots = new Set<string>();
+      const removedFiles: StoredAttachment[] = [];
       for (const message of this.#state.messages) {
         if (!removedMessageIds.has(message.id)) continue;
         removedTransferRoots.add(this.#files.transferRoot(message.id));
-        for (const attachment of messageFiles(message)) {
-          const transferRoot = this.#files.transferRootForPath(attachment.path);
-          if (transferRoot) removedTransferRoots.add(transferRoot);
-        }
+        removedFiles.push(...messageFiles(message));
       }
       const removedGenerated = this.#state.generatedAttachments.filter(
         (attachment) =>
@@ -3372,16 +3350,16 @@ export class MailboxStore {
       this.#state.generatedAttachments = this.#state.generatedAttachments.filter(
         (attachment) => !removedGenerated.includes(attachment),
       );
-      for (const attachment of removedGenerated) {
-        const root =
-          this.#files.generatedRootForPath(attachment.path) ?? this.#files.transferRootForPath(attachment.path);
-        if (root) removedTransferRoots.add(root);
+      removedFiles.push(...removedGenerated);
+      for (const file of removedFiles) {
+        const folder = this.#files.storedFolder(file.path);
+        if (folder) removedTransferRoots.add(folder);
       }
       try {
         this.#persist(
           "mailbox.channel-data-deleted",
           `mailbox:channel-delete:${randomUUID()}`,
-          [...removedTransferRoots],
+          this.#unusedStorage(removedTransferRoots, removedFiles),
           true,
         );
       } catch (error) {
@@ -5187,11 +5165,7 @@ export class MailboxStore {
       for (const attachment of this.#state.generatedAttachments) {
         if (targets.has(attachment)) this.#changes.generatedAttachmentIds.add(attachment.id);
       }
-      const inUse = new Set(
-        this.#fileRecords()
-          .filter((record) => !record.deletedAt)
-          .map((record) => record.path),
-      );
+      const inUse = this.#pathsInUse();
       const deletions: string[] = [];
       for (const path of new Set([...targets].map((target) => target.path))) {
         const managed = inUse.has(path) ? null : managedPaths.get(path);
@@ -5237,6 +5211,20 @@ export class MailboxStore {
 
   #fileRecords(): StoredAttachment[] {
     return [...this.#state.messages.flatMap(messageFiles), ...this.#state.generatedAttachments];
+  }
+
+  #pathsInUse(): Set<string> {
+    const live = this.#fileRecords().filter((record) => !record.deletedAt);
+    return new Set([...live, ...this.#stagedGeneratedAttachments.values()].map((record) => record.path));
+  }
+
+  #unusedStorage(folders: ReadonlySet<string>, removedFiles: readonly StoredAttachment[]): string[] {
+    const inUse = this.#pathsInUse();
+    const sharedFolders = new Set([...inUse].flatMap((path) => this.#files.storedFolder(path) ?? []));
+    const unusedFiles = removedFiles
+      .map((file) => file.path)
+      .filter((path) => !inUse.has(path) && sharedFolders.has(this.#files.storedFolder(path) ?? ""));
+    return [...[...folders].filter((folder) => !sharedFolders.has(folder)), ...new Set(unusedFiles)];
   }
 
   #undeletedFileRecords(fileIds: readonly string[]): StoredAttachment[] {
@@ -5354,8 +5342,9 @@ export class MailboxStore {
       if (removed.length === 0) return;
 
       for (const id of ids) this.#stagedGeneratedAttachments.delete(id);
+      const inUse = this.#pathsInUse();
       yield* this.#files
-        .discardGenerated(removed)
+        .discardGenerated(removed.filter((attachment) => !inUse.has(attachment.path)))
         .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
@@ -5468,6 +5457,19 @@ export class MailboxStore {
       .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
     this.#stagedGeneratedAttachments.set(attachment.id, attachment);
     return toAttachmentSummary(attachment);
+  }, Effect.uninterruptible).bind(this);
+
+  stageSharedFile = Effect.fn("MailboxStore.stageSharedFile")(function* (
+    this: MailboxStore,
+    input: { attachmentId: string; ownerAgentId: string; ownerThreadId: string },
+  ): Effect.fn.Return<AttachmentSummary | null, StoredStateFailure> {
+    if (!(yield* this.resolveAttachment(input.attachmentId))) return null;
+    const source = this.#storedFile(input.attachmentId)?.attachment;
+    if (!source) return null;
+    const shared = this.#files.shareStored(source, input);
+    this.#stagedGeneratedAttachments.set(shared.id, shared);
+    yield* this.#files.imageSizes.measure([shared]);
+    return toAttachmentSummary(shared);
   }, Effect.uninterruptible).bind(this);
 
   listExportAttachments = Effect.fn("MailboxStore.listExportAttachments")(function* (
