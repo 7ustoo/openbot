@@ -1821,6 +1821,12 @@ the log of that process (`sessionSignInRefusal`, by its process ID) before it as
 An agent that just moved back up to Gemini does not wait in these two cases. It goes back down to the
 lower backup after the quick tries, or at once when Gemini needs a sign-in (`#leavesMoveUp`).
 
+A teammate's reply whose turn does not start fails, for any provider, but it keeps `unreadReply` in its
+saved delivery (#37724). OpenBot tries it again after 1, 5 and 15 minutes. It goes back to the queue
+only for the try, so a waiting reply does not block a new chat, a compaction, a provider change or a
+delete. The next turn in that chat gives an unread reply to the agent one time (`unread-replies.ts`),
+and then the tries stop. A new chat does not get it.
+
 CLI 1.5.30, 1.5.32 and 1.6.2 write these lines. `scripts/antigravity-expired-token-e2e.ts` and
 `scripts/antigravity-refused-sign-in-routine-e2e.ts` check the three cases, and
 `scripts/backup-model-failover-e2e.ts` checks the move back down.
