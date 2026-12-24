@@ -218,8 +218,15 @@ export class UsageLimitGate {
     return this.#signInRefusals.isOpen(`${provider}\u0000`);
   }
 
-  signInRefusedAgain(agentId: string): boolean {
-    const account = this.#signInAccount(agentId);
+  leavesRefusedSignIn(agentId: string): boolean {
+    const agent = this.#agent(agentId);
+    if (!agent) return false;
+    const run = runAccountOf(agent);
+    return this.holdsForSignIn(run) && this.signInRefusedAgain(agentId, run);
+  }
+
+  signInRefusedAgain(agentId: string, run: RunAccount | undefined): boolean {
+    const account = this.#signInAccount(agentId, run);
     return account !== null && this.#signInRefusals.refusedAgain(account);
   }
 

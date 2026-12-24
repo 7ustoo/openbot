@@ -7109,7 +7109,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #usageLimitHolds(choice: AgentModelChoice, agentId: string | null): boolean {
     const limit = usageLimitOf(choice);
-    return this.#usageLimits.isLimited(limit) || this.#usageLimits.isFailed(limit, agentId);
+    return (
+      this.#usageLimits.isLimited(limit) ||
+      this.#usageLimits.isFailed(limit, agentId) ||
+      this.#usageLimits.holdsForSignIn(limit)
+    );
   }
 
   #modelChoiceReady(choice: AgentModelChoice): boolean {

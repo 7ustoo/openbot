@@ -2257,8 +2257,10 @@ The hold is not saved: after a restart the messages try again. These turns still
 work or sent a message, channel work, external chats, and a refusal that a new sign-in does not
 fix (an API key, a token variable, a 403 or a Claude folder problem). The chat gets one
 `sign-in-failure` notice for each hold, and the next turn that works in that chat removes it. The notice of a
-message that really failed stays. From the second refusal, a backup model that becomes ready
-takes the waiting messages.
+message that really failed stays. From the second refusal, the account counts
+as failed, and a backup model that becomes ready takes the waiting messages. While the hold is open, no model on
+that account is ready, for a backup or for the return, so the agent does not switch back and forth. When
+the backup account refuses the sign-in too, the messages wait there.
 
 A message in the agent's own chat, in a task or from a routine that waits because the provider needs a
 sign-in (the `sign-in` hold) also moves to the first ready backup when the agent switches without

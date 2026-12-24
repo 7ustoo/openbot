@@ -973,6 +973,111 @@ async function backupOnTheRefusedAccount() {
   }
 }
 
+async function backupAddedWhileMessagesWait() {
+  writeSignIn("rt-later-backup");
+  const models = [MODEL, OLDER_SONNET].map((value) => ({
+    value,
+    resolvedModel: value,
+    displayName: value,
+    description: "",
+  }));
+  writeFileSync(servedFile, JSON.stringify({ answer: { models } }));
+  const service = await openService("later-backup", null);
+  try {
+    await runCauseEffect(service.agents.initialize());
+    const agent = await service.create("Later", "LATER-FIRST");
+    const accountId = await service.addPlanAccount();
+    await runCauseEffect(service.agents.restartProvider("claude"));
+    await waitFor("the added account to connect", () => service.account(accountId)?.state === "connected");
+    const statusOf = (text: string) => service.deliveries().findLast((delivery) => delivery.text === text)?.status;
+    const switches = async () =>
+      (await runCauseEffect(service.agents.readConversation(agent))).messages.filter(({ itemType }) =>
+        itemType?.startsWith("model-switch"),
+      ).length;
+    const setBackup = (choice: { model: string; providerAccountId?: string }) =>
+      runCauseEffect(
+        service.agents.updateAgent({
+          agentId: agent,
+          backupModels: { automatic: true, order: [{ provider: "claude", ...choice }] },
+        }),
+      );
+    const settled = () => waitFor("a try to end", () => service.agents.listQueue(agent).hold?.reason === "sign-in");
+    const nextTry = async (text: string) => {
+      const tries = turnsWith("LATER-ONE").length;
+      await runCauseEffect(service.agents.sendMessage({ agentId: agent, text }));
+      await waitFor("the next try", () => turnsWith("LATER-ONE").length > tries);
+      await settled();
+    };
+
+    writeFileSync(servedFile, JSON.stringify({ answer: { models }, refusedFolder: "own-sign-in" }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    await service.send(agent, "TAKEN-ONE");
+    await runCauseEffect(service.agents.sendMessage({ agentId: agent, text: "TAKEN-TWO" }));
+    await waitFor("the second try", () => turnsWith("TAKEN-ONE").length > 1);
+    await settled();
+    await setBackup({ model: MODEL, providerAccountId: accountId });
+    await waitFor("the backup to answer", () => statusOf("TAKEN-TWO") === "completed");
+    await new Promise((done) => setTimeout(done, 500));
+    pass("A backup that works takes the waiting messages with one switch", (await switches()) === 1, {
+      switches: await switches(),
+    });
+    await rm(refusalFile);
+    await runCauseEffect(service.agents.connectProvider("claude", async () => {}));
+    await waitFor("the new sign-in to end the mark", () => ownRow(service).state === "connected");
+    await service.send(agent, "TAKEN-THREE");
+    pass(
+      "The agent goes back to its own account after the sign-in",
+      (service.store.get(agent)?.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === DEFAULT_PROVIDER_ACCOUNT_ID,
+      service.store.get(agent)?.providerAccountId,
+    );
+    await runCauseEffect(service.agents.updateAgent({ agentId: agent, backupModels: null }));
+    const earlier = await switches();
+
+    writeFileSync(servedFile, JSON.stringify({ answer: { models } }));
+    writeFileSync(refusalFile, TOKEN_REFUSED);
+    await service.send(agent, "LATER-ONE");
+    await nextTry("LATER-TWO");
+    await setBackup({ model: OLDER_SONNET });
+    await new Promise((done) => setTimeout(done, 500));
+    pass(
+      "After two refusals, a backup on the refused account starts no switch",
+      (await switches()) === earlier && statusOf("LATER-ONE") === "queued",
+      { switches: await switches(), deliveries: service.deliveries() },
+    );
+
+    await runCauseEffect(service.agents.restartProvider("claude"));
+    await waitFor("Claude to be available", () => service.claude()?.state === "available");
+    await nextTry("LATER-THREE");
+    await nextTry("LATER-FOUR");
+    pass(
+      "A message that waits stays in the queue when Claude restarts between the tries",
+      service.deliveries().filter(({ status }) => status === "queued").length === 4,
+      service.deliveries(),
+    );
+
+    await setBackup({ model: MODEL, providerAccountId: accountId });
+    await waitFor("the backup account to be tried", () => service.account(accountId)?.state === "signed-out");
+    await settled();
+    pass(
+      "A message waits when the backup account is refused too",
+      service.deliveries().every(({ status }) => status === "queued" || status === "completed") &&
+        (await switches()) === earlier + 1,
+      { switches: await switches(), deliveries: service.deliveries() },
+    );
+
+    await rm(refusalFile);
+    await service.send(agent, "LATER-FIVE");
+    await waitFor("all messages to end", () => service.deliveries().every(({ status }) => status === "completed"));
+    pass("All messages run once a backup account works", (await switches()) <= earlier + 2, {
+      switches: await switches(),
+    });
+  } finally {
+    await rm(refusalFile, { force: true });
+    await rm(servedFile, { force: true });
+    await service.close();
+  }
+}
+
 async function routineAccountKeepsItsOwnWait() {
   writeSignIn("rt-routine");
   const service = await openService("routine-account", null);
@@ -1735,6 +1840,7 @@ try {
   await refusedPlanKeepsMessages();
   await routineAccountKeepsItsOwnWait();
   await backupOnTheRefusedAccount();
+  await backupAddedWhileMessagesWait();
   claudeFolderPathsInTheChat();
   await brokenClaudeFolder();
   await refusedSavedKey();

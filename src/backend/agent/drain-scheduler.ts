@@ -681,7 +681,7 @@ export class DrainScheduler {
     if (!agent) return false;
     const provider = providerForAgent(agent);
     const signedOut = this.#providers.signInRequired(provider) && !this.#providers.signInRecheckPending(provider);
-    if (!signedOut && !this.#usageLimits.signInRefusedAgain(agentId)) return false;
+    if (!signedOut && !this.#usageLimits.leavesRefusedSignIn(agentId)) return false;
     return [null, ...this.#mailbox.queuedTaskIds(agentId)].some((taskId) => {
       const next = this.#mailbox.nextQueued(agentId, taskId);
       return next !== null && this.#waitsForSignIn(next.delivery) && this.#ownRun({ agentId, taskId }) === null;

@@ -63,6 +63,7 @@ import {
 } from "../mailbox-store";
 import type { McpCallOrigin } from "../mcp-approval-relay";
 import type { ModelTextMask } from "../mcp-redaction";
+import { runIdOrigins } from "../message-run-ids";
 import { perfCount } from "../perf-probe-hooks";
 import {
   type AppServerNotification,
@@ -1310,7 +1311,7 @@ export class TurnLifecycle {
   }
 
   forgetEnded(turnId: string): void {
-    this.#endedTurns.delete(turnId);
+    for (const run of runIdOrigins(turnId)) this.#endedTurns.delete(run);
   }
 
   isCompleting(turnId: string): boolean {
@@ -4027,10 +4028,7 @@ export class TurnLifecycle {
             null,
             this.#runningTurns.get(errorTurnId),
           );
-        const signInRefused =
-          runningFailure &&
-          isSignInRefusal(params, message, source.provider) &&
-          !this.#hooks.runsOnBackup(agentId, context.model);
+        const signInRefused = runningFailure && isSignInRefusal(params, message, source.provider);
         const failoverCause =
           failsOver(context.causeCode, params, message) ||
           (context.causeCode === "stalled" && isRecord(params) && params.silentWithoutWork === true);
@@ -5160,6 +5158,8 @@ export class TurnLifecycle {
       if (waitsForSignIn) {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...failover.context });
         this.#usageLimits.signInRefused(agentId, run, running.startedAt);
+        if (this.#usageLimits.signInRefusedAgain(agentId, run) || this.#hooks.runsOnBackup(agentId, model))
+          yield* this.#markFailed(agentId, model, run, failover, null, running);
         if (!taskTurn && this.#usageLimits.takeSignInNotice(agentId, run, publicThreadId)) {
           dropSignInWaitNotices(snapshot);
           snapshot.messages.push(
