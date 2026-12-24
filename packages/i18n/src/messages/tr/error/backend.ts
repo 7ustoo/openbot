@@ -634,6 +634,10 @@ export const messages = {
   "error.backend.browserInputProtected": "Kimlik doğrulama sürerken tarayıcı girdisi korumada.",
   "error.backend.browserScreenshotViewportCut":
     "Yakalama sırasında tarayıcı görünümünün boyutu değiştiği için ekran görüntüsü öykünülen görünüm alanının tamamını gösteremedi. Ekran görüntüsünü yeniden al.",
+  "error.backend.browserTypingValueRefused": "Alan metni kabul etmedi ve değerini korudu. {format} biçimini kullanın.",
+  "error.backend.browserTypingReadOnly": "Alan salt okunur ve değerini korudu.",
+  "error.backend.browserTypingValueChanged":
+    "Sayfa, değer girildikten sonra onu değiştirdi. Devam etmeden önce alanın değerini okuyun.",
   "error.backend.mcpServerHttpCredentials":
     "Sunucu {status} yanıtı verdi. API anahtarını veya diğer kimlik bilgilerini kontrol edin.",
   "error.backend.mcpServerHttpUrl":
