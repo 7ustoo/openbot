@@ -1254,7 +1254,17 @@ table. OpenCode 1 then refuses to start with "Database is not empty and has no s
 (OpenCode issues #53221 and #61106); `ProviderRuntime` replaces that exit text with
 `error.provider.opencodeDatabaseNewer`. When OpenBot's copy fails three starts in a row, the
 installed CLI runs in its place only when it has the same major version: an installed OpenCode 1
-does not run after OpenBot's OpenCode 2, and the user can still select it in Settings. OpenBot does
+does not run after OpenBot's OpenCode 2, and the user can still select it in Settings. The reverse
+also holds: when OpenBot selected an installed OpenCode by itself because its version is the same or
+newer, and that CLI fails three `initialize` starts in a row, OpenBot's copy of the same major
+version runs in its place. A launcher that exits gets these starts through the start retry, with no
+user action, and so does OpenBot's copy after the switch or after a click on its button. The switch
+stays in memory and an update of OpenBot's copy keeps it. The Version row always offers the other
+OpenCode, also when both versions are the same: "Use installed version" is saved, and "Use OpenBot's
+version" runs until OpenBot restarts or the copy fails three starts in a row. When the other
+OpenCode does not start after such a click, the one that ran stays in use and the click is undone.
+When both fail after the automatic switch, a refresh or a restart of the provider tries the
+installed one again, and so does the next message after the copy failed three starts. OpenBot does
 not move OpenCode to a separate database, because the threads would lose their sessions. OpenCode 2
 differs from OpenCode 1 on the wire in three places that `acp-client.ts` handles: a missing session
 is `-32602` "session not found: <id>" instead of an `-32603` service failure; `session/resume` can
