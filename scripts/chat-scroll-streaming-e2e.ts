@@ -173,6 +173,16 @@ async function middleButtonScroll(page: Page, up: boolean, hold = false): Promis
   if (!hold) await page.mouse.down({ button: "middle" });
   await page.mouse.up({ button: "middle" });
   if (hold) await page.mouse.move(x, y - 60);
+  await page.evaluate(async (scrollSelector) => {
+    const scroll = document.querySelector(scrollSelector);
+    if (!scroll) throw new Error("The conversation is missing.");
+    let previous = Number.NaN;
+    for (let still = 0; still < 3; ) {
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      still = scroll.scrollTop === previous ? still + 1 : 0;
+      previous = scroll.scrollTop;
+    }
+  }, SCROLL);
 }
 
 async function holds(page: Page, story: StoryCase, scrollUp: () => Promise<void>): Promise<HoldResult> {
