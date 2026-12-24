@@ -1093,6 +1093,7 @@ function ServerSettings() {
           onStartNewServer={server().kind === "local" ? startNewServer : undefined}
           onCreateInvite={createServerInvite}
           license={appPort().license}
+          planUpgrade={{ billing: appPort().billing, hostedServers: appPort().hostedServers }}
           companySignIn={appPort().auth}
           ownerTransfer={
             server().kind === "remote" &&
