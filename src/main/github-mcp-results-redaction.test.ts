@@ -38,6 +38,13 @@ describe("repository files in GitHub replies", () => {
     ["deploy/app.yaml", "volumes:\n  - secret:\n      secretName: tls-cert\n"],
     ["src/limits.ts", "export const limits = { max_tokens: 4096, apiKey: process.env.API_KEY };\n"],
     ["package.json", '{\n  "dependencies": { "js-tokens": "^4.0.0", "cookie": "^1.0.0" }\n}\n'],
+    [
+      "src/client.ts",
+      `const headers = { authorization: await credential("catalog"), cookie: \`web=\${token}; Path=/\` };\n`,
+    ],
+    ["mongod.yaml", "security:\n  authorization: enabled\nreplication:\n  replSetName: rs0\n"],
+    ["README.md", "The server uses bearer authentication.\n"],
+    ["compose.yaml", `DATABASE_URL: postgres://app:\${DB_PASSWORD}@db/app\n`],
   ])("keeps %s exact", (path, text) => {
     const reply = readFile(path, text);
     expect(reply.text).toBe(text);
@@ -51,6 +58,17 @@ describe("repository files in GitHub replies", () => {
     expect(reply.text).toBe("label: [redacted]\nsaved: [redacted]\nvalue: [redacted]\n[redacted]\nmax_tokens: 4096\n");
     expect(reply.content).toHaveLength(3);
     expect(reply.content[1]).toMatchObject({ type: "text", text: expect.stringContaining("not the exact file") });
+  });
+
+  it.each([
+    ["Authorization: Basic YWxhZGRpbjpvcGVuc2VzYW1l", "Authorization: [redacted]"],
+    ['"Authorization": "ApiKey abcdef1234567890"', '"Authorization": "[redacted]"'],
+    ["curl -H 'X-Auth: Bearer 9f2b3c4d5e6f7a8b'", "curl -H 'X-Auth: [redacted]'"],
+    ["Cookie: theme=dark; session=9f2b3c4d5e6f", "Cookie: [redacted]"],
+    ["postgres://app:s3cretpw@db/app", "postgres://app:[redacted]@db/app"],
+    ["https://hooks.slack.com/services/T01/B01/abcdef", "https://hooks.slack.com/services/[redacted]"],
+  ])("masks the credential in %s", (line, expected) => {
+    expect(readFile("docs/api.md", `${line}\n`).text).toBe(`${expected}\n`);
   });
 
   it.each([".env", ".env.production", "deploy/server.env"])("masks each labeled value in %s", (path) => {

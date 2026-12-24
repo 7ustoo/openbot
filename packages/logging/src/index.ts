@@ -210,8 +210,37 @@ export function redactPostText(value: string): string {
 
 export function redactSourceFile(value: string): string {
   const marked = markRegisteredSecrets(value);
-  const redacted = applyKeyFormatRules(marked);
+  const redacted = redactSourceKeyFormats(marked);
   return marked === value ? redacted : redacted.replace(MARKERS, "[redacted]");
+}
+
+const SOURCE_AUTHORIZATION =
+  /(authorization["'`]?[ \t]*[=:]+[ \t]*["'`]?)(?:basic|bearer|api-?key|token|negotiate|ntlm|dpop)[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
+const SOURCE_BEARER = /bearer[ \t]+([A-Za-z0-9._~+/=-]{8,})/giu;
+const SOURCE_COOKIE = /(\bcookie["'`]?[ \t]*:[ \t]*["'`]?)([\w.-]{1,256}=[A-Za-z0-9%+/_-][^\r\n"'`$]{0,4096})/giu;
+const GENERATED_VALUE = /^(?=.{8})(?:.*\d|.*[a-z][A-Z])/u;
+const VARIABLE_REFERENCE = /^(?:\$\{[^}:]*\}|\$[A-Z_][A-Z0-9_]*|\{+[^{}]*\}+)$/u;
+
+function redactSourceKeyFormats(value: string): string {
+  return value
+    .replace(PEM_PRIVATE_KEY, "[redacted]")
+    .replace(SOURCE_COOKIE, (match: string, label: string, pairs: string) =>
+      pairs.split(";").some((pair) => GENERATED_VALUE.test(pair.slice(pair.indexOf("=") + 1).trim()))
+        ? `${label}[redacted]`
+        : match,
+    )
+    .replace(SOURCE_AUTHORIZATION, (match: string, label: string, credential: string) =>
+      GENERATED_VALUE.test(credential) ? `${label}[redacted]` : match,
+    )
+    .replace(SOURCE_BEARER, (match: string, credential: string) =>
+      GENERATED_VALUE.test(credential) ? "[redacted]" : match,
+    )
+    .replace(URL_PASSWORD, (match: string, address: string) =>
+      VARIABLE_REFERENCE.test(match.slice(address.length)) ? match : `${address}[redacted]`,
+    )
+    .replace(WEBHOOK_URL_SECRET, "$1[redacted]")
+    .replace(KNOWN_SECRET_PREFIXES, "$1[redacted]")
+    .replace(JSON_WEB_TOKEN, "$1[redacted]");
 }
 
 const POST_TOKEN_CHARACTER = /[\p{L}\p{N}._~+@%-]/u;
