@@ -1,6 +1,5 @@
 import { stat } from "node:fs/promises";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
-import { TELEGRAM_HOLD_MILLISECONDS } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   TELEGRAM_FILE_BYTES_LIMIT,
   TELEGRAM_TEXT_LIMIT,
@@ -294,11 +293,10 @@ class TelegramAdapter implements MessagingAdapter {
     return Effect.sync(() => {
       const messages = this.#state.recent(threadKey, limit, filter);
       const isShort = messages.length < limit;
-      const readsWholeChat = isShort && threadKey === null;
+      const readsWholeChat = isShort && (threadKey === null || threadKey === TELEGRAM_DIRECT_THREAD);
       const missed = this.#state.missedPeriods(
         readsWholeChat ? null : (messages[0]?.sentAt ?? null),
         filter?.before ? new Date(filter.before) : new Date(),
-        this.#gateway.holdsUpdates() ? TELEGRAM_HOLD_MILLISECONDS : 0,
       );
       const note = [isShort ? RECEIVED_ONLY_NOTE : null, missed.length ? missedNote(missed) : null]
         .filter(Boolean)

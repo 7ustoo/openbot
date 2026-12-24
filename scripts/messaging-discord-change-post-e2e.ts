@@ -246,7 +246,7 @@ const ingress: MessagingIngress = {
   telegram: {
     available: () => false,
     receivesUpdates: () => false,
-    holdsUpdates: () => false,
+
     call: unused,
     download: unused,
     upload: unused,

@@ -95,7 +95,7 @@ function fakeIngress(): { ingress: MessagingIngress; handler: () => IngressHandl
       telegram: {
         available: () => false,
         receivesUpdates: () => false,
-        holdsUpdates: () => false,
+
         call: unused,
         download: unused,
         upload: unused,

@@ -22,7 +22,6 @@ import {
   createIngressQueueKeyPair,
   importIngressQueuePrivateKey,
   openQueuedDelivery,
-  TELEGRAM_HOLD_CAPABILITY,
 } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   SIGNAL_TEAM_RELAY_CAPABILITY,
@@ -1733,8 +1732,7 @@ try {
             ...(telegramRoute ? { telegramRoute } : {}),
           }),
         );
-        const ready = JSON.parse(await peer.next((frame) => frame.includes('"type":"ready"'), `${hostId} ready`));
-        expect(ready.capabilities.includes(TELEGRAM_HOLD_CAPABILITY), `ready: ${ready.capabilities}`);
+        await peer.next((frame) => frame.includes('"type":"ready"'), `${hostId} ready`);
         return peer;
       };
       const leave = async (peer: Peer) => {
@@ -1763,7 +1761,13 @@ try {
       await leave(await open(HELD_CHAT_HOST_ID, heldRoute));
       const plain = Array.from({ length: 40 }, (_, index) => `plain ${index}`);
       const mentions = Array.from({ length: 40 }, (_, index) => `@bot ${index}`);
-      for (const text of plain) await postUpdate(update(HELD_CHAT, text));
+      for (const [index, text] of plain.entries())
+        await postUpdate(
+          JSON.stringify({
+            update_id: 1,
+            message: { chat: { id: Number(HELD_CHAT) }, text, ...(index % 2 ? { message_thread_id: 9 } : {}) },
+          }),
+        );
       for (const text of mentions)
         await postUpdate(
           JSON.stringify({
@@ -1796,7 +1800,7 @@ try {
         "A plain message started a sleeping server.",
       );
       await leave(awake);
-      return "held 24 of 40 plain messages and all 40 mentions in order, 1 route lookup; a plain message waited for a sleeping server and did not start it";
+      return "held 24 of 40 plain and topic messages and all 40 mentions in order, 1 route lookup; a plain message waited for a sleeping server and did not start it";
     },
   );
 

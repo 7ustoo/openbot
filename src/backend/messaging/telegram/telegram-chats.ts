@@ -130,11 +130,13 @@ export class TelegramChatState {
       archived("contact", () => archive.store.markReceiving(archive.connectionId, at, LONGEST_RECEIVING_PAUSE_MS));
   }
 
-  missedPeriods(from: string | null, to: Date, heldMs: number): MissedPeriod[] {
+  missedPeriods(from: string | null, to: Date): MissedPeriod[] {
     const archive = this.#archive;
     if (!archive) return [];
-    const longerThanMs = Math.max(LONGEST_RECEIVING_PAUSE_MS, heldMs);
-    return archived("restore", () => archive.store.missedPeriods(archive.connectionId, from, to, longerThanMs)) ?? [];
+    const missed = archived("restore", () =>
+      archive.store.missedPeriods(archive.connectionId, from, to, LONGEST_RECEIVING_PAUSE_MS),
+    );
+    return missed ?? [];
   }
 
   recent(threadKey: string | null, limit: number, filter: HistoryFilter = {}): ContextEntry[] {

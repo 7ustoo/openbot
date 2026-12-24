@@ -298,7 +298,6 @@ export type IngressHandler = (
 export interface TelegramGateway {
   available(): boolean;
   receivesUpdates(): boolean;
-  holdsUpdates(): boolean;
   call<M extends TelegramCallMethod>(
     botId: string,
     method: M,

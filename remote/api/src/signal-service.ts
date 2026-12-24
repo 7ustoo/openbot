@@ -16,7 +16,6 @@ import {
   type IngressRoute,
   isIngressQueueKey,
   type QueuedSignalMessage,
-  TELEGRAM_HOLD_CAPABILITY,
 } from "@openbot/contracts/signal-protocol/ingress-queue";
 import {
   INGRESS_RESUME_CAPABILITY,
@@ -1885,6 +1884,7 @@ export class SignalService {
           wakes && !linked,
           frame,
           callbackQueryId ? { botId, queryId: callbackQueryId } : null,
+          addresses || callbackQueryId !== null,
         ).pipe(
           Effect.flatMap((outcome) =>
             noticeDue && outcome === "unlinked" ? this.#sendUnlinkedNotice(botId, chatId, route) : Effect.void,
@@ -2173,7 +2173,6 @@ export class SignalService {
     const capabilities = [
       ...(this.#telegram ? [TELEGRAM_CAPABILITY] : []),
       ...(this.#queue.enabled ? [INGRESS_QUEUE_CAPABILITY] : []),
-      ...(this.#queue.enabled && this.#telegram ? [TELEGRAM_HOLD_CAPABILITY] : []),
       WATCH_RELAY_CAPABILITY,
       MCP_RELAY_CAPABILITY,
       INGRESS_ROUTES_CAPABILITY,
@@ -2203,6 +2202,7 @@ export class SignalService {
     wakes: boolean,
     message: QueuedSignalMessage,
     telegramCallback: { botId: string; queryId: string } | null = null,
+    addresses = wakes,
   ) {
     const outcome = yield* this.#queue.offline(
       route,
@@ -2210,6 +2210,7 @@ export class SignalService {
       wakes,
       message,
       telegramCallback,
+      addresses,
     );
     if (outcome === "queued") this.#metrics.queuedDeliveries += 1;
     const socketId =

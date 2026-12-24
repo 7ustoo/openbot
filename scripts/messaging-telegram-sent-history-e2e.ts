@@ -118,7 +118,6 @@ const upgradedChat = (chatId: string) =>
   refused("Bad Request: group chat was upgraded to a supergroup chat", upgraded.get(chatId) ?? null);
 
 let receivesUpdates = true;
-let holdsUpdates = false;
 
 const ingress: MessagingIngress = {
   acquire: () => () => {},
@@ -132,7 +131,6 @@ const ingress: MessagingIngress = {
   telegram: {
     available: () => true,
     receivesUpdates: () => receivesUpdates,
-    holdsUpdates: () => holdsUpdates,
     call<M extends TelegramCallMethod>(
       botId: string,
       method: M,
@@ -436,11 +434,6 @@ try {
       const day = `${shown(minutesAgo(420))} to ${shown(minutesAgo(0))}`;
       const all = await noteOf();
       for (const period of [night, fiveMinutes, day]) assert.ok(all.note.includes(period), `${period}: ${all.note}`);
-      holdsUpdates = true;
-      const held = await noteOf();
-      holdsUpdates = false;
-      assert.ok(held.note.includes(night) && held.note.includes(day), held.note);
-      assert.ok(!held.note.includes(fiveMinutes), `The hold covers 5 minutes: ${held.note}`);
       const newest = await noteOf({ limit: 1 });
       assert.deepEqual(
         newest.messages.map((message) => message.id),
@@ -452,7 +445,7 @@ try {
       const empty = await noteOf({ query: "nothing has this text" });
       assert.deepEqual(empty.messages, []);
       assert.ok(empty.note.includes(night), empty.note);
-      return { all: all.note, held: held.note, newest: newest.note, before: before.note, empty: empty.note };
+      return { all: all.note, newest: newest.note, before: before.note, empty: empty.note };
     });
 
     await step("an open period has no end, and only the newest periods show", async () => {
@@ -467,6 +460,17 @@ try {
       threads.history.forget(connection);
       assert.doesNotMatch((await noteOf()).note, /in these periods/u);
       return { note, pruned };
+    });
+
+    await step("a clock that was ahead does not hide a later gap", async () => {
+      threads.history.forget(connection);
+      receive(-120, -120);
+      receive(90, 90);
+      receive(0, 0);
+      const { note } = await noteOf();
+      assert.ok(note.includes(`${shown(minutesAgo(90))} to ${shown(minutesAgo(0))}`), note);
+      threads.history.forget(connection);
+      return { note };
     });
   });
 

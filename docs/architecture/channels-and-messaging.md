@@ -1051,8 +1051,8 @@ must not reach any host. Only Signal has it (`TELEGRAM_BOT_TOKENS`), and the con
   the current row of `projection_messaging_receiving_periods` (migration 88) while the chat can receive
   (connected, linked and with a Telegram route). A pause of more than 2 minutes starts a new row, so
   the time between two rows is a gap, whatever its cause: a quit, a crash, sleep, a pause or a lost
-  route. `messaging_history` names the gaps in the range of the read. With the `telegram-hold`
-  capability of Signal, a gap of 10 minutes or less is not named, because Signal kept its messages.
+  route. `messaging_history` names the gaps in the range of the read, also a short one: the host cannot
+  know if Signal kept each message of it.
   One Telegram Orchestrator (`telegram-orchestrator.ts`) answers every chat. A new
   conversation in a group, and a direct message, go first to the workflows' Telegram triggers (in a
   direct chat, only the triggers with a text filter); a message that starts a run does not go to the

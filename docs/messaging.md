@@ -430,8 +430,9 @@ while this computer has no Signal connection is lost, except for a hosted server
 - A question the agent asks is answered on the host. Slack shows nothing for it.
 - Telegram does not send an update again. When this computer is off or cannot reach Signal, Signal
   keeps the updates of its linked chats, encrypted, for up to 10 minutes, and this computer gets them
-  when it connects. A message that addresses OpenBot then starts its turn. Older updates are lost, also
-  after a restart of Signal or when a busy chat fills the queue. A hosted server that sleeps starts
+  when it connects. A message that addresses OpenBot then starts its turn. Older updates are lost. So are
+  updates that come in the first 2 minutes after a connection breaks with no close (a computer that
+  goes to sleep), after a restart of Signal, or when a busy chat fills the queue. A hosted server that sleeps starts
   for a message that addresses OpenBot or a button press, not for another message of a group.
 - In a basic Telegram group (not a supergroup), OpenBot finds the reply chain in memory. After a
   restart, a reply to an older message starts a new conversation.

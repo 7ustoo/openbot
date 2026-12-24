@@ -3,7 +3,6 @@ import {
   type QueuedSignalMessage,
   type RouteHostState,
   sealQueuedDelivery,
-  TELEGRAM_HOLD_MILLISECONDS,
 } from "@openbot/contracts/signal-protocol/ingress-queue";
 import { Deferred, Effect, Option } from "effect";
 
@@ -38,7 +37,7 @@ export interface IngressQueueLimits {
 }
 
 const DEFAULT_INGRESS_QUEUE_LIMITS: IngressQueueLimits = {
-  ttlMilliseconds: TELEGRAM_HOLD_MILLISECONDS,
+  ttlMilliseconds: 10 * 60_000,
   routeCheckMilliseconds: 60_000,
   otherRouteCheckMilliseconds: 10 * 60_000,
   maximumPerHost: 64,
@@ -168,17 +167,19 @@ export class IngressQueue {
     for (const item of queue.entries) {
       const entries = this.#queues.get(item.hostId) ?? [];
       const bytes = item.sealed.length;
+      const kind = item.kind ?? "wakes";
+      if (item.expiresAt > now && kind !== "plain") this.#makeRoom(item.hostId, 1, bytes);
       if (
         item.expiresAt <= now ||
         entries.length >= this.#limits.maximumPerHost ||
         this.#bytes + bytes > this.#limits.maximumBytes ||
-        entries.reduce((total, entry) => total + entry.bytes, 0) + bytes > this.#limits.maximumBytesPerHost
+        queuedBytes(entries) + bytes > this.#limits.maximumBytesPerHost
       )
         continue;
       if (entries.some((entry) => entry.id === item.id)) continue;
       entries.push({
         id: item.id,
-        kind: item.kind ?? "wakes",
+        kind,
         ingressRoute: item.route,
         route: item.routeKey,
         sealed: item.sealed,
@@ -201,6 +202,7 @@ export class IngressQueue {
     wakes: boolean,
     message: QueuedSignalMessage,
     telegramCallback: QueuedFrame["telegramCallback"] = null,
+    addresses = wakes,
   ): Effect.fn.Return<OfflineOutcome> {
     const order = ++this.#order;
     if (!this.#waker) return "unavailable";
@@ -210,7 +212,7 @@ export class IngressQueue {
       this.#add(order, hostId, route, routeKey, message, telegramCallback, kind);
     if (wakes && wake.state === "starting" && wake.hostId) return yield* add(wake.hostId, "wakes");
     if (route.platform === "telegram" && wake.hostId && wake.state !== "ended") {
-      const held = yield* add(wake.hostId, wakes ? "addressed" : "plain");
+      const held = yield* add(wake.hostId, addresses ? "addressed" : "plain");
       if (held === "queued") return held;
     }
     return !wakes && (wake.state === "sleeping" || wake.state === "starting") ? "hosted" : "unavailable";
@@ -301,9 +303,9 @@ export class IngressQueue {
     const queueKey = this.#keys.get(hostId);
     if (!queueKey) return "unavailable";
     this.#prune(hostId);
+    if (kind !== "plain") this.#makeRoom(hostId, 1, 0);
     const queue = this.#queues.get(hostId) ?? [];
-    if (queue.length >= this.#limits.maximumPerHost * share && (kind === "plain" || !this.#dropPlain(hostId)))
-      return "unavailable";
+    if (queue.length >= this.#limits.maximumPerHost * share) return "unavailable";
     const entry: QueueEntry = {
       kind,
       id: crypto.randomUUID().replaceAll("-", ""),
@@ -322,12 +324,13 @@ export class IngressQueue {
     const sealed = yield* Effect.tryPromise(() => sealQueuedDelivery(queueKey, hostId, message)).pipe(
       Effect.catch(() => Effect.succeed(null)),
     );
-    const hostIsFull = () =>
-      sealed !== null && this.#hostBytes(hostId) + sealed.length > this.#limits.maximumBytesPerHost * share;
-    let makesRoom = kind !== "plain";
-    while (makesRoom && hostIsFull()) makesRoom = this.#dropPlain(hostId);
+    if (sealed && kind !== "plain") this.#makeRoom(hostId, 0, sealed.length);
     if (sealed && this.#bytes + sealed.length > this.#limits.maximumBytes) this.#pruneAll();
-    if (!sealed || hostIsFull() || this.#bytes + sealed.length > this.#limits.maximumBytes * share) {
+    if (
+      !sealed ||
+      queuedBytes(this.#queues.get(hostId)) + sealed.length > this.#limits.maximumBytesPerHost * share ||
+      this.#bytes + sealed.length > this.#limits.maximumBytes * share
+    ) {
       this.#remove(hostId, entry);
       return "unavailable";
     }
@@ -411,16 +414,18 @@ export class IngressQueue {
     if (queue.length === 0) this.#queues.delete(hostId);
   }
 
-  #hostBytes(hostId: string): number {
-    return (this.#queues.get(hostId) ?? []).reduce((total, entry) => total + entry.bytes, 0);
-  }
-
-  #dropPlain(hostId: string): boolean {
-    const oldest = this.#queues.get(hostId)?.find((entry) => entry.kind === "plain" && entry.sealed);
-    if (!oldest) return false;
-    this.#bytes -= oldest.bytes;
-    this.#remove(hostId, oldest);
-    return true;
+  #makeRoom(hostId: string, entries: number, bytes: number): void {
+    const { maximumPerHost, maximumBytesPerHost } = this.#limits;
+    const fits = (queue: readonly QueueEntry[]) =>
+      queue.length + entries <= maximumPerHost && queuedBytes(queue) + bytes <= maximumBytesPerHost;
+    const queue = this.#queues.get(hostId) ?? [];
+    const plain = queue.filter((entry) => entry.kind === "plain" && entry.sealed);
+    if (!fits(queue.filter((entry) => !plain.includes(entry)))) return;
+    for (const oldest of plain) {
+      if (fits(queue)) return;
+      this.#bytes -= oldest.bytes;
+      this.#remove(hostId, oldest);
+    }
   }
 
   #startExpiry(): void {
@@ -462,6 +467,10 @@ export class IngressQueue {
   #pruneAll(): void {
     for (const hostId of [...this.#queues.keys()]) this.#prune(hostId);
   }
+}
+
+function queuedBytes(queue: readonly QueueEntry[] = []): number {
+  return queue.reduce((total, entry) => total + entry.bytes, 0);
 }
 
 function dropOldest(map: Map<string, unknown>, maximum: number): void {

@@ -185,9 +185,12 @@ export class MessagingHistoryStore {
 
   markReceiving(connectionId: string, at: Date, longestPauseMs: number): void {
     const now = at.toISOString();
+    this.#database.connection
+      .prepare("DELETE FROM projection_messaging_receiving_periods WHERE connection_id = ? AND started_at > ?")
+      .run(connectionId, now);
     const extended = this.#database.connection
       .prepare(
-        `UPDATE projection_messaging_receiving_periods SET ended_at = MAX(ended_at, ?1)
+        `UPDATE projection_messaging_receiving_periods SET ended_at = ?1
          WHERE connection_id = ?2 AND ended_at >= ?3 AND started_at = (
            SELECT MAX(started_at) FROM projection_messaging_receiving_periods WHERE connection_id = ?2)`,
       )
