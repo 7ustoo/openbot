@@ -936,6 +936,8 @@ export class DrainScheduler {
       (this.#drainingLanes.has(key) && "drain-running") ||
       this.#heldBy(lane) ||
       (this.#heldByMachine(lane) && "machine");
+    if (hold && hold !== "drain-running" && this.#mailbox.newMessageReplacesRecheck(lane.agentId, lane.taskId))
+      Effect.runFork(this.endPlanContinuation(lane.agentId, lane.taskId, true));
     const onlyWaitsForSignIn =
       hold === "providers-not-ready" && this.#providers.isBlocked() && this.#heldBy(lane) === "sign-in";
     if (

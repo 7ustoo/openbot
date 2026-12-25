@@ -290,7 +290,6 @@ function waitsForStoppedRecheck(delivery: StoredDelivery): boolean {
   return (
     delivery.status === "queued" &&
     !delivery.planContinuation?.queued &&
-    !delivery.editId &&
     delivery.resumeAfterUsageLimit?.recheck !== undefined
   );
 }
@@ -1782,19 +1781,23 @@ export class MailboxStore {
       .map((delivery) => delivery.id);
   }
 
+  #waitsForReplaceableRecheck(delivery: StoredDelivery): boolean {
+    return waitsForStoppedRecheck(delivery) && !this.#isHeldByEdit(delivery);
+  }
+
   newMessageReplacesRecheck(agentId: string, taskId: string | null): boolean {
     const queued = this.#queuedFor(agentId);
     if (!queued.some(waitsForStoppedRecheck)) return false;
     const messages = this.#messagesById();
     const lane = queued.filter((delivery) => this.#laneOf(delivery, messages) === taskId);
     return (
-      lane.some(waitsForStoppedRecheck) &&
+      lane.some((delivery) => this.#waitsForReplaceableRecheck(delivery)) &&
       lane.some((delivery) => {
         const message = this.#requireMessage(delivery.messageId, messages);
         return (
           !waitsForStoppedRecheck(delivery) &&
           !waitsForPlanContinuation(delivery) &&
-          !delivery.editId &&
+          !this.#isHeldByEdit(delivery) &&
           message.sender.kind === "user" &&
           !isHiddenTrigger(message)
         );
@@ -5039,10 +5042,11 @@ export class MailboxStore {
       for (const delivery of this.#state.deliveries) {
         if (
           delivery.recipientAgentId !== agentId ||
-          !(stoppedRecheck ? waitsForStoppedRecheck(delivery) : waitsForPlanContinuation(delivery)) ||
+          !(stoppedRecheck ? this.#waitsForReplaceableRecheck(delivery) : waitsForPlanContinuation(delivery)) ||
           (taskId !== undefined && this.#laneOf(delivery, messages) !== taskId)
         )
           continue;
+        if (delivery.editId) this.#finishCancellation(delivery, null);
         snapshots.push([delivery, structuredClone(delivery)]);
         const turnIds = delivery.planContinuation?.turnIds ?? [];
         Object.assign(delivery, {

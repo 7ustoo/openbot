@@ -62,7 +62,7 @@ const { AgentApiKeys } = await import("../src/backend/agent-api-keys");
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
-const { MailboxStore } = await import("../src/backend/mailbox-store");
+const { MailboxStore, QUEUE_EDIT_HOLD_MS } = await import("../src/backend/mailbox-store");
 const { AgentRoutineStore } = await import("../src/backend/agent-routine-store");
 const { routineRunAnswer } = await import("../src/backend/agent/routine-run-answer");
 const { routineFlowRoutines } = await import("../src/backend/routine-flows/routine-flow-routines");
@@ -4734,6 +4734,56 @@ try {
     await endLimit();
     assert.equal(await settled(edited), "completed");
     assert.ok(!requestsOf(mark).includes("recheck"), "An edited question is a new request.");
+    return { turns: requestsOf(mark) };
+  });
+
+  await check("a new message ends a stopped recheck in a thread with its own model during the limit", async () => {
+    const agent = await createAgent("Ownmodel");
+    await runCauseEffect(current.service.updateAgent({ agentId: agent.id, model: BACKUP_MODEL }));
+    const task = await runCauseEffect(
+      current.service.startTask({ agentId: agent.id, text: `Hello. ${plan({ steps: [], answer: "Hello." })}` }),
+    );
+    await waitFor("the thread to answer", () => !current.mailbox.taskBusy(agent.id, task.id));
+    current.service.setTaskModel({
+      agentId: agent.id,
+      taskId: task.id,
+      model: { provider: "codex", model: "gpt-6-luna" },
+    });
+    const mark = loggedTurns().length;
+    const id = await send(agent.id, answeredThenLimited("own-model"), task.id);
+    await waitsWithGap(id);
+    const next = await send(agent.id, `Phone? ${plan({ steps: [], answer: "It is 555-0100." })}`, task.id);
+    await waitFor(
+      "the recheck to end during the limit",
+      () => current.mailbox.getDelivery(id)?.delivery.status === "completed",
+    );
+    assert.equal(current.mailbox.getDelivery(next)?.delivery.status, "queued", "The limit still holds the thread.");
+    await endLimit();
+    assert.equal(await settled(next), "completed");
+    assert.ok(!requestsOf(mark).includes("recheck"));
+    return { turns: requestsOf(mark) };
+  });
+
+  await check("a new message ends a stopped recheck whose edit the user left", async () => {
+    const agent = await createAgent("Leftedit");
+    const mark = loggedTurns().length;
+    const id = await send(agent.id, answeredThenLimited("left-edit"));
+    await waitsWithGap(id);
+    await runCauseEffect(
+      current.service.editQueuedMessage(agent.id, { action: "begin", deliveryId: id, editId: "left-edit" }),
+    );
+    const now = Date.now;
+    Date.now = () => now() + QUEUE_EDIT_HOLD_MS + 1_000;
+    try {
+      const next = await send(agent.id, `Phone? ${plan({ steps: [], answer: "It is 555-0100." })}`);
+      await waitFor("the recheck to end", () => shownStatus(agent.id, id).queue === "completed");
+      assert.equal(current.service.listQueue(agent.id).deliveries.find((item) => item.id === id)?.editing, false);
+      await endLimit();
+      assert.equal(await settled(next), "completed");
+    } finally {
+      Date.now = now;
+    }
+    assert.ok(!requestsOf(mark).includes("recheck"));
     return { turns: requestsOf(mark) };
   });
 
