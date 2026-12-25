@@ -46,7 +46,7 @@ plugin({
       loader: "object",
       exports: {
         app: { getPath: () => join(root, "user-data") },
-        BrowserWindow: class {},
+        BrowserWindow: { fromWebContents: () => null },
         dialog: {},
         ipcMain: { handle: (channel: string, listener: IpcListener) => listeners.set(channel, listener) },
         protocol: {},
@@ -437,7 +437,7 @@ try {
     const [branched] = app.filesOf((await app.branch("answer")).threadId);
     assert.ok(branched);
     const { openAttachmentForServer } = await import("../src/main/ipc/attachment-handlers");
-    const { openedAttachmentsFolder } = await import("../src/main/opened-attachments");
+    const { openedAttachmentsFolder, removeOldOpenedCopies } = await import("../src/main/opened-attachments");
     const openedAttachmentsRoot = openedAttachmentsFolder(app.store.downloadsRoot);
     const platform = Object.getOwnPropertyDescriptor(process, "platform");
     assert.ok(platform);
@@ -502,6 +502,7 @@ try {
       const old = new Date(Date.now() - 8 * DAY_MS);
       for (const copy of [path, unchanged]) utimesSync(dirname(copy), old, old);
       await open(branched);
+      await removeOldOpenedCopies(openedAttachmentsRoot);
       assert.equal(existsSync(unchanged), false, "An old copy with no change is removed.");
       assert.equal(readFileSync(path, "utf8"), "My edit", "An old edited copy stays.");
       assert.ok(existsSync(await open(second.id)), "A removed copy is made again.");
@@ -539,6 +540,7 @@ try {
       }),
     );
     agentAttachments.openSharedFile("open-shared");
+    agentAttachments.openAttachment("open-attachment");
     agentAttachments.editSpreadsheetCell("edit-cell");
     const invoke = async (channel: string, payload: unknown) => {
       const listener = listeners.get(channel);
@@ -547,11 +549,12 @@ try {
     };
     const platform = Object.getOwnPropertyDescriptor(process, "platform");
     assert.ok(platform);
-    const openLink = async () => {
+    const openLink = async (attachmentId?: string) => {
       Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
-      await invoke("open-shared", { path, action: "open" }).finally(() =>
-        Object.defineProperty(process, "platform", platform),
-      );
+      await (attachmentId
+        ? invoke("open-attachment", { attachmentId, action: "open" })
+        : invoke("open-shared", { path, action: "open" })
+      ).finally(() => Object.defineProperty(process, "platform", platform));
       const target = opened.at(-1);
       assert.ok(target);
       return target;
@@ -563,6 +566,8 @@ try {
     writeFileSync(copy, "My edit");
     assert.equal(await app.readable([sheet.id, first, second]), 3);
 
+    const firstCopy = await openLink(first);
+    writeFileSync(firstCopy, "Edit in the branch");
     const edit = { file: { kind: "shared", path }, sheet: "Budget", row: 0, column: 0, input: "300" };
     await invoke("edit-cell", edit);
     assert.match(firstCell(path), /300/u);
@@ -572,6 +577,8 @@ try {
     assert.equal(readFileSync(copy, "utf8"), "My edit", "The edited copy of the older file stays.");
     assert.equal(await app.readable([first, second]), 2, "The other chats keep the file from before the edit.");
     assert.equal(app.mailbox.attachmentPath(first), app.mailbox.attachmentPath(second), "They share one file.");
+    assert.equal(await openLink(first), firstCopy, "The branch opens its edited copy after an edit in another chat.");
+    assert.equal(readFileSync(firstCopy, "utf8"), "Edit in the branch");
     assert.equal(app.folders(), 2);
     await invoke("edit-cell", { ...edit, input: "400" });
     assert.equal(app.folders(), 2, "A second edit makes no copy.");

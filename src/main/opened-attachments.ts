@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { chmod, copyFile, mkdir, readdir, rename, rm, stat, utimes } from "node:fs/promises";
 import { join } from "node:path";
+import { runCauseEffect } from "../backend/effect-boundary";
+import { sha256File } from "../backend/file-hash";
 
 const UNCHANGED_COPY_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
-const COPY_TIME_BEFORE_STORED_MS = 60_000;
-const FILE_TIME_PRECISION_MS = 2000;
+const VERSION_CHARACTERS = 12;
 
 interface OpenedAttachment {
   id: string;
@@ -32,23 +33,21 @@ export async function removeOldOpenedCopies(root: string, keptFolder?: string): 
 }
 
 async function findOrCopy(root: string, attachment: OpenedAttachment): Promise<string> {
-  const storedTime = Math.floor((await stat(attachment.path)).mtimeMs);
-  const folderName = `${attachment.id.replace(/[^a-z0-9_-]/gi, "-")}-${storedTime.toString(36)}`;
-  await removeOldOpenedCopies(root, folderName);
+  const folderName = `${attachment.id.replace(/[^a-z0-9_-]/gi, "-")}-${await contentVersion(attachment.path)}`;
   const folder = join(root, folderName);
   const target = join(folder, attachment.fileName);
-  if (await isFile(target)) await touch(folder);
-  else await copyTo(folder, target, attachment.path, unchangedCopyTime(storedTime));
+  await touch(folder);
+  if (!(await isFile(target))) await copyTo(folder, target, attachment.path);
+  void removeOldOpenedCopies(root, folderName);
   return target;
 }
 
-async function copyTo(folder: string, target: string, source: string, copyTime: Date): Promise<void> {
+async function copyTo(folder: string, target: string, source: string): Promise<void> {
   const partial = join(folder, `.${randomUUID()}`);
   await mkdir(folder, { recursive: true, mode: 0o700 });
   try {
     await copyFile(source, partial);
     await chmod(partial, 0o600);
-    await utimes(partial, copyTime, copyTime);
     await rename(partial, target);
   } catch (error) {
     await rm(partial, { force: true });
@@ -59,16 +58,13 @@ async function copyTo(folder: string, target: string, source: string, copyTime: 
 async function removeOldCopy(root: string, name: string): Promise<void> {
   const folder = join(root, name);
   const [file, ...others] = await readdir(folder);
-  if (!file || others.length > 0) return;
-  const [folderInfo, fileInfo] = await Promise.all([stat(folder), stat(join(folder, file))]);
-  const storedTime = Number.parseInt(name.slice(name.lastIndexOf("-") + 1), 36);
-  const unchanged = Math.abs(fileInfo.mtimeMs - unchangedCopyTime(storedTime).getTime()) <= FILE_TIME_PRECISION_MS;
-  if (unchanged && Date.now() - folderInfo.mtimeMs > UNCHANGED_COPY_KEPT_MS)
-    await rm(folder, { recursive: true, force: true });
+  if (!file || others.length > 0 || Date.now() - (await stat(folder)).mtimeMs <= UNCHANGED_COPY_KEPT_MS) return;
+  if (name.endsWith(`-${await contentVersion(join(folder, file))}`)) await rm(folder, { recursive: true, force: true });
 }
 
-function unchangedCopyTime(storedTime: number): Date {
-  return new Date(storedTime - COPY_TIME_BEFORE_STORED_MS);
+async function contentVersion(path: string): Promise<string> {
+  const { size } = await stat(path);
+  return (await runCauseEffect(sha256File(path, size))).slice(0, VERSION_CHARACTERS);
 }
 
 function folderNames(root: string): Promise<string[]> {
