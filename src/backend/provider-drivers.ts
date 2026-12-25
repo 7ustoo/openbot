@@ -341,13 +341,15 @@ function ownAntigravityTokenFile(): string {
   return antigravitySignInFile(antigravityAppDataDir(process.env), process.env).tokenFile;
 }
 
-function antigravityVariableKey(context: ProviderClientContext): string | null {
-  if (context.accountEnvironment) return null;
-  const variables = context.providerEnvironment?.("antigravity") ?? {};
+export function geminiVariableKey(variables: Readonly<Record<string, string>>): string | null {
   return "AGY_LLM_GATEWAY_URL" in variables ? null : variables.GEMINI_API_KEY?.trim() || null;
 }
 
-function antigravityUsesSavedKey(context: ProviderClientContext): boolean {
+function antigravityVariableKey(context: ProviderClientContext): string | null {
+  return context.accountEnvironment ? null : geminiVariableKey(context.providerEnvironment?.("antigravity") ?? {});
+}
+
+export function antigravityUsesKey(context: ProviderClientContext): boolean {
   return (
     Boolean(antigravityVariableKey(context)) || (Boolean(context.apiKey("antigravity")) && !context.accountEnvironment)
   );
@@ -358,7 +360,7 @@ function readAntigravityPlanUsage(
   context: ProviderClientContext,
   model: string | null,
 ): Effect.Effect<AccountRateLimitsReadResult, ProviderClientOperationError> {
-  if (antigravityUsesSavedKey(context)) return Effect.succeed({ rateLimits: null, rateLimitsByLimitId: null });
+  if (antigravityUsesKey(context)) return Effect.succeed({ rateLimits: null, rateLimitsByLimitId: null });
   return readAntigravityUsage({
     executable: cli.executable,
     version: cli.version,
@@ -1366,7 +1368,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpEndpoint: context.mcpEndpoint,
         history: context.history?.("antigravity"),
         readAccount: () =>
-          antigravityUsesSavedKey(context)
+          antigravityUsesKey(context)
             ? Effect.succeed({ email: null })
             : readAntigravityEmail(antigravityTokenFile(context)).pipe(Effect.map((email) => ({ email }))),
         readRateLimits: (_connection, model) => readAntigravityPlanUsage(cli, context, model),

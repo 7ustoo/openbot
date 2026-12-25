@@ -115,6 +115,7 @@ import { ProviderSignInError, ProviderWithoutModelsError } from "../provider-cli
 import {
   agentEnvironmentFor,
   antigravityTemp,
+  antigravityUsesKey,
   BUILT_IN_PROVIDER_DRIVERS,
   isKeyAccountSupport,
   type ProviderClientContext,
@@ -2309,7 +2310,7 @@ export class ProviderRuntime implements ProviderPort {
         const fresh =
           provider === "antigravity" &&
           ((row?.state === "available" && !withoutModels) || accountRefused) &&
-          !this.#credentials.apiKey("antigravity");
+          !antigravityUsesKey(this.#credentials);
         if (fresh && this.#hooks.isProviderBusy(provider)) {
           return yield* new ProviderOperationFailed({
             cause: new Error(sourceText("error.provider.cliBusyReconnect", { provider: providerLabel(provider) })),

@@ -46,8 +46,10 @@ process.stdin.on("data", (chunk) => {
     const message = JSON.parse(line);
     if (message.id === undefined) continue;
     if (message.method === "authenticate") log({ authenticate: message.params.methodId });
+    if (message.method === "logout") log({ logout: true });
+    if (message.method === "authenticate" && message.params.methodId === "oauth-personal") continue;
     if (message.method === "initialize") {
-      write({ id: message.id, result: { protocolVersion: 1, agentCapabilities: {}, authMethods: [
+      write({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { auth: { logout: {} } }, authMethods: [
         { id: "oauth-personal", name: "Google" },
         { id: "gemini-api-key", name: "Gemini API key" },
       ] } });
@@ -67,6 +69,7 @@ interface LogEntry {
   start?: boolean;
   key?: string | null;
   authenticate?: string;
+  logout?: boolean;
   usage?: string[];
 }
 
@@ -77,6 +80,7 @@ interface CaseResult {
   usageRuns: number;
   rateLimits?: unknown;
   email?: unknown;
+  reconnect?: { loggedOutOfGoogle: boolean; stateAfterCancel: string | undefined };
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-antigravity-variable-key-e2e-"));
@@ -135,12 +139,31 @@ function runtime(name: string, savedKey: string | null, variables: Record<string
   });
 }
 
+function geminiState(providers: ProviderRuntime): string | undefined {
+  return providers.status().providers?.find((row) => row.id === "antigravity")?.state;
+}
+
+async function reconnectThenCancel(providers: ProviderRuntime, log: string): Promise<CaseResult["reconnect"]> {
+  await runCauseEffect(providers.connectProvider("antigravity", async () => undefined));
+  const deadline = Date.now() + 15_000;
+  while (!(await readLog(log)).some((entry) => entry.authenticate === "oauth-personal")) {
+    assert.ok(Date.now() < deadline, "the Google sign-in starts");
+    await new Promise((resume) => setTimeout(resume, 20));
+  }
+  await runCauseEffect(providers.cancelProviderSignIn("antigravity"));
+  return {
+    loggedOutOfGoogle: (await readLog(log)).some((entry) => entry.logout === true),
+    stateAfterCancel: geminiState(providers),
+  };
+}
+
 async function runCase(
   name: string,
   savedKey: string | null,
   variables: Record<string, string>,
   executable: string,
   readUsage: boolean,
+  reconnect = false,
 ): Promise<CaseResult> {
   const log = join(root, `${name}.jsonl`);
   process.env.FAKE_AGY_LOG = log;
@@ -148,7 +171,7 @@ async function runCase(
   try {
     await runCauseEffect(providers.ensureProvider("antigravity"));
     const result: CaseResult = {
-      state: providers.status().providers?.find((row) => row.id === "antigravity")?.state,
+      state: geminiState(providers),
       startKey: undefined,
       authenticate: [],
       usageRuns: 0,
@@ -167,6 +190,10 @@ async function runCase(
     result.startKey = entries.find((entry) => entry.start)?.key;
     result.authenticate = entries.flatMap((entry) => (entry.authenticate ? [entry.authenticate] : []));
     result.usageRuns = entries.filter((entry) => entry.usage).length;
+    if (reconnect) {
+      result.reconnect = await reconnectThenCancel(providers, log);
+      for (const entry of await readLog(log)) pids.add(entry.pid);
+    }
     report.cases[name] = result;
     return result;
   } finally {
@@ -188,7 +215,7 @@ try {
   assert.equal(variable.usageRuns, 0, "a key reads no Google plan usage");
   assert.equal(variable.email, null, "a key shows no Google account");
 
-  const saved = await runCase("saved", SAVED_KEY, {}, executable, false);
+  const saved = await runCase("saved", SAVED_KEY, {}, executable, false, true);
   assert.equal(saved.startKey, SAVED_KEY);
   assert.deepEqual(saved.authenticate, ["gemini-api-key"], "a saved key still starts the API key sign-in");
 
@@ -201,16 +228,23 @@ try {
   );
   assert.deepEqual(gateway.authenticate, [], "a gateway keeps its own sign-in");
 
-  const padded = await runCase("padded", null, { GEMINI_API_KEY: ` ${VARIABLE_KEY} ` }, executable, false);
+  const padded = await runCase("padded", null, { GEMINI_API_KEY: ` ${VARIABLE_KEY} ` }, executable, false, true);
   assert.equal(padded.startKey, VARIABLE_KEY, "the process gets the key without the spaces around it");
   assert.deepEqual(padded.authenticate, ["gemini-api-key"]);
+  assert.deepEqual(
+    padded.reconnect,
+    { loggedOutOfGoogle: false, stateAfterCancel: "available" },
+    "a cancelled Reconnect keeps the Google sign-in and the working key",
+  );
+  assert.deepEqual(saved.reconnect, padded.reconnect, "a saved key and a variable key reconnect in the same way");
 
   const empty = await runCase("empty", SAVED_KEY, { GEMINI_API_KEY: " " }, executable, false);
   assert.deepEqual(empty.authenticate, [], "an empty variable is no key");
 
-  const none = await runCase("none", null, {}, executable, false);
+  const none = await runCase("none", null, {}, executable, false, true);
   assert.equal(none.startKey, null);
   assert.deepEqual(none.authenticate, [], "with no key, Gemini keeps the Google sign-in");
+  assert.equal(none.reconnect?.loggedOutOfGoogle, true, "with no key, Reconnect signs out of Google first");
 
   report.passed = true;
 } finally {

@@ -1850,7 +1850,8 @@ address it never sees. ACP sign-in opens it through `osappopen`, by the full pat
 the desktop app's Connect, Add account and Sign in again for Gemini start Log in with code
 (`browserSignInOnThisComputer`), and the code entries that would repeat them are hidden. A valid
 saved Google token answers `authenticate` with no browser page.
-So a Reconnect of a connected Google sign-in, with no saved key, first calls ACP `logout`, which
+So a Reconnect of a connected Google sign-in, with no saved key and no `GEMINI_API_KEY` provider
+variable (`antigravityUsesKey`), first calls ACP `logout`, which
 `initialize` advertises in `agentCapabilities.auth.logout`. `logout` deletes `antigravity-oauth-token`
 and `cache/acp-auth-state.json` only: it does not revoke the token at Google, and a copy of the old
 refresh token still gets new access tokens. The Google page then opens. A Reconnect is
