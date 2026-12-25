@@ -783,8 +783,10 @@ type TurnProgressEvent = Extract<AgentEvent, { type: "turn-progress" }>;
 const KEEPS_BACKGROUND_CALLS_OPEN: ReadonlySet<AgentProvider> = new Set(["codex", "antigravity", "muse"]);
 const MODEL_RESPONSE_METHODS: ReadonlySet<string> = new Set(["thread/tokenUsage/updated", "openbot/usage"]);
 
-function countedOpenTools({ openTools, lastToolResponse, client }: RunningTurn): OpenTool[] {
+function countedOpenTools({ openTools, lastToolResponse, modelResponses, client }: RunningTurn): OpenTool[] {
   const newestResponseOnly = KEEPS_BACKGROUND_CALLS_OPEN.has(client.provider);
+  const responsesUnknown = newestResponseOnly && client.provider !== "codex" && modelResponses === 0;
+  if (responsesUnknown) return [];
   return [...openTools.values()].filter(
     (tool) => !tool.waitsForCommand && (!newestResponseOnly || tool.modelResponse === lastToolResponse),
   );
