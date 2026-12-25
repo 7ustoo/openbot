@@ -780,18 +780,11 @@ interface OpenTool {
 
 type TurnProgressEvent = Extract<AgentEvent, { type: "turn-progress" }>;
 
-const RESPONSE_EVENT_OF_BACKGROUND_PROVIDERS: Partial<Record<AgentProvider, string>> = {
-  codex: "thread/tokenUsage/updated",
-  antigravity: "thread/tokenUsage/updated",
-  muse: "openbot/usage",
-};
-
-function countedOpenTools({ openTools, lastToolResponse, modelResponses, client }: RunningTurn): OpenTool[] {
-  const newestResponseOnly = client.provider in RESPONSE_EVENT_OF_BACKGROUND_PROVIDERS;
-  const responsesUnknown = newestResponseOnly && client.provider !== "codex" && modelResponses === 0;
-  if (responsesUnknown) return [];
-  return [...openTools.values()].filter(
-    (tool) => !tool.waitsForCommand && (!newestResponseOnly || tool.modelResponse === lastToolResponse),
+function countedOpenTools(turn: RunningTurn): OpenTool[] {
+  const signal = turn.client.modelResponseSignal?.(turn.threadId);
+  if (signal?.precedesCalls && turn.modelResponses === 0) return [];
+  return [...turn.openTools.values()].filter(
+    (tool) => !tool.waitsForCommand && (!signal || tool.modelResponse === turn.lastToolResponse),
   );
 }
 
@@ -3397,7 +3390,7 @@ export class TurnLifecycle {
         }
       }
     }
-    if (threadId && notification.method === RESPONSE_EVENT_OF_BACKGROUND_PROVIDERS[source.provider])
+    if (threadId && notification.method === source.modelResponseSignal?.(threadId)?.method)
       for (const turn of this.#runningTurns.values())
         if (turn.threadId === threadId && turn.client === source) turn.modelResponses += 1;
     if (threadId && !agentId && notification.method === "thread/tokenUsage/updated")

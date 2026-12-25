@@ -130,6 +130,7 @@ import {
   AgentProcessExitError,
   type AgentProvider,
   type DiagnosticOrigin,
+  type ModelResponseSignal,
   ProviderModelNotOfferedError,
   ProviderSessionBusyError,
   ProviderSessionOpenTimedOutError,
@@ -5768,6 +5769,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   contextWindow(externalThreadId: string): number | null {
     const thread = this.#threads.get(externalThreadId);
     return (thread && this.options.customEndpoint?.(thread.currentModelId)?.contextWindow) ?? null;
+  }
+
+  modelResponseSignal(): ModelResponseSignal | undefined {
+    return this.#flavor.backgroundCallsStayOpen
+      ? { method: "thread/tokenUsage/updated", precedesCalls: true }
+      : undefined;
   }
 
   servesLocalModel(externalThreadId: string): boolean {
