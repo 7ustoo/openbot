@@ -616,7 +616,7 @@ export class ThreadLifecycle {
     const earlier = this.#promisedChatTools.get(key);
     const inVain =
       earlier !== undefined &&
-      isDeepStrictEqual(earlier.tools, tools) &&
+      isDeepStrictEqual([earlier.config, earlier.tools], [config, tools]) &&
       (earlier.inVain || earlier.refreshes !== refreshes);
     const refreshPending = this.runtimeRefreshPendingSince(agentId, threadId) !== null;
     if (inVain || refreshPending) this.#promisedChatTools.set(key, { threadId, config, refreshes, tools, inVain });
