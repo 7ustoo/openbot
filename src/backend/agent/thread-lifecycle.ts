@@ -62,6 +62,7 @@ import {
   codexMcpServers,
   codexThreadMcpServers,
   type McpEndpointSource,
+  type McpReconnectSource,
   type McpServerDrop,
   type McpServerSource,
   type McpToolRuntimeSource,
@@ -294,6 +295,7 @@ export interface ThreadLifecycleOptions {
   mcpEndpoint?: McpEndpointSource;
   mcpProxyFingerprint?: (configs: readonly McpServerConfig[]) => Effect.Effect<string | null, McpOperationError>;
   mcpProxiedServerIds?: (configs: readonly McpServerConfig[]) => readonly string[];
+  mcpReconnect?: McpReconnectSource;
   releaseMcpToolSessions?: (externalThreadId: string) => Effect.Effect<void>;
   agentEnvironment?: AgentEnvironmentSource;
   codexCommandCertificates?: () => Readonly<{ SSL_CERT_FILE?: string }>;
@@ -333,6 +335,7 @@ export class ThreadLifecycle {
     configs: readonly McpServerConfig[],
   ) => Effect.Effect<string | null, McpOperationError>;
   readonly #mcpProxiedServerIds: (configs: readonly McpServerConfig[]) => readonly string[];
+  readonly #mcpReconnect: McpReconnectSource;
   readonly #releaseMcpToolSessions: (externalThreadId: string) => Effect.Effect<void>;
   readonly #agentEnvironment: (agentId: string) => Readonly<Record<string, string>>;
   readonly #codexCommandCertificates: () => Readonly<{ SSL_CERT_FILE?: string }>;
@@ -389,6 +392,7 @@ export class ThreadLifecycle {
     this.#mcpEndpoint = options.mcpEndpoint;
     this.#mcpProxyFingerprint = options.mcpProxyFingerprint ?? (() => Effect.succeed(null));
     this.#mcpProxiedServerIds = options.mcpProxiedServerIds ?? (() => []);
+    this.#mcpReconnect = options.mcpReconnect ?? (() => 0);
     this.#releaseMcpToolSessions = options.releaseMcpToolSessions ?? (() => Effect.void);
     this.#agentEnvironment = (agentId) => options.agentEnvironment?.(undefined, undefined, agentId) ?? {};
     this.#codexCommandCertificates = options.codexCommandCertificates ?? (() => ({}));
@@ -1417,7 +1421,7 @@ export class ThreadLifecycle {
     const usable = yield* usableMcpServers(configs, toolRuntimes, this.#mcpEndpoint, agent.id).pipe(
       toThreadOperationFailed,
     );
-    const { servers, dropped } = yield* threadStep(() => codexMcpServers(usable, own.transports));
+    const { servers, dropped } = yield* threadStep(() => codexMcpServers(usable, own.transports, this.#mcpReconnect));
     this.#hooks.reportMcpDrops(client.provider, dropped);
     const route = yield* codexModelRoute(client);
     const mcpServers = codexThreadMcpServers(own.disabled, servers, route.routesToOpenai);
