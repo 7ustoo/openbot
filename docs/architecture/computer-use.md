@@ -800,16 +800,20 @@ the answers.
 
 The second typing by the driver itself (#35046, for example into a terminal in a web page such as
 Termix) happens only after a batch, and a `type_text` with no `delay_ms` is a batch. So on macOS the tap
-adds `delay_ms: 1` to a `type_text` call, and to each `type_text` step of `run_steps` (also the `type`
+adds `delay_ms: 8` to a `type_text` call, and to each `type_text` step of `run_steps` (also the `type`
 alias, in the three step forms), when it has no `delay_ms`. One call paces at most 500 characters in
-total; a step that does not fit keeps the batch and can still arrive twice. A `delay_ms` that the
-agent sends, also 0, stays. Paced keys take about 16 ms for each character, so one call types for at
-most about 8 s, inside the 60 s budget of `run_steps` and the 30 s typing wait of the tap. The check
-that the driver does before it types counts the same time for a batch, so it refuses no more text.
-Pacing stops when a tool list of the driver shows `type_text` without `delay_ms`; a list without
-`type_text` changes nothing. `typeText` in a `run_script` script runs inside the driver, so the tap does
-not pace it. `bun scripts/computer-use-locked-screen-e2e.ts` checks the pacing. It can go when driver
-0.84.1 or a later one is pinned.
+total; a step that does not fit keeps the batch and can still arrive twice. A `delay_ms` that the agent
+sends, also 0, stays. Paced keys take 16 ms for each character, the normal key pace of the driver, so
+one call types for at most about 8 s, inside the 60 s budget of `run_steps` and the 30 s typing wait of
+the tap. The check that the driver does before it types counts the same time for a batch, so it refuses
+no more text. A code editor completes a bracket, a quote or a tag only when it gets one character at a
+time: a paced `items.map((x) => {` gets an extra `})` in CodeMirror, and the batch does not. So a text
+with an open bracket or quote, a wrong order of them, or a tag keeps the batch. A text with a line break
+or a tab also keeps it: the driver never types such a text again. Pacing stops when a tool list of the
+driver shows `type_text` without `delay_ms`; a list without `type_text` changes nothing. `typeText` in a
+`run_script` script runs inside the driver, so the tap does not pace it. `bun
+scripts/computer-use-locked-screen-e2e.ts` checks the pacing. It can go when driver 0.84.1 or a later
+one is pinned.
 
 On a Linux desktop where the driver uses its X11 routes (an X11 session, or XWayland without
 `CUA_DRIVER_RS_ENABLE_WAYLAND`) and no separate agent display is set, the tap sends every input

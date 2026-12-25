@@ -398,6 +398,8 @@ async function checkDisabledControls(client: LineClient): Promise<DynamicRecord[
   return results;
 }
 
+const PACE_MS = 8;
+
 async function checkPacedTyping(
   macClient: LineClient,
   otherClient: LineClient,
@@ -417,7 +419,7 @@ async function checkPacedTyping(
     results.push({ name });
   };
   const short = { ...APP_WINDOW, text: "echo hello" };
-  const paced = { ...short, delay_ms: 1 };
+  const paced = { ...short, delay_ms: PACE_MS };
   await check("short text is paced before the first tool list", "type_text", short, paced);
   setListed("delay");
   await macClient.list();
@@ -431,9 +433,18 @@ async function checkPacedTyping(
       { ...short, delay_ms },
     );
   const limit = { text: "é".repeat(500) };
-  await check("500 characters are paced", "type_text", limit, { ...limit, delay_ms: 1 });
+  await check("500 characters are paced", "type_text", limit, { ...limit, delay_ms: PACE_MS });
   const long = { text: "y".repeat(501) };
   await check("501 characters keep the batch", "type_text", long, long);
+  const closed = { text: `git commit -m "Fix (part 2)" && echo '{"a": [1]}' # don't stop` };
+  await check("closed brackets and quotes are paced", "type_text", closed, { ...closed, delay_ms: PACE_MS });
+  for (const text of ["items.map((x) => {", 'say "hi', "1) first", "if (x) {\n  y();\n}", "a\tb", "<b>hi", "a</b>"])
+    await check(
+      `an editor can complete ${JSON.stringify(text)}, so it keeps the batch`,
+      "type_text",
+      { text },
+      { text },
+    );
 
   const key = { tool: "press_key", args: { key: "return" } };
   const forms = (extra: DynamicRecord) =>
@@ -443,13 +454,13 @@ async function checkPacedTyping(
       { [tool]: { text: "three", ...extra } },
     ]);
   const steps = [...forms({}), key];
-  await check("each step form is paced", "run_steps", { steps }, { steps: [...forms({ delay_ms: 1 }), key] });
+  await check("each step form is paced", "run_steps", { steps }, { steps: [...forms({ delay_ms: PACE_MS }), key] });
   const part = (letter: string, extra: DynamicRecord = {}) => ({ type_text: { text: letter.repeat(200), ...extra } });
   await check(
     "one batch paces at most 500 characters",
     "run_steps",
     { steps: [part("a"), part("b"), part("c")] },
-    { steps: [part("a", { delay_ms: 1 }), part("b", { delay_ms: 1 }), part("c")] },
+    { steps: [part("a", { delay_ms: PACE_MS }), part("b", { delay_ms: PACE_MS }), part("c")] },
   );
 
   setListed("no typing");
@@ -478,7 +489,7 @@ async function checkTypingTurns(
   assert.equal(sent.length, before, name);
   release();
   await Promise.all([batch, second]);
-  assert.deepEqual(sent.at(-1), { text: "second", delay_ms: 1 }, name);
+  assert.deepEqual(sent.at(-1), { text: "second", delay_ms: PACE_MS }, name);
   return { name };
 }
 
