@@ -281,6 +281,8 @@ export const messages = {
     "Endpoint „{provider}” wymaga klucza API. Dodaj klucz w Ustawieniach serwera → Dostawcy, a potem spróbuj ponownie.",
   "error.provider.customEndpointEffortRefused":
     "Endpoint „{provider}” odrzucił wysiłek rozumowania tego modelu. W Ustawieniach serwera → Dostawcy edytuj „{provider}”. W polu Wysiłek zostaw tylko poziomy, które ten model przyjmuje, albo wybierz Bez rozumowania. Potem spróbuj ponownie.",
+  "error.provider.customEndpointEffortNeeded":
+    "Ten model wymaga jednego z tych poziomów wysiłku rozumowania: {levels}. W Ustawieniach serwera → Dostawcy edytuj „{provider}”. W polu Wysiłek wybierz tylko te poziomy. Potem spróbuj ponownie.",
   "error.provider.customEndpointNotFound":
     "OpenBot nie może znaleźć {host}, adresu endpointu „{provider}”. Sprawdź jego bazowy URL w Ustawieniach serwera → Dostawcy. Jeśli adres jest poprawny, sprawdź połączenie sieciowe komputera, na którym działa OpenBot. Potem spróbuj ponownie.\n{detail}",
   "error.provider.customEndpointRefused":
@@ -310,6 +312,10 @@ export const messages = {
     "OpenCode nie może połączyć się z własną usługą lokalną na komputerze, na którym działa. Może to blokować zapora, aplikacja zabezpieczająca albo aplikacja proxy lub VPN. Zezwól na OpenCode w tej aplikacji, a potem spróbuj ponownie.",
   "error.provider.opencodeRateLimited":
     "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Zaczekaj kilka minut lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Znowu przyjmie żądania za około {minutes} min. Zaczekaj lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Znowu przyjmie żądania za około {hours} godz. Zaczekaj lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
   "error.provider.opencodeBilling":
     "Dostawca modelu odrzucił żądanie z powodu rozliczeń konta. Czekanie tego nie naprawi. Dodaj metodę płatności lub środki na koncie dostawcy albo wybierz inny model.\n{detail}",
   "error.provider.opencodeInvalidUpload":
@@ -368,6 +374,8 @@ export const messages = {
     "Dostawca modelu zablokował tę wiadomość z powodu swoich zasad bezpieczeństwa. Wyślij prośbę ponownie innymi słowami. Jeśli zablokuje też kolejne wiadomości, rozpocznij nowy czat lub wybierz inny model.",
   "error.provider.opencodeNetwork":
     "OpenCode nie połączył się z dostawcą modelu. Sprawdź połączenie sieciowe komputera, na którym działa OpenBot, a potem spróbuj ponownie.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "Dostawca modelu zamknął połączenie przed odpowiedzią. Zdarza się to częściej w bardzo długich czatach. Poczekaj kilka minut, a potem wyślij wiadomość ponownie. Jeśli znowu się nie uda, rozpocznij nowy czat lub dodaj model zapasowy w ustawieniach agenta.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT nadal przygotowuje swoją lokalną historię po wcześniejszym uruchomieniu. Poczekaj kilka minut, a potem spróbuj ponownie.",
   "error.provider.codexWorkspaceMissing":
@@ -379,6 +387,10 @@ export const messages = {
   "error.provider.realtimeLimitZero":
     "Linux zatrzymał dostawcę, ponieważ OpenBot ma limit czasu procesora w czasie rzeczywistym równy 0. Ten limit pochodzi z Twojego systemu. Zainstaluj i uruchom rtkit (`rtkit-daemon`), uruchom `systemctl --user restart xdg-desktop-portal`, a potem uruchom ponownie OpenBot. Sam restart xdg-desktop-portal nie pomoże, dopóki brakuje rtkit.",
   "error.provider.cpuUnsupported": "Procesor tego komputera nie może uruchomić tego dostawcy. Użyj innego dostawcy.",
+  "error.provider.programRefused":
+    "System operacyjny tego komputera nie może uruchomić tego dostawcy. Użyj innego dostawcy.",
+  "error.provider.programRefusedUpdate":
+    "System operacyjny tego komputera nie może uruchomić nowej wersji {provider}. OpenBot nadal używa obecnej wersji.",
   "error.provider.largeMemoryPages":
     "Ten dostawca nie może działać na tym jądrze Linux, bo jądro używa stron pamięci większych niż 4 KiB, jak na Raspberry Pi 5 lub w Asahi Linux. Użyj jądra ze stronami 4 KiB albo innego dostawcy.",
   "error.provider.ipv6Missing":
@@ -518,6 +530,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi nie jest pobrany. Pobierz go w OpenBot, aby kontynuować.",
   "error.provider.kimiOutdated": "Kimi CLI {version} jest za stary. OpenBot wymaga wersji 1.52.0 lub nowszej.",
   "error.provider.kimiNotStarted": "Nie udało się uruchomić Kimi. Uruchom `kimi --version` w terminalu.",
+  "error.provider.kimiNeedsGit":
+    "Kimi się nie uruchomił, ponieważ potrzebuje Git for Windows. Zainstaluj Git for Windows z gitforwindows.org na komputerze, na którym działa OpenBot, a potem spróbuj ponownie.",
   "error.provider.kimiVersionUnreadable": "Nie można odczytać wersji Kimi CLI.",
   "error.provider.kimiSignIn": "Zaloguj się przez Kimi Code, aby używać Kimi.",
   "error.provider.kimiAccessDenied":
@@ -762,6 +776,10 @@ export const messages = {
   "error.provider.customAgentNotSaved": "Ten własny agent nie jest zapisany. Odśwież listę i spróbuj ponownie.",
   "error.provider.customAgentWorkspaceOnly":
     "{reason}. Blokuje to tryb „Tylko obszar roboczy”. Wybierz „Pełny dostęp”.",
+  "error.provider.qoderSessionFolder":
+    "Tryb „Tylko obszar roboczy” uniemożliwia Qoder zapisanie czatu. W Ustawienia agenta > Foldery > Dodaj folder… wybierz lub wpisz tylko „~/{home}/projects/{folder}”. Włącz „Pełny dostęp” tylko wtedy, gdy ufasz Qoder.",
+  "error.provider.qoderSessionBlocked":
+    "Tryb „Tylko obszar roboczy” uniemożliwia Qoder zapisanie czatu. W Ustawienia agenta > Foldery > Dodaj folder… wybierz lub wpisz tylko folder tego projektu w „~/{home}/projects”. Włącz „Pełny dostęp” tylko wtedy, gdy ufasz Qoder.",
   "error.provider.customAgentModelsNotListed": "{agent} nie podał listy swoich modeli. {reason}",
   "error.provider.customAgentTooMany": "Możesz zapisać maksymalnie {count} własnych agentów.",
   "error.provider.customAgentEnvValueMissing": "Wpisz wartość dla {name}.",
@@ -856,6 +874,8 @@ export const messages = {
     "Pi zatrzymał się, bo tryb „Tylko obszar roboczy” blokuje plik, którego używa. Wybierz „Pełny dostęp”.",
   "error.provider.piThreadStopped":
     "Pi nieoczekiwanie zatrzymał się przed zakończeniem tej tury. Wyślij wiadomość, aby kontynuować.",
+  "error.provider.piSummaryRefused":
+    "Model nie mógł podsumować tego czatu, więc czat się nie zmienił. Wybierz inny model w ustawieniach agenta albo zacznij nowy czat.",
   "error.provider.piModelInvalid": "Wybierz model Pi, który zawiera nazwę dostawcy.",
   "error.provider.piNetwork":
     "OpenBot nie połączył się z dostawcą modelu. Sprawdź połączenie sieciowe komputera, na którym działa OpenBot, a potem spróbuj ponownie.\n{detail}",

@@ -60,6 +60,7 @@ import {
 } from "@openbot/contracts/ui-blocks";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, registerSecretValue, toLogValue } from "@openbot/logging";
+import { classifyUserError } from "@openbot/user-errors";
 import { Deferred, Effect, Option, Result, Schema } from "effect";
 import { getDomain } from "tldts";
 import type { AgentApiKeys, SavedApiKey } from "../agent-api-keys";
@@ -991,7 +992,7 @@ export interface AttentionRegistryOptions {
   personAnsweredPrompt?(requestId: RequestId, answers: Readonly<Record<string, readonly string[]>>): void;
   promptDetached?(requestId: RequestId): void;
   apiKeys?: AgentApiKeys | null | undefined;
-  codexSubagentParent?(childThreadId: string): CodexSubagentParent | undefined;
+  codexSubagentParent?: CodexSubagentLookup;
   lateAnswerTarget?(agentId: string, publicThreadId: string): LateAnswerTarget | null;
   userStoppedTurn?(agentId: string, publicThreadId: string, turnId: string): boolean;
   sendLateAnswer?(
@@ -1006,6 +1007,12 @@ export interface AttentionRegistryOptions {
   releasedTakeoverLimitMs?: number;
   takeoverRecoveryLimitMs?: number;
 }
+
+export type CodexSubagentLookup = (
+  childThreadId: string,
+  childTurnId: string,
+  client: PromptClient,
+) => CodexSubagentParent | undefined;
 
 export interface CodexSubagentParent {
   agentId: string;
@@ -1048,7 +1055,7 @@ export class AttentionRegistry {
   readonly #personAnsweredPrompt: AttentionRegistryOptions["personAnsweredPrompt"];
   readonly #promptDetached: AttentionRegistryOptions["promptDetached"];
   readonly #apiKeys: AgentApiKeys | null;
-  readonly #codexSubagentParent: (childThreadId: string) => CodexSubagentParent | undefined;
+  readonly #codexSubagentParent: CodexSubagentLookup;
   readonly #lateAnswerTarget: (agentId: string, publicThreadId: string) => LateAnswerTarget | null;
   readonly #userStoppedTurn: NonNullable<AttentionRegistryOptions["userStoppedTurn"]>;
   readonly #sendLateAnswer: NonNullable<AttentionRegistryOptions["sendLateAnswer"]>;
@@ -3381,7 +3388,8 @@ export class AttentionRegistry {
       return;
     }
 
-    const messageId = this.#persistQuestionPrompt(agentId, publicThreadId, turnId, request.id, questions);
+    const messageId = this.#persistToolPrompt(client, request, agentId, publicThreadId, turnId, questions);
+    if (messageId === null) return;
     this.#expireDetachedInChat(agentId, publicThreadId, turnId);
     const pending: PendingPrompt = {
       client,
@@ -3431,7 +3439,8 @@ export class AttentionRegistry {
       return;
     }
 
-    const messageId = this.#persistQuestionPrompt(agentId, publicThreadId, turnId, id, questions, uiBlock);
+    const messageId = this.#persistToolPrompt(client, request, agentId, publicThreadId, turnId, questions, uiBlock);
+    if (messageId === null) return;
     this.#expireDetachedInChat(agentId, publicThreadId, turnId, block.spec);
     let autoAnswerTimer: PendingPrompt["autoAnswer"];
     if (auto && autoAnswer) {
@@ -3525,14 +3534,17 @@ export class AttentionRegistry {
     return mcpToolCallConsent(params) && this.#answersForAgent(agentId);
   }
 
-  #requestOwner(params: unknown): { agentId: string; publicThreadId: string; turnId: string; params: unknown } | null {
+  #requestOwner(
+    params: unknown,
+    client?: PromptClient,
+  ): { agentId: string; publicThreadId: string; turnId: string; params: unknown } | null {
     const threadId = getString(params, "threadId");
     const turnId = getString(params, "turnId");
     if (!threadId || !turnId) return null;
     const agentId = this.#conversation.agentForThread(threadId);
     if (agentId)
       return { agentId, publicThreadId: this.#conversation.publicThreadId(agentId, threadId), turnId, params };
-    const parent = this.#codexSubagentParent(threadId);
+    const parent = client && this.#codexSubagentParent(threadId, turnId, client);
     if (!parent || !isRecord(params) || this.#conversation.agentForThread(parent.threadId) !== parent.agentId)
       return null;
     return {
@@ -3589,7 +3601,7 @@ export class AttentionRegistry {
   }
 
   surfaceMcpElicitation(client: PromptClient, request: AppServerRequest): void {
-    const owner = this.#requestOwner(request.params);
+    const owner = this.#requestOwner(request.params, client);
     const questions = mcpElicitationQuestions(request.params);
     if (!owner || !questions) {
       client.respond(request.id, { action: "decline", content: null, _meta: null });
@@ -4444,9 +4456,34 @@ export class AttentionRegistry {
         },
         ...(uiBlock ? { uiBlock } : {}),
       });
-      this.#conversation.emitConversation(snapshot, "prompt.requested", { turnId, requestId });
+      try {
+        this.#conversation.emitConversation(snapshot, "prompt.requested", { turnId, requestId });
+      } catch (error) {
+        const index = snapshot.messages.findIndex((message) => message.id === messageId);
+        if (index >= 0) snapshot.messages.splice(index, 1);
+        throw error;
+      }
     }
     return messageId;
+  }
+
+  #persistToolPrompt(
+    client: AgentClient,
+    request: AppServerRequest,
+    agentId: string,
+    publicThreadId: string,
+    turnId: string,
+    questions: AgentPromptQuestion[],
+    uiBlock?: ConversationUiBlock,
+  ): string | null {
+    try {
+      return this.#persistQuestionPrompt(agentId, publicThreadId, turnId, request.id, questions, uiBlock);
+    } catch (error) {
+      this.#emitError("server_request_failed", error);
+      const reason = classifyUserError(error) === "storage" ? "error.agent.cardDiskFull" : "error.agent.cardNotSaved";
+      client.respond(request.id, { success: false, contentItems: [{ type: "inputText", text: sourceText(reason) }] });
+      return null;
+    }
   }
 
   #resolvePersistedPrompt(

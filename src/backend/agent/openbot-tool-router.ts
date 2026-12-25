@@ -241,7 +241,7 @@ import type { AgentMemories } from "./agent-memories";
 import { AgentSettingsRefused } from "./agent-settings-refused";
 import { type ApprovalAutomationPolicy, NO_APPROVAL_AUTOMATION } from "./approval-automation";
 import type { AttachmentGateway } from "./attachment-gateway";
-import type { AttentionRegistry, CodexSubagentParent, SurfacedUiBlock } from "./attention-registry";
+import type { AttentionRegistry, CodexSubagentLookup, SurfacedUiBlock } from "./attention-registry";
 import { type AvatarImageDecoder, loadAvatarFile } from "./avatar-file";
 import {
   type AgentBrowserProfiles,
@@ -395,7 +395,12 @@ import {
   locationFormSpec,
   ownerCardWaitingResult,
 } from "./prompts";
-import { ROUTINE_NO_UPDATE_MARKER, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
+import {
+  ROUTINE_NO_UPDATE_MARKER,
+  ROUTINE_NO_UPDATE_TOOL,
+  ROUTINE_REPORT_FAILURE_TOOL,
+  saysNothingFailed,
+} from "./routine-quiet-runs";
 import type { RoutineScheduler } from "./routine-scheduler";
 import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 import {
@@ -465,6 +470,7 @@ import {
 import { READ_VIDEO_DEFAULT_FRAMES, readVideoToolSchema, type VideoReaderHost } from "./video-reader";
 import { visualPageText } from "./visual-page-text";
 import type { WebhookRoutineRequester } from "./webhook-routine-tool";
+import { handleWhatsAppReadOnlyTool, isWhatsAppReadOnlyRequest } from "./whatsapp-read-only-tool";
 
 const logger = createOpenBotLogger("openbot-tool-router");
 
@@ -860,7 +866,7 @@ export interface OpenBotToolRouterOptions {
   outlookAccounts?: ((agentId?: string) => Effect.Effect<OutlookAccountToken[], McpOperationError>) | null | undefined;
   outlookApi?: OutlookApi | undefined;
   vaultItems?: VaultItems | null | undefined;
-  codexSubagentParent?: ((childThreadId: string) => CodexSubagentParent | undefined) | undefined;
+  codexSubagentParent?: CodexSubagentLookup | undefined;
   clientBrowser?: ClientBrowser | null | undefined;
   clientComputer?: ClientComputer | null | undefined;
   fromChrome?: ((deliveryId: string) => boolean) | undefined;
@@ -929,7 +935,7 @@ export class OpenBotToolRouter {
   readonly #mailboxSync: MailboxSync;
   readonly #conversation: ConversationRuntime;
   readonly #attention: AttentionRegistry;
-  readonly #codexSubagentParent: (childThreadId: string) => CodexSubagentParent | undefined;
+  readonly #codexSubagentParent: CodexSubagentLookup;
   readonly #browser: AgentBrowserHost;
   readonly #browserUploads: BrowserUploads;
   readonly #clientBrowser: ClientBrowser | null;
@@ -1025,7 +1031,7 @@ export class OpenBotToolRouter {
           Effect.catch(() => Effect.succeed(null)),
         ),
       recentThreads: (agentId, after, limit, last) => options.tasks.recent(agentId, after, limit, last),
-      taskWorks: (task) => options.tasks.works(task),
+      threadWork: (threadId) => options.tasks.threadWork(threadId),
       waitingMessages: (agentId, threadId) => {
         const taskId = options.tasks.taskForThread(threadId);
         return taskId === null
@@ -1121,9 +1127,9 @@ export class OpenBotToolRouter {
     });
   }
 
-  #asSubagentParent(params: DynamicToolCallParams): DynamicToolCallParams {
+  #asSubagentParent(client: AgentClient, params: DynamicToolCallParams): DynamicToolCallParams {
     if (this.#conversation.agentForThread(params.threadId)) return params;
-    const parent = this.#codexSubagentParent(params.threadId);
+    const parent = this.#codexSubagentParent(params.threadId, params.turnId, client);
     if (!parent || this.#conversation.agentForThread(parent.threadId) !== parent.agentId) return params;
     return { ...params, threadId: parent.threadId, turnId: parent.turnId };
   }
@@ -1165,7 +1171,7 @@ export class OpenBotToolRouter {
           return;
         case "item/tool/call": {
           if (!isDynamicToolCall(request.params)) throw new Error("Invalid dynamic tool request.");
-          let params = this.#asSubagentParent(request.params);
+          let params = this.#asSubagentParent(client, request.params);
           const fromSubagent = params.threadId !== request.params.threadId;
           const caller = this.#conversation.agentForThread(params.threadId);
           const mcpSender = caller && this.#turnRequesters(caller, params.turnId).find(isMcpTaskSender);
@@ -2549,8 +2555,8 @@ export class OpenBotToolRouter {
     }
     if (sent.success.status === "closed")
       return openBotToolResult({
-        status: "closed",
-        next: "That issue does not accept a comment from this user. Nothing was posted. Do not open a new issue without a fresh user request.",
+        status: "not_accepted",
+        next: "Nothing was posted. OpenBot adds a comment only to an open report that this account sent. That issue is closed, locked or missing, or OpenBot cannot confirm that this account sent it. OpenBot does not know which, so do not name one reason as certain. Tell the user, and offer to send the text as a new report. Only when they agree, call send_feedback again without same_as: a new card asks them.",
       });
     if (sameAs !== null && sent.success.status !== "sent")
       return openBotToolFailure(
@@ -3117,6 +3123,12 @@ export class OpenBotToolRouter {
     }
 
     const executionThreadId = this.#conversation.publicThreadId(senderAgentId, params.threadId);
+    if (params.tool === "messaging_change_post" && isWhatsAppReadOnlyRequest(params.arguments))
+      return yield* handleWhatsAppReadOnlyTool(params, {
+        store: this.#messaging.store,
+        requestedByAdministrator: this.#requestedByAdministrator(senderAgentId, params.turnId, params.threadId),
+        approve: (reason) => this.#ownerApproval(client, request, params, senderAgentId, reason),
+      });
     if (
       isMessagingOutboundCall(params.tool, params.arguments) ||
       (params.tool === "messaging_history" &&
@@ -3717,6 +3729,10 @@ export class OpenBotToolRouter {
         return openBotToolFailure(
           "In a channel routine run, only the owner of the request can end the run as failed. Say in your result that the task could not be done, and why.",
         );
+      if (saysNothingFailed(reason) && this.#inWorkflowStep(senderAgentId, params.turnId))
+        return openBotToolFailure(
+          "This reason says that nothing failed, so OpenBot did not end the run as failed. When the task was done, do not call this tool again: give your answer as usual. When the task could not be done, call it again with only the cause as the reason.",
+        );
       if (!this.#hooks.reportRoutineFailure(senderAgentId, params.turnId, reason, channelRun?.part === "owner"))
         return openBotToolFailure("Use this tool only in a routine run.");
       const results = this.#endRoutineRunTurn(params.turnId, "failed", params);
@@ -4146,7 +4162,7 @@ export class OpenBotToolRouter {
         const phonePlaces = searchPhonePlaces(setting);
         const found = matches.length > 0 || serverPlaces.length > 0 || chatPlaces.length > 0 || phonePlaces.length > 0;
         const apps =
-          "An app in Marketplace, such as Telegram, Slack or Notion, is not a setting: for one, call suggest_marketplace_app with its id.";
+          "To connect or test a Marketplace app, such as Telegram, Slack or Notion, call suggest_marketplace_app with its id.";
         return openBotToolResult({
           status: found ? "matches" : "not_found",
           matches,
@@ -4921,6 +4937,16 @@ export class OpenBotToolRouter {
       deliveries > 0 &&
       !this.#channels.store.channelForThread(executionThreadId) &&
       this.#mailbox.openTeammateRequestIds(agentId, turnId).length === deliveries
+    );
+  }
+
+  #inWorkflowStep(agentId: string, turnId: string): boolean {
+    const routineDeliveries = this.#mailbox
+      .findDeliveriesByTurn(agentId, turnId)
+      .filter(({ delivery }) => delivery.sender.kind === "routine");
+    return (
+      routineDeliveries.length > 0 &&
+      routineDeliveries.every(({ delivery }) => this.#routines.workflowRunSource(delivery.id) !== null)
     );
   }
 

@@ -299,6 +299,8 @@ export const messages = {
     'L\'endpoint "{provider}" ha bisogno di una chiave API. Aggiungi la chiave in Impostazioni server → Provider, poi riprova.',
   "error.provider.customEndpointEffortRefused":
     'L\'endpoint "{provider}" ha rifiutato l\'impegno di ragionamento di questo modello. In Impostazioni server → Provider, modifica "{provider}". In Impegno, lascia solo i livelli che questo modello accetta, oppure seleziona Nessun ragionamento. Poi riprova.',
+  "error.provider.customEndpointEffortNeeded":
+    'Questo modello richiede uno di questi livelli di impegno di ragionamento: {levels}. In Impostazioni server → Provider, modifica "{provider}". In Impegno, seleziona solo questi livelli. Poi riprova.',
   "error.provider.customEndpointNotFound":
     "OpenBot non trova {host}, l'indirizzo dell'endpoint \"{provider}\". Controlla il suo URL di base in Impostazioni server → Provider. Se l'indirizzo è corretto, controlla la connessione di rete del computer su cui gira OpenBot. Poi riprova.\n{detail}",
   "error.provider.customEndpointRefused":
@@ -328,6 +330,10 @@ export const messages = {
     "OpenCode non riesce a raggiungere il proprio servizio locale sul computer su cui è in esecuzione. Un firewall, un'app di sicurezza o un'app proxy o VPN può bloccarlo. Consenti OpenCode in quell'app, poi riprova.",
   "error.provider.opencodeRateLimited":
     "Il provider del modello ha rifiutato la richiesta per via del suo limite di frequenza. Aspetta qualche minuto o scegli un altro modello, poi riprova.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "Il provider del modello ha rifiutato la richiesta per via del suo limite di frequenza. Accetta di nuovo le richieste tra circa {minutes} min. Aspetta o scegli un altro modello, poi riprova.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "Il provider del modello ha rifiutato la richiesta per via del suo limite di frequenza. Accetta di nuovo le richieste tra circa {hours} h. Aspetta o scegli un altro modello, poi riprova.\n{detail}",
   "error.provider.opencodeBilling":
     "Il provider del modello ha rifiutato la richiesta a causa della fatturazione dell'account. Aspettare non risolve il problema. Aggiungi un metodo di pagamento o dei fondi nell'account del provider, oppure scegli un altro modello.\n{detail}",
   "error.provider.opencodeInvalidUpload":
@@ -382,6 +388,8 @@ export const messages = {
     "Il provider del modello ha bloccato questo messaggio per le sue regole di sicurezza. Invia di nuovo la richiesta con parole diverse. Se blocca anche i tuoi prossimi messaggi, avvia una nuova chat o scegli un altro modello.",
   "error.provider.opencodeNetwork":
     "OpenCode non ha potuto collegarsi al provider del modello. Verifica la rete del computer su cui gira OpenBot e riprova.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "Il provider del modello ha chiuso la connessione prima di rispondere. Succede più spesso nelle chat molto lunghe. Attendi qualche minuto, poi invia di nuovo il messaggio. Se non funziona ancora, avvia una nuova chat o aggiungi un modello di riserva nelle impostazioni dell'agente.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT sta ancora preparando la cronologia locale dopo un avvio precedente. Attendi qualche minuto, poi riprova.",
   "error.provider.codexWorkspaceMissing":
@@ -394,6 +402,10 @@ export const messages = {
     "Linux ha fermato il provider perché OpenBot ha un limite di CPU in tempo reale pari a 0. Il limite viene dal tuo sistema. Installa e avvia rtkit (`rtkit-daemon`), esegui `systemctl --user restart xdg-desktop-portal`, poi riavvia OpenBot. Riavviare solo xdg-desktop-portal non basta finché manca rtkit.",
   "error.provider.cpuUnsupported":
     "Il processore di questo computer non può eseguire questo provider. Usa un altro provider.",
+  "error.provider.programRefused":
+    "Il sistema operativo di questo computer non può avviare questo provider. Usa un altro provider.",
+  "error.provider.programRefusedUpdate":
+    "Il sistema operativo di questo computer non può avviare la nuova versione di {provider}. OpenBot continua a usare la versione attuale.",
   "error.provider.largeMemoryPages":
     "Questo provider non può funzionare su questo kernel Linux, perché il kernel usa pagine di memoria più grandi di 4 KiB, come su Raspberry Pi 5 o Asahi Linux. Usa un kernel con pagine da 4 KiB o un altro provider.",
   "error.provider.ipv6Missing":
@@ -536,6 +548,8 @@ export const messages = {
   "error.provider.kimiOutdated":
     "La CLI di Kimi {version} è troppo vecchia. OpenBot richiede la versione 1.52.0 o successiva.",
   "error.provider.kimiNotStarted": "Impossibile avviare Kimi. Esegui `kimi --version` in un terminale.",
+  "error.provider.kimiNeedsGit":
+    "Kimi non si è avviato perché ha bisogno di Git for Windows. Installa Git for Windows da gitforwindows.org sul computer che esegue OpenBot, poi riprova.",
   "error.provider.kimiVersionUnreadable": "Impossibile leggere la versione della CLI di Kimi.",
   "error.provider.kimiSignIn": "Accedi con Kimi Code per usare Kimi.",
   "error.provider.kimiAccessDenied":
@@ -779,6 +793,10 @@ export const messages = {
     "Questo computer non ha un archivio sicuro, quindi i valori d'ambiente non si possono salvare. Rimuovili e riprova.",
   "error.provider.customAgentNotSaved": "Questo agente personalizzato non è salvato. Aggiorna l’elenco e riprova.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. «Solo workspace» lo blocca. Prova «Accesso completo».",
+  "error.provider.qoderSessionFolder":
+    "«Limitato al workspace» impedisce a Qoder di salvare questa chat. In Impostazioni dell’agente > Cartelle > Aggiungi cartella…, scegli o inserisci solo «~/{home}/projects/{folder}». Usa «Accesso totale» solo se ti fidi di Qoder.",
+  "error.provider.qoderSessionBlocked":
+    "«Limitato al workspace» impedisce a Qoder di salvare questa chat. In Impostazioni dell’agente > Cartelle > Aggiungi cartella…, scegli o inserisci solo la cartella di questo progetto in «~/{home}/projects». Usa «Accesso totale» solo se ti fidi di Qoder.",
   "error.provider.customAgentModelsNotListed": "{agent} non ha elencato i suoi modelli. {reason}",
   "error.provider.customAgentTooMany": "Il numero massimo di agenti personalizzati che puoi salvare è {count}.",
   "error.provider.customAgentEnvValueMissing": "Indica un valore per {name}.",
@@ -875,6 +893,8 @@ export const messages = {
     "Pi si è fermato perché «Solo workspace» blocca un file che usa. Prova «Accesso completo».",
   "error.provider.piThreadStopped":
     "Pi si è fermato in modo imprevisto prima di finire questo turno. Invia un messaggio per continuare.",
+  "error.provider.piSummaryRefused":
+    "Il modello non è riuscito a riassumere questa chat, quindi la chat non è cambiata. Scegli un altro modello nelle impostazioni dell’agente o avvia una nuova chat.",
   "error.provider.piModelInvalid": "Seleziona un modello Pi che includa il suo provider.",
   "error.provider.piNetwork":
     "OpenBot non è riuscito a connettersi al provider del modello. Controlla la connessione di rete del computer che esegue OpenBot, poi riprova.\n{detail}",

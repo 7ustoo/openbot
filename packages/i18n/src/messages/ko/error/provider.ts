@@ -284,6 +284,8 @@ export const messages = {
     '엔드포인트 "{provider}"에는 API 키가 필요해요. 서버 설정 → 제공자에서 키를 추가한 다음 다시 시도해 주세요.',
   "error.provider.customEndpointEffortRefused":
     '엔드포인트 "{provider}"가 이 모델의 추론 강도를 거부했어요. 서버 설정 → 제공자에서 "{provider}"를 편집해 주세요. 추론 강도에서 이 모델이 받는 강도만 남기거나, 추론 안 함을 선택해 주세요. 그런 다음 다시 시도해 주세요.',
+  "error.provider.customEndpointEffortNeeded":
+    '이 모델에는 다음 추론 강도 중 하나가 필요해요: {levels}. 서버 설정 → 제공자에서 "{provider}"를 편집해 주세요. 추론 강도에서 이 강도만 선택해 주세요. 그런 다음 다시 시도해 주세요.',
   "error.provider.customEndpointNotFound":
     'OpenBot이 엔드포인트 "{provider}"의 주소 {host}을(를) 찾을 수 없어요. 서버 설정 → 제공자에서 기본 URL을 확인해 주세요. 주소가 맞다면 OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인해 주세요. 그런 다음 다시 시도해 주세요.\n{detail}',
   "error.provider.customEndpointRefused":
@@ -313,6 +315,10 @@ export const messages = {
     "OpenCode가 실행 중인 컴퓨터에서 자체 로컬 서비스에 연결하지 못해요. 방화벽, 보안 앱, 프록시 또는 VPN 앱이 막고 있을 수 있어요. 해당 앱에서 OpenCode를 허용한 뒤 다시 시도해 주세요.",
   "error.provider.opencodeRateLimited":
     "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 몇 분 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 약 {minutes}분 후에 다시 요청을 받아요. 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 약 {hours}시간 후에 다시 요청을 받아요. 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
   "error.provider.opencodeBilling":
     "모델 제공자가 계정 결제 문제 때문에 요청을 거부했어요. 기다려도 해결되지 않아요. 제공자 계정에 결제 수단이나 잔액을 추가하거나 다른 모델을 선택하세요.\n{detail}",
   "error.provider.opencodeInvalidUpload":
@@ -365,6 +371,8 @@ export const messages = {
     "모델 제공자가 안전 규칙 때문에 이 메시지를 차단했습니다. 다른 표현으로 요청을 다시 보내세요. 다음 메시지도 차단되면 새 채팅을 시작하거나 다른 모델을 선택하세요.",
   "error.provider.opencodeNetwork":
     "OpenCode가 모델 제공자에 연결할 수 없었어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "모델 제공자가 응답하기 전에 연결을 닫았어요. 아주 긴 채팅에서 더 자주 일어나요. 몇 분 기다린 후 메시지를 다시 보내 주세요. 다시 실패하면 새 채팅을 시작하거나 에이전트 설정에서 백업 모델을 추가해 주세요.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT가 이전 시작 후 아직 로컬 기록을 준비하고 있어요. 몇 분 기다린 후 다시 시도해 주세요.",
   "error.provider.codexWorkspaceMissing":
@@ -377,6 +385,10 @@ export const messages = {
     "OpenBot의 실시간 CPU 제한이 0이어서 Linux가 공급자를 중지했습니다. 이 제한은 시스템에서 옵니다. rtkit을 설치하고 시작한 다음(`rtkit-daemon`), `systemctl --user restart xdg-desktop-portal`을 실행하고 OpenBot을 다시 시작하세요. rtkit이 없으면 xdg-desktop-portal만 다시 시작해서는 해결되지 않습니다.",
   "error.provider.cpuUnsupported":
     "이 컴퓨터의 프로세서에서는 이 제공자를 실행할 수 없어요. 다른 제공자를 사용해 주세요.",
+  "error.provider.programRefused":
+    "이 컴퓨터의 운영 체제에서는 이 제공자를 시작할 수 없어요. 다른 제공자를 사용해 주세요.",
+  "error.provider.programRefusedUpdate":
+    "이 컴퓨터의 운영 체제에서는 {provider} 새 버전을 시작할 수 없어요. OpenBot은 현재 버전을 계속 사용해요.",
   "error.provider.largeMemoryPages":
     "이 Linux 커널은 4 KiB보다 큰 메모리 페이지를 사용해서 이 제공자를 실행할 수 없어요. Raspberry Pi 5나 Asahi Linux가 그래요. 4 KiB 페이지 커널이나 다른 제공자를 사용해 주세요.",
   "error.provider.ipv6Missing":
@@ -514,6 +526,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi가 다운로드되지 않았어요. 계속하려면 OpenBot에서 다운로드하세요.",
   "error.provider.kimiOutdated": "Kimi CLI {version}이(가) 너무 오래되었어요. OpenBot에는 1.52.0 이상이 필요해요.",
   "error.provider.kimiNotStarted": "Kimi를 시작할 수 없었어요. 터미널에서 `kimi --version`을 실행해 보세요.",
+  "error.provider.kimiNeedsGit":
+    "Kimi에는 Git for Windows가 필요해서 시작하지 못했어요. OpenBot을 실행하는 컴퓨터에 gitforwindows.org에서 Git for Windows를 설치한 다음 다시 시도해 주세요.",
   "error.provider.kimiVersionUnreadable": "Kimi CLI 버전을 읽을 수 없어요.",
   "error.provider.kimiSignIn": "Kimi를 사용하려면 Kimi Code로 로그인하세요.",
   "error.provider.kimiAccessDenied":
@@ -757,6 +771,10 @@ export const messages = {
   "error.provider.customAgentNotSaved":
     "이 사용자 지정 에이전트는 저장되지 않았어요. 목록을 새로 고친 후 다시 시도해 주세요.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. '워크스페이스만'이 이를 막습니다. '전체 접근'을 사용해 보세요.",
+  "error.provider.qoderSessionFolder":
+    "‘워크스페이스만’ 설정으로 인해 Qoder가 이 채팅을 저장하지 못했습니다. 에이전트 설정 > 폴더 > 폴더 추가…에서 ‘~/{home}/projects/{folder}’만 선택하거나 입력하세요. Qoder를 신뢰하는 경우에만 ‘전체 접근’을 사용하세요.",
+  "error.provider.qoderSessionBlocked":
+    "‘워크스페이스만’ 설정으로 인해 Qoder가 이 채팅을 저장하지 못했습니다. 에이전트 설정 > 폴더 > 폴더 추가…에서 ‘~/{home}/projects’에서 이 프로젝트의 폴더만 선택하거나 입력하세요. Qoder를 신뢰하는 경우에만 ‘전체 접근’을 사용하세요.",
   "error.provider.customAgentModelsNotListed": "{agent}이(가) 모델 목록을 보여 주지 않았어요. {reason}",
   "error.provider.customAgentTooMany": "사용자 지정 에이전트는 최대 {count}개까지 저장할 수 있어요.",
   "error.provider.customAgentEnvValueMissing": "{name}의 값을 입력하세요.",
@@ -850,6 +868,8 @@ export const messages = {
     "'워크스페이스만'이 Pi가 사용하는 파일을 막아 Pi가 중지되었어요. '전체 접근'을 사용해 보세요.",
   "error.provider.piThreadStopped":
     "Pi가 이 턴을 마치기 전에 예기치 않게 중지되었습니다. 계속하려면 메시지를 보내세요.",
+  "error.provider.piSummaryRefused":
+    "모델이 이 채팅을 요약하지 못해서 채팅은 바뀌지 않았어요. 에이전트 설정에서 다른 모델을 선택하거나 새 채팅을 시작해 주세요.",
   "error.provider.piModelInvalid": "제공자가 포함된 Pi 모델을 선택하세요.",
   "error.provider.piNetwork":
     "OpenBot이 모델 제공자에 연결할 수 없었어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인한 후 다시 시도해 주세요.\n{detail}",
