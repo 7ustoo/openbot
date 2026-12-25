@@ -1249,6 +1249,9 @@ transport for its events. `messaging-types.ts` is the seam; the core never reads
   nothing, and the adapter's `remove` deletes the status post. An adapter without `remove` edits it
   to the no-answer text. A follow-up turn that ends quiet with no answer, such as a wake after background
   work with nothing to tell (#37414), ends in the same way. A person's own request keeps the no-answer text.
+  The bridge never takes a quiet answer (`routine_quiet_answer`) as the text to post (`isAgentAnswer`), so
+  text that OpenBot folds in its own chat after a `routine_no_update` call does not reach the chat app
+  (#35580).
 - **Quiet end.** On a personal WhatsApp number, a post in another person's chat shows as the
   owner's own message (`WhatsAppConnect.postsAsOwner`). There OpenBot posts no waiting or
   "Working on it…" post: WhatsApp shows "This message was deleted" for each deleted post, and a

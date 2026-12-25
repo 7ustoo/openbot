@@ -10,6 +10,7 @@ import { Effect, Option, Schema } from "effect";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { IdleRestart } from "../src/main/idle-restart";
 import { stageSquirrelUpdate } from "../src/main/mac-squirrel-stage";
+import { saveBrowserBeforeInstall } from "../src/main/update-browser-save";
 import {
   type UpdateAdapter,
   type UpdateCheckOutcome,
@@ -296,6 +297,46 @@ async function runRestartNowWithMissingDownload() {
   return { name: "Restart now with a missing macOS download", missingDownload, installed: events };
 }
 
+async function runRestartNowWithoutBrowserSave(
+  name: string,
+  save: Effect.Effect<void, UpdateOperationFailure>,
+): Promise<{ name: string; events: string[] }> {
+  const events: string[] = [];
+  const updater = new ProbeUpdater(events);
+  const service = new UpdateService(updater, {
+    currentVersion: CURRENT,
+    enabled: true,
+    autoDownload: true,
+    platform: "darwin",
+    initialCheckDelayMs: 3_600_000,
+    checkIntervalMs: 3_600_000,
+    beforeInstall: async () => {
+      await Effect.runPromise(saveBrowserBeforeInstall(save, "50 millis"));
+      events.push("shutdown");
+    },
+    stageInstall: () => Effect.sync(() => events.push("staged")),
+  });
+  const idleRestart = new IdleRestart({
+    updater: service,
+    describeReadiness: () => ({ safeToRestart: false, reasons: ["agent-turn"] }),
+    holdRoutines: () => events.push("routines held"),
+    releaseRoutines: () => events.push("routines released"),
+    recordHold: () => {},
+    relaunch: () => assert.fail("Unexpected relaunch"),
+    log: () => {},
+  });
+  service.start();
+  const downloaded = phaseReached(service, "ready");
+  await Effect.runPromise(service.checkForUpdates());
+  await downloaded;
+  idleRestart.request("update");
+  idleRestart.restartNow();
+  await Promise.race([updater.installed.promise, phaseReached(service, "error")]);
+  idleRestart.dispose();
+  await Effect.runPromise(service.stop());
+  return { name, events };
+}
+
 async function runRejectedUpdate(entry: "install" | "stage") {
   const events: string[] = [];
   const updater = new ProbeUpdater(events);
@@ -407,6 +448,7 @@ const results: Array<
   | Awaited<ReturnType<typeof runRejectedUpdate>>
   | Awaited<ReturnType<typeof runFailedInstall>>
   | Awaited<ReturnType<typeof runRestartNowWithMissingDownload>>
+  | Awaited<ReturnType<typeof runRestartNowWithoutBrowserSave>>
 > = [];
 results.push(await runRejectedUpdate("install"), await runRejectedUpdate("stage"));
 
@@ -512,6 +554,18 @@ for (const platform of ["linux", "win32"] as const) {
   assert.equal(result.afterTheInstall, "installer");
   assert.equal(result.afterTheSecondHandover, "none");
   assert.equal(result.installerStarts, 1, "the installer starts one time");
+  results.push(result);
+}
+
+for (const [name, save] of [
+  [
+    "Restart now when the browser data cannot be saved",
+    Effect.fail(new UpdateOperationFailure({ cause: new Error("ENOSPC: no space left on device, write") })),
+  ],
+  ["Restart now when the save of the browser data never ends", Effect.uninterruptible(Effect.never)],
+] as const) {
+  const result = await runRestartNowWithoutBrowserSave(name, save);
+  assert.deepEqual(result.events, ["routines held", "staged", "shutdown", "quitAndInstall"], name);
   results.push(result);
 }
 
