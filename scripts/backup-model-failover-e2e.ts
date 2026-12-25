@@ -51,6 +51,7 @@ const workLog = join(root, "work.jsonl");
 const codexStartLog = join(root, "codex-starts.jsonl");
 const codexStartFailsFile = join(root, "codex-start-fails");
 const CODEX_MODEL = defaultProviderModel("codex");
+const OTHER_CODEX_MODEL = "gpt-6-terra";
 const GROK_MODEL = "grok-4.6";
 const GROK_REQUEST_TIMEOUT_MS = 4_000;
 const CODEX_REQUEST_TIMEOUT_MS = 30_000;
@@ -537,6 +538,19 @@ function execute(thread, params, reply) {
       }
     }
     if (current.includes("usage-wait")) return;
+    if (current.includes("own-turn-limit")) {
+      item({ type: "agentMessage", id: randomUUID(), phase: "final_answer", text: "Done." });
+      finish("completed");
+      const own = { id: randomUUID() };
+      notify("turn/started", { turn: own, unprompted: true });
+      const refuse = () => {
+        if (!fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(refuse, 25);
+        const error = { message: "The free model is out of requests for today." };
+        notify("error", { turnId: own.id, willRetry: false, causeCode: "usage_limit", error });
+        notify("turn/completed", { turn: { ...own, status: "failed", error } });
+      };
+      return refuse();
+    }
     if (current.includes("silent-stall") || current.includes("plain-stall")) {
       const marked = current.includes("silent-stall") ? { silentWithoutWork: true } : {};
       notify("error", { turnId, message: ${JSON.stringify(STALLED)}, causeCode: "stalled", stoppedBy: "openbot", ...marked });
@@ -589,7 +603,7 @@ const responses = new Map([
   ["config/batchWrite", {}],
   ["thread/unsubscribe", { status: "Unsubscribed" }],
   ["plugin/list", { marketplaces: [] }],
-  ["model/list", { data: [{ displayName: "Codex", model: ${JSON.stringify(CODEX_MODEL)} }] }]
+  ["model/list", { data: [{ displayName: "Codex", model: ${JSON.stringify(CODEX_MODEL)} }, { displayName: "Codex 2", model: ${JSON.stringify(OTHER_CODEX_MODEL)} }] }]
 ]);
 
 function receive(request) {
@@ -2444,6 +2458,34 @@ try {
       marks.push({ text, turnId, left: left ?? null });
     }
     return { marks };
+  });
+
+  await check("a switch during a turn that the provider started leaves no failed mark", async () => {
+    await restart();
+    await rm(heldTurnFile, { force: true });
+    const agent = await createCodex("Reporter");
+    const since = events.length;
+    const outcome = await send(agent.id, "own-turn-limit");
+    assert.equal(outcome.status, "completed", "The request before the provider's own turn completes.");
+    const completed = () =>
+      events.slice(since).filter((event) => event.type === "turn-completed" && event.agentId === agent.id);
+    await waitFor("the provider's own turn to start", () => {
+      const { activeTurns } = service.getRuntimeSnapshot();
+      return completed().length === 1 && activeTurns.some((turn) => turn.agentId === agent.id);
+    });
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, model: OTHER_CODEX_MODEL }));
+    assert.equal(agentOf(agent.id).model, OTHER_CODEX_MODEL, "The switch takes effect during the turn.");
+    writeFileSync(heldTurnFile, "release");
+    const ended = await waitFor("the provider's own turn to end", () => completed()[1]);
+    assert.ok(ended.type === "turn-completed" && ended.status === "failed", "The turn fails at the limit.");
+    const last = await waitFor("a snapshot after the turn", () =>
+      events.slice(events.indexOf(ended)).findLast((event) => event.type === "runtime-snapshot"),
+    );
+    assert.ok(
+      last.type === "runtime-snapshot" && !last.snapshot.failedTurns.some((turn) => turn.agentId === agent.id),
+      "The snapshot after the turn has no failed mark for the agent.",
+    );
+    return { status: ended.status, model: agentOf(agent.id).model };
   });
 
   await check("without a backup, partial work waits and continues when the limit ends", async () => {

@@ -762,6 +762,7 @@ interface RunningTurn {
   ownFailureAt: number | null;
   credentialReplaced?: true;
   unprompted: boolean;
+  startedOn: UsageLimitKey | null;
   openRetry?: { startedAt: number; detail: string; wait: TurnRetryWait | null };
   reports: Map<string, string>;
   continues: readonly string[];
@@ -1229,11 +1230,12 @@ export class TurnLifecycle {
     turnId: string,
     model: string | null,
     run: RunAccount | undefined,
+    startedOn: UsageLimitKey | null | undefined,
   ): (UsageLimitKey & { turnId: string }) | null {
     const agent = this.#store.get(agentId);
     if (!agent) return null;
-    const { provider, accountId } = run ?? runAccountOf(agent);
-    return { turnId, provider, accountId, model: model ?? agent.model };
+    const { provider, accountId } = run ?? startedOn ?? runAccountOf(agent);
+    return { turnId, provider, accountId, model: model ?? startedOn?.model ?? agent.model };
   }
 
   #runsOn(agentId: string, limit: UsageLimitKey): boolean {
@@ -3439,6 +3441,7 @@ export class TurnLifecycle {
         const start = starting ? (this.#deliveryStarts.get(starting.id) ?? null) : null;
         for (const [id, candidate] of this.#deliveryStarts) if (candidate === start) this.#deliveryStarts.delete(id);
         this.#attention.takeUserDecline(agentId, threadId);
+        const startedBy = this.#store.get(agentId);
         this.#runningTurns.set(turnId, {
           client: source,
           agentId,
@@ -3470,6 +3473,7 @@ export class TurnLifecycle {
           lastEventAt: Date.now(),
           ownFailureAt: null,
           unprompted,
+          startedOn: startedBy ? { ...runAccountOf(startedBy), model: startedBy.model } : null,
           reports: new Map(),
           continues:
             unprompted && isRecord(params) && Array.isArray(params.continues) ? params.continues.filter(isString) : [],
@@ -5604,7 +5608,7 @@ export class TurnLifecycle {
       const ownLane = !taskTurn && this.#conversation.channelForThread(snapshot.threadId) === null;
       const limitFailure =
         ownLane && outcome === "failed" && (limited || failureCause === "usage_limit")
-          ? this.#limitFailureOf(agentId, turnId, model, run)
+          ? this.#limitFailureOf(agentId, turnId, model, run, running?.startedOn)
           : null;
       const staleLimitFailure = limitFailure !== null && !this.#runsOn(agentId, limitFailure);
       if (ownLane && outcome === "failed" && !staleLimitFailure) {
