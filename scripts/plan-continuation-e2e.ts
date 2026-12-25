@@ -268,7 +268,11 @@ const finishBackground = (turn) => {
 };
 const namedCalls = (calls, text) => {
   const named = /recipientAgentIds \\["([^"]+)"\\], replyToMessageId "([^"]+)"/.exec(text);
-  return named ? JSON.parse(JSON.stringify(calls).replaceAll("$REQUESTER", named[1]).replaceAll("$REQUEST", named[2])) : [...calls];
+  const heard = /Message from OpenBot teammate [^\\n]* \\(([^()\\s]+)\\)\\.\\nMessage ID: (\\S+)/.exec(text);
+  let filled = JSON.stringify(calls);
+  if (named) filled = filled.replaceAll("$REQUESTER", named[1]).replaceAll("$REQUEST", named[2]);
+  if (heard) filled = filled.replaceAll("$SENDER", heard[1]).replaceAll("$HEARD", heard[2]);
+  return JSON.parse(filled);
 };
 const callNext = (turn) => {
   const approval = turn.approvals.shift();
@@ -2403,6 +2407,21 @@ try {
     const lead = await createAgent("Overseer");
     const keeper = await createAgent("Keykeeper");
     const stillBlocked = plan({ steps: [], answer: "I am still blocked: I need you to give me the build key." });
+    const laterTurn = (turn: FakeTurn) => plan(turn).replaceAll("$", "\\u0024");
+    const reply = (text: string) => ({
+      tool: "send_message",
+      arguments: { recipientAgentIds: ["$SENDER"], replyToMessageId: "$HEARD", expectsReply: false, text },
+    });
+    const noKeyInVault = laterTurn({
+      steps: [],
+      calls: [reply(`The vault has no key. ${stillBlocked}`)],
+      answer: "I looked in the vault.",
+    });
+    const asksForVault = laterTurn({
+      steps: [],
+      calls: [reply(`Look in the vault. ${noKeyInVault}`)],
+      answer: "I told the teammate where to look.",
+    });
     const signal = current.service.createRoutine(
       {
         agentId: lead.id,
@@ -2462,7 +2481,7 @@ try {
               tool: "send_message",
               arguments: {
                 recipientAgentIds: [keeper.id],
-                text: `Do you have the build key? ${plan({ steps: [], answer: `I have no key. ${stillBlocked}` })}`,
+                text: `Do you have the build key? ${plan({ steps: [], answer: `Status: blocked. I have no key. ${asksForVault}` })}`,
               },
             },
           ],

@@ -11264,9 +11264,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (message.itemType !== AGENT_EXCHANGE_ITEM_TYPE)
       return message.author === "user" && message.source !== "routine" && message.itemType !== AGENT_WELCOME_ITEM_TYPE;
     if (message.exchange?.direction !== "incoming" || this.#mailbox.isTeammateQuestion(message.id)) return false;
-    if (!message.replyToMessageId) return true;
-    const reply = this.#mailbox.getDelivery(message.id)?.delivery;
-    return reply !== undefined && this.#mailbox.followsUpOwnAnswer(reply);
+    return (
+      !message.replyToMessageId ||
+      this.#mailbox.chainOriginAgentId(message.exchange.messageId) === message.exchange.senderAgentId
+    );
   }
 
   readonly #startReminderTurn = Effect.fn("AgentService.startReminderTurn")(function* (
