@@ -23,6 +23,7 @@ import {
   vaultExpiryText,
 } from "@openbot/contracts/ipc";
 import { normalizeTwoStepKey } from "@openbot/contracts/two-step-code";
+import { type VaultCardLimitDraft, vaultCardLimitDraft, vaultCardLimitOf } from "@openbot/contracts/vault-card-limit";
 import { vaultPrimaryWebsite } from "@openbot/contracts/vault-website";
 import type { AppTextKey } from "@openbot/i18n";
 import {
@@ -63,6 +64,7 @@ import {
   SettingsSection,
   ShieldCheck,
   SlidingTabs,
+  SwitchField,
   Text,
   Textarea,
   Trash2,
@@ -77,6 +79,7 @@ import { createEffect, createMemo, createSignal, createStore, For, Match, Show, 
 import { useText } from "../../text";
 import { createRowWindow, ROW_WINDOW_FROM } from "../files/file-row-window";
 import type { SettingsCrumb } from "../settings/SettingsDialogShell";
+import { CardLimitFields } from "./card-limit-fields";
 import { type VaultAgentChoice, type VaultAgentScope, VaultAgentsButton } from "./VaultAgents";
 import { VaultLinkAccount, type VaultLinkAccountProps } from "./VaultLinkAccount";
 import {
@@ -189,6 +192,8 @@ type CardDraft = {
   securityCode: string;
   billingContactId: string;
   fillSites: string[];
+  autoPay: boolean;
+  limit: VaultCardLimitDraft;
 };
 type ContactDraft = { kind: "contact" } & VaultContactFields;
 type ApiKeyDraft = { kind: "apiKey"; name: string; notes: string; key: string };
@@ -232,6 +237,8 @@ function draftOf(kind: VaultItemKind, item: VaultItemSummary | null): Draft {
           billingContactId: item.billingContactId ?? "",
           // The item can come from a store, and IPC cannot clone a store proxy, so the list is copied.
           fillSites: [...item.fillSites],
+          autoPay: item.limit !== undefined,
+          limit: vaultCardLimitDraft(item.limit),
         }
       : {
           kind,
@@ -242,6 +249,8 @@ function draftOf(kind: VaultItemKind, item: VaultItemSummary | null): Draft {
           securityCode: "",
           billingContactId: "",
           fillSites: [],
+          autoPay: false,
+          limit: vaultCardLimitDraft(undefined),
         };
   if (kind === "apiKey")
     return item?.kind === "apiKey"
@@ -292,7 +301,8 @@ function draftReady(draft: Draft, saved: VaultItemSummary | null): boolean {
     const digits = digitsOf(draft.number);
     const numberReady = digits.length >= 12 || (digits.length === 0 && saved?.kind === "card");
     const codeReady = draft.securityCode === "" || /^\d{3,4}$/u.test(draft.securityCode.trim());
-    return numberReady && codeReady && parseExpiry(draft.expiry) !== null;
+    const limitReady = !draft.autoPay || vaultCardLimitOf(draft.limit) !== null;
+    return numberReady && codeReady && limitReady && parseExpiry(draft.expiry) !== null;
   }
   if (draft.kind === "apiKey")
     return (
@@ -306,6 +316,11 @@ function twoStepKeyInput(draft: LoginDraft): { twoStepKey?: string } {
   const typed = normalizeTwoStepKey(draft.twoStepKey);
   if (typed !== null) return { twoStepKey: typed };
   return draft.twoStepRemoved ? { twoStepKey: "" } : {};
+}
+
+function withCardLimit(input: VaultSaveInput, draft: Draft): VaultSaveInput {
+  if (input.kind !== "card" || draft.kind !== "card") return input;
+  return { ...input, limit: draft.autoPay ? vaultCardLimitOf(draft.limit) : null };
 }
 
 function saveInput(draft: Draft, id: string | null, agents: VaultAgentScope | undefined): VaultSaveInput {
@@ -378,7 +393,7 @@ function useCountries() {
 }
 
 export function VaultPanel(props: VaultPanelProps) {
-  const { t, errorDetails } = useText();
+  const { t, errorDetails, format } = useText();
   const [filter, setFilter] = createSignal<Tab>("all");
   const [query, setQuery] = createSignal("");
   const [nearPage, setNearPage] = createSignal(false);
@@ -410,8 +425,21 @@ export function VaultPanel(props: VaultPanelProps) {
     if (item.kind === "apiKey") return item.notes || t("vault.kind.apiKey");
     return contactLine(item) || item.email || item.phone;
   };
+  const cardLimitStatus = (card: VaultCardSummary) =>
+    card.limit
+      ? t("vault.near.spentOf", {
+          spent: format.currencyUsd((card.spentTodayCents ?? 0) / 100),
+          limit: format.currencyUsd(card.limit.dayCents / 100),
+        })
+      : t("vault.near.noDomains");
   const itemSummary = (item: VaultItemSummary) =>
-    [itemDetail(item), item.addedBy ? t("vault.addedBy", { agent: item.addedBy }) : ""].filter(Boolean).join(" · ");
+    [
+      itemDetail(item),
+      props.state.cardLimits && item.kind === "card" ? cardLimitStatus(item) : "",
+      item.addedBy ? t("vault.addedBy", { agent: item.addedBy }) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   const keyedLogins = createMemo(() =>
     props.state.items.filter((item) => item.kind === "login" && item.hasTwoStep).map((item) => item.id),
@@ -748,6 +776,7 @@ export function VaultPanel(props: VaultPanelProps) {
             title={editingTitle(editing())}
             twoStep={props.onCodes !== undefined}
             agents={agentChoices()}
+            cardLimits={props.state.cardLimits}
             savedCode={editingCode()}
             onCopyCode={copyCode}
             onSave={(input) => props.onSave(input)}
@@ -1177,6 +1206,7 @@ function ItemDialog(props: {
   fromChat?: boolean | undefined;
   twoStep?: boolean | undefined;
   agents?: readonly VaultAgentChoice[] | undefined;
+  cardLimits?: boolean | undefined;
   savedCode?: LiveTwoStepCode | undefined;
   onCopyCode?: ((code: string) => void) | undefined;
   onSave: (input: VaultSaveInput) => Promise<void>;
@@ -1269,7 +1299,8 @@ function ItemDialog(props: {
     setSaving(true);
     setFailure(null);
     try {
-      await props.onSave(saveInput(draft(), props.item?.id ?? null, props.agents ? scope() : undefined));
+      const input = saveInput(draft(), props.item?.id ?? null, props.agents ? scope() : undefined);
+      await props.onSave(props.cardLimits ? withCardLimit(input, draft()) : input);
       props.onClose();
     } catch (error) {
       setFailure(errorDetails(error, t("vault.failed")));
@@ -1406,6 +1437,18 @@ function ItemDialog(props: {
                   </For>
                 </NativeSelect>
               </Field>
+            </Show>
+            <Show when={props.cardLimits && !props.fromChat}>
+              <div class="vault-wide">
+                <SwitchField
+                  checked={card().autoPay}
+                  onChange={(autoPay) => set(card(), { autoPay })}
+                  label={t("vault.near.autoPay")}
+                />
+              </div>
+              <Show when={card().autoPay}>
+                <CardLimitFields draft={card().limit} onChange={(limit) => set(card(), { limit })} />
+              </Show>
             </Show>
             <Show when={card().fillSites.length > 0}>
               <fieldset class="vault-wide vault-fill-sites">
@@ -1681,10 +1724,4 @@ export function VaultRequestDialog(props: {
   );
 }
 
-export {
-  BRAND_NAME as VAULT_BRAND_NAME,
-  CardLogo as VaultCardLogo,
-  ContactLogo as VaultContactLogo,
-  SecretInput as VaultSecretInput,
-  SiteLogo as VaultSiteLogo,
-};
+export { BRAND_NAME as VAULT_BRAND_NAME, SecretInput as VaultSecretInput };
