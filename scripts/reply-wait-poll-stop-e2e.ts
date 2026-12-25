@@ -42,7 +42,15 @@ if (process.argv.includes("--version")) {
 }
 const MAX_POLLS = ${MAX_POLLS};
 const WORK_STEPS = ${WORK_STEPS};
-const workTurns = new Set();
+const workTurns = new Map();
+const checkItems = new Map();
+const requestPlans = new Map();
+const RESULTS = { release: "TEAMMATE-RESULT the report is fine.", early: "EARLY-RESULT the report is early.", pair: "PAIR-RESULT one part is fine." };
+const requestNext = (threadId, turnId) => {
+  const plan = requestPlans.get(turnId);
+  const teammate = plan.teammates.shift();
+  callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [teammate], text: "TEAMMATE-" + plan.scenario + "-" + plan.teammates.length + " please check the report.", expectsReply: true });
+};
 const log = (entry) => fs.appendFileSync(process.env.OPENBOT_FAKE_CODEX_LOG, JSON.stringify(entry) + "\\n");
 const control = () => JSON.parse(fs.readFileSync(process.env.OPENBOT_FAKE_CODEX_CONTROL, "utf8"));
 const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
@@ -89,20 +97,26 @@ const poll = (threadId, turnId) => {
   pollCounts.set(turnId, count);
   if (workTurns.has(turnId)) {
     if (count > WORK_STEPS) return finishTurn(threadId, turnId, "All parts are done.");
-    toolItem(threadId, turnId, { type: "commandExecution", command: "build part-" + "abcdefghijklmnop"[count], aggregatedOutput: "ok", exitCode: 0 });
+    const numbers = workTurns.get(turnId) === "NUMBERS";
+    toolItem(threadId, turnId, numbers
+      ? { type: "commandExecution", command: "python3 next_batch.py", aggregatedOutput: "processed batch " + count + " of 12", exitCode: 0 }
+      : { type: "commandExecution", command: "build part-" + "abcdefghijklmnop"[count], aggregatedOutput: "ok", exitCode: 0 });
   } else {
     if (count > MAX_POLLS) return finishTurn(threadId, turnId, "Still no news.");
     toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "bash", arguments: JSON.stringify({ command: "sleep 15; cat journal.md", description: "Look again " + "abcdefghijklmnopqrstuvwxyz"[count] }), result: JSON.stringify({ chunk_id: "exec-" + count + "-1", output: "no news" }) });
     toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "report_progress", arguments: JSON.stringify({ text: "No news at check " + "abcdefghijklmnopqrstuvwxyz"[count] }), result: "" });
-    toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "mcp__openbot__tool_call", arguments: JSON.stringify({ name: "openbot.history_read", arguments: {} }), result: "history " + "abcdefghijklmnopqrstuvwxyz"[count] });
   }
+  const item = { type: "mcpToolCall", id: "step-" + (++items), server: "muse", tool: "mcp__openbot__tool_call", arguments: JSON.stringify({ name: "openbot.history_read", arguments: {} }) };
+  write({ method: "item/started", params: { threadId, turnId, item: { ...item, status: "inProgress" } } });
+  checkItems.set(turnId, { ...item, status: "completed", result: "history " + "abcdefghijklmnopqrstuvwxyz"[count] });
+  log({ method: "check", params: { threadId } });
   callTool(threadId, turnId, "openbot.history_read", {});
 };
 const finishOnRelease = (threadId, turnId, key = "release") => {
   const timer = setInterval(() => {
     if (!control()[key]) return;
     clearInterval(timer);
-    finishTurn(threadId, turnId, key === "early" ? "EARLY-RESULT the report is early." : "TEAMMATE-RESULT the report is fine.");
+    finishTurn(threadId, turnId, RESULTS[key]);
   }, 25);
 };
 const answerOnRelease = (threadId, turnId) => {
@@ -141,13 +155,16 @@ const answer = (message) => {
       userItem(threadId, turnId, params.input);
       const text = textOf(params.input);
       if (text.includes("ASK-AND-POLL")) return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-REQUEST please check the report.", expectsReply: true });
-      const [, scenario, teammate] = /ASK-(WORK|EARLY) (\\S+)/.exec(text) || [];
-      if (scenario && !text.includes("TEAMMATE-")) {
-        if (scenario === "WORK") workTurns.add(turnId);
-        return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [teammate], text: "TEAMMATE-" + scenario + " please check the report.", expectsReply: true });
+      if (text.includes("PAIR-RESULT") || text.includes("ANY-NEWS")) return setTimeout(() => poll(threadId, turnId), 300);
+      const [, scenario, teammates] = /ASK-(WORK|NUMBERS|EARLY|LATER|PAIR) (\\S+)/.exec(text) || [];
+      if (scenario) {
+        if (scenario === "WORK" || scenario === "NUMBERS") workTurns.set(turnId, scenario);
+        requestPlans.set(turnId, { scenario, teammates: teammates.split(",") });
+        return requestNext(threadId, turnId);
       }
-      if (text.includes("TEAMMATE-LAST") || text.includes("TEAMMATE-WORK")) return;
       if (text.includes("TEAMMATE-EARLY")) return finishOnRelease(threadId, turnId, "early");
+      if (text.includes("TEAMMATE-PAIR-1")) return finishOnRelease(threadId, turnId, "pair");
+      if (/TEAMMATE-(LAST|WORK|NUMBERS|LATER|PAIR)/.test(text)) return;
       if (text.includes("the report is early")) return finishTurn(threadId, turnId, "Read the early reply.");
       if (text.includes("TEAMMATE-ANSWER"))
         return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-LAST please check the first request again.", replyToMessageId: ownRequestId });
@@ -188,7 +205,13 @@ process.stdin.on("data", (chunk) => {
         const call = toolCalls.get(message.id);
         toolCalls.delete(message.id);
         log({ method: "tool-result", id: message.id, params: { threadId: call.threadId, turnId: call.turnId, name: call.name, result: message.result ?? null } });
-        if (call.finishes) finishTurn(call.threadId, call.turnId, "Answered the follow-up.");
+        const checkItem = checkItems.get(call.turnId);
+        if (checkItem && !endedTurns.has(call.turnId)) write({ method: "item/completed", params: { threadId: call.threadId, turnId: call.turnId, item: checkItem } });
+        checkItems.delete(call.turnId);
+        const plan = requestPlans.get(call.turnId);
+        if (plan?.teammates.length > 0) requestNext(call.threadId, call.turnId);
+        else if (plan?.scenario === "LATER" || plan?.scenario === "PAIR") finishTurn(call.threadId, call.turnId, "I asked for the report.");
+        else if (call.finishes) finishTurn(call.threadId, call.turnId, "Answered the follow-up.");
         else setTimeout(() => poll(call.threadId, call.turnId), 40);
       } else log({ method: message.method ?? null, id: message.id ?? null, params: message.params ?? null });
     }
@@ -236,7 +259,9 @@ const report: {
   followUpNote: string | null;
   answerNote: string | null;
   ownRequestFollowUpNote: string | null;
-  workTurn: { checks: number; notes: number; interrupts: number } | null;
+  workTurns: Record<string, { checks: number; notes: number; interrupts: number }>;
+  laterTurnChecks: number | null;
+  secondTeammateChecks: number | null;
   claudeSteps: Record<string, string | null> | null;
   earlyReply: { checksBeforeReply: number; checks: number; nextTurnHasReply: boolean } | null;
   passed: boolean;
@@ -250,7 +275,9 @@ const report: {
   followUpNote: null,
   answerNote: null,
   ownRequestFollowUpNote: null,
-  workTurn: null,
+  workTurns: {},
+  laterTurnChecks: null,
+  secondTeammateChecks: null,
   claudeSteps: null,
   earlyReply: null,
   passed: false,
@@ -302,13 +329,36 @@ function toolResults(threadId: string): ToolResultEntry[] {
   });
 }
 
+function assertStoppedBeforeLastResult(threadId: string): void {
+  const steps = completeLines(readFileSync(logPath, "utf8"))
+    .filter(Boolean)
+    .map((line): unknown => JSON.parse(line))
+    .filter((entry) => getString(getRecord(entry, "params"), "threadId") === threadId);
+  const stop = steps.findIndex((entry) => getString(entry, "method") === "turn/interrupt");
+  const results = steps.slice(0, stop).filter((entry) => {
+    const params = getRecord(entry, "params");
+    return getString(entry, "method") === "tool-result" && getString(params, "name") === "openbot.history_read";
+  });
+  const checks = entries("check", threadId).length;
+  assert.equal(results.length, checks - 1, "the agent got the result of the last check before the stop");
+}
+
+async function checksAtStop(label: string, threadId: string): Promise<number> {
+  await waitFor(`OpenBot to stop ${label}`, () => entries("turn/interrupt", threadId).length === 1);
+  assertStoppedBeforeLastResult(threadId);
+  return entries("check", threadId).length;
+}
+
 function checksOf(threadId: string): string[] {
   return toolResults(threadId)
     .filter((result) => result.name === "openbot.history_read")
     .map((result) => result.text);
 }
 
-async function askTeammate(scenario: "WORK" | "EARLY"): Promise<{ agentId: string; threadId: string }> {
+async function askTeammates(
+  scenario: "WORK" | "NUMBERS" | "EARLY" | "LATER" | "PAIR",
+  teammates = 1,
+): Promise<{ agentId: string; threadId: string }> {
   const create = (name: string, initialMessage: string) =>
     runCauseEffect(
       agents.createAgent({
@@ -319,12 +369,16 @@ async function askTeammate(scenario: "WORK" | "EARLY"): Promise<{ agentId: strin
         initialMessage,
       }),
     );
-  const teammate = await create(`${scenario} teammate`, "Hello.");
-  await waitFor(
-    "the new teammate to be free",
-    () => agents.listQueue(teammate.id).deliveries[0]?.status === "completed",
-  );
-  const coordinator = await create(`${scenario} coordinator`, `ASK-${scenario} ${teammate.id}`);
+  const ids: string[] = [];
+  for (let index = 0; index < teammates; index += 1) {
+    const teammate = await create(`${scenario} teammate ${index}`, "Hello.");
+    await waitFor(
+      "the new teammate to be free",
+      () => agents.listQueue(teammate.id).deliveries[0]?.status === "completed",
+    );
+    ids.push(teammate.id);
+  }
+  const coordinator = await create(`${scenario} coordinator`, `ASK-${scenario} ${ids.join(",")}`);
   const threadId = await waitFor(
     "the new coordinator session",
     () => store.activeProviderSession(coordinator.id)?.externalSessionId,
@@ -424,13 +478,15 @@ try {
     return session && entries("turn/start", session).length === 1 ? session : null;
   });
   await waitFor("OpenBot to stop the polling turn", () => entries("turn/interrupt", threadId).length === 1);
-  const results = toolResults(threadId);
-  const polls = results.filter((result) => result.name === "openbot.history_read").map((result) => result.text);
+  const polls = toolResults(threadId)
+    .filter((result) => result.name === "openbot.history_read")
+    .map((result) => result.text);
   report.sendMessageNote = sentNotes(threadId)[0] ?? null;
   report.pollResults = polls;
-  report.interruptedAfterPolls = polls.length;
+  report.interruptedAfterPolls = entries("check", threadId).length;
   assert.ok(report.sendMessageNote?.includes("end your turn"), "send_message gave no note to end the turn");
-  assert.ok(polls.length >= 8 && polls.length < MAX_POLLS, `OpenBot stopped the turn after ${polls.length} polls`);
+  assert.equal(report.interruptedAfterPolls, 8, "OpenBot did not stop the turn at the eighth check");
+  assertStoppedBeforeLastResult(threadId);
   for (const [index, text] of polls.entries()) {
     const [history = "", ...notes] = text.split("\n");
     assert.ok(isRecord(JSON.parse(history)), `poll ${index + 1} did not get the history result`);
@@ -479,34 +535,49 @@ try {
     "the follow-up on the own request got no note to end the turn",
   );
 
-  const worker = await askTeammate("WORK");
-  await waitFor("the turn with real work to end", () => {
-    const delivery = agents.listQueue(worker.agentId).deliveries[0];
-    return delivery?.status === "completed" && checksOf(worker.threadId).length >= WORK_STEPS;
-  });
-  report.workTurn = {
-    checks: checksOf(worker.threadId).length,
-    notes: checksOf(worker.threadId).filter((text) => text.includes("Do not check again")).length,
-    interrupts: entries("turn/interrupt", worker.threadId).length,
-  };
-  assert.deepEqual(report.workTurn, { checks: WORK_STEPS, notes: WORK_STEPS - 2, interrupts: 0 });
+  for (const scenario of ["WORK", "NUMBERS"] as const) {
+    const worker = await askTeammates(scenario);
+    await waitFor("the turn with real work to end", () => {
+      const delivery = agents.listQueue(worker.agentId).deliveries[0];
+      return delivery?.status === "completed" && checksOf(worker.threadId).length >= WORK_STEPS;
+    });
+    const checks = checksOf(worker.threadId);
+    const notes = checks.filter((text) => text.includes("Do not check again")).length;
+    const interrupts = entries("turn/interrupt", worker.threadId).length;
+    report.workTurns[scenario] = { checks: checks.length, notes, interrupts };
+    assert.deepEqual(report.workTurns[scenario], { checks: WORK_STEPS, notes: WORK_STEPS - 2, interrupts: 0 });
+  }
 
-  const early = await askTeammate("EARLY");
+  const early = await askTeammates("EARLY");
   await waitFor("four checks before the early reply", () => checksOf(early.threadId).length >= 4);
   const checksBeforeReply = checksOf(early.threadId).length;
   await writeFile(controlPath, JSON.stringify({ recipient: recipient.id, release: true, early: true }));
-  await waitFor(
-    "OpenBot to stop the turn that polls while the reply waits in the queue",
-    () => entries("turn/interrupt", early.threadId).length === 1,
-  );
-  const checks = checksOf(early.threadId).length;
+  const checks = await checksAtStop("the turn that polls while the reply waits in the queue", early.threadId);
   const nextInput = await waitFor("the early reply to start a turn", () => {
     const starts = entries("turn/start", early.threadId);
     return starts.length >= 2 ? inputText(starts[1]) : null;
   });
   report.earlyReply = { checksBeforeReply, checks, nextTurnHasReply: nextInput.includes("EARLY-RESULT") };
-  assert.ok(checks < MAX_POLLS, `OpenBot stopped the turn with an early reply after ${checks} checks`);
+  assert.equal(checks, 8, "an early reply changed the stop");
   assert.ok(report.earlyReply.nextTurnHasReply, "the turn after the stop has no early reply");
+
+  const later = await askTeammates("LATER");
+  await waitFor(
+    "the turn that asked to end",
+    () => agents.listQueue(later.agentId).deliveries[0]?.status === "completed",
+  );
+  await runCauseEffect(agents.sendMessage({ agentId: later.agentId, text: "ANY-NEWS?" }));
+  report.laterTurnChecks = await checksAtStop("the turn of a later user message", later.threadId);
+  assert.ok(report.laterTurnChecks <= 9, "a later turn is not stopped after eight checks with no new work");
+
+  const pair = await askTeammates("PAIR", 2);
+  await waitFor(
+    "the turn that asked two teammates to end",
+    () => agents.listQueue(pair.agentId).deliveries[0]?.status === "completed",
+  );
+  await writeFile(controlPath, JSON.stringify({ recipient: recipient.id, release: true, early: true, pair: true }));
+  report.secondTeammateChecks = await checksAtStop("the turn that waits for the second teammate", pair.threadId);
+  assert.ok(report.secondTeammateChecks <= 9, "the wait for a second teammate is not stopped");
 
   report.claudeSteps = await claudeStepKeys();
   const { "edit-1": firstEdit, "edit-2": secondEdit, "read-1": firstRead, "read-2": secondRead } = report.claudeSteps;

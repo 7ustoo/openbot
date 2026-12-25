@@ -43,7 +43,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { type CauseCode, classifyFailure, isCauseCode, isForbiddenReply } from "@openbot/telemetry";
 import { classifyUserError, userErrorMessage } from "@openbot/user-errors";
-import { Cause, Deferred, Effect, Exit, Option, Result, Schedule, Schema, Scope } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber, Option, Result, Schedule, Schema, Scope } from "effect";
 import type { AgentClient, AgentProvider } from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import type { BrowserOperationError } from "../browser-effects";
@@ -219,6 +219,7 @@ import {
   isCodexRefusedImage,
   isLostSessionRefusal,
   isNonActionableCodexWarning,
+  isReplyCheck,
   isSearchTool,
   isTextBeforeWake,
   isToolItem,
@@ -318,6 +319,8 @@ const QUIET_END_MAX_MS = 2 * 60_000;
 const QUIET_REPEAT_POLL_MS = 1_000;
 const REPLY_WAIT_NOTE_AFTER = 3;
 const REPLY_WAIT_STOP_AFTER = 8;
+const REPLY_WAIT_SETTLE_MS = 50;
+const REPLY_WAIT_STOP_LIMIT_MS = 2_000;
 const TURN_USAGE_MARGIN_MS = 60 * 60 * 1_000;
 const TEXT_RESET_MARGIN_MS = 60_000;
 export const FAILOVER_CAUSES: ReadonlySet<CauseCode> = new Set([
@@ -725,6 +728,7 @@ interface RunningTurn {
   narrationStepKnown: boolean;
   narrationOpenTools: ReadonlySet<string>;
   openTools: Set<string>;
+  openReplyChecks: Set<string>;
   openMcpTools: Map<string, string>;
   failureReports: Set<string>;
   readFiles: readonly string[];
@@ -748,11 +752,11 @@ interface SelfStartedOrigins {
 interface ReplyWaitPolls {
   readonly mark: string;
   readonly calls: Map<string, { readonly made: number; readonly sinceWork: number }>;
-  stopping: boolean;
 }
 
-interface ReplyRequests {
-  readonly ids: Set<string>;
+interface SentToTeammates {
+  readonly requests: Set<string>;
+  readonly answers: Set<string>;
   readonly workSteps: Set<string>;
 }
 
@@ -842,7 +846,7 @@ export class TurnLifecycle {
   readonly #quietEndTimers = new Map<string, NodeJS.Timeout>();
   readonly #quietStops = new Set<string>();
   readonly #replyWaitPolls = new WeakMap<RunningTurn, ReplyWaitPolls>();
-  readonly #replyRequests = new WeakMap<RunningTurn, ReplyRequests>();
+  readonly #sentToTeammates = new WeakMap<RunningTurn, SentToTeammates>();
   readonly #providerExitTurns = new Map<string, string | null>();
   readonly #skippedWelcomes = new Set<string>();
   readonly #openBotStops = new Map<string, OpenBotStop>();
@@ -2171,9 +2175,9 @@ export class TurnLifecycle {
     turnId: string,
     stop: OpenBotStop,
     failed: () => void = () => {},
-  ): void {
+  ): Fiber.Fiber<void> {
     this.#openBotStops.set(turnId, stop);
-    Effect.runFork(
+    return Effect.runFork(
       client.request("turn/interrupt", { threadId, turnId }, decodeRecordResponse).pipe(
         Effect.tapError(() =>
           Effect.sync(() => {
@@ -3321,6 +3325,7 @@ export class TurnLifecycle {
           narrationStepKnown: false,
           narrationOpenTools: new Set(),
           openTools: new Set(),
+          openReplyChecks: new Set(),
           openMcpTools: new Map(),
           failureReports: new Set(),
           readFiles: [],
@@ -4598,26 +4603,38 @@ export class TurnLifecycle {
     return this.#quietRoutineTurn(agentId, threadId, deliveries, true, () => true) ? "unanswered" : "shown";
   }
 
-  trackReplyRequest(agentId: string, turnId: string, messageId: string): void {
+  trackTeammateMessage(agentId: string, turnId: string, messageId: string, newRequest: boolean): void {
     const running = this.#runningTurns.get(turnId);
     if (!running || running.agentId !== agentId) return;
-    const requests = this.#replyRequests.get(running) ?? { ids: new Set<string>(), workSteps: new Set<string>() };
-    requests.ids.add(messageId);
-    this.#replyRequests.set(running, requests);
+    const sent = this.#teammateMessagesOf(running);
+    (newRequest ? sent.requests : sent.answers).add(messageId);
+  }
+
+  #teammateMessagesOf(running: RunningTurn): SentToTeammates {
+    const known = this.#sentToTeammates.get(running);
+    if (known) return known;
+    const sent: SentToTeammates = { requests: new Set(), answers: new Set(), workSteps: new Set() };
+    this.#sentToTeammates.set(running, sent);
+    return sent;
   }
 
   #noteWorkStep(running: RunningTurn, item: ThreadItem): void {
-    const requests = this.#replyRequests.get(running);
-    const step = requests && workStepKey(item);
-    if (!step || requests.workSteps.has(step)) return;
-    requests.workSteps.add(step);
+    const sent = this.#sentToTeammates.get(running);
+    const step = sent && workStepKey(item);
+    if (!step || sent.workSteps.has(step)) return;
+    sent.workSteps.add(step);
     const polls = this.#replyWaitPolls.get(running);
     if (!polls) return;
     const calls = new Map([...polls.calls].map(([call, { made }]) => [call, { made, sinceWork: 0 }]));
-    this.#replyWaitPolls.set(running, { mark: polls.mark, calls, stopping: false });
+    this.#replyWaitPolls.set(running, { mark: polls.mark, calls });
   }
 
-  countReplyWaitPoll(agentId: string, turnId: string, call: string): boolean {
+  readonly countReplyWaitPoll = Effect.fn("TurnLifecycle.countReplyWaitPoll")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    turnId: string,
+    call: string,
+  ) {
     const running = this.#runningTurns.get(turnId);
     if (!running || running.agentId !== agentId) return false;
     const mark = this.#replyWaitMark(running, turnId);
@@ -4626,54 +4643,59 @@ export class TurnLifecycle {
       return false;
     }
     const kept = this.#replyWaitPolls.get(running);
-    const polls: ReplyWaitPolls = kept?.mark === mark ? kept : { mark, calls: new Map(), stopping: false };
+    const polls: ReplyWaitPolls = kept?.mark === mark ? kept : { mark, calls: new Map() };
     const { made, sinceWork } = polls.calls.get(call) ?? { made: 0, sinceWork: 0 };
     polls.calls.set(call, { made: made + 1, sinceWork: sinceWork + 1 });
     this.#replyWaitPolls.set(running, polls);
-    if (sinceWork + 1 >= REPLY_WAIT_STOP_AFTER && !polls.stopping) {
-      polls.stopping = true;
-      this.#endReplyWait(turnId, polls);
-    }
+    if (sinceWork + 1 >= REPLY_WAIT_STOP_AFTER) yield* this.#endReplyWait(running, turnId, polls);
     return made + 1 >= REPLY_WAIT_NOTE_AFTER;
-  }
+  });
 
   #replyWaitMark(running: RunningTurn, turnId: string): string | null {
-    const requests = this.#replyRequests.get(running);
-    const awaited = requests ? this.#mailbox.requestsWithoutReadReply(running.agentId, requests.ids) : [];
-    if (awaited.length === 0) return null;
-    const deliveries = this.#mailbox.findDeliveriesByTurn(running.agentId, turnId).map(({ delivery }) => delivery.id);
-    return [...awaited, ...deliveries].join("\n");
+    const { agentId, threadId } = running;
+    const { requests, answers } = this.#teammateMessagesOf(running);
+    const taskId = this.#taskForThread(agentId, threadId);
+    const ownLane =
+      !this.#conversation.isRoutineSession(threadId) &&
+      (taskId !== null || !this.#conversation.isExecutionThread(this.#conversation.publicThreadId(agentId, threadId)));
+    const open = this.#mailbox
+      .requestsWithoutReadReply(agentId, requests, ownLane ? { taskId } : null)
+      .filter((id) => !answers.has(id));
+    if (open.length === 0) return null;
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId).map(({ delivery }) => delivery.id);
+    return [...open, ...deliveries].join("\n");
   }
 
-  #endReplyWait(turnId: string, polls: ReplyWaitPolls): void {
-    const check = () => {
-      const running = this.#runningTurns.get(turnId);
-      if (!running || this.#quietStops.has(turnId) || this.#replyWaitPolls.get(running) !== polls) return;
-      if (
-        polls.mark !== this.#replyWaitMark(running, turnId) ||
-        this.#hooks.turnStopped(running.agentId, this.#taskForThread(running.agentId, running.threadId), turnId) ||
-        this.#stopKillsBackgroundWork(running.client, running.threadId)
-      ) {
-        polls.stopping = false;
-        return;
-      }
-      if (running.openTools.size > 0 || this.#attention.hasAttentionForTurn(running.threadId, turnId)) {
-        setTimeout(check, QUIET_REPEAT_POLL_MS).unref?.();
-        return;
-      }
-      this.#quietStops.add(turnId);
-      logger.info("A turn kept checking for a teammate reply that OpenBot delivers by itself; OpenBot ends it.", {
-        agentId: running.agentId,
-        turnId,
-        provider: running.client.provider,
-      });
-      this.#interruptForOpenBot(running.client, running.threadId, turnId, "replyWait", () => {
-        this.#quietStops.delete(turnId);
-        polls.stopping = false;
-      });
-    };
-    setTimeout(check, 0).unref?.();
-  }
+  readonly #endReplyWait = Effect.fn("TurnLifecycle.endReplyWait")(function* (
+    this: TurnLifecycle,
+    running: RunningTurn,
+    turnId: string,
+    polls: ReplyWaitPolls,
+  ) {
+    yield* Effect.sleep(REPLY_WAIT_SETTLE_MS);
+    const { agentId, client, threadId } = running;
+    if (
+      this.#runningTurns.get(turnId) !== running ||
+      this.#quietStops.has(turnId) ||
+      this.#replyWaitPolls.get(running) !== polls ||
+      polls.mark !== this.#replyWaitMark(running, turnId) ||
+      [...running.openTools].some((id) => !running.openReplyChecks.has(id)) ||
+      this.#attention.hasAttentionForTurn(threadId, turnId) ||
+      this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId) ||
+      this.#stopKillsBackgroundWork(client, threadId)
+    )
+      return;
+    this.#quietStops.add(turnId);
+    logger.info("A turn kept checking for a teammate reply that OpenBot delivers by itself; OpenBot ends it.", {
+      agentId,
+      turnId,
+      provider: client.provider,
+    });
+    const stop = this.#interruptForOpenBot(client, threadId, turnId, "replyWait", () =>
+      this.#quietStops.delete(turnId),
+    );
+    yield* Fiber.await(stop).pipe(Effect.raceFirst(Effect.sleep(REPLY_WAIT_STOP_LIMIT_MS)));
+  });
 
   #quietAfterNoUpdate(agentId: string, threadId: string, turnId: string): boolean {
     const running = this.#runningTurns.get(turnId);
@@ -6947,6 +6969,8 @@ export class TurnLifecycle {
       running.toolsSinceCompaction.add(item.id);
       if (completed) lastToolClosed = openTools.delete(item.id) && openTools.size === 0;
       else openTools.add(item.id);
+      if (completed) running.openReplyChecks.delete(item.id);
+      else if (isReplyCheck(item)) running.openReplyChecks.add(item.id);
       const mcpTool = completed ? undefined : toolUsage(item)?.tool;
       if (completed) running.openMcpTools.delete(item.id);
       else if (mcpTool) running.openMcpTools.set(item.id, mcpTool);

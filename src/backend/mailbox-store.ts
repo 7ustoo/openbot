@@ -1793,20 +1793,34 @@ export class MailboxStore {
     );
   }
 
-  requestsWithoutReadReply(agentId: string, requestIds: ReadonlySet<string>): string[] {
+  requestsWithoutReadReply(
+    agentId: string,
+    sentIds: ReadonlySet<string>,
+    lane: { taskId: string | null } | null,
+  ): string[] {
     const messages = this.#messagesById();
-    const open = new Set<string>();
-    for (const delivery of this.#state.deliveries) {
-      const message = messages.get(delivery.messageId);
-      const repliesTo = message?.replyToMessageId;
-      if (repliesTo && delivery.recipientAgentId === agentId && delivery.status === "queued") open.add(repliesTo);
-      if (
-        requestIds.has(delivery.messageId) &&
-        this.#awaitsTeammateDelivery(agentId, message?.senderTaskId ?? null, delivery, messages)
-      )
-        open.add(delivery.messageId);
-    }
-    return [...requestIds].filter((id) => open.has(id));
+    const waitingReplies = new Set(
+      this.#state.deliveries.flatMap((delivery) => {
+        const repliesTo = messages.get(delivery.messageId)?.replyToMessageId;
+        return repliesTo && delivery.recipientAgentId === agentId && delivery.status === "queued" ? [repliesTo] : [];
+      }),
+    );
+    const open = this.#state.deliveries.filter((delivery) => {
+      const request = messages.get(delivery.messageId);
+      if (request?.sender.kind !== "agent" || request.sender.agentId !== agentId || request.expectsReply === false)
+        return false;
+      const taskId = request.senderTaskId ?? null;
+      const sentInLane =
+        lane?.taskId === taskId &&
+        request.channelId === undefined &&
+        request.senderChannelId === undefined &&
+        !(request.replyToMessageId && this.isTeammateRequest(agentId, request.replyToMessageId));
+      return (
+        (sentIds.has(request.id) || sentInLane) &&
+        (waitingReplies.has(request.id) || this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages))
+      );
+    });
+    return [...new Set(open.map((delivery) => delivery.messageId))];
   }
 
   teammateStillWorks(agentId: string, taskId: string | null): boolean {

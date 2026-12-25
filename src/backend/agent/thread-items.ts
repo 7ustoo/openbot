@@ -916,6 +916,7 @@ export function toolEvidence(item: ThreadItem): string | null {
 export const REPLY_CHECK_TOOLS: ReadonlySet<string> = new Set(["history_read", "read_agent", "list_agents"]);
 
 const REPLY_CHECK_NAME = new RegExp(`(?<![A-Za-z])(?:${[...REPLY_CHECK_TOOLS].join("|")})(?![A-Za-z_])`, "u");
+const MUSE_CHUNK_ID = /"chunk_id":"[^"]*"/gu;
 const ACP_CHANGE_KINDS: ReadonlySet<string> = new Set(["edit", "delete", "move"]);
 const PROGRESS_NOTE_TOOL =
   /(?<![A-Za-z])(?:report_progress|update_steps|update_plan|write_todos|TodoWrite)(?![A-Za-z_])/u;
@@ -942,15 +943,18 @@ function calledToolNames(item: ThreadItem): string[] {
   return [openBotTool(item), getString(item, "tool"), getString(item, "name"), ...called].filter(isString);
 }
 
+export function isReplyCheck(item: ThreadItem): boolean {
+  return isToolItem(item) && calledToolNames(item).some((name) => REPLY_CHECK_NAME.test(name));
+}
+
 export function workStepKey(item: ThreadItem): string | null {
   const names = calledToolNames(item);
-  if (!isToolItem(item) || names.some((name) => REPLY_CHECK_NAME.test(name) || PROGRESS_NOTE_TOOL.test(name)))
-    return null;
+  if (!isToolItem(item) || isReplyCheck(item) || names.some((name) => PROGRESS_NOTE_TOOL.test(name))) return null;
   const runsCommand = getString(inputRecord(item.arguments), "command") !== null;
   const kind = getString(item, "toolKind");
   const changesFile = item.type === "fileChange" || (kind !== null && ACP_CHANGE_KINDS.has(kind));
   const call = [...TOOL_CALL_KEYS, "inputDigest"].map((key) => toolInputKey(item[key]));
-  const result = resultParts(item).join("\n").replace(/\d+/gu, "");
+  const result = resultParts(item).join("\n").replace(MUSE_CHUNK_ID, "");
   return createHash("sha256")
     .update(JSON.stringify([item.type, runsCommand ? null : names, call, result, changesFile ? item.id : null]))
     .digest("base64url");

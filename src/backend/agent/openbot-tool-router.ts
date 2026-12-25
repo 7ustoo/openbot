@@ -783,8 +783,8 @@ export interface OpenBotToolRouterHooks {
     turnId: string,
     channelRun: boolean,
   ): "quiet" | "shown" | "unanswered" | null;
-  countReplyWaitPoll(agentId: string, turnId: string, call: string): boolean;
-  trackReplyRequest(agentId: string, turnId: string, messageId: string): void;
+  countReplyWaitPoll(agentId: string, turnId: string, call: string): Effect.Effect<boolean>;
+  trackTeammateMessage(agentId: string, turnId: string, messageId: string, newRequest: boolean): void;
   reportRoutineFailure(agentId: string, turnId: string, reason: string, channelRun: boolean): boolean;
   requestNewChat(agentId: string, routineDeliveryId: string | null): void;
   requestChannelContext(agentId: string, channelId: string, taskId: string): void;
@@ -1297,11 +1297,11 @@ export class OpenBotToolRouter {
             !fromSubagent &&
             caller !== undefined &&
             REPLY_CHECK_TOOLS.has(params.tool) &&
-            this.#hooks.countReplyWaitPoll(
+            (yield* this.#hooks.countReplyWaitPoll(
               caller,
               params.turnId,
               JSON.stringify([params.tool, params.arguments ?? null]),
-            );
+            ));
           const replyWaitNote = (result: ToolResult): ToolResult =>
             repeatedReplyPoll
               ? { ...result, contentItems: [...result.contentItems, { type: "inputText", text: REPLY_WAIT_POLL_NOTE }] }
@@ -6224,7 +6224,7 @@ export class OpenBotToolRouter {
         expectsReply === true ||
         (expectsReply !== false &&
           !answeredRequestIds.some((requestId) => this.#mailbox.isTeammateRequest(senderAgentId, requestId)));
-      if (newRequest) this.#hooks.trackReplyRequest(senderAgentId, params.turnId, receipt.messageId);
+      this.#hooks.trackTeammateMessage(senderAgentId, params.turnId, receipt.messageId, newRequest);
       const note = newRequest ? { note: REPLY_COMES_NOTE } : {};
       return {
         success: true,
