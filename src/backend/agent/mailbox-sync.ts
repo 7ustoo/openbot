@@ -73,7 +73,8 @@ export class MailboxSync {
   syncDeliveryMessage(snapshot: ConversationSnapshot, deliveryId: string): void {
     const context = this.#mailbox.getDelivery(deliveryId);
     const message = snapshot.messages.find((candidate) => candidate.id === deliveryId);
-    if (!context || !message) return;
+    const shown = this.#mailbox.clientDelivery(deliveryId);
+    if (!context || !shown || !message) return;
     const turnId =
       context.planContinuation?.turnIds[0] ??
       context.resumeAfterUsageLimit?.previousTurnIds[0] ??
@@ -88,9 +89,9 @@ export class MailboxSync {
       for (const note of snapshot.messages)
         if (note.turnId === deliveryId && modelSwitchReason(note) !== null) note.turnId = turnId;
     message.delivery = {
-      id: context.delivery.id,
-      status: context.delivery.status,
-      position: context.delivery.position,
+      id: shown.id,
+      status: shown.status,
+      position: shown.position,
     };
   }
 

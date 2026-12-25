@@ -1026,7 +1026,7 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
         excerpts.push(renderHandoffMessage(message, agentNames));
     }
     const progress = redactSecrets(excerpts.join("\n\n"));
-    const gap = context.planContinuation?.queued ? undefined : interrupted.gap;
+    const gap = context.planContinuation?.queued ? undefined : interrupted.recheck?.gap;
     const sections = [
       HANDOFF_START,
       "The previous provider stopped after starting this task: it reached its usage limit or failed with an error.",

@@ -201,13 +201,18 @@ interface StoredFinishedEdit {
   saveHash?: string;
 }
 
+export interface StoppedRecheck {
+  gap: string;
+  answerTurnId: string | null;
+}
+
 export interface UsageLimitContinuation {
   turnId: string;
   workSteps: string;
   previousTurnIds: string[];
   recapSent?: true;
   outcome?: RoutineRunOutcome;
-  gap?: string;
+  recheck?: StoppedRecheck;
 }
 
 interface PlanContinuationMarker {
@@ -285,12 +290,17 @@ function waitsForStoppedRecheck(delivery: StoredDelivery): boolean {
   return (
     delivery.status === "queued" &&
     !delivery.planContinuation?.queued &&
-    delivery.resumeAfterUsageLimit?.gap !== undefined
+    delivery.resumeAfterUsageLimit?.recheck !== undefined
   );
 }
 
 function waitsToContinue(delivery: StoredDelivery): boolean {
   return waitsForPlanContinuation(delivery) || waitsForStoppedRecheck(delivery);
+}
+
+function endedTurnId(delivery: StoredDelivery): string | null {
+  const answered = waitsForStoppedRecheck(delivery) ? delivery.resumeAfterUsageLimit?.recheck?.answerTurnId : null;
+  return answered ?? delivery.planContinuation?.turnIds.at(-1) ?? null;
 }
 
 function waitsForFirstTurn(delivery: StoredDelivery): boolean {
@@ -1778,12 +1788,18 @@ export class MailboxStore {
   }
 
   newMessageReplacesRecheck(agentId: string, taskId: string | null): boolean {
-    const rechecks = this.#queuedFor(agentId).filter(waitsForStoppedRecheck);
-    if (rechecks.length === 0) return false;
+    const queued = this.#queuedFor(agentId);
+    if (!queued.some(waitsForStoppedRecheck)) return false;
     const messages = this.#messagesById();
+    const lane = queued.filter((delivery) => this.#laneOf(delivery, messages) === taskId);
     return (
-      rechecks.some((delivery) => this.#laneOf(delivery, messages) === taskId) &&
-      this.laneQueuedIds(agentId, taskId).length > 0
+      lane.some(waitsForStoppedRecheck) &&
+      lane.some((delivery) => {
+        const message = this.#requireMessage(delivery.messageId, messages);
+        return (
+          !waitsToContinue(delivery) && !delivery.editId && message.sender.kind === "user" && !isHiddenTrigger(message)
+        );
+      })
     );
   }
 
@@ -2541,7 +2557,7 @@ export class MailboxStore {
 
       for (const storedDelivery of deliveries) {
         if (storedDelivery.recipientAgentId !== agentId) continue;
-        const delivery = this.#publicDelivery(storedDelivery, positions, message);
+        const delivery = this.#clientDelivery(storedDelivery, positions, message);
         const turnId =
           storedDelivery.planContinuation?.turnIds[0] ??
           storedDelivery.resumeAfterUsageLimit?.previousTurnIds[0] ??
@@ -4625,6 +4641,7 @@ export class MailboxStore {
     return Effect.gen({ self: this }, function* () {
       const delivery = this.#agentDelivery(input.agentId, input.deliveryId);
       if (delivery?.status !== "queued" || delivery.editId || this.#queueUpdates.has(delivery.id)) return false;
+      if (waitsForStoppedRecheck(delivery)) return false;
       const message = this.#messageById(delivery.messageId);
       const origin = message?.messaging;
       const text = message ? input.joinText(message.text) : "";
@@ -5024,7 +5041,7 @@ export class MailboxStore {
         const turnIds = delivery.planContinuation?.turnIds ?? [];
         Object.assign(delivery, {
           status: "completed",
-          turnId: turnIds.at(-1) ?? null,
+          turnId: endedTurnId(delivery),
           error: null,
           planContinuation: { turnIds },
         });
@@ -5606,8 +5623,8 @@ export class MailboxStore {
       retriedTurn: _retriedTurn,
       ...publicDelivery
     } = delivery;
-    if (waitsToContinue(delivery)) {
-      publicDelivery.status = waitsForStoppedRecheck(delivery) ? "completed" : "running";
+    if (waitsForPlanContinuation(delivery)) {
+      publicDelivery.status = "running";
       publicDelivery.turnId = delivery.planContinuation?.turnIds.at(-1) ?? null;
     }
     return {
@@ -5626,6 +5643,22 @@ export class MailboxStore {
           : null,
       editing: Boolean(delivery.editId),
     };
+  }
+
+  #clientDelivery(
+    delivery: StoredDelivery,
+    positions?: ReadonlyMap<string, number>,
+    message?: StoredMessage,
+  ): QueueDelivery {
+    const shown = this.#publicDelivery(delivery, positions, message);
+    return waitsForStoppedRecheck(delivery)
+      ? { ...shown, status: "completed", position: null, turnId: endedTurnId(delivery) }
+      : shown;
+  }
+
+  clientDelivery(deliveryId: string): QueueDelivery | null {
+    const delivery = this.#deliveryById(deliveryId);
+    return delivery ? this.#clientDelivery(delivery) : null;
   }
 
   queuedPositions(): Map<string, number> {
@@ -5709,7 +5742,7 @@ export class MailboxStore {
     messages: ReadonlyMap<string, StoredMessage>,
   ): QueueDelivery[] {
     const message = this.#listedMessage(delivery, messages);
-    return message ? [this.#publicDelivery(delivery, positions, message)] : [];
+    return message ? [this.#clientDelivery(delivery, positions, message)] : [];
   }
 
   #listedMessage(delivery: StoredDelivery, messages: ReadonlyMap<string, StoredMessage>): StoredMessage | undefined {
@@ -6321,9 +6354,13 @@ function validUsageLimitState(value: unknown): boolean {
     previousTurnIds.every(isString) &&
     isString(turnId) &&
     isString(workSteps) &&
-    (value.gap === undefined || isString(value.gap)) &&
+    (value.recheck === undefined || isStoppedRecheck(value.recheck)) &&
     (value.outcome === undefined || isRoutineRunOutcome(value.outcome))
   );
+}
+
+function isStoppedRecheck(value: unknown): value is StoppedRecheck {
+  return isRecord(value) && isString(value.gap) && (value.answerTurnId === null || isString(value.answerTurnId));
 }
 
 function isRetriedTurn(value: unknown): value is RetriedTurn {

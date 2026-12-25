@@ -4575,7 +4575,7 @@ try {
   const waitsWithGap = (deliveryId: string) =>
     waitFor("the recheck to wait at the limit", () => {
       const context = current.mailbox.getDelivery(deliveryId);
-      return context?.resumeAfterUsageLimit?.gap !== undefined && context.delivery.status === "completed";
+      return context?.resumeAfterUsageLimit?.recheck !== undefined && context.delivery.status === "queued";
     });
   const shownStatus = (agentId: string, deliveryId: string) => ({
     queue: current.service.listQueue(agentId).deliveries.find((delivery) => delivery.id === deliveryId)?.status,
@@ -4599,7 +4599,9 @@ try {
     await endLimit();
     assert.equal(await settled(next), "completed");
     assert.deepEqual(requestsOf(mark), ["first", "note", "new", "new"], "The answered request does not run again.");
-    assert.equal(current.mailbox.getDelivery(id)?.delivery.status, "completed");
+    const ended = current.mailbox.getDelivery(id)?.delivery;
+    assert.equal(ended?.status, "completed");
+    assert.equal(ended?.turnId, turnsSince(mark)[0]?.turnId, "The request keeps the turn that gave the answer.");
     const answers = chatMessages(agent.id).filter((message) => message.text === "The owner is Example Ltd.");
     assert.equal(answers.length, 1, "The answer stays in the chat once.");
     return { turns: requestsOf(mark) };
@@ -4642,6 +4644,32 @@ try {
     const next = await send(agent.id, `Phone? ${plan({ steps: [], answer: "It is 555-0100." })}`);
     writeFileSync(release, "");
     assert.equal(await settled(next), "completed");
+    assert.equal(await settled(id), "completed");
+    assert.deepEqual(requestsOf(mark), ["first", "note", "recheck", "new"]);
+    return { turns: requestsOf(mark) };
+  });
+
+  await check("a teammate's message does not end a recheck that a usage limit stopped", async () => {
+    const agent = await createAgent("Kept");
+    const teammate = await createAgent("Sender");
+    const mark = loggedTurns().length;
+    const id = await send(
+      agent.id,
+      answeredThenLimited("kept", { steps: [], commands: ["compare owner"], answer: "The register agrees." }),
+    );
+    await waitsWithGap(id);
+    const sent = await runCauseEffect(
+      current.mailbox.enqueue({
+        sender: { kind: "agent", agentId: teammate.id },
+        recipientAgentIds: [agent.id],
+        text: `Phone? ${plan({ steps: [], answer: "It is 555-0100." })}`,
+        expectsReply: false,
+      }),
+    );
+    const reply = sent.deliveries[0]?.id;
+    assert.ok(reply);
+    await endLimit();
+    assert.equal(await settled(reply), "completed");
     assert.equal(await settled(id), "completed");
     assert.deepEqual(requestsOf(mark), ["first", "note", "recheck", "new"]);
     return { turns: requestsOf(mark) };
