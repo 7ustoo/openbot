@@ -547,20 +547,29 @@ try {
     };
     const platform = Object.getOwnPropertyDescriptor(process, "platform");
     assert.ok(platform);
-    Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
-    try {
-      await invoke("open-shared", { path, action: "open" });
-    } finally {
-      Object.defineProperty(process, "platform", platform);
-    }
-    const copy = opened.at(-1);
-    assert.ok(copy && copy !== path, "A link to a stored file opens the copy.");
+    const openLink = async () => {
+      Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
+      await invoke("open-shared", { path, action: "open" }).finally(() =>
+        Object.defineProperty(process, "platform", platform),
+      );
+      const target = opened.at(-1);
+      assert.ok(target);
+      return target;
+    };
+    const firstCell = (file: string) =>
+      strFromU8(unzipSync(readFileSync(file))["xl/worksheets/sheet1.xml"] ?? new Uint8Array());
+    const copy = await openLink();
+    assert.notEqual(copy, path, "A link to a stored file opens the copy.");
     writeFileSync(copy, "My edit");
     assert.equal(await app.readable([sheet.id, first, second]), 3);
 
     const edit = { file: { kind: "shared", path }, sheet: "Budget", row: 0, column: 0, input: "300" };
     await invoke("edit-cell", edit);
-    assert.match(strFromU8(unzipSync(readFileSync(path))["xl/worksheets/sheet1.xml"] ?? new Uint8Array()), /300/u);
+    assert.match(firstCell(path), /300/u);
+    const newer = await openLink();
+    assert.match(firstCell(newer), /300/u, "Open after a cell edit shows the edit.");
+    assert.equal(await openLink(), newer);
+    assert.equal(readFileSync(copy, "utf8"), "My edit", "The edited copy of the older file stays.");
     assert.equal(await app.readable([first, second]), 2, "The other chats keep the file from before the edit.");
     assert.equal(app.mailbox.attachmentPath(first), app.mailbox.attachmentPath(second), "They share one file.");
     assert.equal(app.folders(), 2);

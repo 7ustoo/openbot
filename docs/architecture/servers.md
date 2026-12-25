@@ -30,8 +30,8 @@ A branch shares the stored files of its source, so each delete checks the paths 
 (`#pathsInUse`), which include the records of a branch that is not saved yet. The delete of an agent
 or a channel keeps a folder that has a file in use, and deletes only the other files in it. **Open** on
 this computer gives the default app a copy (`src/main/opened-attachments.ts`), so a save there does not
-change the stored file. Each attachment has one copy in `~/OpenBot/Downloads/Opened`: a second Open gives
-the same path with the edits of the user, and an app that cannot read hidden folders (a snap) can open it.
+change the stored file. Each version of a stored file has one copy in `~/OpenBot/Downloads/Opened`: a second Open
+gives the same path with the edits of the user, a cell edit in the side panel gives a new copy, and an app that cannot read hidden folders (a snap) can open it.
 Storage counts the copies as downloads, and Clear does not delete them. A start or a later Open deletes
 the copies that have no change and that nobody opened for 7 days. An edited copy stays. A
 chat link to a path under Transfers opens the same copy (`MailboxStore.storedFileIdAt`). A cell edit in the
