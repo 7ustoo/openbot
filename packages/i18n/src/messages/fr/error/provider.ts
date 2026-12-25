@@ -20,6 +20,8 @@ export const messages = {
   "error.provider.acpServerLostEnded": "{provider} a perdu sa connexion, OpenBot a donc arrêté son processus.",
   "error.provider.acpModelLimited":
     "{provider} ne peut pas utiliser ce modèle pour le moment. Réessayez dans un instant ou choisissez un autre modèle.",
+  "error.provider.acpProviderFailed":
+    "{provider} a eu une erreur de son côté, la réponse s’est donc arrêtée. Renvoyez votre message ou choisissez un autre modèle.",
   "error.provider.acpStopUnfinished": "{provider} n’a pas terminé un tour arrêté, OpenBot a donc arrêté son processus.",
   "error.provider.acpSettingsTimedOut": "{provider} n’a pas répondu à temps. Réessayez dans un instant.",
   "error.provider.acpPlanUsedUp":

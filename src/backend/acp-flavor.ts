@@ -9,6 +9,7 @@ import {
 import { agentProviderName, customAgentCommandName } from "@openbot/contracts/agent-providers";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
+import { createOpenBotLogger } from "@openbot/logging";
 import { type CauseCode, classifyFailure } from "@openbot/telemetry";
 import type { Effect } from "effect";
 import { NETWORK_FAILURE_TEXT } from "./acp-sign-in";
@@ -318,6 +319,7 @@ export interface AcpFlavor {
   stallCancelNotice?: RegExp;
   replyReasoningBlock?: RegExp;
   modelLimitChunk?: RegExp;
+  providerFailedChunk?: RegExp;
   approvedEditSweep?: RegExp;
   mcpCallInputNamesServer?: true;
   bridgeToolsWithoutCard?: true;
@@ -348,6 +350,8 @@ interface AcpUserRequest {
 export const PARTIAL_LIST_RECHECK_MS = 5_000;
 
 export const DEFAULT_ACP_FLAVOR: AcpFlavor = {};
+
+const logger = createOpenBotLogger("acp-client");
 
 const COPILOT_PLAN_USED_UP =
   /^\s*(?:Add a payment method to continue\.?|Error: You have exceeded your monthly quota\b[^\n]*)\s*$/u;
@@ -834,6 +838,7 @@ const CURSOR_STREAM_FAILURE = new RegExp(
   "u",
 );
 const CURSOR_MODEL_LIMIT = /\bRetriableError: \[resource_exhausted\] /u;
+const CURSOR_PROVIDER_FAILURE = /\bNonRetriableError: Provider Error\b/u;
 
 function cursorTurnFailure(error: unknown, detail: string): string {
   const text = errorText(error);
@@ -841,13 +846,16 @@ function cursorTurnFailure(error: unknown, detail: string): string {
     return sourceText("error.provider.acpServerLost", { provider: agentProviderName("cursor") });
   if (CURSOR_MODEL_LIMIT.test(text))
     return sourceText("error.provider.acpModelLimited", { provider: agentProviderName("cursor") });
-  return detail;
+  if (!CURSOR_PROVIDER_FAILURE.test(text)) return detail;
+  logger.warn("Cursor refused a prompt with a provider error.", { message: detail });
+  return sourceText("error.provider.acpProviderFailed", { provider: agentProviderName("cursor") });
 }
 
 function cursorFailureCause(error: unknown): CauseCode | null {
   const text = errorText(error);
   if (CURSOR_STREAM_FAILURE.test(text)) return "network";
-  return CURSOR_MODEL_LIMIT.test(text) ? "rate_limit" : null;
+  if (CURSOR_MODEL_LIMIT.test(text)) return "rate_limit";
+  return CURSOR_PROVIDER_FAILURE.test(text) ? "provider_internal_error" : null;
 }
 
 function cursorWebRequest({ kind, title }: RequestPermissionRequest["toolCall"]): boolean {
@@ -876,6 +884,7 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
     "u",
   ),
   modelLimitChunk: /^\s*Error: RetriableError: \[resource_exhausted\] [^\n]*\s*$/u,
+  providerFailedChunk: /^\s*Error: NonRetriableError: Provider Error\b[^\n]*\s*$/u,
   turnFailure: cursorTurnFailure,
   failureCause: cursorFailureCause,
   processWideModel: true,

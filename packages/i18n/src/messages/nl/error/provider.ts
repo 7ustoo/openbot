@@ -21,6 +21,8 @@ export const messages = {
     "{provider} heeft de verbinding verloren, dus OpenBot heeft het proces beëindigd.",
   "error.provider.acpModelLimited":
     "{provider} kan dit model nu niet uitvoeren. Probeer het zo opnieuw, of kies een ander model.",
+  "error.provider.acpProviderFailed":
+    "{provider} had een fout aan zijn kant, dus het antwoord is gestopt. Stuur je bericht opnieuw of kies een ander model.",
   "error.provider.acpStopUnfinished":
     "{provider} heeft een gestopte beurt niet afgerond, dus OpenBot heeft het proces beëindigd.",
   "error.provider.acpSettingsTimedOut": "{provider} reageerde niet op tijd. Probeer het zo opnieuw.",
