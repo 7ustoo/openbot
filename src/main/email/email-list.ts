@@ -100,14 +100,15 @@ function textCriteria(text: string): SearchObject {
   return { or: [{ subject: text }, { from: text }, { body: text }] };
 }
 
-type TextKind = "ascii" | "unicode";
+export type TextKind = "ascii" | "unicode";
 
 const NON_ASCII = /[\u0080-\uffff]/;
 const WORDS = /[\p{L}\p{M}\p{N}]{2,}/gu;
 const SAMPLED_MESSAGES = 10;
 const KNOWN_TEXTS = 3;
+const TEXT_CHECK_TIMEOUT_MS = 5_000;
 
-function textKind(text: string): TextKind {
+export function textKind(text: string): TextKind {
   return NON_ASCII.test(text) ? "unicode" : "ascii";
 }
 
@@ -131,7 +132,7 @@ function knownText(message: FetchMessageObject, kind: TextKind): string[] {
 
 const textSearchAnswers = new WeakMap<ImapSession["client"], Map<TextKind, boolean>>();
 
-const searchesText = Effect.fn("EmailList.searchesText")(function* (
+const findsKnownText = Effect.fn("EmailList.findsKnownText")(function* (
   session: ImapSession,
   exists: number,
   kind: TextKind,
@@ -156,6 +157,17 @@ const searchesText = Effect.fn("EmailList.searchesText")(function* (
   answers.set(kind, false);
   return false;
 });
+
+export function searchesText(session: ImapSession, folderPath: string, kind: TextKind) {
+  return session
+    .withMailbox(folderPath, (mailbox) => findsKnownText(session, mailbox.exists, kind))
+    .pipe(
+      Effect.timeoutOrElse({
+        duration: TEXT_CHECK_TIMEOUT_MS,
+        orElse: () => Effect.fail(emailError("timeout")),
+      }),
+    );
+}
 
 const fetchPreviews = Effect.fn("EmailList.previews")(function* (
   session: ImapSession,
@@ -297,13 +309,7 @@ export const listMessages = Effect.fn("EmailList.messages")(function* (
         ? yield* searchedUids(session, criteria, search.before)
         : yield* newestUids(session, mailbox, openBefore === mailbox.path);
       const page = listed.uids;
-      if (page.length === 0) {
-        const query = search.before === undefined ? (search.query?.trim() ?? "") : "";
-        const searchable =
-          query === "" ||
-          (yield* searchesText(session, mailbox.exists, textKind(query)).pipe(Effect.orElseSucceed(() => true)));
-        return { messages: [], next: null, ...(searchable ? {} : { unsearchable: true }) } satisfies ListedPage;
-      }
+      if (page.length === 0) return { messages: [], next: null } satisfies ListedPage;
       const box = mailboxKey(scope, mailbox);
       const known = new Map<number, CachedListing>();
       for (const uid of page) {

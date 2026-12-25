@@ -92,6 +92,8 @@ import {
   listMessages,
   locateThreadMessages,
   messageIdOf,
+  searchesText,
+  textKind,
   withoutFlags,
 } from "./email-list";
 import type {
@@ -266,6 +268,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
   const pool = new ImapPool(throttle);
   const smtp = new SmtpPool();
   const listings = new BoundedCache<CachedListing>(LISTING_CACHE_SIZE);
+  const slowTextChecks = new Set<string>();
   const messages = new BoundedCache<ReadMessage>(MESSAGE_CACHE_SIZE);
   const threads = new EmailThreadCache({ count: THREAD_CACHE_COUNT, bytes: THREAD_CACHE_BYTES });
   const threadFiles = new EmailThreadFiles({
@@ -792,6 +795,26 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     } satisfies EmailListPage;
   });
 
+  const cannotSearchText = Effect.fn("EmailService.cannotSearchText")(function* (input: EmailListInput) {
+    const query = input.query?.trim() ?? "";
+    if (query === "" || input.before !== undefined) return false;
+    const kind = textKind(query);
+    const key = `${input.accountId}\n${kind}`;
+    if (slowTextChecks.has(key)) return false;
+    const access = yield* requireAccess(input.accountId);
+    return yield* pool
+      .use(access, (session) => searchesText(session, input.folderPath, kind), input.folderPath)
+      .pipe(
+        Effect.map((searches) => !searches),
+        Effect.catch((error: EmailError) =>
+          Effect.sync(() => {
+            if (error.code === "timeout") slowTextChecks.add(key);
+            return false;
+          }),
+        ),
+      );
+  });
+
   const listPage = Effect.fn("EmailService.listPage")(function* (input: EmailListInput) {
     const generation = listGenerations.get(input.accountId) ?? 0;
     const version = sync.cachedFolders(input.accountId)?.versions[input.folderPath] ?? null;
@@ -809,6 +832,8 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     const key = morePageKey(input);
     if (key !== null && caching() && (listGenerations.get(input.accountId) ?? 0) === generation)
       morePages.set(key, { page, version, at: Date.now() });
+    if (page.messages.length === 0 && (yield* cannotSearchText(input)))
+      return { ...page, unsearchable: true } satisfies ListedPage;
     return page;
   });
 
