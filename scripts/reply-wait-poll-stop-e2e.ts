@@ -29,6 +29,8 @@ mkdirSync(home, { recursive: true });
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
 const { runCauseEffect } = await import("../src/backend/effect-boundary");
+const { workStepKey } = await import("../src/backend/agent/thread-items");
+const { observedQuery, startClaudeAgent } = await import("./claude-agent-harness");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
@@ -195,6 +197,29 @@ process.stdin.on("data", (chunk) => {
 });
 `;
 
+const STAND_IN_CLAUDE = `#!${process.execPath}
+const { randomUUID } = require("node:crypto");
+const write = (message) => process.stdout.write(JSON.stringify({ ...message, uuid: randomUUID(), parent_tool_use_id: null, session_id: sessionId }) + "\\n");
+const args = process.argv.slice(2);
+const sessionId = args[args.indexOf("--session-id") + 1] || randomUUID();
+const step = (id, name, input, content) => {
+  write({ type: "assistant", message: { id: "msg_" + id, type: "message", role: "assistant", model: "claude-opus-5-6", content: [{ type: "tool_use", id, name, input }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } } });
+  write({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content }] } });
+};
+require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  const message = JSON.parse(line);
+  if (message.type === "control_request")
+    return process.stdout.write(JSON.stringify({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: { commands: [], models: [], agents: [], account: {} } } }) + "\\n");
+  if (message.type !== "user") return;
+  step("edit-1", "Edit", { file_path: "/tmp/report.md", old_string: "one", new_string: "two" }, "The file was updated.");
+  step("edit-2", "Edit", { file_path: "/tmp/report.md", old_string: "two", new_string: "three" }, "The file was updated.");
+  step("read-1", "Read", { file_path: "/tmp/journal.md" }, "1 no news");
+  step("read-2", "Read", { file_path: "/tmp/journal.md" }, "1 no news");
+  step("check-1", "mcp__openbot__tool_call", { name: "openbot.history_read", arguments: {} }, "history a");
+  write({ type: "result", subtype: "success", is_error: false, result: "Done.", user_message_uuid: message.uuid, user_message_uuids: [message.uuid], terminal_reason: "completed", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [] });
+});
+`;
+
 interface ToolResultEntry {
   name: string;
   text: string;
@@ -210,6 +235,7 @@ const report: {
   answerNote: string | null;
   ownRequestFollowUpNote: string | null;
   workTurn: { checks: number; notes: number; interrupts: number } | null;
+  claudeSteps: Record<string, string | null> | null;
   earlyReply: { checksBeforeReply: number; checks: number; nextTurnHasReply: boolean } | null;
   passed: boolean;
   error?: string;
@@ -223,6 +249,7 @@ const report: {
   answerNote: null,
   ownRequestFollowUpNote: null,
   workTurn: null,
+  claudeSteps: null,
   earlyReply: null,
   passed: false,
 };
@@ -301,6 +328,29 @@ async function askTeammate(scenario: "WORK" | "EARLY"): Promise<{ agentId: strin
     () => store.activeProviderSession(coordinator.id)?.externalSessionId,
   );
   return { agentId: coordinator.id, threadId };
+}
+
+async function claudeStepKeys(): Promise<Record<string, string | null>> {
+  const executable = join(root, "claude");
+  await writeFile(executable, STAND_IN_CLAUDE, { mode: 0o755 });
+  const agent = startClaudeAgent(
+    { executable, version: "2.1.329", source: "system" },
+    observedQuery(() => {}),
+    { userSetup: false, requestTimeoutMs: 20_000 },
+  );
+  const keys: Record<string, string | null> = {};
+  agent.client.on("notification", ({ method, params }) => {
+    const item = method === "item/completed" ? getRecord(params, "item") : null;
+    const [id, type] = [getString(item, "id"), getString(item, "type")];
+    if (item && id && type === "toolCall") keys[id] = workStepKey({ ...item, type });
+  });
+  try {
+    const threadId = await agent.startThread({ cwd: root, model: "claude-opus-5-6", developerInstructions: "Test." });
+    await agent.runTurn(threadId, "claude-opus-5-6", "Do the steps.");
+  } finally {
+    await agent.stop();
+  }
+  return keys;
 }
 
 function sentNotes(threadId: string): (string | null)[] {
@@ -455,6 +505,12 @@ try {
   report.earlyReply = { checksBeforeReply, checks, nextTurnHasReply: nextInput.includes("EARLY-RESULT") };
   assert.ok(checks < MAX_POLLS, `OpenBot stopped the turn with an early reply after ${checks} checks`);
   assert.ok(report.earlyReply.nextTurnHasReply, "the turn after the stop has no early reply");
+
+  report.claudeSteps = await claudeStepKeys();
+  const { "edit-1": firstEdit, "edit-2": secondEdit, "read-1": firstRead, "read-2": secondRead } = report.claudeSteps;
+  assert.ok(firstEdit && secondEdit && firstEdit !== secondEdit, "two Claude edits of one file count as one step");
+  assert.ok(firstRead && firstRead === secondRead, "a repeated Claude read with the same result counts as new work");
+  assert.equal(report.claudeSteps["check-1"], null, "a Claude reply check counts as work");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

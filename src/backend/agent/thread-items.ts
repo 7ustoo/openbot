@@ -916,6 +916,7 @@ export function toolEvidence(item: ThreadItem): string | null {
 export const REPLY_CHECK_TOOLS: ReadonlySet<string> = new Set(["history_read", "read_agent", "list_agents"]);
 
 const REPLY_CHECK_NAME = new RegExp(`(?<![A-Za-z])(?:${[...REPLY_CHECK_TOOLS].join("|")})(?![A-Za-z_])`, "u");
+const ACP_CHANGE_KINDS: ReadonlySet<string> = new Set(["edit", "delete", "move"]);
 const PROGRESS_NOTE_TOOL =
   /(?<![A-Za-z])(?:report_progress|update_steps|update_plan|write_todos|TodoWrite)(?![A-Za-z_])/u;
 
@@ -936,9 +937,12 @@ export function workStepKey(item: ThreadItem): string | null {
   const names = calledToolNames(item);
   if (!isToolItem(item) || names.some((name) => REPLY_CHECK_NAME.test(name) || PROGRESS_NOTE_TOOL.test(name)))
     return null;
+  const kind = getString(item, "toolKind");
+  const changesFile = item.type === "fileChange" || (kind !== null && ACP_CHANGE_KINDS.has(kind));
+  const call = [...TOOL_CALL_KEYS, "inputDigest"].map((key) => item[key] ?? null);
   const result = resultParts(item).join("\n").replace(/\d+/gu, "");
   return createHash("sha256")
-    .update(JSON.stringify([item.type, names, TOOL_CALL_KEYS.map((key) => item[key] ?? null), result]))
+    .update(JSON.stringify([item.type, names, call, result, changesFile ? item.id : null]))
     .digest("base64url");
 }
 
