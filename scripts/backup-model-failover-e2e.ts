@@ -2422,6 +2422,30 @@ try {
     return { shown };
   });
 
+  await check("leaving a model at a usage limit clears the failed mark, another failure keeps it", async () => {
+    await restart();
+    const failedTurn = (agentId: string) =>
+      service.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agentId)?.turnId;
+    const marks = [];
+    for (const [text, clears] of [
+      ["usage-spent case:left-limit", true],
+      ["plain-stall", false],
+    ] as const) {
+      const agent = await createCodex(`Leaves after ${text}`);
+      const outcome = await send(agent.id, text);
+      assert.equal(outcome.status, "failed", "The message fails.");
+      const turnId = await waitFor("the failed mark", () => failedTurn(agent.id));
+      await runCauseEffect(service.updateAgent({ agentId: agent.id, reasoningEffort: "high" }));
+      assert.equal(failedTurn(agent.id), turnId, "A change that keeps the model keeps the mark.");
+      await runCauseEffect(service.updateAgent({ agentId: agent.id, provider: "claude", model: PRIMARY }));
+      assert.equal(agentOf(agent.id).provider, "claude", "The switch takes effect at once.");
+      const left = failedTurn(agent.id);
+      assert.equal(left, clears ? undefined : turnId, `The mark after "${text}" and a switch.`);
+      marks.push({ text, turnId, left: left ?? null });
+    }
+    return { marks };
+  });
+
   await check("without a backup, partial work waits and continues when the limit ends", async () => {
     await restart();
     const agent = await createCodex("No fallback", { automatic: true, order: [] });
