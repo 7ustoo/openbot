@@ -45,6 +45,8 @@ const REFRESH_MARGIN_MS = 10 * 60_000;
 const REFRESH_CHECK_MS = 60_000;
 const GIT_CREDENTIAL_KEY = "credential.https://github.com.helper";
 const GIT_USE_HTTP_PATH_KEY = "credential.https://github.com.useHttpPath";
+const GIT_HELPER_START = '!f() { test "$1" = get || exit 0';
+const GIT_CONFIG_ENTRIES = /(?:'[^']*'|\\.|[^\s'\\])+/gsu;
 const githubUserSchema = z.object({
   login: z.string().min(1),
   id: z.number(),
@@ -504,7 +506,7 @@ export class GitHubConnectorService {
     const tokenFile = shellQuote(this.#credentialFile().replaceAll("\\", "/"));
     const repositoriesFile = shellQuote(this.#repositoriesFile().replaceAll("\\", "/"));
     const ownersFile = shellQuote(this.#ownersFile().replaceAll("\\", "/"));
-    const inheritedGitConfig = inherited.GIT_CONFIG_PARAMETERS;
+    const inheritedGitConfig = withoutOwnGitConfigParameters(inherited.GIT_CONFIG_PARAMETERS);
     const first = gitConfigCount(inherited.GIT_CONFIG_COUNT);
     const ownGhConfig =
       inherited.GH_CONFIG_DIR === undefined
@@ -515,7 +517,7 @@ export class GitHubConnectorService {
         ? `GIT_CONFIG_COUNT=${first}; export GIT_CONFIG_COUNT`
         : ownGitConfigParameters(inheritedGitConfig);
     const helper = [
-      '!f() { test "$1" = get || exit 0; p=; s=; h=; u=',
+      `${GIT_HELPER_START}; p=; s=; h=; u=`,
       "while IFS='=' read -r k v; do case $k in (path) p=$v;; (protocol) s=$v;; (host) h=$v;; (username) u=$v;; esac; done",
       `t=; test -n "$p" && t=$(awk -F '\\t' -v r="$p" 'BEGIN { sub(/\\/+$/, "", r); sub(/\\.git$/, "", r) } tolower($1) == tolower(r) { print $2; exit }' ${repositoriesFile} 2>/dev/null)`,
       `test -n "$t" || { o=$({ printf 'protocol=%s\\nhost=%s\\n' "$s" "$h"; test -z "$p" || printf 'path=%s\\n' "$p"; test -z "$u" || printf 'username=%s\\n' "$u"; echo; } | (${ownGhConfig}; ${ownGitConfig}; GIT_ASKPASS= SSH_ASKPASS= GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never exec git credential fill) 2>/dev/null) || o=`,
@@ -1351,6 +1353,22 @@ function sameLogin(left: string, right: string): boolean {
 function registerTokenSecrets(tokens: Pick<GitHubTokenSet, "accessToken" | "refreshToken">): void {
   registerSecretValue(tokens.accessToken);
   if (tokens.refreshToken) registerSecretValue(tokens.refreshToken);
+}
+
+function withoutOwnGitConfigParameters(inherited: string | undefined): string | undefined {
+  const entries = inherited?.match(GIT_CONFIG_ENTRIES) ?? [];
+  const reset = gitConfigParameter(GIT_CREDENTIAL_KEY, "");
+  const helperStart = gitConfigParameter(GIT_CREDENTIAL_KEY, GIT_HELPER_START).slice(0, -1);
+  const useHttpPath = gitConfigParameter(GIT_USE_HTTP_PATH_KEY, "true");
+  const own = new Set(
+    entries.flatMap((entry, index) =>
+      entry === reset && entries[index + 1]?.startsWith(helperStart) && entries[index + 2] === useHttpPath
+        ? [index, index + 1, index + 2]
+        : [],
+    ),
+  );
+  if (own.size === 0) return inherited;
+  return entries.filter((_entry, index) => !own.has(index)).join(" ") || undefined;
 }
 
 function ownGitConfigParameters(inherited: string | undefined): string {
