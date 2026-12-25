@@ -111,8 +111,8 @@ export class GitHubBotTokens {
         }),
       );
       if (epoch !== this.#epoch) return;
-      if (response.status === 503) {
-        if (!keepValidTokens) this.#byRepository = new Map();
+      if (response.status === 503 && !keepValidTokens) {
+        this.#byRepository = new Map();
         this.#nextAt = this.#now() + RETRY_MS;
         return;
       }
