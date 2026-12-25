@@ -2295,8 +2295,10 @@ Messages from one teammate to a busy agent keep their send order (#35642). A mes
 into the running turn while an earlier message from the same teammate waits in the same lane
 (`MailboxStore.waitsBehindEarlierMessage`). A later message from that teammate that is not itself a
 held answer releases the teammate's held answers, so the later message does not wait for the other
-teammates. When the waiting answers start in one turn, the earlier queued messages of each answering
-teammate start in the same turn, before its answer (`MailboxStore.repliesToStartWith`).
+teammates. When the waiting answers start in one turn, the earlier queued notices and answers of each
+answering teammate start in the same turn, before its answer (`MailboxStore.repliesToStartWith`). An
+earlier request, or an earlier message for another chat-app message, starts a turn of its own, and the
+teammate's answer starts after it.
 
 Nothing else wakes the requester, so a turn of teammate results that ends with no answer and no
 step stopped the whole team (#7225). Codex ends such a turn as completed. `TurnLifecycle` fails it

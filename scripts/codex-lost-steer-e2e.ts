@@ -588,6 +588,11 @@ try {
     assert.equal(found.queuedBecause, reason, `${name}: wrong reason`);
     assert.equal(Boolean(found.note), Boolean(reason), `${name}: the note does not match the wait`);
     if (name === "request") {
+      const followUp = await sendAs(asker.id, recipient.id, { text: "Follow-up to my request.", expectsReply: false });
+      report.waits.push({ name: "notice behind the sender's own request", ...followUp });
+      assert.equal(followUp.outcome, "queued", "follow-up: it passed the sender's earlier request");
+      assert.equal(followUp.queuedBecause, "behind-earlier-message", "follow-up: wrong reason");
+      assert.ok(followUp.note, "follow-up: the wait has no note");
       await releaseAll();
       report.requestResults = { asker: resultsFor(asker.id), colleague: resultsFor(colleague.id) };
       assert.ok(

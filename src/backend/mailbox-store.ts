@@ -2852,10 +2852,26 @@ export class MailboxStore {
       const reply = this.#requireMessage(candidate.messageId, messages);
       if (!isAnswer(reply) || reply.replyToMessageId !== requestId) continue;
       const earlier = this.#earlierFromSameSender(candidate, queued, messages, startingWith);
-      if (earlier.some((item) => !this.#mayStart(item) || this.#isHeldReply(item, messages))) continue;
+      if (earlier.some((item) => !this.#joinsAnswerTurn(item, message, messages))) continue;
       for (const item of [...earlier, candidate]) startingWith.add(item.id);
     }
     return this.#contexts(queued.filter((candidate) => candidate.id !== next.id && startingWith.has(candidate.id)));
+  }
+
+  #joinsAnswerTurn(
+    delivery: StoredDelivery,
+    answer: StoredMessage,
+    messages: ReadonlyMap<string, StoredMessage>,
+  ): boolean {
+    const message = this.#requireMessage(delivery.messageId, messages);
+    return (
+      message.expectsReply === false &&
+      message.messaging?.linkId === answer.messaging?.linkId &&
+      message.messaging?.platformMessageId === answer.messaging?.platformMessageId &&
+      this.#mayStart(delivery) &&
+      !this.startsAlone(delivery.id) &&
+      !this.#isHeldReply(delivery, messages)
+    );
   }
 
   userMessagesToStartWith(deliveryId: string, commandsStartAlone = false): DeliveryContext[] {
