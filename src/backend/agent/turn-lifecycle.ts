@@ -2525,6 +2525,12 @@ export class TurnLifecycle {
     );
   }
 
+  #completedTaskReports(deliveries: readonly DeliveryContext[]): boolean {
+    return (
+      deliveries.length > 0 && deliveries.every(({ delivery }) => this.#mailbox.isCompletedTaskReport(delivery.id))
+    );
+  }
+
   #continuesOnlyClosedWaits(deliveries: readonly DeliveryContext[]): boolean {
     return (
       deliveries.length > 0 &&
@@ -3231,7 +3237,11 @@ export class TurnLifecycle {
     const callText = mayBecomeNoUpdateCallText(text);
     if (!marker && !noResponse && !lookalike && !callText) return false;
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
-    if (noResponse && selfStartedTurn(this.#runningTurns.get(turnId), deliveries)) return true;
+    if (
+      noResponse &&
+      (selfStartedTurn(this.#runningTurns.get(turnId), deliveries) || this.#completedTaskReports(deliveries))
+    )
+      return true;
     if (!marker && !noResponse && !lookalike) return this.#callTextEndsRun(agentId, threadId, deliveries);
     return (
       (marker || routineRunTurn(deliveries)) &&
@@ -4751,7 +4761,7 @@ export class TurnLifecycle {
     if (selfStartedTurn(running, deliveries)) return isNoResponseRequestedAnswer;
     if (!deliveries.some(({ delivery }) => delivery.sender.kind === "agent")) return null;
     if (this.#answeredEachTeammateRequest(deliveries)) return (text) => hasNoWords(text) || isFillerAnswer(text);
-    if (deliveries.every(({ delivery }) => teammateUpdate(delivery)))
+    if (deliveries.every(({ delivery }) => teammateUpdate(delivery)) || this.#completedTaskReports(deliveries))
       return (text) => hasNoWords(text) || isNoResponseRequestedAnswer(text);
     return hasNoWords;
   }
@@ -6181,7 +6191,7 @@ export class TurnLifecycle {
         !continuation &&
         hiddenAnswer !== undefined &&
         !turnShowsResult &&
-        selfStartedTurn(running, deliveries) &&
+        (selfStartedTurn(running, deliveries) || (this.#completedTaskReports(deliveries) && !requestShowsResult)) &&
         !(laneTaskId !== null && this.#hooks.startedThread(agentId, laneTaskId));
       this.#emitTurnCompleted({
         type: "turn-completed",
