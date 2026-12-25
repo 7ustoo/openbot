@@ -556,6 +556,15 @@ function execute(thread, params, reply) {
       }
     }
     if (current.includes("usage-wait")) return;
+    if (current.includes("followed-limit")) {
+      notify("openbot/model-followed", { from: params.model, to: ${JSON.stringify(OTHER_CODEX_MODEL)} });
+      const refuse = () => {
+        if (!fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(refuse, 25);
+        notify("error", { turnId, willRetry: false, causeCode: "usage_limit", error: { message: "The free model is out of requests for today." } });
+        finish("failed");
+      };
+      return refuse();
+    }
     if (current.includes("own-turn-limit")) {
       item({ type: "agentMessage", id: randomUUID(), phase: "final_answer", text: "Done." });
       finish("completed");
@@ -2545,6 +2554,22 @@ try {
     );
     await runCauseEffect(service.deleteAgent(agent.id));
     return { status: ended.status };
+  });
+
+  await check("a limit on the model that the provider chose keeps the failed mark", async () => {
+    await restart();
+    await rm(heldTurnFile, { force: true });
+    const agent = await createCodex("Follower");
+    const deliveryId = await submit(agent.id, "followed-limit");
+    await waitFor("the agent to follow its provider", () => agentOf(agent.id).model === OTHER_CODEX_MODEL);
+    writeFileSync(heldTurnFile, "release");
+    await waitFor("the message to fail", () => mailbox.getDelivery(deliveryId)?.delivery.status === "failed");
+    const failedTurn = () => service.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agent.id);
+    assert.ok(failedTurn(), "The agent is still on the limited model, so the mark stays.");
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, model: CODEX_MODEL }));
+    assert.equal(failedTurn(), undefined, "Leaving the limited model clears the mark.");
+    await runCauseEffect(service.deleteAgent(agent.id));
+    return { deliveryId };
   });
 
   await check("without a backup, partial work waits and continues when the limit ends", async () => {

@@ -795,6 +795,7 @@ export class TurnLifecycle {
   readonly fileHistory = new ThreadFileHistory(() => this.#store.database);
   readonly #failedTurns = new Map<string, string>();
   readonly #limitFailures = new Map<string, UsageLimitKey & { turnId: string }>();
+  readonly #followedModels = new Map<string, { from: string; to: string }>();
   readonly #observedCompactions = new Map<string, string>();
   readonly #itemTurns = new Map<string, string>();
   readonly #traces = new TurnTraces();
@@ -1231,11 +1232,13 @@ export class TurnLifecycle {
     model: string | null,
     run: RunAccount | undefined,
     startedOn: UsageLimitKey | null | undefined,
+    followed: { from: string; to: string } | undefined,
   ): (UsageLimitKey & { turnId: string }) | null {
     const agent = this.#store.get(agentId);
     if (!agent) return null;
     const { provider, accountId } = run ?? startedOn ?? runAccountOf(agent);
-    return { turnId, provider, accountId, model: model ?? startedOn?.model ?? agent.model };
+    const started = model ?? startedOn?.model ?? agent.model;
+    return { turnId, provider, accountId, model: followed?.from === started ? followed.to : started };
   }
 
   #runsOn(agentId: string, limit: UsageLimitKey): boolean {
@@ -1268,6 +1271,7 @@ export class TurnLifecycle {
     this.fileHistory.clear();
     this.#failedTurns.clear();
     this.#limitFailures.clear();
+    this.#followedModels.clear();
     this.#turnAssociations.clear();
     this.#turnErrors.clear();
     this.#shownTurnErrors.clear();
@@ -3902,6 +3906,7 @@ export class TurnLifecycle {
         const to = getString(params, "to");
         if (!threadId || !agentId || !from || !to || !isAgentModel(to)) return;
         if (this.#conversation.loadedClientFor(threadId) !== source) return;
+        this.#followedModels.set(threadId, { from, to });
         this.#hooks.followProviderModel(agentId, from, to);
         return;
       }
@@ -5112,6 +5117,8 @@ export class TurnLifecycle {
       this.#turnErrors.delete(turnId);
       const failureCause = this.#turnCauses.get(turnId);
       this.#turnCauses.delete(turnId);
+      const followed = this.#followedModels.get(threadId);
+      this.#followedModels.delete(threadId);
       const needsFreshSession = this.#freshSessionTurns.delete(turnId);
       const refusedRequest = this.#refusedRequestTurns.delete(turnId);
       this.#turnRetries.delete(turnId);
@@ -5608,7 +5615,7 @@ export class TurnLifecycle {
       const ownLane = !taskTurn && this.#conversation.channelForThread(snapshot.threadId) === null;
       const limitFailure =
         ownLane && outcome === "failed" && (limited || failureCause === "usage_limit")
-          ? this.#limitFailureOf(agentId, turnId, model, run, running?.startedOn)
+          ? this.#limitFailureOf(agentId, turnId, model, run, running?.startedOn, followed)
           : null;
       const staleLimitFailure = limitFailure !== null && !this.#runsOn(agentId, limitFailure);
       if (ownLane && outcome === "failed" && !staleLimitFailure) {
