@@ -238,7 +238,7 @@ function requestParts(request: readonly string[]): string[] {
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-function laterChatHeading({ reports, replies }: Pick<FinishCheckInput, "reports" | "replies">): string {
+function laterChatHeading({ reports, replies }: Pick<FinishCheckInput, "reports" | "replies">) {
   if (reports?.length) return "The chat after the request and before these results, oldest first.";
   if (replies?.length) return "The chat after the request and before the teammate replies, oldest first.";
   return "The request waited in a queue. The user sent these messages after it, oldest first, and the agent already handled them in an earlier turn.";
