@@ -913,6 +913,35 @@ export function toolEvidence(item: ThreadItem): string | null {
     .digest("base64url");
 }
 
+export const REPLY_CHECK_TOOLS: ReadonlySet<string> = new Set(["history_read", "read_agent", "list_agents"]);
+
+const REPLY_CHECK_NAME = new RegExp(`(?<![A-Za-z])(?:${[...REPLY_CHECK_TOOLS].join("|")})(?![A-Za-z_])`, "u");
+const PROGRESS_NOTE_TOOL =
+  /(?<![A-Za-z])(?:report_progress|update_steps|update_plan|write_todos|TodoWrite)(?![A-Za-z_])/u;
+
+function calledToolNames(item: ThreadItem): string[] {
+  let args = item.arguments;
+  if (isString(args)) {
+    try {
+      args = JSON.parse(args);
+    } catch {
+      args = null;
+    }
+  }
+  const called = isRecord(args) ? [getString(args, "name"), getString(args, "tool")] : [];
+  return [openBotTool(item), getString(item, "tool"), getString(item, "name"), ...called].filter(isString);
+}
+
+export function workStepKey(item: ThreadItem): string | null {
+  const names = calledToolNames(item);
+  if (!isToolItem(item) || names.some((name) => REPLY_CHECK_NAME.test(name) || PROGRESS_NOTE_TOOL.test(name)))
+    return null;
+  const result = resultParts(item).join("\n").replace(/\d+/gu, "");
+  return createHash("sha256")
+    .update(JSON.stringify([item.type, names, TOOL_CALL_KEYS.map((key) => item[key] ?? null), result]))
+    .digest("base64url");
+}
+
 export function toolResultText(
   item: ThreadItem,
   redact: (text: string) => string,

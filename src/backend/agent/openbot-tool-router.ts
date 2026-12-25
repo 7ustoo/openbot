@@ -437,7 +437,7 @@ import { handleStartNewChatTool, type NewChatStart } from "./start-new-chat-tool
 import { PREVIOUS_GAME_FILE_TOOL } from "./studio-history";
 import { keepTeammateApprovals, teammateLimits } from "./teammate-limits";
 import { ANSWER_TEAMMATE_QUESTION_TOOL, type TeammateQuestionRelay } from "./teammate-question-relay";
-import { isDynamicToolCall, providerLabel } from "./thread-items";
+import { isDynamicToolCall, providerLabel, REPLY_CHECK_TOOLS } from "./thread-items";
 import { messageSendIdempotencyKey, toolCallIdempotencyKey } from "./tool-call-idempotency";
 import {
   ANTIGRAVITY_DEFERRED_MCP_NOTE,
@@ -1296,7 +1296,7 @@ export class OpenBotToolRouter {
             params.namespace === "openbot" &&
             !fromSubagent &&
             caller !== undefined &&
-            REPLY_WAIT_POLL_TOOLS.has(params.tool) &&
+            REPLY_CHECK_TOOLS.has(params.tool) &&
             this.#hooks.countReplyWaitPoll(
               caller,
               params.turnId,
@@ -6260,13 +6260,11 @@ interface ToolResult {
   readonly contentItems: readonly { readonly type: string; readonly text?: string }[];
 }
 
-const REPLY_WAIT_POLL_TOOLS: ReadonlySet<string> = new Set(["history_read", "read_agent", "list_agents"]);
-
 const REPLY_COMES_NOTE =
-  "OpenBot gives you the reply when it arrives: in this turn while it runs, or in a new turn. Do the parts that do not need the reply, then end your turn. Do not check the chat, the teammate or files for the reply.";
+  "OpenBot gives you the reply when it arrives, often only in a new turn after this turn ends. Do the parts that do not need the reply, then end your turn. Do not check the chat, the teammate or files for the reply.";
 
 const REPLY_WAIT_POLL_NOTE =
-  "You made this same call several times in this turn while a teammate reply is still open. OpenBot gives you each reply when it arrives, also in a new turn. Do not check again: finish what does not need the reply and end your turn now.";
+  "You made this same call several times in this turn while a teammate reply is still open. OpenBot gives you each reply when it arrives, often only in a new turn after this turn ends. Do not check again: finish what does not need the reply and end your turn now.";
 
 const OWN_CHAT_NOTE_SENT =
   "OpenBot sent the note to your main chat for the user to read. It starts no task and gets no reply. Do not wait. If the person asked for a new task thread there, tell them what to type in your main chat to start it. Otherwise continue the channel work here.";

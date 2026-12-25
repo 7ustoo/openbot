@@ -240,6 +240,7 @@ import {
   toolTraceDetail,
   toolUsage,
   toThreadItem,
+  workStepKey,
 } from "./thread-items";
 import type { SessionStart } from "./thread-lifecycle";
 import { type ToolOutcome, TurnTraces, traceMessage } from "./turn-traces";
@@ -746,8 +747,13 @@ interface SelfStartedOrigins {
 
 interface ReplyWaitPolls {
   readonly mark: string;
-  readonly calls: Map<string, number>;
+  readonly calls: Map<string, { readonly made: number; readonly sinceWork: number }>;
   stopping: boolean;
+}
+
+interface ReplyRequests {
+  readonly ids: Set<string>;
+  readonly workSteps: Set<string>;
 }
 
 export class TurnLifecycle {
@@ -836,7 +842,7 @@ export class TurnLifecycle {
   readonly #quietEndTimers = new Map<string, NodeJS.Timeout>();
   readonly #quietStops = new Set<string>();
   readonly #replyWaitPolls = new WeakMap<RunningTurn, ReplyWaitPolls>();
-  readonly #replyRequests = new WeakMap<RunningTurn, Set<string>>();
+  readonly #replyRequests = new WeakMap<RunningTurn, ReplyRequests>();
   readonly #providerExitTurns = new Map<string, string | null>();
   readonly #skippedWelcomes = new Set<string>();
   readonly #openBotStops = new Map<string, OpenBotStop>();
@@ -4595,9 +4601,20 @@ export class TurnLifecycle {
   trackReplyRequest(agentId: string, turnId: string, messageId: string): void {
     const running = this.#runningTurns.get(turnId);
     if (!running || running.agentId !== agentId) return;
-    const requests = this.#replyRequests.get(running) ?? new Set<string>();
-    requests.add(messageId);
+    const requests = this.#replyRequests.get(running) ?? { ids: new Set<string>(), workSteps: new Set<string>() };
+    requests.ids.add(messageId);
     this.#replyRequests.set(running, requests);
+  }
+
+  #noteWorkStep(running: RunningTurn, item: ThreadItem): void {
+    const requests = this.#replyRequests.get(running);
+    const step = requests && workStepKey(item);
+    if (!step || requests.workSteps.has(step)) return;
+    requests.workSteps.add(step);
+    const polls = this.#replyWaitPolls.get(running);
+    if (!polls) return;
+    const calls = new Map([...polls.calls].map(([call, { made }]) => [call, { made, sinceWork: 0 }]));
+    this.#replyWaitPolls.set(running, { mark: polls.mark, calls, stopping: false });
   }
 
   countReplyWaitPoll(agentId: string, turnId: string, call: string): boolean {
@@ -4609,20 +4626,20 @@ export class TurnLifecycle {
       return false;
     }
     const kept = this.#replyWaitPolls.get(running);
-    const polls = kept?.mark === mark ? kept : { mark, calls: new Map<string, number>(), stopping: false };
-    const count = (polls.calls.get(call) ?? 0) + 1;
-    polls.calls.set(call, count);
+    const polls: ReplyWaitPolls = kept?.mark === mark ? kept : { mark, calls: new Map(), stopping: false };
+    const { made, sinceWork } = polls.calls.get(call) ?? { made: 0, sinceWork: 0 };
+    polls.calls.set(call, { made: made + 1, sinceWork: sinceWork + 1 });
     this.#replyWaitPolls.set(running, polls);
-    if (count >= REPLY_WAIT_STOP_AFTER && !polls.stopping) {
+    if (sinceWork + 1 >= REPLY_WAIT_STOP_AFTER && !polls.stopping) {
       polls.stopping = true;
       this.#endReplyWait(turnId, polls);
     }
-    return count >= REPLY_WAIT_NOTE_AFTER;
+    return made + 1 >= REPLY_WAIT_NOTE_AFTER;
   }
 
   #replyWaitMark(running: RunningTurn, turnId: string): string | null {
     const requests = this.#replyRequests.get(running);
-    const awaited = requests ? this.#mailbox.awaitedReplies(running.agentId, requests) : [];
+    const awaited = requests ? this.#mailbox.requestsWithoutReadReply(running.agentId, requests.ids) : [];
     if (awaited.length === 0) return null;
     const deliveries = this.#mailbox.findDeliveriesByTurn(running.agentId, turnId).map(({ delivery }) => delivery.id);
     return [...awaited, ...deliveries].join("\n");
@@ -6919,10 +6936,11 @@ export class TurnLifecycle {
     if (item.type === "userMessage") this.#retriedAnswers.delete(turnId);
     const usage = completed ? toolUsage(item) : null;
     if (usage) this.#hooks.emitToolUsage({ ...usage, agentId, turnId });
+    const running = this.#runningTurns.get(turnId);
+    if (completed && running) this.#noteWorkStep(running, item);
     if (!completed && item.type !== "userMessage") this.#clearRetryWait(agentId, threadId, turnId);
     if (yield* this.#images.handleItem(agentId, threadId, turnId, item, completed)) return;
     const toolProgress = toolProgressText(item, completed);
-    const running = this.#runningTurns.get(turnId);
     const openTools = running?.openTools;
     let lastToolClosed = false;
     if (openTools && isToolItem(item) && isString(item.id)) {

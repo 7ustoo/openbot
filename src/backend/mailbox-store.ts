@@ -1793,19 +1793,20 @@ export class MailboxStore {
     );
   }
 
-  awaitedReplies(agentId: string, requestIds: ReadonlySet<string>): string[] {
+  requestsWithoutReadReply(agentId: string, requestIds: ReadonlySet<string>): string[] {
     const messages = this.#messagesById();
-    const awaited = this.#state.deliveries.filter(
-      (delivery) =>
+    const open = new Set<string>();
+    for (const delivery of this.#state.deliveries) {
+      const message = messages.get(delivery.messageId);
+      const repliesTo = message?.replyToMessageId;
+      if (repliesTo && delivery.recipientAgentId === agentId && delivery.status === "queued") open.add(repliesTo);
+      if (
         requestIds.has(delivery.messageId) &&
-        this.#awaitsTeammateDelivery(
-          agentId,
-          messages.get(delivery.messageId)?.senderTaskId ?? null,
-          delivery,
-          messages,
-        ),
-    );
-    return [...new Set(awaited.map((delivery) => delivery.messageId))];
+        this.#awaitsTeammateDelivery(agentId, message?.senderTaskId ?? null, delivery, messages)
+      )
+        open.add(delivery.messageId);
+    }
+    return [...requestIds].filter((id) => open.has(id));
   }
 
   teammateStillWorks(agentId: string, taskId: string | null): boolean {
