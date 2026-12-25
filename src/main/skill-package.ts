@@ -200,7 +200,7 @@ function unzipSkill(bytes: Uint8Array, filter: UnzipFileFilter): Record<string, 
 const TOP_LEVEL_VALUE = /^([A-Za-z][\w-]*):[ \t]+(\S.*)$/u;
 const NOT_PLAIN = /^["'|>[{&*!%@`#]/u;
 
-function parsesAsYaml(text: string): boolean {
+export function parsesAsYaml(text: string): boolean {
   try {
     parseYaml(text);
     return true;

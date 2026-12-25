@@ -26,6 +26,7 @@ import {
   isUnsafeArchivePath,
   MAX_BYTES,
   MAX_FILES,
+  parsesAsYaml,
   quotedSkillMarkdown,
   SKILL_FRONTMATTER,
   skillZippable,
@@ -219,10 +220,12 @@ export function githubSkillSource(fetchImpl: GitHubFetch) {
     if (id.length > GITHUB_SKILL_ID_MAX_LENGTH) return null;
     const bytes = yield* raw(address, address.path ? `${address.path}/SKILL.md` : "SKILL.md");
     const text = new TextDecoder("utf-8").decode(bytes);
-    const metadata = yield* Effect.result(
-      sync(() => inspectSkillMarkdown(new TextDecoder("utf-8").decode(quotedSkillMarkdown(bytes) ?? bytes))),
-    );
-    if (Result.isFailure(metadata)) return metadata.failure;
+    const markdown = new TextDecoder("utf-8").decode(quotedSkillMarkdown(bytes) ?? bytes);
+    const metadata = yield* Effect.result(sync(() => inspectSkillMarkdown(markdown)));
+    if (Result.isFailure(metadata))
+      return parsesAsYaml(markdown.match(SKILL_FRONTMATTER)?.[1] ?? "")
+        ? metadata.failure
+        : failure(sourceText("error.skill.frontmatterInvalid"));
     const skill: GithubSkill = {
       id,
       path: address.path,
