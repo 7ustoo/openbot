@@ -9,7 +9,7 @@ import {
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Cause, Clock, Duration, Effect, Schema } from "effect";
-import { type AgentProvider, MissingPiSessionError, RequestTimeoutError } from "../agent-client";
+import { type AgentClient, type AgentProvider, MissingPiSessionError, RequestTimeoutError } from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import { mergeConversationSnapshots } from "../conversation-snapshots";
 import { FIRST_RETENTION_PRUNE_CURSOR, type RetentionPruneCursor } from "../database/retention-pruner";
@@ -119,6 +119,7 @@ export class BootRecovery {
   readonly #lostToProviderExit = new Map<string, string | null>();
   readonly #leftToStart = new Set<string>();
   readonly #unreadableHistory = new Set<string>();
+  readonly #slowCodexClients = new WeakSet<AgentClient>();
   readonly #restartNoticeThreads = new Set<string>();
   #historyCompacted = false;
   #threadEventsCompacted = false;
@@ -740,7 +741,7 @@ export class BootRecovery {
           session.externalSessionId === active?.externalSessionId
             ? this.#providers.historyClientForAgent(agent)
             : this.#providers.clientFor(session.provider);
-        if (!client) continue;
+        if (!client || this.#slowCodexClients.has(client)) continue;
         const historyKey = `${session.provider}:${session.externalSessionId}`;
         if (this.#unreadableHistory.has(historyKey)) continue;
         yield* Effect.gen({ self: this }, function* () {
@@ -748,11 +749,12 @@ export class BootRecovery {
             session.externalSessionId === active?.externalSessionId
               ? yield* this.#threads.threadParams(agent, client, session.externalSessionId).pipe(toBootRecoveryFailed)
               : { threadId: session.externalSessionId };
-          if (!client.readHistory) return;
+          const readHistory = client.readHistory?.bind(client);
+          if (!readHistory) return;
           yield* this.#importSession(
             agent.id,
             session,
-            client.readHistory.bind(client),
+            (request, consume) => readHistory({ ...request, background: true }, consume),
             typeof params.cwd === "string" ? params.cwd : agent.workspacePath,
           );
           yield* recoveryStep(() => this.refreshBackfilledConversation(agent.id, publicThreadId));
@@ -767,6 +769,11 @@ export class BootRecovery {
               }
               if (containsCause(failure, (cause) => cause instanceof RequestTimeoutError)) {
                 logger.warn("A provider history read timed out.", { provider: session.provider, agentId: agent.id });
+                if (client.provider === "codex") this.#slowCodexClients.add(client);
+                return;
+              }
+              if (client.provider === "codex" && !client.running) {
+                logger.warn("Codex stopped during a history read.", { agentId: agent.id });
                 return;
               }
               if (containsCause(failure, (cause) => missingHistory(cause) || isCodexRolloutPending(cause))) return;
