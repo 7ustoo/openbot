@@ -2855,6 +2855,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                     (agent) =>
                       (agent.usageLimitReturn?.provider === limit.provider &&
                         agent.usageLimitReturn.model === limit.model) ||
+                      this.#waitsOnAccount(agent, limit) ||
                       this.#runsLanesOn(agent.id, limit.provider),
                   ),
                 (agent) => Effect.sync(() => this.#drain.scheduleDrain(agent.id)),
@@ -5973,6 +5974,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const changed = !sameAgentModelChoice(chosen(before), chosen(after));
     if (changed) this.#usageLimits.chosen(after.id, usageLimitOf(chosen(after)));
     if (changed || confirmed) this.#lowUsage.chosen(after, chosen(after));
+    if (changed) this.#drain.scheduleDrain(after.id);
   }
 
   #accountPin(
@@ -6764,6 +6766,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ) ||
       this.channels.ownsWaitingWork(agentId)
     );
+  }
+
+  #waitsOnAccount(agent: AgentSummary, { provider, accountId }: UsageLimitKey): boolean {
+    const run = runAccountOf(agent);
+    return run.provider === provider && run.accountId === accountId && this.#hasWaitingWork(agent.id);
   }
 
   #poolMove(agent: AgentSummary): AgentModelChoice | null {
