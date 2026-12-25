@@ -83,6 +83,14 @@ interface TestConnectionCase {
   failures: string[];
 }
 
+interface WaitingSignInCase {
+  name: string;
+  waitsAfterSameSave: boolean;
+  waitsAfterHostChange: boolean;
+  error: string | null;
+  failures: string[];
+}
+
 interface RedirectHostCase {
   name: string;
   steps: {
@@ -107,6 +115,7 @@ const report: {
     | TestConnectionCase
     | UnsignedCase
     | UnusableAnswerCase
+    | WaitingSignInCase
   )[];
   failures: string[];
 } = {
@@ -822,6 +831,45 @@ function checkTestConnection(entry: TestConnectionCase, expected: { here: string
   check(entry, entry.registrations === 0, `a test registered ${entry.registrations} times`);
 }
 
+async function runHostChangeDuringSignIn(): Promise<WaitingSignInCase> {
+  const server = await fakeServer(false);
+  const opened = Promise.withResolvers<void>();
+  const oauth = new McpOAuth({
+    storage: mapStorage(new Map()),
+    openExternal: async () => opened.resolve(),
+    redirectUrl: REDIRECT_URL,
+    signInTimeoutMs: 10_000,
+  });
+  const save = (redirectHost: "127.0.0.1" | "localhost") =>
+    runCauseEffect(
+      oauth.saveSignInApp(server.url, { clientId: "e2e-app", clientSecret: null, scope: "", redirectHost }),
+    );
+  const waits = () => oauth.signInLink(server.url) !== null;
+  try {
+    await save("127.0.0.1");
+    const attempt = probe(oauth, server.url);
+    await opened.promise;
+    await save("127.0.0.1");
+    const waitsAfterSameSave = waits();
+    await save("localhost");
+    const waitsAfterHostChange = waits();
+    oauth.cancelSignIn(server.url);
+    const result: WaitingSignInCase = {
+      name: "sign-in-app-host-change-during-sign-in",
+      waitsAfterSameSave,
+      waitsAfterHostChange,
+      error: (await attempt).error,
+      failures: [],
+    };
+    check(result, waitsAfterSameSave, "a save with the same host ended the sign-in");
+    check(result, !waitsAfterHostChange, "a sign-in with the old host still waits");
+    return result;
+  } finally {
+    await runCauseEffect(oauth.close());
+    await server.close();
+  }
+}
+
 async function runSignInAppRedirectHost(): Promise<RedirectHostCase> {
   const server = await fakeServer(false);
   const records = new Map<string, McpOAuthRecord>();
@@ -1380,6 +1428,7 @@ async function main(): Promise<void> {
     check(fresh, fresh.appStatus === "ready", `the Marketplace app status said ${fresh.appStatus}`);
     report.cases.push(fresh);
     report.cases.push(await runSignInAppRedirectHost());
+    report.cases.push(await runHostChangeDuringSignIn());
   } catch (error) {
     report.failures.push(error instanceof Error ? error.message : String(error));
   }

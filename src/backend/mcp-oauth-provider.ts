@@ -1001,7 +1001,8 @@ export class McpOAuth implements McpOAuthAuthority {
       const defaultScope = microsoftScopeForResource(mcpOAuthServerUrl(key)) ?? "";
       const savedScope = scope || defaultScope;
       const currentScope = record.app?.scope ?? defaultScope;
-      if (!sameScopes(savedScope, currentScope)) this.#cancelAttempts(key);
+      if (!sameScopes(savedScope, currentScope) || app.redirectHost !== record.app?.redirectHost)
+        this.#cancelAttempts(key);
       const signedInScope = record.replacedAppScope ?? currentScope;
       const replacedAppScope = record.tokens && !sameScopes(savedScope, signedInScope) ? signedInScope : undefined;
       yield* this.#options.storage.write(key, { ...record, app: boundApp, replacedAppScope });
