@@ -178,6 +178,7 @@ import {
   AGENT_EXCHANGE_ITEM_TYPE,
   AGENT_MEMORY_APPS,
   AGENT_TASK_LIMIT_DEFAULT,
+  AGENT_WELCOME_ITEM_TYPE,
   type AgentBackupModelChoice,
   type AgentDefaults,
   type AgentModelChoice,
@@ -11247,15 +11248,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     let read = 0;
     const endsLookup = (message: ConversationMessage) => {
       read += 1;
-      const joinedOtherTurn = message.steered === true && message.turnId !== message.id;
       return (
         read > PLAN_LOOKUP_MESSAGES ||
         message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
-        (!joinedOtherTurn && (message.itemType === AGENT_EXCHANGE_ITEM_TYPE || message.author === "user"))
+        this.#startsThreadRequest(message)
       );
     };
     const latest = this.#store.database.findLastConversationMessage(agentId, threadId, endsLookup);
     return latest?.itemType === CONVERSATION_PLAN_ITEM_TYPE ? openPlanStepCount(latest.plan) : 0;
+  }
+
+  #startsThreadRequest(message: ConversationMessage): boolean {
+    const joinedOtherTurn = message.steered === true && message.turnId !== message.id;
+    if (joinedOtherTurn) return false;
+    if (message.itemType !== AGENT_EXCHANGE_ITEM_TYPE)
+      return message.author === "user" && message.source !== "routine" && message.itemType !== AGENT_WELCOME_ITEM_TYPE;
+    if (message.exchange?.direction !== "incoming" || this.#mailbox.isTeammateQuestion(message.id)) return false;
+    if (!message.replyToMessageId) return true;
+    const reply = this.#mailbox.getDelivery(message.id)?.delivery;
+    return reply !== undefined && this.#mailbox.followsUpOwnAnswer(reply);
   }
 
   readonly #startReminderTurn = Effect.fn("AgentService.startReminderTurn")(function* (

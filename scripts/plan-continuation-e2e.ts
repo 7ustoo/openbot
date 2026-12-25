@@ -2401,6 +2401,19 @@ try {
 
   await check("a thread whose turn ended with open plan steps is not called done in the main chat", async () => {
     const lead = await createAgent("Overseer");
+    const keeper = await createAgent("Keykeeper");
+    const stillBlocked = plan({ steps: [], answer: "I am still blocked: I need you to give me the build key." });
+    const signal = current.service.createRoutine(
+      {
+        agentId: lead.id,
+        name: "Key ready",
+        instruction: `Check the build key. ${stillBlocked}`,
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "custom", expression: "0 * * * *" },
+      },
+      { recordConversationEvent: false },
+    );
     const blockedTurn: FakeTurn = {
       steps: [
         ["Gather the files", "completed"],
@@ -2439,12 +2452,36 @@ try {
           takesSteer: true,
         })}`,
       },
+      asked: {
+        title: "Asked build",
+        brief: `${verdicts({ verdict: "user", missing: "The build key of the asked build." })} ${plan({
+          ...blockedTurn,
+          planFirst: true,
+          calls: [
+            {
+              tool: "send_message",
+              arguments: {
+                recipientAgentIds: [keeper.id],
+                text: `Do you have the build key? ${plan({ steps: [], answer: `I have no key. ${stillBlocked}` })}`,
+              },
+            },
+          ],
+        })}`,
+      },
+      woken: {
+        title: "Woken build",
+        brief: `${verdicts({ verdict: "user", missing: "The build key of the woken build." })} ${plan({
+          ...blockedTurn,
+          planFirst: true,
+          calls: [{ tool: "await_event", arguments: { note: "Wait for the key.", routineId: signal.id } }],
+        })}`,
+      },
     };
     const delegated = await send(
       lead.id,
       `Build the releases in threads. ${plan({
         steps: [],
-        answer: "Five threads build them.",
+        answer: "Seven threads build them.",
         calls: Object.values(threads).map((thread) => ({ tool: "start_task", arguments: thread })),
       })}`,
     );
@@ -2461,13 +2498,24 @@ try {
     );
     await writeFile(release, "");
     assert.equal(await settled(joined), "completed");
-    const ids = await waitFor("the five threads to end their turns", () => {
+    const answersIn = (title: string) => {
+      const task = taskOf(title);
+      return task
+        ? current.service.readTask(lead.id, task.id).messages.filter((message) => message.text.startsWith("I am still"))
+        : [];
+    };
+    await waitFor("the thread's answer to the teammate's reply", () => answersIn(threads.asked.title).length > 0);
+    await waitFor("the open wait of the thread", () => current.service.listWaits(lead.id).waits.length === 1);
+    await waitFor("the thread to wait for the event", () => taskOf(threads.woken.title)?.state === "idle");
+    await runCauseEffect(current.service.testRoutine({ agentId: lead.id, routineId: signal.id }));
+    await waitFor("the thread's answer to the event", () => answersIn(threads.woken.title).length > 0);
+    const ids = await waitFor("the seven threads to end their turns", () => {
       const tasks = Object.values(threads).map((thread) => taskOf(thread.title));
       return tasks.every((task) => task?.state === "idle" && task.outcome === "completed")
         ? tasks.map((task) => task?.id ?? "")
         : null;
     });
-    const [blockedId, finishedId, clearedId, droppedId, joinedId] = ids;
+    const [blockedId, finishedId, clearedId, droppedId, joinedId, askedId, wokenId] = ids;
     const dropped = await send(
       lead.id,
       `Forget that plan, the release is cancelled. ${plan({ steps: [], answer: "I stopped the release work." })}`,
@@ -2492,6 +2540,8 @@ try {
       cleared: noteState(threads.cleared.title, clearedId),
       dropped: noteState(threads.dropped.title, droppedId),
       joined: noteState(threads.joined.title, joinedId),
+      asked: noteState(threads.asked.title, askedId),
+      woken: noteState(threads.woken.title, wokenId),
     };
     assert.deepEqual(
       states,
@@ -2501,8 +2551,10 @@ try {
         cleared: "done",
         dropped: "done",
         joined: "ended its turn with 2 open plan steps, not done",
+        asked: "ended its turn with 2 open plan steps, not done",
+        woken: "ended its turn with 2 open plan steps, not done",
       },
-      "The open-thread note names the open plan steps of the blocked and the joined thread only.",
+      "The open-thread note names the open plan steps until a new request, not until a reply or an event.",
     );
     assert.ok(
       text.includes("read its last answer with openbot.history_read"),
