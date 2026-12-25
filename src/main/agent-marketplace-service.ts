@@ -27,6 +27,11 @@ import type { SkillMarketplaceFailure } from "./skill-marketplace-service";
 
 type MarketplaceSource = NonNullable<AgentSummary["marketplaceSource"]>;
 
+interface ProfileUpdate {
+  write: Effect.Effect<AgentSummary, AgentMarketplaceFailure>;
+  restore: Effect.Effect<void>;
+}
+
 interface AgentMarketplaceAuth {
   requestAuthorized<T>(
     path: string,
@@ -64,7 +69,7 @@ interface AgentMarketplaceAgents {
     avatarSeed?: string;
     avatarHue?: MarketplaceAgentDetail["avatarHue"];
   }): Effect.Effect<AgentSummary, AgentLifecycleFailed>;
-  resolveAvatar(agentId: string): { path: string } | null;
+  resolveAvatar(agentId: string): { path: string; mimeType: AvatarImageInput["mimeType"] } | null;
   setAvatar(agentId: string, image: AvatarImageInput | null): Effect.Effect<AgentSummary, AgentLifecycleFailed>;
   createRoutine(
     input: {
@@ -193,6 +198,7 @@ export class AgentMarketplaceService {
       );
       const createdRoutineIds: string[] = [];
       const nextRoutineIds: string[] = [];
+      let restoreProfile: Effect.Effect<void> = Effect.void;
       {
         const outcome = yield* Effect.result(
           Effect.gen({ self: this }, function* () {
@@ -225,9 +231,13 @@ export class AgentMarketplaceService {
               createdRoutineIds.push(created.id);
               nextRoutineIds.push(created.id);
             }
-            agent = existing
-              ? yield* this.updateUnchangedProfile(existing, profile, avatar)
-              : yield* this.agents.setAvatar(agent.id, avatar).pipe(toAgentMarketplaceFailure);
+            if (existing) {
+              const update = yield* this.unchangedProfileUpdate(existing, profile, avatar);
+              restoreProfile = update.restore;
+              agent = yield* update.write;
+            } else {
+              agent = yield* this.agents.setAvatar(agent.id, avatar).pipe(toAgentMarketplaceFailure);
+            }
             const nextSkillIds = new Set(detail.skills.map((skill) => skill.skillId));
             for (const skillId of existing?.marketplaceSource?.skillIds ?? []) {
               if (!nextSkillIds.has(skillId) && !modified.has(skillId))
@@ -256,6 +266,7 @@ export class AgentMarketplaceService {
         if (Result.isFailure(outcome)) {
           const error = outcome.failure.cause;
           if (existing) {
+            yield* restoreProfile;
             yield* Effect.forEach(
               createdRoutineIds,
               (routineId) =>
@@ -319,12 +330,12 @@ export class AgentMarketplaceService {
     );
   });
 
-  private readonly updateUnchangedProfile = Effect.fn("AgentMarketplace.updateUnchangedProfile")(function* (
+  private readonly unchangedProfileUpdate = Effect.fn("AgentMarketplace.unchangedProfileUpdate")(function* (
     this: AgentMarketplaceService,
     installed: AgentSummary,
     listing: AgentMarketplaceProfile,
     avatar: AvatarImageInput | null,
-  ): Effect.fn.Return<AgentSummary, AgentMarketplaceFailure> {
+  ): Effect.fn.Return<ProfileUpdate, AgentMarketplaceFailure> {
     const original = installed.marketplaceSource?.profile ?? listing;
     const picture = yield* this.savedPicture(installed.id);
     const current = this.agents.listAgents().find((agent) => agent.id === installed.id) ?? installed;
@@ -332,25 +343,37 @@ export class AgentMarketplaceService {
       !current.avatarColor &&
       current.avatarSeed === original.avatarSeed &&
       current.avatarHue === original.avatarHue &&
-      (picture === "unreadable" || (picture && sha256(picture)) === original.avatarSha256);
-    const updated = yield* this.agents
-      .updateAgent({
+      (picture === "missing" || (picture && sha256(picture.bytes)) === original.avatarSha256);
+    const writeFields = (from: Omit<AgentMarketplaceProfile, "avatarSha256">) =>
+      this.agents.updateAgent({
         agentId: current.id,
-        ...(current.name === original.name ? { name: listing.name } : {}),
-        ...(current.title === original.title ? { title: listing.title } : {}),
-        ...(current.description === original.description ? { description: listing.description } : {}),
-        ...(unchangedAvatar ? { avatarSeed: listing.avatarSeed, avatarHue: listing.avatarHue } : {}),
-      })
-      .pipe(toAgentMarketplaceFailure);
-    if (!unchangedAvatar) return updated;
-    return yield* this.agents.setAvatar(current.id, avatar).pipe(toAgentMarketplaceFailure);
+        ...(current.name === original.name ? { name: from.name } : {}),
+        ...(current.title === original.title ? { title: from.title } : {}),
+        ...(current.description === original.description ? { description: from.description } : {}),
+        ...(unchangedAvatar ? { avatarSeed: from.avatarSeed, avatarHue: from.avatarHue } : {}),
+      });
+    const writeAvatar = (image: AvatarImageInput | null) => this.agents.setAvatar(current.id, image);
+    const write = unchangedAvatar
+      ? writeFields(listing).pipe(Effect.andThen(writeAvatar(avatar)))
+      : writeFields(listing);
+    const restoreAvatar = unchangedAvatar && picture !== "missing" ? Effect.ignore(writeAvatar(picture)) : Effect.void;
+    return {
+      write: write.pipe(toAgentMarketplaceFailure),
+      restore: Effect.ignore(writeFields(current)).pipe(Effect.andThen(restoreAvatar)),
+    };
   });
 
-  private savedPicture(agentId: string): Effect.Effect<Uint8Array | "unreadable" | null> {
-    return marketplaceSync(() => this.agents.resolveAvatar(agentId)).pipe(
-      Effect.flatMap((file) => (file ? marketplaceIO(() => readFile(file.path)) : Effect.succeed(null))),
-      Effect.catch(() => Effect.succeed("unreadable" as const)),
-    );
+  private savedPicture(agentId: string): Effect.Effect<AvatarImageInput | "missing" | null, AgentMarketplaceFailure> {
+    return Effect.gen({ self: this }, function* () {
+      const file = yield* marketplaceSync(() => this.agents.resolveAvatar(agentId));
+      if (!file) return null;
+      return yield* marketplaceIO(() => readFile(file.path)).pipe(
+        Effect.map((bytes) => ({ mimeType: file.mimeType, bytes: new Uint8Array(bytes) })),
+        Effect.catch((failure) =>
+          isMissingFile(failure.cause) ? Effect.succeed("missing" as const) : Effect.fail(failure),
+        ),
+      );
+    });
   }
 
   private withAbsoluteAvatar<T extends { avatarUrl: string | null; creatorAvatarUrl?: string | null }>(value: T): T {
@@ -371,6 +394,10 @@ function listingProfile(detail: MarketplaceAgentDetail, avatar: AvatarImageInput
     avatarHue: detail.avatarHue,
     avatarSha256: avatar && sha256(avatar.bytes),
   };
+}
+
+function isMissingFile(cause: unknown): boolean {
+  return cause instanceof Error && "code" in cause && cause.code === "ENOENT";
 }
 
 function sha256(bytes: Uint8Array): string {
