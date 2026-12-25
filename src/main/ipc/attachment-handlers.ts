@@ -487,11 +487,13 @@ export function openAttachmentForServer(
         return;
       }
       await runCauseEffect(mailbox.separateBranchFile(input.attachmentId));
+      const own = await runCauseEffect(mailbox.resolveAttachment(input.attachmentId));
+      if (!own) throw new Error(sourceText("error.attachment.unavailable"));
       if (input.action === "reveal") {
-        shell.showItemInFolder(attachment.path);
+        shell.showItemInFolder(own.path);
         return;
       }
-      await openOrRevealPath(attachment.path);
+      await openOrRevealPath(own.path);
     },
     remote: async (target) => {
       const chosenPath =

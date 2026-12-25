@@ -372,6 +372,16 @@ try {
       writeFileSync(revealed, "Another edit");
       assert.equal(await app.readable([original.id, third]), 2, "Show in folder also gives a file of its own.");
 
+      const pair: string[] = [];
+      for (let index = 0; index < 2; index += 1) pair.push(...app.filesOf((await app.branch("answer")).threadId));
+      const start = opened.length;
+      await Promise.all(pair.map((id) => use(id, "open")));
+      const together = opened.slice(start);
+      assert.equal(new Set(together).size, 2, "Two branches that open a file at the same time get two files.");
+      for (const file of together) writeFileSync(file, "Edit");
+      for (const id of pair) assert.ok(together.includes(app.mailbox.attachmentPath(id) ?? ""));
+      assert.equal(await app.readable([original.id, third]), 2);
+
       await use(third, "open");
       const [later] = app.filesOf((await app.branch("answer")).threadId);
       assert.ok(later);
