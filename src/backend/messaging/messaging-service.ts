@@ -1740,7 +1740,8 @@ export class MessagingService {
     }
     const agentId = existing?.agentId ?? this.#orchestrator(live.record) ?? poster;
     if (!agentId) {
-      if (live.record.platform === "whatsapp" && message.authorId !== live.identity.botUserId) return;
+      const ownChat = message.isDirect && message.authorId === live.identity.botUserId;
+      if (live.record.platform === "whatsapp" && !ownChat) return;
       const noAgent =
         live.record.platform === "discord"
           ? "status.messaging.discordNoAgent"
