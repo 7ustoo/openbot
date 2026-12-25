@@ -174,6 +174,14 @@ const assistant = (text) =>
   write({ type: "assistant", message: { id: "msg_" + randomUUID(), type: "message", role: "assistant", model,
     content: [{ type: "text", text }], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } },
     parent_tool_use_id: null, session_id: sessionId, uuid: randomUUID() });
+let retryTimer = null;
+let ignoresStop = false;
+const stopRetries = () => {
+  if (retryTimer === null || ignoresStop) return;
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  result({ subtype: "error_during_execution", is_error: true, terminal_reason: "aborted_streaming", errors: ["Request was aborted."] });
+};
 const turn = (message) => {
   transcript.append(message);
   const input = JSON.stringify(message);
@@ -287,6 +295,35 @@ const turn = (message) => {
       result({ is_error: false, result: "Read the report." });
       setTimeout(refuse, 200);
     }, 200);
+    return;
+  }
+  if (input.includes("starts-dev-server")) {
+    const task = { task_id: "bash-dev-server", task_type: "local_bash", description: "npm run dev" };
+    write({ type: "system", subtype: "task_started", tool_use_id: "toolu_dev_server", ...task, is_backgrounded: true, session_id: sessionId, uuid: randomUUID() });
+    write({ type: "system", subtype: "background_tasks_changed", tasks: [task], session_id: sessionId, uuid: randomUUID() });
+    assistant("The server runs.");
+    result({ is_error: false, result: "The server runs." });
+    return;
+  }
+  if (/connection-(lost|returns)/.test(input) && !input.includes("answers-now") && model === ${JSON.stringify(PRIMARY)}) {
+    ignoresStop = input.includes("ignores-stop");
+    let attempt = 0;
+    const startedAt = clock();
+    const retry = () => {
+      const minutes = (clock() - startedAt) / 60_000;
+      if (input.includes("connection-returns") && minutes >= 8) {
+        if (minutes < 13) return void (retryTimer = setTimeout(retry, 50));
+        retryTimer = null;
+        assistant("The orders are fine.");
+        result({ is_error: false, result: "The orders are fine." });
+        return;
+      }
+      attempt += 1;
+      write({ type: "system", subtype: "api_retry", attempt, max_retries: 1000, retry_delay_ms: 50, error_status: null, error: "unknown",
+        session_id: sessionId, uuid: randomUUID() });
+      retryTimer = setTimeout(retry, 50);
+    };
+    retry();
     return;
   }
   const atLimit = input.includes("usage-exhausted") ||
@@ -415,6 +452,7 @@ process.stdin.on("data", (chunk) => {
       }
       if (message.request?.subtype === "set_model") model = message.request.model ?? model;
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
+      if (message.request?.subtype === "interrupt") stopRetries();
     } else if (message.type === "user" && !taken.has(message.uuid)) {
       taken.add(message.uuid);
       const held = !heldOnce && line.includes("session-holds");
@@ -876,8 +914,10 @@ function startClockControl() {
 function stopClockControl() {
   clockParks = false;
   for (const [handle, timer] of parkedTimers) {
+    const rearmed = realSetTimeout(timer.run, Math.max(0, timer.due - Date.now()));
+    if (!handle.hasRef()) rearmed.unref();
     realClearTimeout(handle);
-    rearmedTimers.set(handle, realSetTimeout(timer.run, Math.max(0, timer.due - Date.now())));
+    rearmedTimers.set(handle, rearmed);
   }
   parkedTimers.clear();
 }
@@ -5205,6 +5245,244 @@ try {
     await restart();
     return { note: receipt.note };
   });
+
+  failing([]);
+  const idleAgents = service
+    .listAgents()
+    .filter(({ id }) => service.listQueue(id).deliveries.every(({ status }) => status === "completed"));
+  for (const { id } of idleAgents.slice(0, 10)) await runCauseEffect(service.deleteAgent(id));
+  const farSchedule = () => ({
+    kind: "daily" as const,
+    time: new Date(Date.now() + 12 * 60 * 60_000).toISOString().slice(11, 16),
+  });
+  const scheduledInChat = (agentId: string, instruction: string) =>
+    service.createRoutine(
+      {
+        agentId,
+        name: instruction,
+        instruction,
+        active: true,
+        timezone: "UTC",
+        schedule: farSchedule(),
+        runIn: "chat",
+      },
+      { legacyChat: true },
+    ).id;
+  const makeDue = (table: string, routineIds: string[]) => {
+    const due = database.connection.prepare(`UPDATE ${table} SET next_run_at = ? WHERE routine_id = ?`);
+    const systemTime = new Date().getTime();
+    for (const [index, id] of routineIds.entries())
+      due.run(new Date(systemTime - (routineIds.length - index) * 1000).toISOString(), id);
+    service.armRoutines();
+  };
+  const connectionRetries = (agentId: string, since: number) =>
+    events
+      .slice(since)
+      .filter((event) => event.type === "turn-progress" && event.agentId === agentId && event.retry !== undefined)
+      .length;
+  const createIdle = async (name: string) => {
+    const agent = await create(name);
+    await waitFor(`the first turn of ${name} to end`, () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    return agent;
+  };
+
+  const runWithLostConnection = async (agentId: string) => {
+    const since = events.length;
+    const before = turns().length;
+    const lost = scheduledInChat(agentId, "connection-lost: check the orders.");
+    const next = scheduledInChat(agentId, "Check the mail.");
+    const runOf = (routineId: string) => service.listRoutineRuns({ agentId, routineId })[0];
+    startClockControl();
+    try {
+      makeDue("projection_routine_triggers", [lost, next]);
+      await waitFor("the first connection retries", () => connectionRetries(agentId, since) >= 2);
+      assert.equal(runOf(lost)?.status, "running", "The run waits for the connection.");
+      assert.equal(runOf(next)?.status, "queued", "The next routine waits for the chat.");
+      const startedAt = Date.now();
+      await advanceClockUntil("the chat to start the next turn", () => turns().length > before + 1, 20 * 60_000);
+      const minutes = (Date.now() - startedAt) / 60_000;
+      await waitFor("both routine runs to end", () =>
+        [lost, next].every((id) => ["failed", "succeeded"].includes(runOf(id)?.status ?? "")),
+      );
+      assert.ok(minutes >= 9 && minutes <= 13, `The run waited about 10 minutes, not ${minutes}.`);
+      return {
+        lost: runOf(lost),
+        next: runOf(next),
+        minutes,
+        ran: turns()
+          .slice(before)
+          .map((turn) => turn.model),
+      };
+    } finally {
+      stopClockControl();
+    }
+  };
+
+  await check("a scheduled run with no connection fails after 10 minutes and frees the chat", async () => {
+    const agent = await createIdle("OfflineAlone");
+    const { lost, next, minutes, ran } = await runWithLostConnection(agent.id);
+    assert.equal(lost?.status, "failed", "The run fails.");
+    assert.equal(lost?.error, sourceText("error.provider.serviceUnreachableTryAgain", { provider: "Claude" }));
+    assert.equal(next?.status, "succeeded", "The next routine runs.");
+    assert.equal(agentOf(agent.id).model, PRIMARY, "The agent stays on its own model.");
+    await restart();
+    return { error: lost?.error, minutes, ran };
+  });
+
+  await check("a scheduled run with no connection finishes on the backup model", async () => {
+    const agent = await withBackup("OfflineMover");
+    const { lost, next, minutes, ran } = await runWithLostConnection(agent.id);
+    assert.equal(lost?.status, "succeeded", `The run finishes on the backup: ${lost?.error}`);
+    assert.equal(next?.status, "succeeded", "The next routine runs.");
+    assert.deepEqual(ran, [PRIMARY, BACKUP, BACKUP], "The backup takes the run and the next routine.");
+    await restart();
+    return { minutes, ran };
+  });
+
+  await check("a scheduled run waits for a slow answer after the connection returns", async () => {
+    const agent = await createIdle("OfflineReturner");
+    const since = events.length;
+    const routine = scheduledInChat(agent.id, "connection-returns: check the orders.");
+    const run = () => service.listRoutineRuns({ agentId: agent.id, routineId: routine })[0];
+    startClockControl();
+    try {
+      makeDue("projection_routine_triggers", [routine]);
+      await waitFor("the first connection retries", () => connectionRetries(agent.id, since) >= 2);
+      const startedAt = Date.now();
+      await advanceClockUntil("the run to end", () => run()?.status !== "running", 20 * 60_000);
+      const minutes = (Date.now() - startedAt) / 60_000;
+      assert.equal(run()?.status, "succeeded", `The run gets its answer: ${run()?.error}`);
+      assert.ok(minutes > 12, `The answer came after the connection limit, not after ${minutes} minutes.`);
+      return { minutes };
+    } finally {
+      stopClockControl();
+      await restart();
+    }
+  });
+
+  await check(
+    "a next-agent step and a channel run of a schedule stop after 10 minutes with no connection",
+    async () => {
+      const [first, second, member] = [
+        await createIdle("OfflineFirst"),
+        await createIdle("OfflineSecond"),
+        await createIdle("OfflineMember"),
+      ];
+      const before = turns().length;
+      const collect = scheduledInChat(first.id, "Collect the orders.");
+      makeDue("projection_routine_triggers", [collect]);
+      const run = await waitFor("the first step to end", () => {
+        const current = service.listRoutineRuns({ agentId: first.id, routineId: collect })[0];
+        return current?.status === "succeeded" ? current : null;
+      });
+      const channelId = await assignChannelWork(member.id, "Offline orders", "Say hello.");
+      await completedChannelTask(channelId);
+      const channelRoutine = service.createChannelRoutine({
+        channelId,
+        name: "Channel orders",
+        instruction: "connection-lost: check the channel orders.",
+        active: true,
+        timezone: "UTC",
+        schedule: farSchedule(),
+      }).id;
+      await restart();
+      startClockControl();
+      try {
+        const handoff = await runCauseEffect(
+          service.enqueueRoutineHandoff({
+            run,
+            agentId: second.id,
+            text: "connection-lost: check the collected orders.",
+            idempotencyKey: randomUUID(),
+          }),
+        );
+        makeDue("projection_channel_routine_triggers", [channelRoutine]);
+        const lostTurns = () =>
+          turns().filter((turn, index) => index >= before && turn.input.includes("connection-lost"));
+        await waitFor("both turns to start", () => lostTurns().length === 2);
+        const startedAt = Date.now();
+        const step = () => mailbox.getDelivery(handoff)?.delivery;
+        const channelRun = () => service.listChannelRoutineRuns({ channelId, routineId: channelRoutine })[0];
+        await advanceClockUntil(
+          "both turns to fail",
+          () => step()?.status === "failed" && channelRun()?.status === "failed",
+          20 * 60_000,
+        );
+        const minutes = (Date.now() - startedAt) / 60_000;
+        assert.ok(minutes >= 9 && minutes <= 13, `The turns waited about 10 minutes, not ${minutes}.`);
+        return { minutes, step: step()?.error, channel: channelRun()?.error };
+      } finally {
+        stopClockControl();
+        await restart();
+      }
+    },
+  );
+
+  for (const ignoresStop of [false, true])
+    await check(
+      ignoresStop
+        ? "the agent learns what stopped when Claude ignores the stop after a lost connection"
+        : "background work of a channel survives a scheduled run with no connection",
+      async () => {
+        const member = await createIdle(ignoresStop ? "OfflineIgnorer" : "OfflineKeeper");
+        const before = turns().length;
+        startClockControl();
+        parkedFromMs = CLOCK_STEP_MS / 3;
+        try {
+          const channelId = await assignChannelWork(member.id, `${member.name} work`, "starts-dev-server");
+          await completedChannelTask(channelId);
+          const routine = service.createChannelRoutine({
+            channelId,
+            name: "Channel orders",
+            instruction: `connection-lost: check the orders.${ignoresStop ? " ignores-stop" : ""}`,
+            active: true,
+            timezone: "UTC",
+            schedule: farSchedule(),
+          }).id;
+          const run = () => service.listChannelRoutineRuns({ channelId, routineId: routine })[0];
+          makeDue("projection_channel_routine_triggers", [routine]);
+          await waitFor("the run to start", () => turns().length === before + 2);
+          await advanceClockUntil("the run to fail", () => run()?.status === "failed", 20 * 60_000);
+          assert.equal(
+            run()?.error,
+            sourceText("error.provider.serviceUnreachableTryAgain", { provider: "Claude" }),
+            "The run shows the lost connection.",
+          );
+          await runCauseEffect(
+            service.channels.command(
+              {
+                channelId,
+                operationId: randomUUID(),
+                type: "send",
+                text: "answers-now: does the server run?",
+                recipientAgentId: member.id,
+                replyToMessageId: null,
+                attachmentDraftIds: [],
+              },
+              { id: "local", name: "Alex" },
+            ),
+          );
+          const [server, lost, next] = await waitFor("the next message to run", () => {
+            const ran = turns().slice(before);
+            return ran.length === 3 ? ran : null;
+          });
+          assert.equal(lost?.pid, server?.pid, "The run uses the process of the background work.");
+          assert.equal(next?.pid === server?.pid, !ignoresStop, "Only an ignored stop closes the process.");
+          assert.equal(next?.input.includes("npm run dev"), ignoresStop, "The agent learns only about stopped work.");
+          assert.ok(
+            next?.input.includes("The user did not stop it."),
+            "The agent learns that OpenBot stopped the run.",
+          );
+          return { sameProcess: next?.pid === server?.pid };
+        } finally {
+          parkedFromMs = PARKED_TIMER_MS;
+          stopClockControl();
+          await restart();
+        }
+      },
+    );
 
   report.passed = true;
 } catch (error) {
