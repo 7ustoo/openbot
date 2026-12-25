@@ -20,6 +20,8 @@ export const messages = {
   "error.provider.acpServerLostEnded": "{provider}의 연결이 끊겨 OpenBot이 프로세스를 종료했습니다.",
   "error.provider.acpModelLimited":
     "{provider}에서 지금 이 모델을 실행할 수 없습니다. 잠시 후 다시 시도하거나 다른 모델을 선택하세요.",
+  "error.provider.acpProviderFailed":
+    "{provider} 쪽에서 오류가 나서 답변이 멈췄어요. 메시지를 다시 보내거나 다른 모델을 선택하세요.",
   "error.provider.acpStopUnfinished": "{provider}가 중지된 턴을 끝내지 않아 OpenBot이 프로세스를 종료했습니다.",
   "error.provider.acpSettingsTimedOut": "{provider}가 제시간에 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
   "error.provider.acpPlanUsedUp":

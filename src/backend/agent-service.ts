@@ -262,7 +262,7 @@ import {
 } from "@openbot/contracts/team-protocol/model-switch-error-v1";
 import type { ProviderAccountsPart } from "@openbot/contracts/team-protocol/provider-accounts-events-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
-import { matchingSourceKeys, sourceText } from "@openbot/i18n/source";
+import { matchingSourceKeys, type SourceMessages, sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
 import { meetCommand } from "@openbot/team-client/meet-transcript";
 import { workflowMediaCreditsOf, workflowMediaProvidersOf } from "@openbot/team-client/workflow-decoding";
@@ -733,6 +733,7 @@ export interface AgentServiceOptions {
   avatarDecoder?: AvatarImageDecoder | null;
   prepareMcpTest?: (config: McpServerConfig) => Effect.Effect<void, unknown>;
   mcpAgentAccess?: (mcpServerId: string, agentId: string | null) => boolean;
+  mcpAgentAccessReadable?: () => boolean;
   usageReportWorkerPath?: string | null;
   conversationSearch?: ConversationSearchHandle;
   hiddenModels?: (provider: AgentProvider) => ReadonlySet<string> | undefined;
@@ -1804,6 +1805,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         onProviderNotBack: (provider) => {
           Effect.runFork(
             this.#boot.reconcileUnresolvedDeliveries({ lostProvider: provider }).pipe(
+              Effect.andThen(Effect.suspend(() => this.#settleChannelsOfLostProvider(provider))),
               Effect.catch((failure) => Effect.sync(() => this.#emitError("delivery_reconcile_failed", failure.cause))),
               Effect.forkIn(this.#scope),
             ),
@@ -3440,6 +3442,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           pendingSince: (agentId, threadId) => this.#threads.runtimeRefreshPendingSince(agentId, threadId),
           waitsForBackground: (agentId, threadId) => this.#threads.runtimeRefreshWaitsForBackground(agentId, threadId),
         },
+        () => options.mcpAgentAccessReadable?.() ?? true,
       ),
       gmailAccounts: (agentId) =>
         this.#mcp.accountTokens(
@@ -6119,6 +6122,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* this.channels.settleAgentDeliveries(agentId).pipe(Effect.catch(reportFailure));
   });
 
+  readonly #settleChannelsOfLostProvider = Effect.fn("AgentService.settleChannelsOfLostProvider")(function* (
+    this: AgentService,
+    provider: AgentProvider,
+  ) {
+    for (const agent of this.#store.list())
+      if (providerForAgent(agent) === provider && !this.#providers.runsOnOwnProcess(agent.id))
+        yield* this.channels.settleAgentDeliveries(agent.id);
+  });
+
   readonly #recoverOrphanedDeliveries = Effect.fn("AgentService.recoverOrphanedDeliveries")(function* (
     this: AgentService,
     lane: DeliveryLane,
@@ -7707,6 +7719,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ? (this.#usageLimits.failureReason(usageLimitOf(left), agent.id) ?? this.#missingSignInText(left.provider))
         : null;
     const failureReason = failure ? redactText(this.#mcp.redact(failure)).trim() : "";
+    const cause = modelSwitchCause(failureReason);
     const note = (email: boolean) => {
       const model = name(joined, email);
       if (held === "spent" && left)
@@ -7728,6 +7741,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           percent: agent.backupModels?.switchAtPercentLeft ?? 0,
           model,
         });
+      if (reason === "provider-error" && cause)
+        return sourceText("status.agent.modelSwitchedForErrorReason", { model, reason: cause });
       return sourceText(MODEL_SWITCH_TEXT[reason], { model });
     };
     const text = note(true);
@@ -12639,6 +12654,24 @@ const MODEL_SWITCH_TEXT = {
   "low-usage-ended": "status.agent.modelReturnedWhenListed",
   "no-backup-ready": "status.agent.modelReturnedWithoutBackup",
 } as const;
+
+const MODEL_SWITCH_CAUSES = [
+  ["error.provider.opencodeOutputLimit", "status.agent.modelSwitchCauseOutputLimit"],
+  ["error.provider.opencodeOutputLimitNoLowerEffort", "status.agent.modelSwitchCauseOutputLimit"],
+  ["error.provider.opencodeOutputLimitEndpoint", "status.agent.modelSwitchCauseOutputLimit"],
+  ["error.provider.opencodeOutputLimitEndpointNoLowerEffort", "status.agent.modelSwitchCauseOutputLimit"],
+  ["error.provider.opencodeContextFull", "status.agent.modelSwitchCauseContextFull"],
+  ["error.agent.turnStalled", "status.agent.modelSwitchCauseStalled"],
+  ["error.provider.acpServerLost", "status.agent.modelSwitchCauseConnectionLost"],
+] as const satisfies readonly (readonly [keyof SourceMessages, keyof SourceMessages])[];
+
+function modelSwitchCause(failure: string): string | null {
+  for (const [failureKey, causeKey] of MODEL_SWITCH_CAUSES) {
+    const values = sourceTextValues(failure, failureKey);
+    if (values) return sourceText(causeKey, { provider: values.provider ?? "" });
+  }
+  return null;
+}
 
 const MODEL_SWITCH_NOTE_REASONS = {
   "usage-limit": "usage-limit",

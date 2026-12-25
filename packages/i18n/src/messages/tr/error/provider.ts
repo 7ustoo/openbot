@@ -20,6 +20,8 @@ export const messages = {
   "error.provider.acpServerLostEnded": "{provider} bağlantısını kaybetti, bu yüzden OpenBot işlemini sonlandırdı.",
   "error.provider.acpModelLimited":
     "{provider} bu modeli şu anda çalıştıramıyor. Biraz sonra yeniden deneyin veya başka bir model seçin.",
+  "error.provider.acpProviderFailed":
+    "{provider} kendi tarafında bir hata verdi, bu yüzden yanıt durdu. Mesajınızı tekrar gönderin veya başka bir model seçin.",
   "error.provider.acpStopUnfinished":
     "{provider} durdurulan bir turu bitirmedi, bu yüzden OpenBot işlemini sonlandırdı.",
   "error.provider.acpSettingsTimedOut": "{provider} zamanında yanıt vermedi. Biraz sonra yeniden deneyin.",

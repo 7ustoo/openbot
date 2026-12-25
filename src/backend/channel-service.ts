@@ -3106,6 +3106,8 @@ export class ChannelService {
       yield* this.complete(channelId, context.delivery.turnId, "completed");
       return;
     }
+    const status = context?.delivery.status;
+    const unexpected = status === undefined || status === "interrupted" || status === "failed";
     yield* channelSync(() =>
       this.store.update(this.store.get(channelId), {
         assignments: [{ ...assignment, state: "interrupted" }],
@@ -3116,6 +3118,7 @@ export class ChannelService {
                   ...task,
                   state: "paused",
                   error: sourceText("error.backend.channelTaskUnconfirmed"),
+                  ...(unexpected ? { unexpectedStop: { revision: task.revision, at: new Date().toISOString() } } : {}),
                 },
               ]
             : [],

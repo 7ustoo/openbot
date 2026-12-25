@@ -21,6 +21,8 @@ export const messages = {
     "{provider} ha perso la connessione, quindi OpenBot ha terminato il suo processo.",
   "error.provider.acpModelLimited":
     "{provider} non può usare questo modello ora. Riprova tra poco o scegli un altro modello.",
+  "error.provider.acpProviderFailed":
+    "{provider} ha avuto un errore dal suo lato, quindi la risposta si è interrotta. Invia di nuovo il messaggio o scegli un altro modello.",
   "error.provider.acpStopUnfinished":
     "{provider} non ha completato un turno interrotto, quindi OpenBot ha terminato il suo processo.",
   "error.provider.acpSettingsTimedOut": "{provider} non ha risposto in tempo. Riprova tra un momento.",

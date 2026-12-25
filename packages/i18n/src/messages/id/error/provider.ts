@@ -20,6 +20,8 @@ export const messages = {
   "error.provider.acpServerLostEnded": "Koneksi {provider} terputus sehingga OpenBot mengakhiri prosesnya.",
   "error.provider.acpModelLimited":
     "{provider} tidak dapat menjalankan model ini saat ini. Coba lagi sebentar lagi, atau pilih model lain.",
+  "error.provider.acpProviderFailed":
+    "Terjadi kesalahan di pihak {provider}, jadi balasannya berhenti. Kirim ulang pesan Anda atau pilih model lain.",
   "error.provider.acpStopUnfinished":
     "{provider} tidak menyelesaikan giliran yang dihentikan sehingga OpenBot mengakhiri prosesnya.",
   "error.provider.acpSettingsTimedOut": "{provider} tidak merespons tepat waktu. Coba lagi sebentar lagi.",
