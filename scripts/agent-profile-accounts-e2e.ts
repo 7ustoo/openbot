@@ -240,6 +240,7 @@ interface ProfileToolBody {
     endpoints: { id: string; name: string; provider: string; models: string[]; message?: string }[];
   };
   updated?: number;
+  taskId?: string;
 }
 
 const report: {
@@ -1106,6 +1107,24 @@ try {
     "With Pool accounts on, a thread runs a model that the agent's account does not have on another account",
     startedThread.success && threadRun.own,
     `${startedThread.text} ${JSON.stringify(threadRun)}`,
+  );
+  const threadTaskId = startedThread.body?.taskId ?? "";
+  agents.setTaskModel({
+    agentId: planned.id,
+    taskId: threadTaskId,
+    model: { provider: "codex", model: OWN_ONLY_MODEL, providerAccountId: second.id },
+  });
+  await runCauseEffect(
+    agents.sendMessage({ agentId: planned.id, taskId: threadTaskId, text: `${THREAD_MARK} Work again.` }),
+  );
+  const threadRuns = await waitFor("the thread to run again", () => {
+    const runs = toolLogs().flatMap(({ thread }) => (thread?.model === OWN_ONLY_MODEL ? [thread] : []));
+    return runs.length > 1 && runs;
+  });
+  pass(
+    "With Pool accounts on, a thread that saved an account without its model runs on the account that has it",
+    threadRuns.every((run) => run.own),
+    JSON.stringify(threadRuns),
   );
   const pooled = await create("Pooled");
   await waitFor("the pooled agent's first turn to end", () => idle(pooled.id));

@@ -161,11 +161,12 @@ export class LaneModels {
   runAgentOn(agent: AgentSummary, choice: AgentBackupModelChoice | null): AgentSummary {
     const own = this.#allowedChoice(agent, choice);
     if (!own) return agent;
-    const target = this.#hooks.account(agent, own);
+    const { providerAccountId: _saved, ...ownModel } = own;
+    const target = { ...ownModel, ...this.#hooks.account(agent, own) };
     const chosen =
       agent.backupModels?.automatic && this.#hooks.held(agent, target)
-        ? (this.#backup(agent, target) ?? { ...own, ...target })
-        : { ...own, ...target };
+        ? (this.#backup(agent, target) ?? target)
+        : target;
     return onModel(agent, chosen, this.#hooks.effort(chosen, chosen.reasoningEffort ?? agent.reasoningEffort));
   }
 
