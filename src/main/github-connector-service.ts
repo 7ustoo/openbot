@@ -910,26 +910,18 @@ export class GitHubConnectorService {
   readonly #repositoryChanged = Effect.fn("GitHubConnector.repositoryChanged")(
     function* (
       this: GitHubConnectorService,
-      repository: { owner: string; name: string } | null,
+      organization: string | null,
+      name: string,
     ): Effect.fn.Return<void, GitHubOperationError, GitHubPlatform> {
       yield* Effect.forEach(
         this.#connectedRecords(),
         (record) =>
           Effect.gen({ self: this }, function* () {
             const runtime = this.#runtime(record.userId);
-            const invalidation = runtime.botTokens.invalidate();
-            const joinsEarlierRenewal = runtime.renewing !== null;
-            yield* this.#renewBotTokens(record.userId).pipe(Effect.catch(() => Effect.void));
+            if (runtime.renewing) yield* Deferred.await(runtime.renewing).pipe(Effect.catch(() => Effect.void));
             if (this.#disposed || this.#runtimes.get(record.userId) !== runtime) return;
-            if (joinsEarlierRenewal && !runtime.botTokens.renewedSince(invalidation))
-              yield* this.#renewBotTokens(record.userId).pipe(Effect.catch(() => Effect.void));
-            if (runtime.botTokens.renewedSince(invalidation) || !repository) return;
-            runtime.botTokens.forget(repository.owner, repository.name);
-            yield* this.#serialize(() =>
-              this.#disposed || this.#runtimes.get(record.userId) !== runtime
-                ? Effect.void
-                : this.#writeRoutingFilesEffect(),
-            );
+            runtime.botTokens.forget(organization ?? record.login, name);
+            yield* this.#renewBotTokens(record.userId, true).pipe(Effect.catch(() => Effect.void));
           }),
         { concurrency: "unbounded", discard: true },
       );
@@ -940,12 +932,13 @@ export class GitHubConnectorService {
   readonly #renewBotTokens = Effect.fn("GitHubConnector.renewBotTokensAdmission")(function* (
     this: GitHubConnectorService,
     userId: number,
+    keepValidTokens = false,
   ) {
     const runtime = this.#runtime(userId);
     if (runtime.renewing) return yield* Deferred.await(runtime.renewing);
     const done = Deferred.makeUnsafe<void, GitHubOperationError>();
     runtime.renewing = done;
-    return yield* this.#runBotTokenRenewal(userId, runtime).pipe(
+    return yield* this.#runBotTokenRenewal(userId, runtime, keepValidTokens).pipe(
       Effect.ensuring(
         Effect.sync(() => {
           if (runtime.renewing === done) runtime.renewing = null;
@@ -959,11 +952,12 @@ export class GitHubConnectorService {
     this: GitHubConnectorService,
     userId: number,
     runtime: AccountRuntime,
+    keepValidTokens: boolean,
   ): Effect.fn.Return<void, GitHubOperationError, GitHubPlatform> {
     const generation = this.#generation;
     const userToken = yield* this.#accessTokenFor(userId);
     if (!userToken) return;
-    if (yield* runtime.botTokens.renew(userToken)) yield* this.#refused(userToken);
+    if (yield* runtime.botTokens.renew(userToken, keepValidTokens)) yield* this.#refused(userToken);
     const current = yield* this.#serialize(() =>
       Effect.gen({ self: this }, function* () {
         if (
@@ -1212,7 +1206,7 @@ export class GitHubConnectorService {
       userToken: () => this.accessToken(),
       repositoryToken: (owner, name) => this.#repositoryToken(owner, name),
       canRead: (owner, name, signal) => this.#canRead(owner, name, signal),
-      repositoryChanged: (repository) => this.#repositoryChanged(repository),
+      repositoryChanged: (organization, name) => this.#repositoryChanged(organization, name),
       refused: (token) => this.#refused(token),
     });
     const attempt5 = yield* Effect.gen({ self: this }, function* () {

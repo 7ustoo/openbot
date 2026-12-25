@@ -43,7 +43,6 @@ export class GitHubBotTokens {
   #nextAt = 0;
   #epoch = 0;
   #invalidations = 0;
-  #renewedFor = 0;
   #failureLogged = false;
 
   constructor(options: GitHubBotTokensOptions) {
@@ -76,14 +75,9 @@ export class GitHubBotTokens {
     return this.#now() >= this.#nextAt;
   }
 
-  invalidate(): number {
+  invalidate(): void {
     this.#nextAt = 0;
     this.#invalidations += 1;
-    return this.#invalidations;
-  }
-
-  renewedSince(invalidation: number): boolean {
-    return this.#renewedFor >= invalidation;
   }
 
   forget(owner: string, name: string): void {
@@ -100,6 +94,7 @@ export class GitHubBotTokens {
   readonly renew = Effect.fn("GitHubBotTokens.renew")(function* (
     this: GitHubBotTokens,
     userToken: string,
+    keepValidTokens = false,
     signal?: AbortSignal,
   ): Effect.fn.Return<boolean, GitHubOperationError> {
     const epoch = this.#epoch;
@@ -117,7 +112,7 @@ export class GitHubBotTokens {
       );
       if (epoch !== this.#epoch) return;
       if (response.status === 503) {
-        this.#byRepository = new Map();
+        if (!keepValidTokens) this.#byRepository = new Map();
         this.#nextAt = this.#now() + RETRY_MS;
         return;
       }
@@ -129,17 +124,21 @@ export class GitHubBotTokens {
       const json = yield* githubCall(() => response.json());
       const answer = yield* githubDecode(() => answerSchema.parse(json));
       if (epoch !== this.#epoch) return;
+      const kept = keepValidTokens ? this.#byRepository : new Map<string, GitHubBotToken>();
       const next = new Map<string, GitHubBotToken>();
       for (const installation of answer.installations) {
         const expiresAt = Date.parse(installation.expiresAt);
         if (!Number.isFinite(expiresAt)) continue;
         registerSecretValue(installation.token);
         for (const repository of installation.repositories) {
-          next.set(repository.toLowerCase(), { token: installation.token, expiresAt });
+          const known = kept.get(repository.toLowerCase());
+          next.set(
+            repository.toLowerCase(),
+            known && known.expiresAt > this.#now() ? known : { token: installation.token, expiresAt },
+          );
         }
       }
       this.#byRepository = next;
-      this.#renewedFor = invalidations;
       this.#owners = new Set(answer.installations.map((installation) => installation.account.toLowerCase()));
       const firstExpiry = Math.min(...[...next.values()].map((entry) => entry.expiresAt));
       this.#nextAt = next.size > 0 ? firstExpiry - RENEW_MARGIN_MS : this.#now() + EMPTY_RETRY_MS;
