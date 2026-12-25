@@ -668,7 +668,9 @@ function createMailbox(serverId: string): EmailMailbox {
         shown = showThreads(items, run);
       }
       cachePlace(cacheKey, shown);
-      const unsearchable = pages.flatMap(({ source, page }) => (page.unsearchable ? [source.accountId] : []));
+      const unsearchable = [
+        ...new Set(pages.flatMap(({ source, page }) => (page.unsearchable ? [source.accountId] : []))),
+      ];
       set({ loading: false, failed: false, updatedAt: Date.now(), ...(mode === "more" ? {} : { unsearchable }) });
       if (mode !== "more") void warmPlaces();
       return "updated";

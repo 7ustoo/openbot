@@ -802,7 +802,14 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     if (slowTextChecks.has(input.accountId)) return false;
     const access = yield* requireAccess(input.accountId);
     return yield* pool
-      .use(access, (session) => searchesText(session, input.folderPath, textKind(query)), input.folderPath)
+      .use(
+        access,
+        (session) =>
+          slowTextChecks.has(input.accountId)
+            ? Effect.succeed(true)
+            : searchesText(session, input.folderPath, textKind(query)),
+        input.folderPath,
+      )
       .pipe(
         Effect.map((searches) => !searches),
         Effect.catch((error: EmailError) =>

@@ -225,6 +225,10 @@ function toItem(summary: EmailThreadSummary): EmailListItem {
   return { ...summary, key: emailKey(summary.accountId, summary.id) };
 }
 
+function unsearchableAccounts(pages: readonly { source: Source; page: EmailListPage }[]): string[] {
+  return [...new Set(pages.flatMap(({ source, page }) => (page.unsearchable ? [source.accountId] : [])))];
+}
+
 function newestFirst(items: Iterable<EmailListItem>): EmailListItem[] {
   const byKey = new Map<string, EmailListItem>();
   for (const item of items) if (!byKey.has(item.key)) byKey.set(item.key, item);
@@ -630,8 +634,7 @@ export function createEmailController(
       cachePlace(cacheKey, shown);
       setData((draft) => {
         draft.loading = false;
-        if (mode !== "more")
-          draft.unsearchable = pages.flatMap(({ source, page }) => (page.unsearchable ? [source.accountId] : []));
+        if (mode !== "more") draft.unsearchable = unsearchableAccounts(pages);
       });
     } catch (error) {
       if (disposed || run !== listRun) return;
