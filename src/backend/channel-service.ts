@@ -237,6 +237,46 @@ export function channelHandoffSenderTaskId(request: ChannelMessage): string | nu
     : null;
 }
 
+interface JoinedChannelRequest {
+  request: ChannelMessage;
+  revision: number;
+}
+
+export interface ChannelHandoffRequest {
+  latest: ChannelMessage;
+  request: ChannelMessage;
+  sinceRevision: number;
+}
+
+export function joinedChannelRequest(
+  store: ChannelStore,
+  channelId: string,
+  message: ChannelMessage,
+): JoinedChannelRequest | null {
+  const joined = "joinedRequest" in message ? message.joinedRequest : null;
+  if (!isDynamicRecord(joined) || !isString(joined.messageId) || typeof joined.revision !== "number") return null;
+  const request = store.message(channelId, joined.messageId);
+  return request && { request, revision: joined.revision };
+}
+
+export function channelHandoffRequest(
+  store: ChannelStore,
+  channelId: string,
+  task: ChannelTask,
+  agentExists: (agentId: string) => boolean,
+): ChannelHandoffRequest | null {
+  for (const id of new Set([task.requestMessageId, ...task.sourceMessageIds.toReversed()])) {
+    const latest = store.message(channelId, id);
+    if (!latest || !channelHandoffSenderAgentId(latest)) continue;
+    const joined = joinedChannelRequest(store, channelId, latest);
+    const requesterId = joined && channelHandoffSenderAgentId(joined.request);
+    return joined && requesterId && agentExists(requesterId)
+      ? { latest, request: joined.request, sinceRevision: joined.revision }
+      : { latest, request: latest, sinceRevision: 0 };
+  }
+  return null;
+}
+
 type AcceptedChannelText = DeliveredChannelText & { sessionId: string };
 
 export class ChannelService {
@@ -1730,6 +1770,17 @@ export class ChannelService {
     return text.length > EARLIER_ANSWER_CHARACTERS ? `${text.slice(0, half)}\n…\n${text.slice(-half)}` : text;
   }
 
+  #joinedRequest(channelId: string, task: ChannelTask, source: ChannelMessage) {
+    const senderId = channelHandoffSenderAgentId(source);
+    if (!senderId) return {};
+    const agentExists = (agentId: string) => this.hooks.agents().some((agent) => agent.id === agentId);
+    const request = channelHandoffRequest(this.store, channelId, task, agentExists)?.request;
+    const requesterId = request ? channelHandoffSenderAgentId(request) : null;
+    return request && requesterId && requesterId !== senderId && agentExists(requesterId)
+      ? { joinedRequest: { messageId: request.id, revision: task.revision + 1 } }
+      : {};
+  }
+
   private memberName(agentId: string): string {
     return this.hooks.agents().find((agent) => agent.id === agentId)?.name ?? agentId;
   }
@@ -2028,7 +2079,9 @@ export class ChannelService {
                       },
                     ],
                     messages: [
-                      ...(source ? [{ ...source, taskId: existing.id }] : []),
+                      ...(source
+                        ? [{ ...source, taskId: existing.id, ...this.#joinedRequest(channelId, existing, source) }]
+                        : []),
                       this.dispatch(channelId, existing.id, lead, "continued", ownerAgentId),
                     ],
                   }),
