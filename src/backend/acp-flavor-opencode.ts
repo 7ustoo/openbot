@@ -216,6 +216,12 @@ function isOpenCodeStorageFailure(error: unknown, pattern = OPENCODE_STORAGE_FAI
   return typeof data.details === "string" && pattern.test(data.details);
 }
 
+const OPENCODE_CONNECTION_CLOSED = /\bwebsocket_connection_limit_reached\b|\bNo response\.create frame\b/u;
+
+function isOpenCodeConnectionClosed(error: unknown, detail: string): boolean {
+  return error instanceof RequestError && error.code === -32603 && OPENCODE_CONNECTION_CLOSED.test(detail);
+}
+
 function isOpenCodeEventTooLarge(error: unknown): boolean {
   return (
     error instanceof RequestError &&
@@ -676,6 +682,12 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
     if (isOpenCodeStorageFailure(error)) {
       logger.warn("OpenCode could not write its session storage.", { detail: redact(detail) });
       return sourceText("error.provider.opencodeStorageFailure");
+    }
+    if (!endpoint && isOpenCodeConnectionClosed(error, detail)) {
+      logger.warn("The model provider closed the OpenCode connection before it answered.", { detail: redact(detail) });
+      return sourceText("error.provider.opencodeConnectionClosed", {
+        detail: shownFailureDetail(detail.replace(/^RequestError:\s*Internal error:\s*/u, "")),
+      });
     }
     if (endpoint && isReasoningEffortRefusal(error)) {
       logger.warn("A custom endpoint refused the reasoning effort.", { detail });
