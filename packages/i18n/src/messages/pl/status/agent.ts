@@ -10,6 +10,8 @@ export const messages = {
   "status.agent.mcpConsentAllowOnceDetail": "Zezwól na to żądanie {name}.",
   "status.agent.mcpConsentAllowAlways": "Zawsze zezwalaj",
   "status.agent.mcpConsentAllowAlwaysDetail": "Zapamiętaj ten dostęp dla przyszłych żądań {name}.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail":
+    "Nie pytaj więcej o to narzędzie. Inne narzędzia {name} mogą nadal pytać.",
   "status.agent.mcpConsentDecline": "Nie zezwalaj",
   "status.agent.mcpConsentDeclineDetail": "Dostęp pozostaje zablokowany.",
   "status.agent.claudeWriteOutside":
@@ -60,6 +62,12 @@ export const messages = {
   "status.agent.routineActionOpen": "Otwórz rutynę",
   "status.agent.routineActionResume": "Włącz ponownie",
   "status.agent.modelSwitchedForError": "Błąd dostawcy. Przełączono na {model}.",
+  "status.agent.modelSwitchedForErrorReason": "Przełączono na {model} po błędzie dostawcy: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "Odpowiedź modelu trzy razy przekroczyła jego limit wyjścia.",
+  "status.agent.modelSwitchCauseContextFull":
+    "Ten czat wypełnił okno kontekstu modelu, więc model nie miał już miejsca na odpowiedź.",
+  "status.agent.modelSwitchCauseStalled": "{provider} przestał odpowiadać.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} utracił połączenie.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} zakończył turę bez odpowiedzi. Przełączono na {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} nie ma już kredytów. Przełączono na {model}. Aby znowu go używać, dodaj kredyty, a potem go wybierz.",
@@ -136,6 +144,8 @@ export const messages = {
     "Przenieś {agents} do profilu przeglądarki {profile}. Otrzymają jego logowania i pliki cookie. Ich otwarte karty zostaną zamknięte.",
   "status.agent.commitCoAuthorOff": "Przestań dodawać OpenBot jako współautora commitów wszystkich agentów.",
   "status.agent.commitCoAuthorOn": "Znowu dodawaj OpenBot jako współautora commitów wszystkich agentów.",
+  "status.agent.whatsappReadOnly":
+    "Ustaw {place} na tylko odczyt na numerze WhatsApp {number}. OpenBot nadal to czyta, ale nie publikuje już i nie odpowiada w tym miejscu.",
   "status.agent.browserProfileNew":
     "Utwórz nowy profil przeglądarki {profile} i przenieś do niego {agents}. Nie ma w nim logowań. Ich otwarte karty zostaną zamknięte.",
   "status.agent.browserProfileShared":
@@ -228,6 +238,10 @@ export const messages = {
   "status.agent.agentResponseReviewing": "Sprawdzam odpowiedź drugiego agenta…",
   "status.agent.commandRunningUnnamed": "Uruchamianie polecenia…",
   "status.agent.toolStepWorking": "Wykonuję kolejny krok z użyciem narzędzia…",
+  "status.agent.toolsFinding": "Szukanie odpowiedniego narzędzia…",
+  "status.agent.toolsReading": "Czytanie, jak używać narzędzi…",
+  "status.agent.toolUsing": "Używanie narzędzia „{tool}”…",
+  "status.agent.appToolUsing": "Używanie „{tool}” w {app}…",
   "status.agent.webSearching": "Szukanie w internecie: „{query}”…",
   "status.agent.urlFetching": "Otwieranie {host}…",
   "status.agent.fileReading": "Czytanie pliku {name}…",

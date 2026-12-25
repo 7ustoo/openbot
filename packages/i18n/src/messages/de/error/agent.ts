@@ -110,6 +110,8 @@ export const messages = {
     "Das Modell „{model}“ unterstützt den Denkaufwand „{effort}“ nicht. Unterstützte Stufen: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     "Das Modell „{model}“ hat keine Einstellung für den Denkaufwand. Du kannst ihn deshalb nicht ändern.",
+  "error.agent.reasoningEffortsPending":
+    "OpenBot hat die Denkaufwand-Stufen des Modells „{model}“ noch nicht gelesen. Stelle jetzt nur das Modell ein und stelle den Denkaufwand in einigen Minuten erneut ein.",
   "error.agent.providerNotConnected":
     "{provider} ist nicht verbunden. Verbinde es unter Servereinstellungen → Anbieter.",
   "error.agent.noStartingModelInSettings":
@@ -298,6 +300,8 @@ export const messages = {
   "error.agent.creditMediaNotSaved": "Die Datei wurde erstellt, aber OpenBot konnte sie nicht im Chat speichern.",
   "error.agent.mcpToolDeclined":
     "Der Benutzer hat diesen MCP-Toolaufruf nicht erlaubt. Das Tool wurde nicht ausgeführt.",
+  "error.agent.mcpServerNotForAgent":
+    "Die App {name} ist für diesen Agenten nicht aktiviert. Der Benutzer kann die Agenten, die sie verwenden können, in Marktplatz, Apps, {name}, Agenten auswählen.",
   "error.agent.screenCaptureWindowMissing":
     "Dieses Fenster ist gerade nicht geöffnet. Rufe list_capture_sources auf, um die aktuellen Fenster-IDs zu erhalten.",
   "error.agent.screenCaptureDisplayMissing":

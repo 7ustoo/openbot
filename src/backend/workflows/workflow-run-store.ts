@@ -6,6 +6,7 @@ import {
   WORKFLOW_NODE_KINDS,
   WORKFLOW_RUN_SOURCES,
   WORKFLOW_RUN_STATUSES,
+  WORKFLOW_STEP_NAME_FIELD,
   WORKFLOW_STEP_STATUSES,
   type WorkflowBranch,
   type WorkflowFields,
@@ -47,6 +48,7 @@ export interface StoredWorkflowRun extends WorkflowRun {
 export interface StoredWorkflowStep extends WorkflowStep {
   kind: WorkflowNodeKind;
   input: string;
+  name: string | null;
   settings: WorkflowFields | null;
   sources: readonly WorkflowStepSource[] | null;
   deliveryId: string | null;
@@ -119,6 +121,7 @@ export interface NewWorkflowStep {
   agentId: string | null;
   status: WorkflowStepStatus;
   input: string;
+  name?: string | null;
   settings?: WorkflowFields | null;
   sources?: readonly WorkflowStepSource[] | null;
   output?: string | null;
@@ -239,6 +242,13 @@ export class WorkflowRunStore {
   run(runId: string): StoredWorkflowRun | null {
     const row = databaseRow(this.#database.connection.prepare(`${RUN_SELECT} WHERE run_id = ?`).get(runId));
     return row ? strictRun(row) : null;
+  }
+
+  savedGraph(runId: string): WorkflowGraph | null {
+    const row = databaseRow(
+      this.#database.connection.prepare("SELECT graph_json FROM workflow_runs WHERE run_id = ?").get(runId),
+    );
+    return row ? runGraph(row) : null;
   }
 
   handoffSource(runId: string): WorkflowRunSource | null {
@@ -468,7 +478,7 @@ export class WorkflowRunStore {
         input.agentId,
         input.status,
         input.input,
-        input.settings ? JSON.stringify(input.settings) : null,
+        input.settings ? namedSettingsJson(input.settings, input.name ?? null) : null,
         input.sources ? JSON.stringify(input.sources) : null,
         input.output ?? null,
         input.branch ?? null,
@@ -485,11 +495,11 @@ export class WorkflowRunStore {
   }
 
   recordUsedSettings(stepId: string, used: WorkflowFields): void {
-    const settings = this.step(stepId)?.settings;
-    if (!settings) return;
+    const step = this.step(stepId);
+    if (!step?.settings) return;
     this.#database.connection
       .prepare("UPDATE workflow_steps SET settings_json = ? WHERE step_id = ?")
-      .run(JSON.stringify({ ...settings, ...used }), stepId);
+      .run(namedSettingsJson({ ...step.settings, ...used }, step.name), stepId);
   }
 
   attachDelivery(stepId: string, deliveryId: string, now = new Date()): void {
@@ -730,6 +740,17 @@ function jsonColumn<T>(row: DynamicRecord, column: string, valid: (value: unknow
   return value;
 }
 
+function namedSettingsJson(settings: WorkflowFields, name: string | null): string {
+  return JSON.stringify(name === null ? settings : { ...settings, [WORKFLOW_STEP_NAME_FIELD]: name });
+}
+
+function namedSettings(row: DynamicRecord): Pick<StoredWorkflowStep, "name" | "settings"> {
+  const saved = jsonColumn(row, "settings_json", isWorkflowFields);
+  if (!saved) return { name: null, settings: null };
+  const { [WORKFLOW_STEP_NAME_FIELD]: name, ...settings } = saved;
+  return { name: typeof name === "string" ? name : null, settings };
+}
+
 function toStep(row: DynamicRecord): StoredWorkflowStep {
   const branch = row.branch;
   return {
@@ -744,7 +765,7 @@ function toStep(row: DynamicRecord): StoredWorkflowStep {
     deliveryId: optionalStringColumn(row, "delivery_id"),
     turnId: optionalStringColumn(row, "turn_id"),
     input: requiredStringColumn(row, "input"),
-    settings: jsonColumn(row, "settings_json", isWorkflowFields),
+    ...namedSettings(row),
     sources: jsonColumn(row, "sources_json", isWorkflowStepSources),
     output: optionalStringColumn(row, "output"),
     branch: isOneOf(WORKFLOW_BRANCHES, branch) ? branch : null,

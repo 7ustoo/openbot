@@ -1095,7 +1095,7 @@ export function createComputerUseHighlightWindow(bounds: Rectangle): BrowserWind
     hasShadow: false,
     skipTaskbar: true,
     acceptFirstMouse: false,
-    type: "panel",
+    type: process.platform === "linux" ? "notification" : "panel",
     backgroundColor: "#00000000",
     webPreferences: {
       preload: join(__dirname, "../preload/index.cjs"),

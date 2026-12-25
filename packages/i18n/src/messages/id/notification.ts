@@ -19,6 +19,7 @@ export const messages = {
   "notification.workflowOutput": "Ada hasil baru dari alur kerja.",
   "notification.workflowFailed": "Alur kerja gagal. Buka untuk melihat alasannya.",
   "notification.failed": "Berhenti karena kesalahan.",
+  "notification.workStopped": "Pekerjaan berhenti sebelum selesai. Lanjutkan atau alihkan ke anggota lain.",
   "notification.subagentFailed": "Subagen berhenti karena kesalahan.",
   "notification.subagentFailedFor": "Subagen berhenti karena kesalahan: {task}",
   "notification.channelTitle": "{agent} di {channel}",

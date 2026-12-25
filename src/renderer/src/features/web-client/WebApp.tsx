@@ -57,6 +57,7 @@ import { AnalyticsConsentRow, ConsentNotice } from "../onboarding/AnalyticsConse
 import { createOnboardingTeam, onboardingSessionSeed } from "../onboarding/onboarding-avatars";
 import { SignInScene } from "../onboarding/SignInScene";
 import { keepLoadedSchedules } from "../schedule/schedule-cache";
+import { connectionBarToastOffset } from "../servers/connection-bar";
 import { deleteRemoteWorkspaceFrames } from "../servers/remote-workspace-frame";
 import { clearServerLastOnline } from "../servers/server-last-online";
 import { keepUsageReports } from "../usage/usage-report-cache";
@@ -701,7 +702,11 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       <ChatChartProvider>
         <NotificationObserver onShown={reportNotification}>
           <div class="web-app">
-            <Toaster onToastShown={reportNotification} />
+            <Toaster
+              offset={connectionBarToastOffset()}
+              mobileOffset={connectionBarToastOffset()}
+              onToastShown={reportNotification}
+            />
             <Show when={state.loaded && phoneAppShown()}>
               <WebPhoneAppScreen variant={variant} onContinue={() => setPhoneAppShown(false)} />
             </Show>

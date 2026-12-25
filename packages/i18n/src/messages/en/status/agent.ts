@@ -16,6 +16,7 @@ export const messages = defineMessages("status.agent", {
   "status.agent.mcpConsentAllowOnceDetail": "Allow this {name} request.",
   "status.agent.mcpConsentAllowAlways": "Always allow",
   "status.agent.mcpConsentAllowAlwaysDetail": "Remember this access for future {name} requests.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail": "Don't ask again for this tool. Other {name} tools can still ask.",
   "status.agent.mcpConsentDecline": "Don't allow",
   "status.agent.mcpConsentDeclineDetail": "Keep access blocked.",
   "status.agent.planApprovalHeader": "Plan approval",
@@ -67,6 +68,12 @@ export const messages = defineMessages("status.agent", {
   "status.agent.routineActionOpen": "Open routine",
   "status.agent.routineActionResume": "Turn on again",
   "status.agent.modelSwitchedForError": "Provider error. Switched to {model}.",
+  "status.agent.modelSwitchedForErrorReason": "Switched to {model} after a provider error: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "The model's reply was longer than its output limit three times.",
+  "status.agent.modelSwitchCauseContextFull":
+    "This chat filled the model's context window, so the model had no room left to answer.",
+  "status.agent.modelSwitchCauseStalled": "{provider} stopped responding.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} lost its connection.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} ended the turn with no answer. Switched to {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} has no credits left. Switched to {model}. To use it again, add credits and then select it.",
@@ -145,6 +152,8 @@ export const messages = defineMessages("status.agent", {
     "Move {agents} to the browser profile {profile}. They get its sign-ins and cookies. Their open tabs close.",
   "status.agent.commitCoAuthorOff": "Stop adding OpenBot as a co-author to the commits of all agents.",
   "status.agent.commitCoAuthorOn": "Add OpenBot as a co-author to the commits of all agents again.",
+  "status.agent.whatsappReadOnly":
+    "Make {place} read only on the WhatsApp number {number}. OpenBot keeps reading it, but no longer posts or answers there.",
   "status.agent.browserProfileNew":
     "Make the new browser profile {profile} and move {agents} to it. It has no sign-ins. Their open tabs close.",
   "status.agent.browserProfileShared":
@@ -300,6 +309,10 @@ export const messages = defineMessages("status.agent", {
   "status.agent.agentResponseReviewing": "Reviewing the other agent’s response…",
   "status.agent.commandRunningUnnamed": "Running a command…",
   "status.agent.toolStepWorking": "Working through the next tool-assisted step…",
+  "status.agent.toolsFinding": "Looking for the right tool…",
+  "status.agent.toolsReading": "Reading how to use the tools…",
+  "status.agent.toolUsing": "Using the tool “{tool}”…",
+  "status.agent.appToolUsing": "Using “{tool}” in {app}…",
   "status.agent.webSearching": "Searching the web for “{query}”…",
   "status.agent.urlFetching": "Visiting {host}…",
   "status.agent.fileReading": "Reading the file {name}…",

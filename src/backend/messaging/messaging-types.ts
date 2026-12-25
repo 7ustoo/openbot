@@ -228,7 +228,12 @@ export interface MessagingAdapter {
     target: MessageTarget,
     files: MessagingAnswerFile[],
   ): Effect.Effect<
-    { skipped: string[]; firstId: string | null; skipReasons?: readonly SkippedUpload[] },
+    {
+      skipped: string[];
+      firstId: string | null;
+      skipReasons?: readonly SkippedUpload[];
+      failures?: readonly MessagingAdapterError[];
+    },
     MessagingAdapterError
   >;
   postFileWithText?(
@@ -249,6 +254,7 @@ export interface MessagingAdapter {
     filter?: HistoryFilter,
   ): Effect.Effect<RecentMessages, MessagingAdapterError>;
   download(file: InboundFile, destination: string, maxBytes: number): Effect.Effect<void, MessagingAdapterError>;
+  completeFiles?(files: readonly InboundFile[]): Effect.Effect<InboundFile[]>;
   messageWithFiles?(messageId: string): Effect.Effect<ContextEntry | null, MessagingAdapterError>;
   authorName(userId: string): Effect.Effect<string, MessagingAdapterError>;
   placeName(platformChannelId: string): Effect.Effect<string, MessagingAdapterError>;
@@ -344,6 +350,10 @@ export const WhatsAppSentIds = Context.Reference<string[] | null>("openbot/Whats
   defaultValue: () => null,
 });
 
+export const WhatsAppPostWaitsForConnection = Context.Reference<boolean>("openbot/WhatsAppPostWaitsForConnection", {
+  defaultValue: () => true,
+});
+
 export const WhatsAppPostNeedsConfirmation = Context.Reference<boolean>("openbot/WhatsAppPostNeedsConfirmation", {
   defaultValue: () => false,
 });
@@ -385,6 +395,15 @@ export class WhatsAppRefusedError extends Error {
     super(`WhatsApp refused the message: ${errorCode}`);
     this.name = "WhatsAppRefusedError";
     this.code = `whatsapp_${errorCode}`;
+  }
+}
+
+export class WhatsAppPostNotSent extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.name = "WhatsAppPostNotSent";
+    this.code = code;
   }
 }
 

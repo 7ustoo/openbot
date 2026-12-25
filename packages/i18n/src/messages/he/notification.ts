@@ -23,6 +23,7 @@ export const messages = {
   "notification.workflowOutput": "יש תוצאה חדשה בתהליך עבודה.",
   "notification.workflowFailed": "תהליך העבודה נכשל. אפשר לפתוח אותו כדי לראות מדוע.",
   "notification.failed": "נעצר עקב שגיאה.",
+  "notification.workStopped": "העבודה נעצרה לפני שהסתיימה. אפשר להמשיך או להקצות אותה מחדש.",
   "notification.subagentFailed": "תת-סוכן נעצר עקב שגיאה.",
   "notification.subagentFailedFor": "תת-סוכן נעצר עקב שגיאה: {task}",
   "notification.channelTitle": "{agent} ב{channel}",

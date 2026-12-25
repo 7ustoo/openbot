@@ -104,6 +104,8 @@ export const messages = {
     "Le modèle « {model} » ne prend pas en charge l’effort de raisonnement « {effort} ». Efforts pris en charge : {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     "Le modèle « {model} » n’a pas de réglage d’effort de raisonnement : vous ne pouvez pas le modifier.",
+  "error.agent.reasoningEffortsPending":
+    "OpenBot n’a pas encore lu les efforts de raisonnement du modèle « {model} ». Définissez maintenant le modèle sans effort, puis définissez à nouveau l’effort dans quelques minutes.",
   "error.agent.providerNotConnected":
     "{provider} n’est pas connecté. Connectez-le dans Réglages du serveur → Fournisseurs.",
   "error.agent.noStartingModelInSettings":
@@ -284,6 +286,8 @@ export const messages = {
   "error.agent.creditMediaDeclined": "L’utilisateur n’a pas autorisé cette génération. Aucun crédit n’a été dépensé.",
   "error.agent.creditMediaNotSaved": "Le fichier a été créé, mais OpenBot n’a pas pu l’enregistrer dans le chat.",
   "error.agent.mcpToolDeclined": "L’utilisateur n’a pas autorisé cet appel d’outil MCP. L’outil n’a pas été exécuté.",
+  "error.agent.mcpServerNotForAgent":
+    "L’app {name} n’est pas activée pour cet agent. L’utilisateur peut choisir les agents qui peuvent l’utiliser dans Marketplace, Apps, {name}, Agents.",
   "error.agent.screenCaptureWindowMissing":
     "Cette fenêtre n’est pas ouverte. Appelez list_capture_sources pour obtenir les identifiants actuels des fenêtres.",
   "error.agent.screenCaptureDisplayMissing":

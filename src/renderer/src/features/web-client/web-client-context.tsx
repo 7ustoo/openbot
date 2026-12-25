@@ -176,6 +176,7 @@ const OPEN_CHAT_RETAINED_MESSAGES = LATEST_PAGE_SIZE * 3;
 const PRELOADED_AGENTS = 3;
 const PRELOAD_CONCURRENCY = 2;
 const EVENT_READS_INTERVAL_MS = 1_000;
+const UNSYNCED_AGENTS_LIMIT_MS = 120_000;
 
 function trimToLatestPage(conversation: WebConversation): void {
   const page = conversation.page;
@@ -238,7 +239,9 @@ interface WebWorkspaceState {
   hostedStart: HostedServerStart | null;
   connectionError: UserErrorDetails | null;
   hostOffline: boolean;
+  hostConnected: boolean;
   otherTab: boolean;
+  identityChange: { hostId: string; publicKey: string } | null;
   recovery: RemoteRecoveryStatus | null;
   workspaceLoaded: boolean;
   synced: boolean;
@@ -249,6 +252,7 @@ interface WebWorkspaceState {
   hostRestart: { state: "waiting" | "restarting"; version: string | null } | null;
   restartReady: boolean;
   hostStates: Record<string, WebHostState>;
+  connectionSequences: Record<string, number>;
   incompatibility: {
     hostId: string;
     code: WebHostIncompatibleError["code"];
@@ -372,7 +376,9 @@ export function createWebWorkspace(
     hostedStart: null,
     connectionError: null,
     hostOffline: false,
+    hostConnected: false,
     otherTab: false,
+    identityChange: null,
     recovery: null,
     workspaceLoaded: false,
     synced: false,
@@ -383,6 +389,7 @@ export function createWebWorkspace(
     hostRestart: null,
     restartReady: false,
     hostStates: {},
+    connectionSequences: {},
     incompatibility: null,
     hostsLoaded: cachedHosts.length > 0,
     hostsLoading: false,
@@ -674,6 +681,7 @@ export function createWebWorkspace(
         setState((draft) => {
           if (update.state !== "online") draft.status = update.state;
           draft.restartReady = update.state === "online" && restartCapable;
+          draft.hostConnected = update.state === "online";
           if (update.state !== "online") syncedAt = 0;
           if (update.hostOffline) draft.hostOffline = true;
           else if (update.state !== "connecting") draft.hostOffline = false;
@@ -1237,8 +1245,43 @@ export function createWebWorkspace(
       if (draft.presence) draft.presence = presenceWithChatColors(draft.presence, colors.members);
     });
   }
+  let unsyncedAgents: { generation: number; until: number; agents: ClientAgentSummary[] } | null = null;
+  function currentUnsyncedAgents(): ClientAgentSummary[] {
+    if (!unsyncedAgents || unsyncedAgents.generation !== generation || Date.now() > unsyncedAgents.until) return [];
+    return unsyncedAgents.agents;
+  }
+  function keepUntilSynced(profiles: ClientAgentSummary[]): void {
+    const known = new Set(state.agents.map((agent) => agent.id));
+    const added = splitProfiles(profiles).agents.filter((agent) => !known.has(agent.id));
+    if (!added.length) return;
+    unsyncedAgents = {
+      generation,
+      until: Date.now() + UNSYNCED_AGENTS_LIMIT_MS,
+      agents: [...added, ...currentUnsyncedAgents()],
+    };
+    setState((draft) => {
+      draft.agents = [...added, ...draft.agents];
+    });
+  }
+  function forgetUnsyncedAgents(ids: ReadonlySet<string>): ClientAgentSummary[] {
+    const agents = currentUnsyncedAgents().filter((agent) => !ids.has(agent.id));
+    unsyncedAgents = unsyncedAgents && agents.length ? { ...unsyncedAgents, agents } : null;
+    return agents;
+  }
+  async function reopenSyncedAgent(id: string): Promise<void> {
+    const current = generation;
+    runtime.focusSync?.(id);
+    try {
+      await load(id);
+    } catch (error) {
+      if (!disposed && current === generation) report(error);
+    }
+  }
   function reconcileAgents(profiles: ClientAgentSummary[]): ClientAgentSummary[] {
-    const { agents, studioProjects } = splitProfiles(profiles);
+    const { agents: listed, studioProjects } = splitProfiles(profiles);
+    const listedIds = new Set(listed.map((agent) => agent.id));
+    const selectedArrived = currentUnsyncedAgents().some((agent) => agent.id === selectedId && listedIds.has(agent.id));
+    const agents = [...forgetUnsyncedAgents(listedIds), ...listed];
     const ids = new Set(agents.map((agent) => agent.id));
     const nextSelected = selectedId && ids.has(selectedId) ? selectedId : null;
     selectedId = nextSelected;
@@ -1265,6 +1308,7 @@ export function createWebWorkspace(
         ),
       };
     });
+    if (selectedArrived && nextSelected) void reopenSyncedAgent(nextSelected);
     return agents;
   }
   function setHostAppearance(id: string, appearance: ServerAppearance | null): void {
@@ -1369,6 +1413,8 @@ export function createWebWorkspace(
             draft.host = { ...listedEarlyHost };
             if (appearance !== undefined) draft.host.appearance = appearance;
           } else if (connected && draft.host?.hostId === connected.hostId) {
+            if (connected.unverifiedPublicKey) draft.host.unverifiedPublicKey = connected.unverifiedPublicKey;
+            else delete draft.host.unverifiedPublicKey;
             draft.host.name = connected.name;
             draft.host.logoKey = connected.logoKey;
             if (connected.appearance !== undefined && !draft.capabilities.includes(HOST_APPEARANCE_CAPABILITY))
@@ -1384,7 +1430,12 @@ export function createWebWorkspace(
         if (shownHost && shownHost.hidden !== true) {
           await settledOrHeld(earlyConnection);
           if (!disposed && hostId === earlyHostId) await settledOrHeld(connect(shownHost));
-        } else if (listedEarlyHost && cachedHost && listedEarlyHost.devicePublicKey !== cachedHost.devicePublicKey)
+        } else if (
+          listedEarlyHost &&
+          cachedHost &&
+          (listedEarlyHost.devicePublicKey !== cachedHost.devicePublicKey ||
+            listedEarlyHost.unverifiedPublicKey !== cachedHost.unverifiedPublicKey)
+        )
           await settledOrHeld(
             earlyConnection.then(() => {
               if (!disposed && hostId === listedEarlyHost.hostId) return connect(listedEarlyHost);
@@ -1547,6 +1598,25 @@ export function createWebWorkspace(
     const host = state.host;
     if (host && state.otherTab) await connect(host, true);
   }
+  async function trustIdentity(): Promise<void> {
+    const change = state.identityChange;
+    if (!change || !runtime.trustHostIdentity) return;
+    const host = await runtime.trustHostIdentity(change.hostId, change.publicKey);
+    if (disposed || hostId !== change.hostId) return;
+    const hosts = state.hosts.map((listed) => (listed.hostId === host?.hostId ? host : listed));
+    writeCachedWebHosts(props.accountId, hosts);
+    setState((draft) => {
+      draft.identityChange = null;
+      draft.hosts = hosts;
+    });
+    if (host) await connect(host);
+    await refreshHosts();
+  }
+  function dismissIdentityChange(): void {
+    setState((draft) => {
+      draft.identityChange = null;
+    });
+  }
   function attemptConnection(host: RemoteTeamHost, opened = false, takeOver = false): Promise<void> {
     if (connectionPromise?.hostId === host.hostId) return connectionPromise.promise;
     const promise = connectWorkspace(host, opened, takeOver).finally(() => {
@@ -1578,6 +1648,7 @@ export function createWebWorkspace(
       if (!sameHost) draft.connectionError = null;
       if (!sameHost) draft.hostOffline = false;
       if (!sameHost) draft.otherTab = false;
+      if (!sameHost || !host.unverifiedPublicKey) draft.identityChange = null;
       if (!sameHost) {
         draft.workspaceLoaded = false;
         draft.synced = false;
@@ -1585,6 +1656,7 @@ export function createWebWorkspace(
         draft.models = [];
       }
       draft.status = "connecting";
+      draft.hostConnected = false;
       draft.hostRestart = null;
       if (!sameHost) draft.restartReady = false;
       draft.memberId = sameHost ? draft.memberId : null;
@@ -1655,6 +1727,7 @@ export function createWebWorkspace(
         restartCapable = capabilities.includes(HOST_RESTART_CAPABILITY);
         setState((draft) => {
           draft.restartReady = restartCapable;
+          draft.hostConnected = true;
         });
       }
       const [profiles, agentStatus, models] = await (early.gate ?? readGate());
@@ -1682,7 +1755,9 @@ export function createWebWorkspace(
         draft.models = models;
         draft.connectionError = null;
         draft.otherTab = false;
+        draft.identityChange = null;
         draft.status = "online";
+        draft.connectionSequences[host.hostId] = (draft.connectionSequences[host.hostId] ?? 0) + 1;
       });
       if (statusChangedDuringRead)
         void runtime.models().then(
@@ -1769,9 +1844,14 @@ export function createWebWorkspace(
         recoveryBlocked = true;
         recovery.suspend();
         const failure = { message: error.message, reference: errorReference(error) };
+        const identityChange =
+          error instanceof WebHostConnectionError && error.code === "identity_changed" && host.unverifiedPublicKey
+            ? { hostId: host.hostId, publicKey: host.unverifiedPublicKey }
+            : null;
         unconfirmedPromptIds = new Set();
         setState((draft) => {
           draft.connectionError = failure;
+          draft.identityChange = identityChange;
           draft.prompts = [];
         });
       } else {
@@ -2588,11 +2668,11 @@ export function createWebWorkspace(
       void runtime.dispose({ sessionsEnded: props.accountSessionEnded?.() ?? false }).catch(() => undefined);
     };
   });
-  const listAgentsAndGames = async (fromHost?: boolean) => {
-    const agents = await runtime.listAgents(fromHost);
+  const withShownPictures = (agents: ClientAgentSummary[]) => {
     const loaded = avatars();
     return agents.map((agent) => withShownPicture(agent, loaded));
   };
+  const listAgentsAndGames = async (fromHost?: boolean) => withShownPictures(await runtime.listAgents(fromHost));
   return {
     state,
     stepLines,
@@ -2602,6 +2682,12 @@ export function createWebWorkspace(
     listAgentsAndGames,
     listShownAgents: async (fromHost?: boolean) =>
       (await listAgentsAndGames(fromHost)).filter((agent) => !isStudioProject(agent)),
+    listAgentsAfterImport: async () => {
+      const current = generation;
+      const agents = await runtime.listAgents(true).catch(() => runtime.listAgents());
+      if (!disposed && current === generation) keepUntilSynced(agents);
+      return withShownPictures(splitProfiles(agents).agents);
+    },
     profiles,
     rememberStudioProject(project: ClientAgentSummary) {
       if (disposed || !isStudioProject(project) || state.studioProjects.some((item) => item.id === project.id)) return;
@@ -2649,6 +2735,9 @@ export function createWebWorkspace(
     reconnect,
     restartRequested,
     useHere,
+    canTrustIdentity: runtime.trustHostIdentity !== undefined,
+    trustIdentity,
+    dismissIdentityChange,
     joinInvite,
     connect,
     select: (id: string) => select(id, document.visibilityState === "visible"),
@@ -2858,6 +2947,7 @@ export function createWebWorkspace(
       const wasSelected = selectedId === agentId;
       try {
         await runtime.deleteAgent(agentId);
+        forgetUnsyncedAgents(new Set([agentId]));
         preferences.removePinnedSidebarItemEverywhere({ kind: "agent", id: agentId });
         if (disposed || current !== generation) return;
         const agents = await runtime.listAgents();

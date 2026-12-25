@@ -984,6 +984,7 @@ export const messages = {
   "server.update.reason.fileTransfer": "transfer file",
   "server.update.reason.browserControl": "kendali browser oleh agen",
   "server.update.reason.updateOperation": "langkah pembaruan lain",
+  "server.update.reason.temporarySpace": "ruang kosong untuk file sementara di server",
   "server.update.reason.initialization": "proses memulai OpenBot",
   "server.update.reason.openQuestion": "jawaban atas pertanyaan agen",
   "server.update.reason.computerInUse": "Anda meninggalkan komputer",

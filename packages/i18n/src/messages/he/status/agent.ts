@@ -10,6 +10,7 @@ export const messages = {
   "status.agent.mcpConsentAllowOnceDetail": "אישור הבקשה הזו של {name}.",
   "status.agent.mcpConsentAllowAlways": "אישור תמיד",
   "status.agent.mcpConsentAllowAlwaysDetail": "לזכור את הגישה הזו לבקשות הבאות של {name}.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail": "לא לשאול שוב על הכלי הזה. כלים אחרים של {name} עדיין יכולים לשאול.",
   "status.agent.mcpConsentDecline": "לא לאשר",
   "status.agent.mcpConsentDeclineDetail": "הגישה תישאר חסומה.",
   "status.agent.claudeWriteOutside": "כתיבה אל {path}, מחוץ לסביבת העבודה של הסוכן, לתיקייה המשותפת ולתיקיות הזמניות.",
@@ -54,6 +55,11 @@ export const messages = {
   "status.agent.routineActionOpen": "פתיחת השגרה",
   "status.agent.routineActionResume": "הפעלה מחדש",
   "status.agent.modelSwitchedForError": "שגיאת ספק. עבר אל {model}.",
+  "status.agent.modelSwitchedForErrorReason": "עבר אל {model} אחרי שגיאת ספק: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "התשובה של המודל הייתה ארוכה ממגבלת הפלט שלו שלוש פעמים.",
+  "status.agent.modelSwitchCauseContextFull": "הצ׳אט הזה מילא את חלון ההקשר של המודל, ולכן לא נשאר למודל מקום לענות.",
+  "status.agent.modelSwitchCauseStalled": "{provider} הפסיק להגיב.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} איבד את החיבור שלו.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} סיים את התור בלי תשובה. עבר אל {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "ל-{previous} לא נשארו קרדיטים. עבר ל-{model}. כדי להשתמש בו שוב, הוסף קרדיטים ואז בחר בו.",
@@ -113,6 +119,8 @@ export const messages = {
     "העבר את {agents} לפרופיל הדפדפן {profile}. הם יקבלו את ההתחברויות והעוגיות שלו. הכרטיסיות הפתוחות שלהם ייסגרו.",
   "status.agent.commitCoAuthorOff": "להפסיק להוסיף את OpenBot כמחבר שותף בקומיטים של כל הסוכנים.",
   "status.agent.commitCoAuthorOn": "להוסיף שוב את OpenBot כמחבר שותף בקומיטים של כל הסוכנים.",
+  "status.agent.whatsappReadOnly":
+    "להפוך את {place} לקריאה בלבד במספר WhatsApp {number}. OpenBot ממשיך לקרוא אותו, אבל לא מפרסם ולא עונה בו יותר.",
   "status.agent.browserProfileNew":
     "צור את פרופיל הדפדפן החדש {profile} והעבר אליו את {agents}. אין בו התחברויות. הכרטיסיות הפתוחות שלהם ייסגרו.",
   "status.agent.browserProfileShared":
@@ -196,6 +204,10 @@ export const messages = {
   "status.agent.agentResponseReviewing": "בודק את התשובה של הסוכן האחר…",
   "status.agent.commandRunningUnnamed": "מריץ פקודה…",
   "status.agent.toolStepWorking": "עובד על השלב הבא בעזרת כלים…",
+  "status.agent.toolsFinding": "מחפש את הכלי המתאים…",
+  "status.agent.toolsReading": "קורא איך להשתמש בכלים…",
+  "status.agent.toolUsing": "משתמש בכלי ״{tool}״…",
+  "status.agent.appToolUsing": "משתמש ב־״{tool}״ ב־{app}…",
   "status.agent.webSearching": "מחפש ברשת את ״{query}״…",
   "status.agent.urlFetching": "מבקר ב-{host}…",
   "status.agent.fileReading": "קורא את הקובץ {name}…",

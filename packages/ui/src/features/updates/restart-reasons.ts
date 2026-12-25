@@ -13,6 +13,7 @@ const RESTART_REASON_LABELS: Record<string, AppTextKey> = {
   "file-transfer": "server.update.reason.fileTransfer",
   "browser-control": "server.update.reason.browserControl",
   "update-operation": "server.update.reason.updateOperation",
+  "temporary-space": "server.update.reason.temporarySpace",
   initialization: "server.update.reason.initialization",
   "open-question": "server.update.reason.openQuestion",
   "computer-in-use": "server.update.reason.computerInUse",
@@ -28,4 +29,10 @@ const RESTART_REASON_LABELS: Record<string, AppTextKey> = {
 
 export function restartReasonKeys(reasons: readonly string[]): AppTextKey[] {
   return [...new Set(reasons.map((reason) => RESTART_REASON_LABELS[reason] ?? "server.update.reason.other"))];
+}
+
+export function restartWaitingKey(reasons: readonly string[]) {
+  return reasons.length > 0 && reasons.every((reason) => reason === "temporary-space")
+    ? "server.update.waitingFor"
+    : "server.update.dialog.restartWaiting";
 }

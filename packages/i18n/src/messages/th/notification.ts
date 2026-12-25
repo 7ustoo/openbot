@@ -19,6 +19,7 @@ export const messages = {
   "notification.workflowOutput": "เวิร์กโฟลว์มีผลลัพธ์ใหม่",
   "notification.workflowFailed": "เวิร์กโฟลว์ล้มเหลว เปิดเพื่อดูสาเหตุ",
   "notification.failed": "หยุดทำงานเนื่องจากข้อผิดพลาด",
+  "notification.workStopped": "งานหยุดก่อนเสร็จ ทำต่อหรือมอบหมายใหม่",
   "notification.subagentFailed": "เอเจนต์ย่อยหยุดทำงานเนื่องจากข้อผิดพลาด",
   "notification.subagentFailedFor": "เอเจนต์ย่อยหยุดทำงานเนื่องจากข้อผิดพลาด: {task}",
   "notification.channelTitle": "{agent} ใน {channel}",

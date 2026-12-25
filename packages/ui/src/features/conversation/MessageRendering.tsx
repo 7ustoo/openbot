@@ -77,6 +77,7 @@ import {
   messageImageFiles,
 } from "./MarkdownMessageText";
 import { emptyEndedAnswerLabel } from "./new-message-tally";
+import { bindParagraphSelection, messageParagraphRange } from "./paragraph-selection";
 import { ReplyQuote } from "./ReplyQuote";
 import { ResultWave } from "./ResultWave";
 import { useDuration } from "./RunGroup";
@@ -651,6 +652,7 @@ export function MessageBody(props: {
                 aspectRatio="square"
                 attachment={attachment()}
                 copyUrl={props.imageCopies?.copyUrl(attachment())}
+                loadOriginal={props.imageCopies?.loadOriginal}
                 loading={!attachment().previewUrl}
                 onPreview={openAttachment}
                 onDownload={props.onDownload}
@@ -741,6 +743,7 @@ export function MessageBody(props: {
               <div
                 class={`message-copy message-markdown${streamingBody.animateTail() ? " t-stream" : ""}`}
                 data-selection-message-id={props.message.streaming !== true ? props.message.id : undefined}
+                ref={(element) => bindParagraphSelection(element, messageParagraphRange)}
               >
                 <MarkdownMessageText
                   body={shownText()}

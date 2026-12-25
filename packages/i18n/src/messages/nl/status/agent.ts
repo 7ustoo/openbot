@@ -10,6 +10,8 @@ export const messages = {
   "status.agent.mcpConsentAllowOnceDetail": "Dit verzoek van {name} toestaan.",
   "status.agent.mcpConsentAllowAlways": "Altijd toestaan",
   "status.agent.mcpConsentAllowAlwaysDetail": "Deze toegang onthouden voor volgende verzoeken van {name}.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail":
+    "Niet meer vragen voor deze tool. Andere tools van {name} kunnen nog steeds vragen.",
   "status.agent.mcpConsentDecline": "Niet toestaan",
   "status.agent.mcpConsentDeclineDetail": "De toegang blijft geblokkeerd.",
   "status.agent.claudeWriteOutside":
@@ -62,6 +64,12 @@ export const messages = {
   "status.agent.routineActionOpen": "Routine openen",
   "status.agent.routineActionResume": "Weer aanzetten",
   "status.agent.modelSwitchedForError": "Fout bij de aanbieder. Overgeschakeld naar {model}.",
+  "status.agent.modelSwitchedForErrorReason": "Overgeschakeld naar {model} na een fout bij de aanbieder: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "Het antwoord van het model was drie keer langer dan de outputlimiet.",
+  "status.agent.modelSwitchCauseContextFull":
+    "Deze chat heeft het contextvenster van het model gevuld, dus het model had geen ruimte meer om te antwoorden.",
+  "status.agent.modelSwitchCauseStalled": "{provider} reageerde niet meer.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} heeft de verbinding verloren.",
   "status.agent.modelSwitchedForNoAnswer":
     "{previous} beëindigde de beurt zonder antwoord. Overgeschakeld naar {model}.",
   "status.agent.modelSwitchedForSpentBalance":
@@ -128,6 +136,8 @@ export const messages = {
     "Verplaats {agents} naar het browserprofiel {profile}. Ze krijgen de aanmeldingen en cookies ervan. Hun open tabbladen sluiten.",
   "status.agent.commitCoAuthorOff": "Stop met OpenBot als co-auteur toevoegen aan de commits van alle agenten.",
   "status.agent.commitCoAuthorOn": "Voeg OpenBot weer als co-auteur toe aan de commits van alle agenten.",
+  "status.agent.whatsappReadOnly":
+    "Zet {place} op alleen lezen op het WhatsApp-nummer {number}. OpenBot blijft het lezen, maar plaatst en antwoordt daar niet meer.",
   "status.agent.browserProfileNew":
     "Maak het nieuwe browserprofiel {profile} en verplaats {agents} ernaartoe. Het heeft geen aanmeldingen. Hun open tabbladen sluiten.",
   "status.agent.browserProfileShared":
@@ -214,6 +224,10 @@ export const messages = {
   "status.agent.agentResponseReviewing": "Ik bekijk het antwoord van de andere agent…",
   "status.agent.commandRunningUnnamed": "Een opdracht wordt uitgevoerd…",
   "status.agent.toolStepWorking": "Ik werk de volgende stap met een tool af…",
+  "status.agent.toolsFinding": "Zoekt de juiste tool…",
+  "status.agent.toolsReading": "Leest hoe de tools werken…",
+  "status.agent.toolUsing": "Gebruikt de tool ‘{tool}’…",
+  "status.agent.appToolUsing": "Gebruikt ‘{tool}’ in {app}…",
   "status.agent.webSearching": "Zoekt op het web naar ‘{query}’…",
   "status.agent.urlFetching": "Opent {host}…",
   "status.agent.fileReading": "Leest {name}…",

@@ -17,8 +17,8 @@ import { Effect, Exit, Result, Schema, Scope } from "effect";
 import { runCauseEffect } from "../backend/effect-boundary";
 import type { PreferenceFileFailure } from "./preference-file";
 import { RemoteWorkflowError, remoteDecode } from "./remote-service-effects";
-import { blockersAfterMaximumWait, type RestartReadiness } from "./update-readiness";
-import type { UpdateOperationFailure } from "./update-service";
+import { blockersAfterMaximumWait, type RestartReadiness, TEMPORARY_SPACE_POLL_MS } from "./update-readiness";
+import type { UpdateOperationFailure, UpdateService } from "./update-service";
 
 export type RequestedUpdateRefusalReason = "disabled" | "managed" | "unsupported" | "restarting";
 
@@ -42,7 +42,7 @@ interface RequestedUpdateUpdater {
   downloadUpdate(): Effect.Effect<UpdateStatus, UpdateOperationFailure>;
   installUpdate(options?: { silent?: boolean }): Effect.Effect<void, UpdateOperationFailure>;
   assertUnattendedInstall(): Effect.Effect<void, UpdateOperationFailure>;
-  stageUpdate(): Effect.Effect<void, UpdateOperationFailure>;
+  stageUpdate: UpdateService["stageUpdate"];
   setScheduledRestart(restart: ScheduledUpdateRestart | null): void;
   setAutomaticRefusal(refusal: AutomaticUpdateRefusal | null): void;
   getAutoDownload(): boolean;
@@ -383,6 +383,15 @@ export class RequestedUpdate extends EventEmitter<{ preference: [UpdatePreferenc
     }
     const staged = yield* Effect.result(this.#updater.stageUpdate());
     if (this.#schedule !== schedule || this.#installing) return;
+    if (Result.isFailure(staged) && staged.failure._tag === "UpdateWaitingForSpace") {
+      if (!schedule.waitingFor.includes("temporary-space")) {
+        this.#log(`The update waits for free space in ${staged.failure.cause}.`);
+        schedule.waitingFor = ["temporary-space"];
+        this.#publish();
+      }
+      this.#scheduleAttempt(TEMPORARY_SPACE_POLL_MS);
+      return;
+    }
     if (Result.isFailure(staged)) {
       this.#installFailed(schedule, staged.failure.cause);
       return;

@@ -29,6 +29,7 @@ export const messages = {
   "notification.workflowOutput": "يوجد لسير عمل نتيجة جديدة.",
   "notification.workflowFailed": "فشل سير العمل. افتحه لمعرفة السبب.",
   "notification.failed": "توقف بسبب خطأ.",
+  "notification.workStopped": "توقف العمل قبل أن يكتمل. تابعه أو أعد تعيينه.",
   "notification.subagentFailed": "توقف وكيل فرعي بسبب خطأ.",
   "notification.subagentFailedFor": "توقف وكيل فرعي بسبب خطأ: {task}",
   "notification.channelTitle": "{agent} في {channel}",

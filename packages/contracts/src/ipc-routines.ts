@@ -259,6 +259,12 @@ export interface RoutineMissedRuns {
 export const ROUTINE_RUN_SOURCES = ["test", "script", "webhook"] as const;
 export type RoutineRunSource = (typeof ROUTINE_RUN_SOURCES)[number];
 
+export interface RoutineLinkedFailure {
+  agentId: string;
+  agentName: string;
+  error: string | null;
+}
+
 export interface RoutineRunFields {
   id: string;
   routineId: string;
@@ -272,6 +278,7 @@ export interface RoutineRunFields {
   error: string | null;
   missed?: RoutineMissedRuns;
   quiet?: boolean;
+  linkedFailure?: RoutineLinkedFailure;
   createdAt: string;
   updatedAt: string;
 }
@@ -299,8 +306,18 @@ export function isRoutineRunFields(value: unknown): value is RoutineRunFields {
     (value.error === null || isString(value.error)) &&
     (value.missed === undefined || isRoutineMissedRuns(value.missed)) &&
     (value.quiet === undefined || typeof value.quiet === "boolean") &&
+    (value.linkedFailure === undefined || isRoutineLinkedFailure(value.linkedFailure)) &&
     isString(value.createdAt) &&
     isString(value.updatedAt)
+  );
+}
+
+function isRoutineLinkedFailure(value: unknown): value is RoutineLinkedFailure {
+  return (
+    isDynamicRecord(value) &&
+    isString(value.agentId) &&
+    isString(value.agentName) &&
+    (value.error === null || isString(value.error))
   );
 }
 

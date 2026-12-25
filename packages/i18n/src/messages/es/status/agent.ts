@@ -10,6 +10,8 @@ export const messages = {
   "status.agent.mcpConsentAllowOnceDetail": "Permitir esta solicitud de {name}.",
   "status.agent.mcpConsentAllowAlways": "Permitir siempre",
   "status.agent.mcpConsentAllowAlwaysDetail": "Recordar este acceso para futuras solicitudes de {name}.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail":
+    "No volver a preguntar por esta herramienta. Otras herramientas de {name} pueden seguir preguntando.",
   "status.agent.mcpConsentDecline": "No permitir",
   "status.agent.mcpConsentDeclineDetail": "Mantener el acceso bloqueado.",
   "status.agent.claudeWriteOutside":
@@ -60,6 +62,12 @@ export const messages = {
   "status.agent.routineActionOpen": "Abrir rutina",
   "status.agent.routineActionResume": "Volver a activar",
   "status.agent.modelSwitchedForError": "Error del proveedor. Se cambió a {model}.",
+  "status.agent.modelSwitchedForErrorReason": "Se cambió a {model} tras un error del proveedor: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "La respuesta del modelo superó su límite de salida tres veces.",
+  "status.agent.modelSwitchCauseContextFull":
+    "Este chat llenó la ventana de contexto del modelo, así que el modelo no tuvo espacio para responder.",
+  "status.agent.modelSwitchCauseStalled": "{provider} dejó de responder.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} perdió su conexión.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} terminó el turno sin respuesta. Se cambió a {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} no tiene créditos. Se cambió a {model}. Para volver a usarlo, añade créditos y luego selecciónalo.",
@@ -123,6 +131,8 @@ export const messages = {
     "Mover {agents} al perfil del navegador {profile}. Reciben sus inicios de sesión y cookies. Sus pestañas abiertas se cierran.",
   "status.agent.commitCoAuthorOff": "Dejar de añadir a OpenBot como coautor en los commits de todos los agentes.",
   "status.agent.commitCoAuthorOn": "Volver a añadir a OpenBot como coautor en los commits de todos los agentes.",
+  "status.agent.whatsappReadOnly":
+    "Poner {place} en solo lectura en el número de WhatsApp {number}. OpenBot lo sigue leyendo, pero ya no publica ni responde ahí.",
   "status.agent.browserProfileNew":
     "Crear el nuevo perfil del navegador {profile} y mover {agents} a él. No tiene inicios de sesión. Sus pestañas abiertas se cierran.",
   "status.agent.browserProfileShared":
@@ -211,6 +221,10 @@ export const messages = {
   "status.agent.agentResponseReviewing": "Reviso la respuesta del otro agente…",
   "status.agent.commandRunningUnnamed": "Ejecutando un comando…",
   "status.agent.toolStepWorking": "Avanzo con el siguiente paso con ayuda de herramientas…",
+  "status.agent.toolsFinding": "Buscando la herramienta adecuada…",
+  "status.agent.toolsReading": "Leyendo cómo usar las herramientas…",
+  "status.agent.toolUsing": "Usando la herramienta «{tool}»…",
+  "status.agent.appToolUsing": "Usando «{tool}» en {app}…",
   "status.agent.webSearching": "Buscando en la web «{query}»…",
   "status.agent.urlFetching": "Abriendo {host}…",
   "status.agent.fileReading": "Leyendo {name}…",

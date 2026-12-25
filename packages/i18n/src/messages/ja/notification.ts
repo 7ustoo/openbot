@@ -19,6 +19,7 @@ export const messages = {
   "notification.workflowOutput": "ワークフローに新しい結果があります。",
   "notification.workflowFailed": "ワークフローが失敗しました。開いて理由を確認してください。",
   "notification.failed": "エラーで停止しました。",
+  "notification.workStopped": "作業が完了する前に停止しました。続行するか、再割り当てしてください。",
   "notification.subagentFailed": "サブエージェントがエラーで停止しました。",
   "notification.subagentFailedFor": "サブエージェントがエラーで停止しました: {task}",
   "notification.channelTitle": "{channel} の {agent}",

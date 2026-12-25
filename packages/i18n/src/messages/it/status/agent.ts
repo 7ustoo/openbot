@@ -10,6 +10,8 @@ export const messages = {
   "status.agent.mcpConsentAllowOnceDetail": "Consenti questa richiesta di {name}.",
   "status.agent.mcpConsentAllowAlways": "Consenti sempre",
   "status.agent.mcpConsentAllowAlwaysDetail": "Ricorda questo accesso per le prossime richieste di {name}.",
+  "status.agent.mcpConsentAllowAlwaysToolDetail":
+    "Non chiedere più per questo strumento. Altri strumenti di {name} possono ancora chiedere.",
   "status.agent.mcpConsentDecline": "Non consentire",
   "status.agent.mcpConsentDeclineDetail": "L'accesso resta bloccato.",
   "status.agent.claudeWriteOutside":
@@ -63,6 +65,12 @@ export const messages = {
   "status.agent.routineActionOpen": "Apri routine",
   "status.agent.routineActionResume": "Riattiva",
   "status.agent.modelSwitchedForError": "Errore del provider. Passato a {model}.",
+  "status.agent.modelSwitchedForErrorReason": "Passato a {model} dopo un errore del provider: {reason}",
+  "status.agent.modelSwitchCauseOutputLimit": "La risposta del modello ha superato il suo limite di output tre volte.",
+  "status.agent.modelSwitchCauseContextFull":
+    "Questa chat ha riempito la finestra di contesto del modello, quindi il modello non aveva più spazio per rispondere.",
+  "status.agent.modelSwitchCauseStalled": "{provider} ha smesso di rispondere.",
+  "status.agent.modelSwitchCauseConnectionLost": "{provider} ha perso la connessione.",
   "status.agent.modelSwitchedForNoAnswer": "{previous} ha terminato il turno senza risposta. Passato a {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} non ha più crediti. Passaggio a {model}. Per usarlo di nuovo, aggiungi crediti e poi selezionalo.",
@@ -130,6 +138,8 @@ export const messages = {
     "Sposta {agents} nel profilo del browser {profile}. Ricevono i suoi accessi e cookie. Le loro schede aperte si chiudono.",
   "status.agent.commitCoAuthorOff": "Non aggiungere più OpenBot come coautore nei commit di tutti gli agenti.",
   "status.agent.commitCoAuthorOn": "Aggiungere di nuovo OpenBot come coautore nei commit di tutti gli agenti.",
+  "status.agent.whatsappReadOnly":
+    "Imposta {place} in sola lettura sul numero WhatsApp {number}. OpenBot continua a leggerlo, ma non pubblica né risponde più lì.",
   "status.agent.browserProfileNew":
     "Crea il nuovo profilo del browser {profile} e sposta {agents} lì. Non ha accessi. Le loro schede aperte si chiudono.",
   "status.agent.browserProfileShared":
@@ -218,6 +228,10 @@ export const messages = {
   "status.agent.agentResponseReviewing": "Esamino la risposta dell’altro agente…",
   "status.agent.commandRunningUnnamed": "Esecuzione di un comando…",
   "status.agent.toolStepWorking": "Eseguo il passaggio successivo con l’aiuto degli strumenti…",
+  "status.agent.toolsFinding": "Ricerca dello strumento adatto…",
+  "status.agent.toolsReading": "Lettura delle istruzioni degli strumenti…",
+  "status.agent.toolUsing": "Uso dello strumento «{tool}»…",
+  "status.agent.appToolUsing": "Uso di «{tool}» in {app}…",
   "status.agent.webSearching": "Ricerca sul web di «{query}»…",
   "status.agent.urlFetching": "Apertura di {host}…",
   "status.agent.fileReading": "Lettura di {name}…",

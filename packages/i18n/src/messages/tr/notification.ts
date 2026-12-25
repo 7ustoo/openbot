@@ -21,6 +21,7 @@ export const messages = {
   "notification.workflowOutput": "Bir iş akışının yeni bir sonucu var.",
   "notification.workflowFailed": "İş akışı başarısız oldu. Nedenini görmek için açın.",
   "notification.failed": "Hata nedeniyle durdu.",
+  "notification.workStopped": "İş bitmeden durdu. Devam edin veya yeniden atayın.",
   "notification.subagentFailed": "Bir alt ajan bir hatayla durdu.",
   "notification.subagentFailedFor": "Bir alt ajan bir hatayla durdu: {task}",
   "notification.channelTitle": "{channel} kanalında {agent}",

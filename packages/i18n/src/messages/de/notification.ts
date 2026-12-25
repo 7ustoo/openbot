@@ -21,6 +21,7 @@ export const messages = {
   "notification.workflowOutput": "Ein Workflow hat ein neues Ergebnis.",
   "notification.workflowFailed": "Der Workflow ist fehlgeschlagen. Öffne ihn, um den Grund zu sehen.",
   "notification.failed": "Mit einem Fehler gestoppt.",
+  "notification.workStopped": "Die Arbeit wurde gestoppt, bevor sie fertig war. Setze sie fort oder weise sie neu zu.",
   "notification.subagentFailed": "Ein Subagent wurde mit einem Fehler gestoppt.",
   "notification.subagentFailedFor": "Ein Subagent wurde mit einem Fehler gestoppt: {task}",
   "notification.channelTitle": "{agent} in {channel}",

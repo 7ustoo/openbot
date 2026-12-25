@@ -20,6 +20,7 @@ export const messages = {
   "notification.workflowOutput": "一個工作流有了新結果。",
   "notification.workflowFailed": "工作流執行失敗。開啟它檢視原因。",
   "notification.failed": "因出錯而停止。",
+  "notification.workStopped": "任務在完成前停止了。請繼續或重新分派。",
   "notification.subagentFailed": "一個子助手因錯誤而停止。",
   "notification.subagentFailedFor": "一個子助手因錯誤而停止：{task}",
   "notification.channelTitle": "{agent} 在 {channel}",

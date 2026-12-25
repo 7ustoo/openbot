@@ -37,6 +37,7 @@ import {
 import { type StoredComposerDrafts, writeComposerDraftsOnChange } from "./composer-draft-storage";
 import { composerDraftKey } from "./conversation-keys";
 import { conversationPort, previewPageOwner } from "./conversation-port";
+import { discardDraft } from "./conversation-runtime";
 import type {
   ComposerDraft,
   ConversationProps,
@@ -113,6 +114,7 @@ interface ConversationResources {
       }
     | undefined;
   voiceDisposed: boolean;
+  voiceLanguageDownloading: boolean;
   voiceRequestGeneration: number;
   filePreviewRequestGeneration: number;
   runtimeSettingsSaveTails: Map<string, Promise<boolean>>;
@@ -368,6 +370,7 @@ export function createStableConversationState(
     voiceThreadSend: false,
     voiceSubmitRequest: undefined,
     voiceDisposed: false,
+    voiceLanguageDownloading: false,
     voiceRequestGeneration: 0,
     filePreviewRequestGeneration: 0,
     runtimeSettingsSaveTails: new Map(),
@@ -533,7 +536,22 @@ export function createStableConversationState(
   };
 }
 
-export function createServerConversationState(keepSidePanelFiles = false) {
+type TasksPageDraft = Pick<ComposerDraft, "text" | "attachments"> & { sendingId?: string };
+
+export function createServerConversationState(keepSidePanelFiles = false, desktopServerId?: string) {
+  const [tasksPageDrafts, setTasksPageDrafts] = createStore<Record<string, Record<string, TasksPageDraft>>>({});
+  onCleanup(() => {
+    if (desktopServerId) {
+      const unsent = untrack(() =>
+        Object.values(tasksPageDrafts)
+          .flatMap((drafts) => Object.values(drafts))
+          .filter((draft) => !draft.sendingId)
+          .flatMap((draft) => draft.attachments.map((file) => file.id)),
+      );
+      for (const id of unsent) discardDraft(conversationPort().agent, id, desktopServerId);
+    }
+    setTasksPageDrafts(() => ({}));
+  });
   const storedSidePanels = keepSidePanelFiles ? readStoredSidePanels() : { shown: false, side: {} };
   const [showComposerActions, setShowComposerActions] = createSignal(false);
   const [importingDrafts, setImportingDrafts] = createSignal<ReadonlySet<string>>(new Set());
@@ -579,11 +597,20 @@ export function createServerConversationState(keepSidePanelFiles = false) {
   const [chatBrowserWindowBridges, setChatBrowserWindowBridges] = createSignal(0);
   const voiceSessions = createVoiceSessions();
   reportUnsavedWork("voice-sessions", () => (voiceSessions.activeChat() === null ? [] : ["voice"]));
+  reportUnsavedWork("tasks-page", () =>
+    Object.values(tasksPageDrafts)
+      .flatMap((drafts) => Object.values(drafts))
+      .some((draft) => draft.text.trim() !== "" || draft.attachments.length > 0)
+      ? ["draft"]
+      : [],
+  );
   reportUnsavedWork("side-questions", () =>
     Object.values(sideQuestions).some((question) => question.draft.trim() !== "") ? ["draft"] : [],
   );
 
   return {
+    tasksPageDrafts,
+    setTasksPageDrafts,
     showComposerActions,
     setShowComposerActions,
     importingDrafts,
