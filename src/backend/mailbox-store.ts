@@ -203,7 +203,7 @@ interface StoredFinishedEdit {
 
 export interface StoppedRecheck {
   gap: string;
-  answerTurnId: string | null;
+  answerTurnId: string;
 }
 
 export interface UsageLimitContinuation {
@@ -227,7 +227,7 @@ interface RetriedTurn {
 }
 
 interface UsageLimitState {
-  resumeAfterUsageLimit?: UsageLimitContinuation;
+  resumeAfterUsageLimit?: UsageLimitContinuation | undefined;
 }
 
 function trackUsageLimitTurn(state: UsageLimitContinuation | undefined, turnId: string): UsageLimitState {
@@ -292,6 +292,12 @@ function waitsForStoppedRecheck(delivery: StoredDelivery): boolean {
     !delivery.planContinuation?.queued &&
     delivery.resumeAfterUsageLimit?.recheck !== undefined
   );
+}
+
+function withoutRecheck(state: UsageLimitContinuation | undefined): UsageLimitContinuation | undefined {
+  if (!state?.recheck) return state;
+  const { recheck: _recheck, ...resume } = state;
+  return resume;
 }
 
 function waitsForFirstTurn(delivery: StoredDelivery): boolean {
@@ -2396,12 +2402,16 @@ export class MailboxStore {
       )
         throw new Error(sourceText("error.backend.threadMoveRefused"));
       const previous = this.#state.messages;
+      const previousResume = delivery.resumeAfterUsageLimit;
       this.#state.messages = previous.map((candidate) => (candidate === message ? { ...message, taskId } : candidate));
+      delivery.resumeAfterUsageLimit = withoutRecheck(previousResume);
       this.#changes.messageIds.add(message.id);
+      if (previousResume?.recheck) this.#changes.deliveryIds.add(delivery.id);
       try {
         this.#persist("mailbox.task-assigned", `mailbox:task-assigned:${deliveryId}`);
       } catch (error) {
         this.#state.messages = previous;
+        delivery.resumeAfterUsageLimit = previousResume;
         throw error;
       }
     } catch (cause) {
@@ -4583,10 +4593,7 @@ export class MailboxStore {
               message.attachments = replacementAttachments;
               this.#keptMessageFiles = undefined;
               if (message.sender.kind === "user") setSenderMember(message, sender);
-              if (previousResume?.recheck) {
-                const { recheck: _recheck, ...resume } = previousResume;
-                delivery.resumeAfterUsageLimit = resume;
-              }
+              delivery.resumeAfterUsageLimit = withoutRecheck(previousResume);
               if (editId) {
                 delete delivery.editId;
                 recordFinishedQueueEdit(delivery, editId, {
@@ -4616,7 +4623,7 @@ export class MailboxStore {
           const error = updated.failure.cause;
           message.text = previous.text;
           message.attachments = previous.attachments;
-          if (previousResume) delivery.resumeAfterUsageLimit = previousResume;
+          delivery.resumeAfterUsageLimit = previousResume;
           this.#keptMessageFiles = undefined;
           setSenderMember(message, previous.senderMember);
           if (editId) {
@@ -6358,7 +6365,7 @@ function validUsageLimitState(value: unknown): boolean {
 }
 
 function isStoppedRecheck(value: unknown): value is StoppedRecheck {
-  return isRecord(value) && isString(value.gap) && (value.answerTurnId === null || isString(value.answerTurnId));
+  return isRecord(value) && isString(value.gap) && isString(value.answerTurnId);
 }
 
 function isRetriedTurn(value: unknown): value is RetriedTurn {

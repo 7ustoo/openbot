@@ -6611,6 +6611,7 @@ export class TurnLifecycle {
     agentId: string,
     taskId: string | null,
     turnId: string,
+    { messages }: ConversationSnapshot,
     { delivery, planContinuation, resumeAfterUsageLimit: earlier }: DeliveryContext,
   ): StoppedRecheck | undefined {
     if (delivery.sender.kind !== "user") return undefined;
@@ -6619,7 +6620,10 @@ export class TurnLifecycle {
     if (found === null) return undefined;
     const gap = this.#hooks.redactMcp(found);
     if (earlier?.recheck?.gap === gap) return earlier.recheck;
-    return { gap, answerTurnId: planContinuation?.turnIds.findLast((id) => id !== turnId) ?? null };
+    const answerTurnId = planContinuation?.turnIds.findLast(
+      (id) => id !== turnId && latestTurnAnswer(messages, id) !== undefined,
+    );
+    return answerTurnId === undefined ? undefined : { gap, answerTurnId };
   }
 
   readonly #requeueTurn = Effect.fn("TurnLifecycle.requeueTurn")(function* (
@@ -6646,7 +6650,7 @@ export class TurnLifecycle {
     for (const context of deliveries) {
       const { delivery, resumeAfterUsageLimit: earlier } = context;
       const finishedWork = finished?.get(delivery.id);
-      const recheck = finishedWork ? undefined : this.#stoppedRecheck(agentId, taskId, turnId, context);
+      const recheck = finishedWork ? undefined : this.#stoppedRecheck(agentId, taskId, turnId, snapshot, context);
       const resume =
         finishedWork ??
         resumeAfterUsageLimit ??

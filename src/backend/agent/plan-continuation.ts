@@ -914,8 +914,7 @@ export class PlanContinuation {
   answeredRequestGap(agentId: string, taskId: string | null, deliveryId: string): string | null | undefined {
     const chain = this.#chains.get(laneKey(agentId, taskId));
     if (!chain?.deliveryIds.has(deliveryId)) return undefined;
-    const answered = chain.answer.length > 0 && chain.answerHidden !== true;
-    return chain.kind === "finishCheck" && !chain.routineRun && answered ? chain.gap : null;
+    return chain.kind === "finishCheck" && !chain.routineRun && !chain.answerHidden ? chain.gap : null;
   }
 
   hideAnswer(agentId: string, taskId: string | null): void {

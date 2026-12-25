@@ -4787,6 +4787,18 @@ try {
     return { turns: requestsOf(mark) };
   });
 
+  await check("a stopped recheck that the user moves to a new thread is a new request there", async () => {
+    const agent = await createAgent("Moved");
+    const id = await send(agent.id, answeredThenLimited("moved"));
+    await waitsWithGap(id);
+    const mark = loggedTurns().length;
+    const task = await runCauseEffect(current.service.runQueuedMessageAsTask({ agentId: agent.id, deliveryId: id }));
+    await endLimit();
+    await waitFor("the thread to answer", () => !current.mailbox.taskBusy(agent.id, task.id));
+    assert.ok(!requestsOf(mark).includes("recheck"), "The thread does not get a note about an answer in another chat.");
+    return { turns: requestsOf(mark) };
+  });
+
   await check("a plan step that a usage limit stops after a recheck does not keep the old missing work", async () => {
     const agent = await createAgent("Planned");
     const id = await send(
