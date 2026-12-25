@@ -166,6 +166,7 @@ const MARKER_ROW_KINDS: ReadonlySet<ChatActionMarkerModel["kind"]> = new Set([
   "routine-run",
   "routine-run-cards",
 ]);
+const shownMessageFocuses = new WeakSet<{ messageId: string; nonce: number }>();
 const NEAR_SCROLL_VIEWS = 2;
 const OLDER_PRELOAD_VIEWS = 1;
 
@@ -675,7 +676,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     row.addEventListener("animationend", end);
     return true;
   }
-  let focusedNonce: number | undefined;
   createEffect(
     () => ({
       focus: props.focusMessage,
@@ -685,8 +685,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       taskId: props.task?.id,
     }),
     ({ focus }) => {
-      if (!focus || focus.nonce === focusedNonce) return;
-      if (showMessage(focus.messageId)) focusedNonce = focus.nonce;
+      if (!focus || shownMessageFocuses.has(focus)) return;
+      if (showMessage(focus.messageId)) shownMessageFocuses.add(focus);
     },
   );
   const teammateTurns = createMemo(() => teammateTurnIds(props.messages));
