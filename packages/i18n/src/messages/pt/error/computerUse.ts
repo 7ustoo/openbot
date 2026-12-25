@@ -19,8 +19,4 @@ export const messages = {
     "O usuário parou o Uso do computador deste agente. Não use o Uso do computador de novo neste turno.",
   "error.computerUse.pressUnconfirmed":
     "{detail}. O app não confirmou este clique, então ele pode já ter tido efeito. Antes de clicar de novo, leia a janela e confira o resultado, por exemplo a fila de impressão.",
-  "error.computerUse.typingUnconfirmed":
-    "type_text enviou as teclas, mas o campo não mostrou nenhuma mudança, então não se sabe se o texto chegou.",
-  "error.computerUse.typingUnconfirmedNext":
-    "Leia a tela antes de digitar de novo. O texto pode já estar lá: digite só o que falta.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -340,6 +340,8 @@ export const messages = {
     "{provider} 不接受你選擇的工作區。請重新登入，並選擇你的個人帳戶或其他工作區。",
   "error.provider.codexThreadInUse":
     "另一個 Codex 應用（例如 Codex 桌面應用、Codex CLI 或 IDE 擴充功能）開啟了此聊天。同一時間只有一個應用可以寫入 Codex 聊天。請在該應用中關閉此聊天，然後重新發送訊息。",
+  "error.provider.codexHistoryBusy":
+    "Codex 正忙於儲存對話記錄，因此這條訊息沒有開始。稍等片刻，然後重新發送訊息。如果經常發生，請減少同時工作的 Codex 智慧體數量。",
   "error.provider.codexManagedPolicyRefused":
     "你所在組織的 Codex 策略不允許此代理使用的存取權限。請讓管理員更改策略，或為此代理選擇其他供應商。",
   "error.provider.realtimeLimitZero":

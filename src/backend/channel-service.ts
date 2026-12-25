@@ -123,6 +123,7 @@ export interface ChannelHooks {
   retry?(agentId: string): void;
   skipAtLimit?(task: ChannelTask): boolean;
   quietRoutineRequest?(requestMessageId: string): boolean;
+  scheduledRoutineRequest?(requestMessageId: string): boolean;
   usageLimitBackup?(agentId: string): boolean;
   waitsAtLimit?(agentId: string, taskId: string): void;
   failedOver?(agentId: string): boolean;
@@ -2601,11 +2602,20 @@ export class ChannelService {
   }
 
   runsRoutine(deliveryId: string): boolean {
+    return this.#routineRequestOf(deliveryId) !== null;
+  }
+
+  fromScheduledRun(deliveryId: string): boolean {
+    const request = this.#routineRequestOf(deliveryId);
+    return request !== null && this.hooks.scheduledRoutineRequest?.(request.id) === true;
+  }
+
+  #routineRequestOf(deliveryId: string): ChannelMessage | null {
     const assignment = this.store.assignmentForDelivery(deliveryId);
     const task = assignment && this.store.task(assignment.channelId, assignment.taskId);
     const root = task && this.store.task(task.channelId, task.rootTaskId);
     const request = root && this.store.message(root.channelId, root.requestMessageId);
-    return request ? isRoutineRequest(request) : false;
+    return request && isRoutineRequest(request) ? request : null;
   }
 
   deliveryAnswersPerson(deliveryId: string): boolean {
@@ -2799,6 +2809,16 @@ export class ChannelService {
     if (this.store.message(channelId, channelResultId(assignment))) return false;
     if (this.runsRoutine(deliveryId)) return false;
     return assignment.turnId === null || !this.#changedTurns.has(assignment.turnId);
+  }
+
+  deliveredOrWaits(deliveryId: string): boolean {
+    const assignment = this.store.assignmentForDelivery(deliveryId);
+    if (!assignment) return false;
+    const task = this.store.task(assignment.channelId, assignment.taskId);
+    return (
+      this.store.message(assignment.channelId, channelResultId(assignment)) !== null ||
+      task?.dependencies.some((id) => !assignment.awaitedTaskIds.includes(id)) === true
+    );
   }
 
   readonly keepForRetry = Effect.fn("ChannelService.keepForRetry")(function* (

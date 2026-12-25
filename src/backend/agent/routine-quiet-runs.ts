@@ -97,16 +97,31 @@ const NO_FAILURE_WORDS = [
 
 const NO_FAILURE_REASON = new RegExp(`^(?:${NO_FAILURE_WORDS.join("|")})\\s*(?:[;.；。]|$)`, "iu");
 
+export type RoutineFailureReport = "questioned" | "failed";
+
 export function saysNothingFailed(reason: string): boolean {
   return NO_FAILURE_REASON.test(reason.trim());
 }
 
 export function isNoUpdateToolCall(item: ThreadItem): boolean {
-  if (bridgedToolName(item) === `openbot.${ROUTINE_NO_UPDATE_TOOL}`) return true;
-  if (item.type === "toolCall") return getString(item, "name") === `mcp__openbot__${ROUTINE_NO_UPDATE_TOOL}`;
+  return callsOpenBotTool(item, ROUTINE_NO_UPDATE_TOOL);
+}
+
+export function isAcceptedFailureReport(item: ThreadItem): boolean {
+  return (
+    callsOpenBotTool(item, ROUTINE_REPORT_FAILURE_TOOL) &&
+    item.success !== false &&
+    getString(item, "status") !== "failed" &&
+    getString(item, "status") !== "declined"
+  );
+}
+
+function callsOpenBotTool(item: ThreadItem, name: string): boolean {
+  if (bridgedToolName(item) === `openbot.${name}`) return true;
+  if (item.type === "toolCall") return getString(item, "name") === `mcp__openbot__${name}`;
   if (item.type !== "dynamicToolCall" && item.type !== "mcpToolCall") return false;
   const tool = getString(item, "tool");
-  return (piOpenBotToolName(tool) ?? tool) === ROUTINE_NO_UPDATE_TOOL;
+  return (piOpenBotToolName(tool) ?? tool) === name;
 }
 
 export function quietRoutineRun(run: Pick<RoutineRun, "kind" | "source">): boolean {
@@ -200,6 +215,16 @@ export function isRoutineNoUpdateLookalike(text: string): boolean {
   if (BRACKETS_ONLY.test(answer)) return true;
   const markerShaped = MARKER_OPENER.test(answer) || JOINED_WORDS.test(answer);
   return markerShaped && NO_UPDATE_LOOKALIKE_PHRASES.includes(lookalikePhrase(answer));
+}
+
+export function saysNothingNew(text: string): boolean {
+  return (
+    visibleText(text) === "" ||
+    isEmptyRunAnswer(text) ||
+    isFillerAnswer(text) ||
+    isRoutineNoUpdateLookalike(text) ||
+    isNoUpdateCallText(text)
+  );
 }
 
 export function mayBecomeRoutineNoUpdateLookalike(text: string): boolean {
@@ -342,9 +367,12 @@ export function keptQuietAnswer(message: ConversationMessage): boolean {
   return isTextAnswer(message) && message.text.trim() !== "" && !isNoUpdateAnswer(message.text);
 }
 
+export function carriesMedia({ attachments, imageGeneration, videoGeneration }: ConversationMessage): boolean {
+  return Boolean(attachments?.length || imageGeneration || videoGeneration);
+}
+
 function hasNonTextContent(message: ConversationMessage): boolean {
-  const { itemType, attachments, imageGeneration, videoGeneration } = message;
-  return itemType === "question_prompt" || Boolean(attachments?.length || imageGeneration || videoGeneration);
+  return message.itemType === "question_prompt" || carriesMedia(message);
 }
 
 export function isTextAnswer(message: ConversationMessage): boolean {

@@ -383,6 +383,8 @@ export const messages = {
     "{provider} tidak menerima ruang kerja yang Anda pilih. Masuk lagi dan pilih akun pribadi atau ruang kerja lain.",
   "error.provider.codexThreadInUse":
     "Obrolan ini terbuka di aplikasi Codex lain, seperti aplikasi desktop Codex, CLI Codex, atau ekstensi IDE. Hanya satu aplikasi yang dapat menulis ke obrolan Codex pada saat yang sama. Tutup obrolan di aplikasi itu, lalu kirim ulang pesan Anda.",
+  "error.provider.codexHistoryBusy":
+    "Codex sedang sibuk menyimpan riwayat obrolannya sehingga pesan ini tidak dimulai. Tunggu sebentar, lalu kirim ulang pesan Anda. Jika ini sering terjadi, kurangi jumlah agen Codex yang bekerja bersamaan.",
   "error.provider.codexManagedPolicyRefused":
     "Kebijakan Codex organisasi Anda tidak mengizinkan akses yang digunakan agen ini. Minta administrator mengubah kebijakan itu, atau pilih penyedia lain untuk agen ini.",
   "error.provider.realtimeLimitZero":

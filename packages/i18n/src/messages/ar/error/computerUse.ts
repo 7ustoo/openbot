@@ -15,8 +15,4 @@ export const messages = {
     "أوقف المستخدم التحكم في الحاسوب لهذا الوكيل. لا تستخدم التحكم في الحاسوب مرة أخرى في هذا الدور.",
   "error.computerUse.pressUnconfirmed":
     "{detail}. لم يؤكد التطبيق هذا الضغط، لذلك ربما نُفّذ بالفعل. قبل أن تضغط مرة أخرى، اقرأ النافذة وتحقق من النتيجة، مثل قائمة انتظار الطباعة.",
-  "error.computerUse.typingUnconfirmed":
-    "أرسل type_text المفاتيح، لكن الحقل لم يُظهر أي تغيير، لذلك لا يُعرف هل وصل النص.",
-  "error.computerUse.typingUnconfirmedNext":
-    "اقرأ الشاشة قبل أن تكتب مرة أخرى. قد يكون النص موجودًا بالفعل: اكتب فقط ما ينقص.",
 } as const satisfies PartialTranslation<typeof source>;

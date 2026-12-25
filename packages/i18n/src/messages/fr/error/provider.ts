@@ -400,6 +400,8 @@ export const messages = {
     "{provider} n'a pas accepté l'espace de travail sélectionné. Reconnectez-vous et choisissez votre compte personnel ou un autre espace de travail.",
   "error.provider.codexThreadInUse":
     "Une autre application Codex a ouvert cette conversation, par exemple l'application de bureau Codex, Codex CLI ou une extension d'IDE. Une seule application à la fois peut écrire dans une conversation Codex. Fermez la conversation dans cette application, puis renvoyez votre message.",
+  "error.provider.codexHistoryBusy":
+    "Codex était occupé à enregistrer son historique de discussion, donc ce message n’a pas démarré. Patientez un instant, puis envoyez à nouveau votre message. Si cela se produit souvent, faites travailler moins d’agents Codex en même temps.",
   "error.provider.codexManagedPolicyRefused":
     "La politique Codex de votre organisation n'autorise pas l'accès qu'utilise cet agent. Demandez à votre administrateur de modifier la politique ou choisissez un autre fournisseur pour cet agent.",
   "error.provider.realtimeLimitZero":

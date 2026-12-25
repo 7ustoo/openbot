@@ -382,6 +382,8 @@ export const messages = {
     "{provider} seçtiğiniz çalışma alanını kabul etmedi. Yeniden oturum açın ve kişisel hesabınızı ya da başka bir çalışma alanını seçin.",
   "error.provider.codexThreadInUse":
     "Bu sohbet başka bir Codex uygulamasında açık; örneğin Codex masaüstü uygulaması, Codex CLI veya bir IDE uzantısı. Bir Codex sohbetine aynı anda yalnızca bir uygulama yazabilir. Sohbeti o uygulamada kapatın, sonra mesajınızı yeniden gönderin.",
+  "error.provider.codexHistoryBusy":
+    "Codex sohbet geçmişini kaydetmekle meşguldü, bu yüzden bu mesaj başlamadı. Biraz bekleyin, sonra mesajınızı yeniden gönderin. Bu sık oluyorsa aynı anda daha az Codex ajanı çalıştırın.",
   "error.provider.codexManagedPolicyRefused":
     "Kuruluşunun Codex ilkesi bu ajanın kullandığı erişime izin vermiyor. Yöneticinden ilkeyi değiştirmesini iste veya bu ajan için başka bir sağlayıcı seç.",
   "error.provider.realtimeLimitZero":

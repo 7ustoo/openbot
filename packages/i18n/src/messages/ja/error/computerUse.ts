@@ -19,8 +19,4 @@ export const messages = {
     "ユーザーがこのエージェントの Computer Use を停止しました。このターンでは Computer Use を再び使わないでください。",
   "error.computerUse.pressUnconfirmed":
     "{detail}。アプリはこの押下を確認しなかったため、すでに実行された可能性があります。もう一度押す前に、ウィンドウを読み取り、印刷キューなどの結果を確認してください。",
-  "error.computerUse.typingUnconfirmed":
-    "type_text はキーを送信しましたが、フィールドに変化がなかったため、テキストが届いたかどうかは不明です。",
-  "error.computerUse.typingUnconfirmedNext":
-    "再び入力する前に画面を読み取ってください。テキストはすでに入力されている可能性があります。足りない部分だけを入力してください。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -76,6 +76,10 @@ export function isArchivedThreadError(error: unknown): boolean {
   return error instanceof AppServerError && /\bis archived\b/i.test(error.message);
 }
 
+export function isCodexHistoryLocked(error: unknown): boolean {
+  return error instanceof AppServerError && /\bdatabase is locked\b/i.test(error.message);
+}
+
 const CODEX_MISSING_SOURCE_ROLLOUT = /^invalid paginated history lineage for \S+: missing source rollout$/;
 const CODEX_EMPTY_ROLLOUT = /: rollout at .+ is empty$/;
 

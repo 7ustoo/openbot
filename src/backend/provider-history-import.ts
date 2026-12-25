@@ -10,6 +10,7 @@ import { generatedMediaKind } from "./agent/image-generation";
 import { isNoUpdateCallText } from "./agent/no-update-call-text";
 import { isHostNoteId } from "./agent/prompts";
 import {
+  isAcceptedFailureReport,
   isFillerAnswer,
   isNoResponseRequestedAnswer,
   isNoUpdateAnswer,
@@ -496,6 +497,7 @@ function routineTurnAnswers(
     let replied = true;
     let noUpdateCalled = false;
     let failureReported = false;
+    let failureQuestioned = false;
     let imageGenerated = false;
     let needsNoUpdate = false;
     let reportsTask = false;
@@ -553,6 +555,7 @@ function routineTurnAnswers(
         answers.add(item);
         if (generatedMediaKind(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
+        if (isAcceptedFailureReport(item)) failureQuestioned = true;
       }
       const cursor = rows.at(-1)?.itemIndex;
       if (rows.length < query.limit || cursor === undefined || cursor <= query.afterIndex) break;
@@ -561,7 +564,7 @@ function routineTurnAnswers(
     if (!eligibleOnly || !foundDelivery || (needsNoUpdate && !noUpdateCalled)) return turnAnswers("none");
     const { reported, filler, signaled } = answers.summary(routineOnly, routineOnly && callTextEndsRun);
     if (failureReported || (reportsTask && (reported || filler))) return turnAnswers("answered");
-    if (noUpdateCalled)
+    if (noUpdateCalled && !failureQuestioned)
       return turnAnswers(imageGenerated ? "image" : requestsOnly && replied && filler ? "replied" : "quiet");
     if (requestsOnly)
       return turnAnswers(

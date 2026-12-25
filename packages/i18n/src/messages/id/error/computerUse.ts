@@ -16,8 +16,4 @@ export const messages = {
     "Pengguna menghentikan Kendali Komputer untuk agen ini. Jangan gunakan Kendali Komputer lagi dalam giliran ini.",
   "error.computerUse.pressUnconfirmed":
     "{detail}. Aplikasi tidak mengonfirmasi penekanan ini, jadi tindakannya mungkin sudah berjalan. Sebelum menekan lagi, baca jendela dan periksa hasilnya, misalnya antrean cetak.",
-  "error.computerUse.typingUnconfirmed":
-    "type_text mengirim penekanan tombol, tetapi kolom tidak menunjukkan perubahan, jadi tidak diketahui apakah teksnya sudah masuk.",
-  "error.computerUse.typingUnconfirmedNext":
-    "Baca layar sebelum mengetik lagi. Teksnya mungkin sudah ada: ketik hanya bagian yang kurang.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -14,7 +14,4 @@ export const messages = {
   "error.computerUse.stoppedByUser": "המשתמש עצר את השליטה במחשב עבור הסוכן הזה. אין להשתמש שוב בשליטה במחשב בתור הזה.",
   "error.computerUse.pressUnconfirmed":
     "{detail}. האפליקציה לא אישרה את הלחיצה הזו, ולכן ייתכן שהיא כבר בוצעה. לפני לחיצה נוספת, יש לקרוא את החלון ולבדוק את התוצאה, למשל את תור ההדפסה.",
-  "error.computerUse.typingUnconfirmed": "type_text שלח את ההקשות, אבל השדה לא הראה שינוי, ולכן לא ידוע אם הטקסט הגיע.",
-  "error.computerUse.typingUnconfirmedNext":
-    "יש לקרוא את המסך לפני הקלדה חוזרת. ייתכן שהטקסט כבר שם: יש להקליד רק את מה שחסר.",
 } as const satisfies PartialTranslation<typeof source>;

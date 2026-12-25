@@ -18,8 +18,4 @@ export const messages = {
     "Użytkownik zatrzymał Sterowanie komputerem dla tego agenta. Nie używaj Sterowania komputerem ponownie w tej turze.",
   "error.computerUse.pressUnconfirmed":
     "{detail}. Aplikacja nie potwierdziła tego naciśnięcia, więc mogło już zadziałać. Zanim naciśniesz ponownie, odczytaj okno i sprawdź wynik, na przykład kolejkę drukowania.",
-  "error.computerUse.typingUnconfirmed":
-    "type_text wysłał klawisze, ale pole nie pokazało zmiany, więc nie wiadomo, czy tekst dotarł.",
-  "error.computerUse.typingUnconfirmedNext":
-    "Odczytaj ekran, zanim wpiszesz ponownie. Tekst może już tam być: wpisz tylko to, czego brakuje.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -15,6 +15,4 @@ export const messages = {
   "error.computerUse.stoppedByUser": "ผู้ใช้หยุดการควบคุมคอมพิวเตอร์ของเอเจนต์นี้แล้ว อย่าใช้การควบคุมคอมพิวเตอร์อีกในรอบนี้",
   "error.computerUse.pressUnconfirmed":
     "{detail} แอปไม่ได้ยืนยันการกดนี้ จึงอาจมีผลไปแล้ว ก่อนกดอีกครั้ง ให้อ่านหน้าต่างและตรวจสอบผลลัพธ์ เช่น คิวการพิมพ์",
-  "error.computerUse.typingUnconfirmed": "type_text ส่งปุ่มแล้ว แต่ช่องไม่มีการเปลี่ยนแปลง จึงไม่รู้ว่าข้อความไปถึงหรือไม่",
-  "error.computerUse.typingUnconfirmedNext": "อ่านหน้าจอก่อนพิมพ์อีกครั้ง ข้อความอาจอยู่ในช่องแล้ว ให้พิมพ์เฉพาะส่วนที่ขาด",
 } as const satisfies PartialTranslation<typeof source>;

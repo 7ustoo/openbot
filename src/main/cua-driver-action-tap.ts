@@ -27,15 +27,15 @@ import {
   snapshotKey,
   type WindowReadScope,
 } from "./cua-driver-element-cursor";
-import { takesWindowPicture, withoutLockedScreenPicture, writesPictureInScript } from "./cua-driver-locked-screen";
-import { parseAnswerLine, rewriteCallAnswer } from "./cua-driver-structured-text";
 import {
-  TYPE_TEXT_NAMES,
-  TYPING_TOOLS,
-  typingTakesDelay,
-  withPacedTyping,
-  withUnconfirmedTyping,
-} from "./cua-driver-unconfirmed-typing";
+  type FinderFolderLaunch,
+  finderFolderLaunch,
+  launchAfterOpeningFolders,
+  type OpenFinderFolders,
+} from "./cua-driver-finder-folders";
+import { takesWindowPicture, withoutLockedScreenPicture, writesPictureInScript } from "./cua-driver-locked-screen";
+import { TYPE_TEXT_NAMES, typingTakesDelay, withPacedTyping } from "./cua-driver-paced-typing";
+import { parseAnswerLine, rewriteCallAnswer } from "./cua-driver-structured-text";
 
 const MAX_REQUEST_LINE_BYTES = 1_048_576;
 
@@ -666,7 +666,6 @@ class CallAnswerLines extends Transform {
   readonly #compact: CompactScreenshot | null;
   readonly #listed: (line: Buffer) => Buffer;
   readonly #screenLocked: () => boolean;
-  readonly #pacedTyping: boolean;
 
   constructor(
     answered: (tool: string, ms: number) => void,
@@ -678,7 +677,6 @@ class CallAnswerLines extends Transform {
     compact: CompactScreenshot | null,
     listed: (line: Buffer) => Buffer,
     screenLocked: () => boolean,
-    pacedTyping: boolean,
   ) {
     super();
     this.#answered = answered;
@@ -690,7 +688,6 @@ class CallAnswerLines extends Transform {
     this.#compact = compact;
     this.#listed = listed;
     this.#screenLocked = screenLocked;
-    this.#pacedTyping = pacedTyping;
   }
 
   expect(request: ExpectedAnswer | null): void {
@@ -791,12 +788,11 @@ class CallAnswerLines extends Transform {
             onAnswer?.(answer);
           }
         : undefined;
-      const typing = this.#pacedTyping && TYPING_TOOLS.has(call?.tool ?? "");
       const withoutLockedScreen =
         call && takesWindowPicture(call.tool) && (call.screenLocked || this.#screenLocked())
           ? (answer: DynamicRecord) => withoutLockedScreenPicture(call.tool, answer, call.scriptWritesPicture)
           : null;
-      this.push(withCopy(line, read, this.#compact, withoutLockedScreen, call?.tool, typing));
+      this.push(withCopy(line, read, this.#compact, withoutLockedScreen, call?.tool));
       if (isAccessibilityRefusal(line)) this.#refused();
       if (call?.input) this.#inputAnswered(inputOutcome(line));
       if (call?.tool === DESKTOP_READ_TOOL) this.#reportCapture(desktopCaptureOutcome(line));
@@ -891,7 +887,6 @@ function withCopy(
   compact: CompactScreenshot | null,
   withoutLockedScreen: ((answer: DynamicRecord) => DynamicRecord | null) | null,
   tool: string | undefined,
-  typing: boolean,
 ): Buffer {
   const pngCompact = compact && line.includes('"image/png"') ? compact : null;
   if (
@@ -908,10 +903,9 @@ function withCopy(
   const answer = withoutPicture ?? parsed;
   read?.(answer);
   const compacted = (pngCompact ? withCompactImages(answer, pngCompact) : null) ?? withoutPicture;
-  const changed = (typing ? withUnconfirmedTyping(compacted ?? answer) : null) ?? compacted;
-  const rewritten = rewriteCallAnswer(changed ?? answer, tool);
+  const rewritten = rewriteCallAnswer(compacted ?? answer, tool);
   if (rewritten !== null) return Buffer.from(`${rewritten}\n`, "utf8");
-  return changed ? Buffer.from(`${JSON.stringify(changed)}\n`, "utf8") : line;
+  return compacted ? Buffer.from(`${JSON.stringify(compacted)}\n`, "utf8") : line;
 }
 
 function sessionCallLine(tool: string, { connectionId, label }: DriverSession): string {
@@ -1001,6 +995,7 @@ export class CuaDriverActionTap {
   #elementReading = false;
   readonly #appReads = new CuaDriverDaemonClient(() => this.#upstream, APP_READ_SESSION_ID);
   readonly #checksLaunches: boolean;
+  readonly #openFinderFolders: OpenFinderFolders | null;
   readonly #limitsRecoveryReads: boolean;
 
   constructor(
@@ -1010,12 +1005,14 @@ export class CuaDriverActionTap {
     foregroundInput = false,
     platform: NodeJS.Platform = process.platform,
     screenLocked: () => boolean = () => false,
+    openFinderFolders: OpenFinderFolders | null = null,
   ) {
     this.#now = now;
     this.#logger = logger;
     this.#compact = compact;
     this.#foregroundInput = foregroundInput;
     this.#checksLaunches = platform === "win32";
+    this.#openFinderFolders = openFinderFolders;
     this.#limitsRecoveryReads = platform === "win32";
     this.#pacedTyping = platform === "darwin";
     this.#screenLocked = screenLocked;
@@ -1373,7 +1370,6 @@ export class CuaDriverActionTap {
       this.#compact,
       (line) => this.#listed(line),
       this.#screenLocked,
-      this.#pacedTyping,
     );
     const queue: RequestPiece[] = [];
     const busy = () => queue.length > 0 || answers.unanswered().length > 0 || client.writableLength > 0;
@@ -1538,13 +1534,15 @@ export class CuaDriverActionTap {
           daemon.write(`${piece.text}\n`);
           answers.expect(null);
         } else {
-          const launch = checkedLaunch || isStopped(agent) ? null : this.#launchToCheck(piece.text);
-          if (launch) {
+          const correctedLaunch = checkedLaunch || isStopped(agent) ? null : this.#correctedLaunch(piece.text);
+          if (correctedLaunch) {
             launchHeld = true;
-            this.#checkLaunch(launch, (line) => {
-              checkedLaunch = { line };
-              resumeAfterLaunch();
-            });
+            Effect.runFork(
+              Effect.map(correctedLaunch, (line) => {
+                checkedLaunch = { line };
+                resumeAfterLaunch();
+              }),
+            );
             return;
           }
           const launchLine = isStopped(agent) ? null : (checkedLaunch?.line ?? null);
@@ -1742,21 +1740,33 @@ export class CuaDriverActionTap {
     };
   }
 
-  #launchToCheck(line: string): ExecutableLaunch | null {
-    return this.#checksLaunches ? executableLaunch(line) : null;
+  #correctedLaunch(line: string): Effect.Effect<string | null> | null {
+    const executable = this.#checksLaunches ? executableLaunch(line) : null;
+    if (executable) return this.#launchOfExecutable(executable);
+    const openFolders = this.#openFinderFolders;
+    const folders = openFolders ? finderFolderLaunch(line) : null;
+    return openFolders && folders ? this.#launchWithOpenFolders(folders, openFolders) : null;
   }
 
-  #checkLaunch(launch: ExecutableLaunch, checked: (line: string | null) => void): void {
-    Effect.runFork(
-      this.#appReads.call("list_apps", {}, APP_READ_TIMEOUT_MS).pipe(
-        Effect.match({
-          onFailure: (failure) => {
-            this.#logger.debug("Computer Use tap did not read the apps", { error: toLogValue(failure.cause) });
-            return null;
-          },
-          onSuccess: (answer) => (answer.ok ? launchOfRequestedExecutable(launch, answer.result) : null),
+  #launchOfExecutable(launch: ExecutableLaunch): Effect.Effect<string | null> {
+    return this.#appReads.call("list_apps", {}, APP_READ_TIMEOUT_MS).pipe(
+      Effect.match({
+        onFailure: (failure) => {
+          this.#logger.debug("Computer Use tap did not read the apps", { error: toLogValue(failure.cause) });
+          return null;
+        },
+        onSuccess: (answer) => (answer.ok ? launchOfRequestedExecutable(launch, answer.result) : null),
+      }),
+    );
+  }
+
+  #launchWithOpenFolders(launch: FinderFolderLaunch, open: OpenFinderFolders): Effect.Effect<string | null> {
+    return launchAfterOpeningFolders(launch, open).pipe(
+      Effect.catch((failure) =>
+        Effect.sync(() => {
+          this.#logger.debug("Computer Use tap did not open a Finder folder", { error: toLogValue(failure.cause) });
+          return null;
         }),
-        Effect.map(checked),
       ),
     );
   }

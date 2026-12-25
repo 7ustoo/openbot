@@ -747,6 +747,16 @@ answer stays an error with the driver text, and gets `code: "effect_unconfirmed"
 the result before you press again. Other errors and tools go to the agent as they are. When a pinned
 driver reports an unconfirmed press itself, the rewrite can go.
 
+On macOS, the driver opens a Finder folder on the AppKit main queue. With `--no-overlay` its main
+thread never runs that queue, so `launch_app` for Finder with a folder in `urls` always fails after 5 s
+(#6165, trycua/cua#7613, drivers 0.34.0 to 0.86.0). So the tap holds such a call, opens the folders with
+`/usr/bin/open -g -b com.apple.finder` and sends the call to the driver without `urls`
+(`src/main/cua-driver-finder-folders.ts`). `-g` keeps Finder in the background, as `launch_app` does. The
+driver then answers with the Finder pid and windows. The call goes to the driver unchanged when a
+target is not a folder, is an app bundle, or `open` fails. A launch inside `run_script` runs in the driver,
+so the tap cannot repair it. When a pinned driver runs its main queue with `--no-overlay`, the repair can
+go.
+
 On macOS, the driver sends no press and no `set_value` to a control that reports `AXEnabled=false`, and
 answers `element_disabled`. Some apps report this for controls that work: the Input slot of Logic Pro
 does, and a press opens its menu (#39154). A button that is really disabled also lists `AXPress`, so no
@@ -764,30 +774,42 @@ background. Windows and Linux answers have other text and do not change. The cli
 Logic Pro. Remove the text when the pinned driver presses such controls.
 `bun scripts/computer-use-locked-screen-e2e.ts` checks the answers.
 
-On macOS, drivers 0.73.7 to 0.84.0 send a `type_text` with no `delay_ms` as one batch of keys
-and then read the field back. When the driver does not see the field as a terminal or as web
-content, and the field value does not show the text, as with the terminal in a web page of #35046
-(Termix), the driver counts 0 delivered characters after 500 ms. It then types the whole text a
-second time and replies `type_text_incomplete` with `delivered_chars: 0` and
-`retry_from_character: 0`, so an agent that obeys types it a third time. The driver retypes only
-a batch, so on macOS the tap adds `delay_ms: 1` to a `type_text` call, and to each `type_text` step of
-`run_steps` (also the `type` alias, in the three step forms), when it has no `delay_ms`. One call paces at most 500 characters in total; a step that
-does not fit keeps the batch. A `delay_ms` that the agent sends, also 0, stays. Paced keys take
-about 16 ms for each character, so one call types for at most about 8 s, inside the 60 s budget of
-`run_steps` and the 30 s typing wait of the tap. The check that the driver does before it types
-counts the same time for a batch, so it refuses no more text. Pacing stops when a tool list of the
-driver shows `type_text` without `delay_ms`; a list without `type_text` changes nothing. The tap
-also changes a reply with `code: "type_text_incomplete"` and no delivered character. In a direct
-reply, the text and `hint` say that the keys were sent, that the field showed no change and that the
-agent must read the screen before it types again (`error.computerUse.typingUnconfirmed` and
-`typingUnconfirmedNext`), with `retryable: false`, `effect: "indeterminate"` and no
-`delivered_chars` or `retry_from_character`. In a `run_steps` reply, the same words replace the
-`message` and `hint` of the failed step and its line in the text. A reply with 1 or more delivered
-characters stays as it is. The tap changes the reply before it copies `structuredContent` into the
-text, so a shared computer, which sends only the text, gets the same words.
-`bun scripts/computer-use-locked-screen-e2e.ts` checks both rules. Driver 0.84.1 types the text only
-once (trycua/cua#9675), so the pacing can go when that driver or a later one is pinned. Its reply is
-the same up to 0.86.0, so the reply rule stays until a pinned driver has trycua/cua#9447.
+On macOS, the driver reads a native field back after `type_text`. When the field shows no change for
+500 ms, it answers `type_text_incomplete` with `delivered 0`, `retry_from_character: 0` and "retry only the
+remaining suffix". The count is not a fact: a window that is hidden or on another Space can show the
+text only when it is visible again (#7238), and an agent that obeys types the text again. Drivers before
+0.84.1 also send the whole text a second time by themselves (trycua/cua#9675). So
+`withUnconfirmedTyping` (`src/main/cua-driver-structured-text.ts`) changes such an answer, direct or in a
+failed `run_steps` step. It stays an error, gets `code: "effect_unconfirmed"` and `retryable: false`, and
+loses `delivered_chars` and `retry_from_character`. The text says that the keys were sent and that the text
+can arrive late or twice. The driver's own next step, another `get_window_state`, shows an empty field for
+a hidden window, and agents then typed again (7 of 26 Haiku agents). So the text, the `hint` and the
+`next_call` name `list_windows`: when `is_on_screen` is false, the agent calls `bring_to_front` and reads the
+window. When it is true, the app stays where it is, and the agent types only what two new reads of the
+visible window show as missing, one after the other. The text says that a read from before the typing
+does not count, because 2 of 55 Haiku agents counted it and typed the text twice. When the window does
+not become visible, the agent asks the user. The `next_call` has only the pid and the session, because
+`list_windows` refuses a `window_id`. The answer starts with the rule not to type or set the text again
+while the window is hidden. The finish check (`src/backend/agent/finish-check.ts`) sees only the first
+240 characters of a failed step. When the rule came later, the check told an agent that had stopped
+correctly to type again. So the rule stays first, also before the earlier steps of a `run_steps` answer,
+and at most 230 characters long. An answer with
+1 or more delivered characters does not change. Drivers 0.78.0 to 0.86.0 answer this way. When a driver
+with trycua/cua#9447 is pinned, the rewrite can go. `bun scripts/computer-use-locked-screen-e2e.ts` checks
+the answers.
+
+The second typing by the driver itself (#35046, for example into a terminal in a web page such as
+Termix) happens only after a batch, and a `type_text` with no `delay_ms` is a batch. So on macOS the tap
+adds `delay_ms: 1` to a `type_text` call, and to each `type_text` step of `run_steps` (also the `type`
+alias, in the three step forms), when it has no `delay_ms`. One call paces at most 500 characters in
+total; a step that does not fit keeps the batch and can still arrive twice. A `delay_ms` that the
+agent sends, also 0, stays. Paced keys take about 16 ms for each character, so one call types for at
+most about 8 s, inside the 60 s budget of `run_steps` and the 30 s typing wait of the tap. The check
+that the driver does before it types counts the same time for a batch, so it refuses no more text.
+Pacing stops when a tool list of the driver shows `type_text` without `delay_ms`; a list without
+`type_text` changes nothing. `typeText` in a `run_script` script runs inside the driver, so the tap does
+not pace it. `bun scripts/computer-use-locked-screen-e2e.ts` checks the pacing. It can go when driver
+0.84.1 or a later one is pinned.
 
 On a Linux desktop where the driver uses its X11 routes (an X11 session, or XWayland without
 `CUA_DRIVER_RS_ENABLE_WAYLAND`) and no separate agent display is set, the tap sends every input

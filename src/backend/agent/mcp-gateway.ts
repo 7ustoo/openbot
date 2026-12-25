@@ -140,6 +140,7 @@ const SIGN_IN_ASKED: McpProbeOutcome = {
   toolCount: 0,
   error: sourceText("error.backend.mcpSignInRequired"),
   tools: [],
+  toolSignature: "",
   needs: "sign_in",
   refusedUnsigned: true,
 };
@@ -622,7 +623,7 @@ export class McpGateway {
     const saved = this.#servers.listEnabled().find((row) => row.id === config.id);
     const [key] = saved ? mcpFingerprintValues([saved]) : [];
     if (key === undefined || key !== mcpFingerprintValues([{ ...config, enabled: true }])[0]) return;
-    const tools = [String(outcome.toolCount), ...[...outcome.tools].sort()].join("\u0000");
+    const tools = `${outcome.toolCount}\u0000${outcome.toolSignature}`;
     const route = saved !== undefined && this.#proxied(saved) ? mcpOAuthProxyRoute(saved.id, saved.url) : null;
     const failedStart = (route !== null && this.#proxy.failedStart(route)) || this.#providerFailedStarts.has(config.id);
     if (this.#hooks.reloadMcpServers) yield* this.#hooks.reloadMcpServers();

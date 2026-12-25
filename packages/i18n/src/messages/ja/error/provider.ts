@@ -392,6 +392,8 @@ export const messages = {
     "{provider} は選択したワークスペースを受け付けませんでした。もう一度サインインして、個人アカウントか別のワークスペースを選んでください。",
   "error.provider.codexThreadInUse":
     "別の Codex アプリ (Codex デスクトップアプリ、Codex CLI、IDE 拡張機能など) がこのチャットを開いています。Codex のチャットに書き込めるアプリは一度に 1 つだけです。そのアプリでチャットを閉じてから、メッセージをもう一度送信してください。",
+  "error.provider.codexHistoryBusy":
+    "Codex がチャット履歴の保存で忙しかったため、このメッセージは開始されませんでした。少し待ってから、メッセージをもう一度送信してください。頻繁に起きる場合は、同時に動かす Codex エージェントを減らしてください。",
   "error.provider.codexManagedPolicyRefused":
     "組織の Codex ポリシーでは、このエージェントが使うアクセスが許可されていません。管理者にポリシーの変更を依頼するか、このエージェントに別のプロバイダーを選んでください。",
   "error.provider.realtimeLimitZero":
