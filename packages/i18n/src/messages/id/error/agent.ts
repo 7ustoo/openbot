@@ -275,6 +275,8 @@ export const messages = {
   "error.agent.creditMediaNotSaved": "File berhasil dibuat, tetapi OpenBot gagal menyimpannya di obrolan.",
   "error.agent.mcpServerDeclined": "Pengguna tidak mengizinkan perubahan server MCP ini. Tidak ada yang berubah.",
   "error.agent.mcpToolDeclined": "Pengguna tidak mengizinkan panggilan alat MCP ini. Alat tidak dijalankan.",
+  "error.agent.mcpServerNotForAgent":
+    "Aplikasi {name} tidak aktif untuk agen ini. Pengguna dapat memilih agen yang dapat menggunakannya di Marketplace > Aplikasi > {name} > Agen.",
   "error.agent.mcpServerNotSaved": "Server MCP tidak merespons sehingga tidak disimpan. {error}",
   "error.agent.mcpServerKeysMove":
     "Server MCP {name} menyimpan kunci untuk servernya saat ini. Minta pengguna mengubah alamat, perintah, argumen, atau metode koneksinya di Marketplace > Aplikasi > {name}.",
