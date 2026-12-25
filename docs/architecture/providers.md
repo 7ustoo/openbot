@@ -2231,7 +2231,9 @@ process: after `ACP_SESSION_IDLE_RELEASE_MS`, or at once when another session be
 (`endProcessGroupOnExit`), so the MCP servers of the session stop too. The session loads again in a
 new process (`session/load`) on its next turn. This costs one process for each open Cursor session
 and a process start on that turn. `AcpConfiguration` remembers the model of each process connection,
-so a turn sends `session/set_config_option` only when the model of its process changes (#3800).
+so a turn sends `session/set_config_option` only when the model of its process changes (#3800). When
+the process of a chat stops in the middle of an answer, the answer continues one time, as after the
+exit of a shared process (`continuesCutAnswerInOwnProcess`).
 
 The CLI holds one sign-in for each computer user: `auth.json` in a fixed folder, or the login
 Keychain on macOS, and `CURSOR_CONFIG_DIR` moves only its settings. So a Cursor account after the
