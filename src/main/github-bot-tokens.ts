@@ -39,6 +39,7 @@ export class GitHubBotTokens {
   readonly #fetch: GitHubFetch;
   readonly #now: () => number;
   #byRepository = new Map<string, GitHubBotToken>();
+  #changedRepositories = new Set<string>();
   #owners: ReadonlySet<string> = new Set();
   #nextAt = 0;
   #epoch = 0;
@@ -81,7 +82,9 @@ export class GitHubBotTokens {
   }
 
   forget(owner: string, name: string): void {
-    this.#byRepository.delete(`${owner}/${name}`.toLowerCase());
+    const key = `${owner}/${name}`.toLowerCase();
+    this.#byRepository.delete(key);
+    this.#changedRepositories.add(key);
   }
 
   clear(): void {
@@ -94,25 +97,26 @@ export class GitHubBotTokens {
   readonly renew = Effect.fn("GitHubBotTokens.renew")(function* (
     this: GitHubBotTokens,
     userToken: string,
-    keepValidTokens = false,
-    signal?: AbortSignal,
+    changedOnlyUntil?: AbortSignal,
   ): Effect.fn.Return<boolean, GitHubOperationError> {
     const epoch = this.#epoch;
     const invalidations = this.#invalidations;
-    const latestNextAt = keepValidTokens ? this.#nextAt : Number.POSITIVE_INFINITY;
+    const latestNextAt = changedOnlyUntil ? this.#nextAt : Number.POSITIVE_INFINITY;
+    const changed = this.#changedRepositories;
+    this.#changedRepositories = new Set();
     let refused = false;
     yield* Effect.gen({ self: this }, function* () {
       const response = yield* githubCall((fiberSignal) =>
         this.#fetch(new URL("/v1/github/installation-tokens", this.#apiUrl).toString(), {
           method: "POST",
           headers: { Authorization: `Bearer ${userToken}`, Accept: "application/json" },
-          signal: signal
-            ? AbortSignal.any([signal, fiberSignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+          signal: changedOnlyUntil
+            ? AbortSignal.any([changedOnlyUntil, fiberSignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
             : AbortSignal.any([fiberSignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
         }),
       );
       if (epoch !== this.#epoch) return;
-      if (response.status === 503 && !keepValidTokens) {
+      if (response.status === 503 && !changedOnlyUntil) {
         this.#byRepository = new Map();
         this.#nextAt = this.#now() + RETRY_MS;
         return;
@@ -125,29 +129,27 @@ export class GitHubBotTokens {
       const json = yield* githubCall(() => response.json());
       const answer = yield* githubDecode(() => answerSchema.parse(json));
       if (epoch !== this.#epoch) return;
-      const kept = keepValidTokens ? [...this.#byRepository].filter(([, entry]) => entry.expiresAt > this.#now()) : [];
-      const next = new Map<string, GitHubBotToken>(kept);
+      const next = new Map<string, GitHubBotToken>(changedOnlyUntil ? this.#byRepository : []);
       for (const installation of answer.installations) {
         const expiresAt = Date.parse(installation.expiresAt);
         if (!Number.isFinite(expiresAt)) continue;
         registerSecretValue(installation.token);
         for (const repository of installation.repositories) {
           const key = repository.toLowerCase();
-          if (!keepValidTokens || !next.has(key)) next.set(key, { token: installation.token, expiresAt });
+          if (this.#changedRepositories.has(key) || (changedOnlyUntil && !changed.has(key))) continue;
+          next.set(key, { token: installation.token, expiresAt });
         }
       }
       this.#byRepository = next;
-      this.#owners = new Set([
-        ...(keepValidTokens ? this.#owners : []),
-        ...answer.installations.map((installation) => installation.account.toLowerCase()),
-      ]);
+      if (!changedOnlyUntil)
+        this.#owners = new Set(answer.installations.map((installation) => installation.account.toLowerCase()));
       const firstExpiry = Math.min(...[...next.values()].map((entry) => entry.expiresAt));
       this.#nextAt = next.size > 0 ? firstExpiry - RENEW_MARGIN_MS : this.#now() + EMPTY_RETRY_MS;
       this.#failureLogged = false;
     }).pipe(
       Effect.catch(({ cause: error }) =>
         Effect.sync(() => {
-          if (signal?.aborted || epoch !== this.#epoch) return;
+          if (changedOnlyUntil?.aborted || epoch !== this.#epoch) return;
           const now = this.#now();
           const expiries = [...this.#byRepository.values()].map((entry) => entry.expiresAt).filter((at) => at > now);
           this.#nextAt = Math.min(now + RETRY_MS, ...expiries);
