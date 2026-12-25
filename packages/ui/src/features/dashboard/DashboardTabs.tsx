@@ -1,6 +1,7 @@
 import { DASHBOARD_CARDS_VIEW } from "@openbot/contracts/dashboard-page-document";
 import { DASHBOARD_PAGE_LIMITS, type DashboardPageSummary } from "@openbot/contracts/ipc";
-import { buttonVariants, Check, DropdownMenu, LayoutDashboard, Plus, RefreshCw } from "@openbot/ui";
+import { DASHBOARD_MISSION_CONTROL_VIEW } from "@openbot/contracts/mission-control";
+import { buttonVariants, Check, DropdownMenu, Globe2, LayoutDashboard, Plus, RefreshCw } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
@@ -23,6 +24,7 @@ export function DashboardTabs(props: {
   mainPageId: string | null;
   activeView: string;
   cardsTitle: string | undefined;
+  missionControl?: boolean | undefined;
   control: DashboardPageTabs | undefined;
   onSelect: (view: string) => void;
 }) {
@@ -31,6 +33,17 @@ export function DashboardTabs(props: {
     if (view === DASHBOARD_CARDS_VIEW) {
       const title = props.cardsTitle;
       return title ? { id: view, kind: "side", title, updatedAt: "", status: { kind: "idle" } } : null;
+    }
+    if (view === DASHBOARD_MISSION_CONTROL_VIEW) {
+      return props.missionControl
+        ? {
+            id: view,
+            kind: "side",
+            title: t("dashboard.missionControl.title"),
+            updatedAt: "",
+            status: { kind: "idle" },
+          }
+        : null;
     }
     const page = props.pages.find((entry) => entry.id === view);
     return page
@@ -65,13 +78,20 @@ export function DashboardTabs(props: {
           name: t("dashboard.tabs.name"),
           limit: DASHBOARD_PAGE_LIMITS.title,
         }}
-        tabIcon={(view) => <DashboardPageGlyph icon={props.pages.find((page) => page.id === view)?.icon} />}
+        tabIcon={(view) =>
+          view === DASHBOARD_MISSION_CONTROL_VIEW ? (
+            <Globe2 aria-hidden="true" />
+          ) : (
+            <DashboardPageGlyph icon={props.pages.find((page) => page.id === view)?.icon} />
+          )
+        }
       />
       <DashboardPagesMenu
         pages={props.pages}
         mainPageId={props.mainPageId}
         openViews={tabs().map((item) => item.id)}
         showCards={props.cardsTitle !== undefined}
+        missionControl={props.missionControl === true}
         onSelect={props.onSelect}
       />
       <TabShape
@@ -88,6 +108,7 @@ function DashboardPagesMenu(props: {
   mainPageId: string | null;
   openViews: readonly string[];
   showCards: boolean;
+  missionControl?: boolean | undefined;
   onSelect: (view: string) => void;
 }) {
   const { t } = useText();
@@ -132,6 +153,15 @@ function DashboardPagesMenu(props: {
               icon={<LayoutDashboard class="dashboard-switcher-icon" aria-hidden="true" />}
               open={open(DASHBOARD_CARDS_VIEW)}
               onSelect={() => props.onSelect(DASHBOARD_CARDS_VIEW)}
+            />
+          </Show>
+          <Show when={props.missionControl}>
+            <DropdownMenu.Separator />
+            <DashboardPagesMenuItem
+              title={t("dashboard.missionControl.title")}
+              icon={<Globe2 class="dashboard-switcher-icon" aria-hidden="true" />}
+              open={open(DASHBOARD_MISSION_CONTROL_VIEW)}
+              onSelect={() => props.onSelect(DASHBOARD_MISSION_CONTROL_VIEW)}
             />
           </Show>
         </DropdownMenu.Content>

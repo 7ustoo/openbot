@@ -148,4 +148,13 @@ export const messages = {
     "На странице панели «{title}» (ID страницы {id}) сделай то, что говорят эти выборы и комментарии. Затем перепиши страницу, чтобы показать результат:\n\n{notes}",
   "dashboard.doc.prompt.request": "Обо всей странице: {request}",
   "dashboard.error.load": "Не удалось загрузить страницу панели.",
+  "dashboard.missionControl.title": "Центр управления",
+  "dashboard.missionControl.reload": "Обновить",
+  "dashboard.missionControl.openExternal": "Открыть в браузере",
+  "dashboard.missionControl.editUrl": "Изменить URL",
+  "dashboard.missionControl.url": "Адрес",
+  "dashboard.missionControl.empty": "Укажите адрес сайта, чтобы показать его здесь.",
+  "dashboard.missionControl.invalid": "Введите адрес http или https.",
+  "dashboard.missionControl.fallback": "Это окно не может встроить сайт. Откройте его в браузере.",
+  "dashboard.missionControl.open": "Открыть центр управления",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1,5 +1,6 @@
 import { DASHBOARD_CARDS_VIEW } from "@openbot/contracts/dashboard-page-document";
 import type { DashboardPageSummary } from "@openbot/contracts/ipc";
+import { DASHBOARD_MISSION_CONTROL_VIEW } from "@openbot/contracts/mission-control";
 import { Chip } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { type ComponentRef, type ReactNode, useRef } from "react";
@@ -7,7 +8,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import { useAppDrawer } from "@/features/servers/components/app-drawer-shell";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
-import { LayoutDashboard, RefreshCw, Star } from "@/shared/ui/icons";
+import { Globe, LayoutDashboard, RefreshCw, Star } from "@/shared/ui/icons";
 import { DashboardPageGlyph } from "./dashboard-page-glyph";
 
 const EDGE = 20;
@@ -47,6 +48,15 @@ function tabsOf(
   return [...main, ...cards, ...others];
 }
 
+function missionControlTab(title: string): DashboardTab {
+  return {
+    view: DASHBOARD_MISSION_CONTROL_VIEW,
+    title,
+    marks: [],
+    icon: (color) => <Globe color={color} size={ICON_SIZE} />,
+  };
+}
+
 export function DashboardPageTabs({
   pages,
   mainPageId,
@@ -64,8 +74,10 @@ export function DashboardPageTabs({
   const { openingGesture } = useAppDrawer();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  if (pages.length === 0) return null;
-  const tabs = tabsOf(pages, mainPageId, showCards ? t("dashboard.tabs.cards") : null);
+  const tabs = [
+    ...tabsOf(pages, mainPageId, showCards ? t("dashboard.tabs.cards") : null),
+    missionControlTab(t("dashboard.missionControl.title")),
+  ];
   const markLabel = { main: t("dashboard.switcher.main"), live: t("dashboard.switcher.live") };
   return (
     <ScrollView

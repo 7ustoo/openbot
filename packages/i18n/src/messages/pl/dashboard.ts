@@ -142,4 +142,13 @@ export const messages = {
     "Na stronie pulpitu „{title}” (ID strony {id}) zrób to, co mówią te wybory i komentarze. Potem zapisz stronę ponownie, aby pokazać wynik:\n\n{notes}",
   "dashboard.doc.prompt.request": "O całej stronie: {request}",
   "dashboard.error.load": "Nie udało się wczytać strony pulpitu.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Odśwież",
+  "dashboard.missionControl.openExternal": "Otwórz w przeglądarce",
+  "dashboard.missionControl.editUrl": "Edytuj URL",
+  "dashboard.missionControl.url": "Adres",
+  "dashboard.missionControl.empty": "Ustaw adres witryny, aby pokazać ją tutaj.",
+  "dashboard.missionControl.invalid": "Wpisz adres http lub https.",
+  "dashboard.missionControl.fallback": "To okno nie może osadzić witryny. Otwórz ją w przeglądarce.",
+  "dashboard.missionControl.open": "Otwórz Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

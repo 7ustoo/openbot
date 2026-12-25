@@ -125,4 +125,13 @@ export const messages = {
     "대시보드 페이지 “{title}”(페이지 ID {id})에서 다음 선택과 댓글대로 작업해 주세요. 그런 다음 결과가 보이도록 페이지를 다시 작성해 주세요:\n\n{notes}",
   "dashboard.doc.prompt.request": "페이지 전체 관련: {request}",
   "dashboard.error.load": "대시보드 페이지를 불러올 수 없습니다.",
+  "dashboard.missionControl.title": "미션 컨트롤",
+  "dashboard.missionControl.reload": "새로고침",
+  "dashboard.missionControl.openExternal": "브라우저에서 열기",
+  "dashboard.missionControl.editUrl": "URL 편집",
+  "dashboard.missionControl.url": "주소",
+  "dashboard.missionControl.empty": "여기에 표시할 웹사이트 주소를 설정하세요.",
+  "dashboard.missionControl.invalid": "http 또는 https 주소를 입력하세요.",
+  "dashboard.missionControl.fallback": "이 창에서는 사이트를 넣을 수 없습니다. 브라우저에서 여세요.",
+  "dashboard.missionControl.open": "미션 컨트롤 열기",
 } as const satisfies PartialTranslation<typeof source>;

@@ -126,4 +126,13 @@ export const messages = {
     "En la página del panel «{title}» (ID de página {id}), haz lo que dicen estas elecciones y comentarios. Luego vuelve a escribir la página para mostrar el resultado:\n\n{notes}",
   "dashboard.doc.prompt.request": "Sobre toda la página: {request}",
   "dashboard.error.load": "No se pudo cargar la página del panel.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Recargar",
+  "dashboard.missionControl.openExternal": "Abrir en el navegador",
+  "dashboard.missionControl.editUrl": "Editar URL",
+  "dashboard.missionControl.url": "Dirección",
+  "dashboard.missionControl.empty": "Define una dirección web para mostrarla aquí.",
+  "dashboard.missionControl.invalid": "Introduce una dirección http o https.",
+  "dashboard.missionControl.fallback": "Esta ventana no puede incrustar el sitio. Ábrelo en el navegador.",
+  "dashboard.missionControl.open": "Abrir Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

@@ -154,4 +154,13 @@ export const messages = {
     "في صفحة لوحة المعلومات «{title}» (معرّف الصفحة {id})، نفّذ ما تقوله هذه الاختيارات والتعليقات. ثم اكتب الصفحة من جديد لتعرض النتيجة:\n\n{notes}",
   "dashboard.doc.prompt.request": "بخصوص الصفحة كلها: {request}",
   "dashboard.error.load": "تعذّر تحميل صفحة لوحة المعلومات.",
+  "dashboard.missionControl.title": "مركز التحكم",
+  "dashboard.missionControl.reload": "إعادة التحميل",
+  "dashboard.missionControl.openExternal": "فتح في المتصفح",
+  "dashboard.missionControl.editUrl": "تعديل العنوان",
+  "dashboard.missionControl.url": "العنوان",
+  "dashboard.missionControl.empty": "عيّن عنوان موقع لإظهاره هنا.",
+  "dashboard.missionControl.invalid": "أدخل عنوان http أو https.",
+  "dashboard.missionControl.fallback": "لا يمكن تضمين الموقع في هذه النافذة. افتحه في المتصفح.",
+  "dashboard.missionControl.open": "فتح مركز التحكم",
 } as const satisfies PartialTranslation<typeof source>;

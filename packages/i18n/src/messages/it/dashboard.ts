@@ -127,4 +127,13 @@ export const messages = {
     "Nella pagina della dashboard «{title}» (ID pagina {id}), fai ciò che dicono queste scelte e commenti. Poi riscrivi la pagina per mostrare il risultato:\n\n{notes}",
   "dashboard.doc.prompt.request": "Su tutta la pagina: {request}",
   "dashboard.error.load": "Impossibile caricare la pagina della dashboard.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Ricarica",
+  "dashboard.missionControl.openExternal": "Apri nel browser",
+  "dashboard.missionControl.editUrl": "Modifica URL",
+  "dashboard.missionControl.url": "Indirizzo",
+  "dashboard.missionControl.empty": "Imposta un indirizzo del sito per mostrarlo qui.",
+  "dashboard.missionControl.invalid": "Inserisci un indirizzo http o https.",
+  "dashboard.missionControl.fallback": "Questa finestra non può incorporare il sito. Aprilo nel browser.",
+  "dashboard.missionControl.open": "Apri Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

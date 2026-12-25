@@ -126,4 +126,13 @@ export const messages = {
     "Na página do painel “{title}” (ID da página {id}), faça o que dizem estas escolhas e comentários. Depois escreva a página de novo para mostrar o resultado:\n\n{notes}",
   "dashboard.doc.prompt.request": "Sobre a página inteira: {request}",
   "dashboard.error.load": "Não foi possível carregar a página do painel.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Recarregar",
+  "dashboard.missionControl.openExternal": "Abrir no navegador",
+  "dashboard.missionControl.editUrl": "Editar URL",
+  "dashboard.missionControl.url": "Endereço",
+  "dashboard.missionControl.empty": "Defina um endereço do site para mostrá-lo aqui.",
+  "dashboard.missionControl.invalid": "Digite um endereço http ou https.",
+  "dashboard.missionControl.fallback": "Esta janela não pode incorporar o site. Abra-o no navegador.",
+  "dashboard.missionControl.open": "Abrir Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

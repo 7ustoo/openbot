@@ -129,6 +129,7 @@ import { marketplaceLinkIpcHandlers } from "./ipc/marketplace-link-handlers";
 import { mcpServerIpcHandlers } from "./ipc/mcp-server-handlers";
 import { memoryIpcHandlers } from "./ipc/memory-handlers";
 import { messagingIpcHandlers } from "./ipc/messaging-handlers";
+import { missionControlIpcHandlers } from "./ipc/mission-control-handlers";
 import { nearWalletIpcHandlers } from "./ipc/near-wallet-handlers";
 import { notificationIpcHandlers } from "./ipc/notification-handlers";
 import { onePasswordConnectorIpcHandlers } from "./ipc/onepassword-connector-handlers";
@@ -194,6 +195,7 @@ import {
 } from "./main-window";
 import { ensureMacApplicationPresence, secondLaunchResponse } from "./main-window-state";
 import { MessageLinkRelay, openMessageLink } from "./message-link-relay";
+import { MissionControlEmbed } from "./mission-control-embed";
 import { recoverFromBlockedWindow, recoverFromNewerDatabase } from "./newer-database-recovery";
 import { removeOrcaPaneEnvironment } from "./orca-pane-environment";
 import { forwardOwnerTransferReloads } from "./owner-transfer-reloads";
@@ -904,6 +906,8 @@ function closeDatabaseBeforeExit(failureMessage: string): void {
   }
 }
 
+const missionControlEmbed = new MissionControlEmbed();
+
 function registerIpcHandlers({
   service,
   signInRelayClient,
@@ -1433,6 +1437,7 @@ function registerIpcHandlers({
       browserView,
       localSignIn,
     }),
+    ...missionControlIpcHandlers({ embed: missionControlEmbed }),
   });
 }
 

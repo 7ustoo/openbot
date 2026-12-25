@@ -148,6 +148,7 @@ export * from "./ipc-workflows";
 export * from "./marketplace-suggestion-events";
 export * from "./mcp-sign-in-events";
 export * from "./message-link-source";
+export * from "./mission-control";
 export * from "./mobile-connect";
 export * from "./model-id-encoding";
 export * from "./setting-links";
