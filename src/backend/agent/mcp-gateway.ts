@@ -16,14 +16,16 @@ import type {
   TestMcpServerInput,
 } from "@openbot/contracts/ipc";
 import {
+  COMPUTER_USE_MCP_SERVER_NAME,
   GITHUB_CONNECTOR_MCP_SERVER_ID,
+  GITHUB_CONNECTOR_MCP_SERVER_NAME,
   hasMcpCredentialHeader,
   mcpConfigErrors,
   normalizeMcpConfig,
 } from "@openbot/contracts/ipc";
 import { mcpAccountFragment, mcpAccountUrl, withoutMcpAccountFragment } from "@openbot/contracts/mcp-accounts";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
-import { matchingSourceKeys, sourceText, sourceTextValues } from "@openbot/i18n/source";
+import { matchingSourceKeys, type SourceMessages, sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { type Logger, redactSecrets, redactTextKeepingUnscanned, toLogValue } from "@openbot/logging";
 import { Effect, Exit, Fiber, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
@@ -955,8 +957,28 @@ export class McpGateway {
         this.reportSignInFailure(provider, drop.name, drop.detail);
         continue;
       }
-      this.#hooks.emitError("mcp_server_not_started", this.redact(dropText(provider, drop)));
+      const alert = this.#builtInStartAlert(provider, drop) ?? {
+        code: "mcp_server_not_started",
+        text: dropText(provider, drop),
+      };
+      this.#hooks.emitError(alert.code, this.redact(alert.text));
     }
+  }
+
+  #builtInStartAlert(provider: AgentProvider, drop: McpServerDrop): { code: string; text: string } | null {
+    if (drop.reason !== "failed_to_start" || refusedTool(drop) !== undefined) return null;
+    const label = { provider: providerLabel(provider) };
+    if (drop.name === COMPUTER_USE_MCP_SERVER_NAME)
+      return {
+        code: `${provider}_computer_use_not_started`,
+        text: sourceText("error.backend.computerUseNotStarted", label),
+      };
+    const connectsGitHub =
+      drop.name === GITHUB_CONNECTOR_MCP_SERVER_NAME &&
+      !this.#servers.listEnabled().some((config) => config.name === drop.name);
+    return connectsGitHub
+      ? { code: "mcp_server_not_started", text: sourceText("error.backend.githubToolsNotStarted", label) }
+      : null;
   }
 
   #claimDropReport(provider: AgentProvider, drop: McpServerDrop): boolean {
@@ -1052,7 +1074,35 @@ function dropText(provider: AgentProvider, drop: McpServerDrop): string {
     });
   if (drop.reason === "command_not_found" && isProgramPath(drop.detail))
     return sourceText("error.backend.mcpServerProgramMissing", { name: drop.name });
-  return `${providerLabel(provider)} did not get the MCP server "${drop.name}". ${drop.detail}`;
+  const names = { provider: providerLabel(provider), name: drop.name };
+  if (drop.reason === "failed_to_start") {
+    const tool = refusedTool(drop);
+    if (tool !== undefined) return sourceText("error.backend.mcpServerToolSchemaUnsupported", { ...names, tool });
+    if (matchingSourceKeys(drop.detail).includes("error.backend.mcpServerStartAbandoned"))
+      return sourceText("error.backend.mcpServerTimedOutInProvider", names);
+  }
+  if (matchingSourceKeys(drop.detail).includes("error.backend.mcpWorkingDirectoryConfined"))
+    return sourceText("error.backend.mcpServerWorkingDirectoryConfinedForProvider", names);
+  return sourceText(DROP_TEXT[drop.reason], names);
+}
+
+const DROP_TEXT = {
+  command_not_found: "error.backend.mcpServerProgramNotFoundForProvider",
+  working_directory_unsupported: "error.backend.mcpServerWorkingDirectoryForProvider",
+  name_conflict: "error.backend.mcpServerNameConflictForProvider",
+  provider_limit: "error.backend.mcpServerOverLimitForProvider",
+  unusable: "error.backend.mcpServerConnectionForProvider",
+  failed_to_start: "error.backend.mcpServerFailedForProvider",
+} as const satisfies Record<
+  Exclude<
+    McpServerDrop["reason"],
+    "failed_in_provider" | "unsupported_tool_name" | "unsupported_schema" | "schema_check_pending"
+  >,
+  keyof SourceMessages
+>;
+
+function refusedTool(drop: McpServerDrop): string | undefined {
+  return sourceTextValues(drop.detail, "error.backend.mcpToolSchemaRefused")?.tool;
 }
 
 function isProgramPath(detail: string): boolean {
