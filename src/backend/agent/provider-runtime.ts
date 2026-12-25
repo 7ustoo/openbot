@@ -1049,11 +1049,8 @@ export class ProviderRuntime implements ProviderPort {
         toProviderOperationFailed,
         Effect.tapError((failure) =>
           Effect.sync(() => {
-            if (!(failure.cause instanceof CodexCliError)) return;
-            if (failure.cause.code === "launcher") this.#skippedLaunchers.add(provider);
-            if (failure.cause.code === "outdated") this.#launchersAllowed.add(provider);
-            if (failure.cause.code === "missing" || failure.cause.code === "outdated")
-              this.#noteCliAnswer(provider, null, false);
+            if (failure.cause instanceof CodexCliError && failure.cause.code === "launcher")
+              this.#skippedLaunchers.add(provider);
           }),
         ),
         Effect.mapError((failure) =>
@@ -2313,6 +2310,7 @@ export class ProviderRuntime implements ProviderPort {
     const state = () => this.#status.providers?.find((row) => row.id === provider)?.state;
     const before = state();
     this.#startFailures.delete(provider);
+    this.#launchersAllowed.add(provider);
     const start = this.#providerStarts.get(provider);
     if (start) yield* Deferred.await(start);
     if (start && this.#clients.has(provider) && this.#accounts.has(provider)) return this.status();
@@ -3711,12 +3709,14 @@ export class ProviderRuntime implements ProviderPort {
     }
   }
 
-  #noteCliAnswer(provider: AgentProvider, cli: AgentCliInfo | null, connected: boolean): void {
+  #noteCliAnswer(provider: AgentProvider, cli: AgentCliInfo, connected: boolean): void {
     if (provider === "acp") return;
-    const ownCli = cli?.source === "system";
-    if (ownCli) this.#launchersAllowed.add(provider);
-    const decided = this.#undecidedClis.delete(provider);
-    const added = connected && ownCli && !this.#connectedClis.has(provider);
+    const ownCli = cli.source === "system";
+    const ownCliRead = ownCli || this.#passedOverClis.get(provider)?.source === "system";
+    const launcherRan = ownCli && this.#runsLauncher(provider);
+    if (launcherRan) this.#launchersAllowed.add(provider);
+    const decided = ownCliRead && this.#undecidedClis.delete(provider);
+    const added = connected && launcherRan && !this.#connectedClis.has(provider);
     if (added) this.#connectedClis.add(provider);
     if (!decided && !added) return;
     const record = { connected: [...this.#connectedClis], undecided: [...this.#undecidedClis] };

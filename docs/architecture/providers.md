@@ -1118,8 +1118,9 @@ and that no agent uses. The provider row then says how to start it. A start by t
 runs the launcher, and the first connection saves the provider in the `connected` list of
 `openbot-provider-use-v1.json`, so later starts run it. Providers that share a CLI, such as Pi and
 OpenRouter, share this decision. A profile from before this list starts with all providers in the
-`undecided` list, and their launchers run as before. A provider leaves that list when its CLI answers:
-connected, signed out, missing or too old. A timeout or another error decides nothing.
+`undecided` list, and their launchers run as before. A provider leaves that list when the user's CLI
+was read and the provider is connected or signed out. A timeout, a missing CLI or another error decides
+nothing.
 
 When the user's CLI goes away, main calls
 `providerUseChanged`, which stamps the copy again, or reads the store when a sibling collected it. OpenBot never runs the CLI's own updater, so no version it offers depends
