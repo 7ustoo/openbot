@@ -155,7 +155,9 @@ SolidJS, provider, Cloudflare, and application code; and the account server to d
   The guidance the agents read ships as the managed skill `resources/managed-skills/openbot-data`,
   beside site hosting, chart creation and the skill creator. The prompt names the data tools.
   The database host counts the UTF-8 bytes of the JSON before it adds a row. The tool masks secrets
-  and checks the size again. This does not change the stored values. `query_data` returns
+  and checks the size again. This does not change the stored values. A `substr()` part of a JSON value
+  is cut JSON. `redactDataCell` completes it, scans it as JSON, and keeps the part when the scan finds
+  nothing more to mask. If not, the agent gets `[redacted-unscanned]`. `query_data` returns
   complete rows, up to 500 rows and 32,000 bytes per page, including its paging instructions.
   If `truncated` is true, keep the same unique `ORDER BY` and increase the SQL `OFFSET` by
   `returnedRows`. Each page is a new query. If the rows can change between calls, use a stable
