@@ -45,6 +45,7 @@ import {
   agentMemoryAppAccountId,
   agentMemoryAppConfig,
   agentMemoryAppServerId,
+  decodeHostVaultState,
   isValidMemoryAppUrl,
   type BitwardenConnectorStatus,
   type CentralAuthUser,
@@ -961,7 +962,11 @@ import {
   GITHUB_ACCOUNTS_ROUTES,
 } from "@openbot/contracts/team-protocol/connectors-v1";
 import { decodeTeamProtocolV10WebRtcHttpResponse } from "@openbot/contracts/team-protocol/v10-webrtc-adapter";
-import { VAULT_IMPORT_CAPABILITY, VAULT_IMPORT_ROUTES } from "@openbot/contracts/team-protocol/vault-import-v1";
+import {
+  VAULT_IMPORT_CAPABILITY,
+  VAULT_IMPORT_CSV_LIMIT,
+  VAULT_IMPORT_ROUTES,
+} from "@openbot/contracts/team-protocol/vault-import-v1";
 import { VAULT_MEMBER_SAVE_CAPABILITY } from "@openbot/contracts/team-protocol/vault-member-save-v1";
 import { VAULT_CAPABILITY, VAULT_ROUTES } from "@openbot/contracts/team-protocol/vault-v1";
 import { SPOKEN_MESSAGE_CAPABILITY, SPOKEN_MESSAGE_ROUTES } from "@openbot/contracts/team-protocol/spoken-message-v1";
@@ -969,6 +974,7 @@ import { VAULT_V2_CAPABILITY, VAULT_V2_ROUTES } from "@openbot/contracts/team-pr
 import { VAULT_V3_CAPABILITY, VAULT_V3_ROUTES } from "@openbot/contracts/team-protocol/vault-v3";
 import { VAULT_V4_CAPABILITY, VAULT_V4_ROUTES } from "@openbot/contracts/team-protocol/vault-v4";
 import { VAULT_V5_CAPABILITY, VAULT_V5_ROUTES } from "@openbot/contracts/team-protocol/vault-v5";
+import { TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES } from "@openbot/contracts/team-protocol/webrtc-framing";
 import {
   VOICE_AGENT_PREPARE_CAPABILITY,
   VOICE_AGENT_PREPARE_ROUTE,
@@ -1049,6 +1055,8 @@ import { planLimitRows } from "@openbot/team-client/plan-limits";
 import { buildRoutineCalendar } from "@openbot/team-client/routine-calendar";
 import { RoutineInputError } from "@openbot/team-client/routine-schedule";
 import { updateCustomProvider } from "@openbot/team-client/team-admin-requests";
+import { vaultCsvParts } from "@openbot/team-client/vault-csv-parts";
+import { importVaultCsvParts } from "@openbot/team-client/vault-import-fit";
 import { Deferred, Effect } from "effect";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { AgentSettingsRefused } from "../src/backend/agent/agent-settings-refused";
@@ -24135,6 +24143,108 @@ try {
       "a file that is not a password export gets the Vault's own sentence",
       errorIs(notCsv, 400, sourceText("error.vault.csvInvalid")),
       summary(notCsv),
+    );
+    const largeRows = 3000;
+    const largeCsv = [
+      "type,name,url,email,username,password,note,totp,createTime,modifyTime,vault",
+      ...Array.from(
+        { length: largeRows },
+        (_, row) =>
+          `login,Site ${row},https://site-${row}.example.com/login,user${row}@example.com,,${csvPassword}-${row},"line one\nline, two of ${row}",,1700000000,1710000000,Personal`,
+      ),
+    ].join("\r\n");
+    const split = vaultCsvParts(largeCsv, VAULT_IMPORT_CSV_LIMIT);
+    const parts = split.kind === "parts" ? split.parts : [];
+    const loginsBefore = vault.state().items.filter((item) => item.kind === "login").length;
+    const listed = async () => {
+      const reply = await call("POST", VAULT_V5_ROUTES.list, {
+        token: adaToken,
+        json: {},
+        capabilities: [VAULT_V5_CAPABILITY],
+      });
+      return { reply, items: decodeHostVaultState(reply.body, true, true).items };
+    };
+    const importFile = async (file: string) => {
+      const fileParts = vaultCsvParts(file, VAULT_IMPORT_CSV_LIMIT);
+      const statuses: number[] = [];
+      let stopped = "";
+      const total = await importVaultCsvParts(fileParts.kind === "parts" ? fileParts.parts : [], {
+        list: async () => (await listed()).items,
+        importPart: async (part) => {
+          const answer = await importCall(adaToken, { csv: part });
+          statuses.push(answer.status);
+          return { imported: Number(field(answer.body, "imported")), skipped: Number(field(answer.body, "skipped")) };
+        },
+        listTooLarge: (count) => new Error(`full after ${count}`),
+        stoppedAfter: (count) => new Error(`failed after ${count}`),
+      }).catch((error: Error) => {
+        stopped = error.message;
+        return null;
+      });
+      return { total, stopped, sent: statuses.length, accepted: statuses.every((status) => status === 200) };
+    };
+    const first = await importFile(largeCsv);
+    const again = await importFile(largeCsv);
+    check(
+      "a Proton Pass export larger than the field limit imports in parts: each part fits, every login arrives once, and a second import skips them all",
+      largeCsv.length > VAULT_IMPORT_CSV_LIMIT &&
+        parts.length > 1 &&
+        parts.every((part) => part.length <= VAULT_IMPORT_CSV_LIMIT && part.startsWith("type,name,url,")) &&
+        first.accepted &&
+        again.accepted &&
+        isDeepStrictEqual(first.total, { imported: largeRows, skipped: 0 }) &&
+        isDeepStrictEqual(again.total, { imported: 0, skipped: largeRows }) &&
+        vault.state().items.filter((item) => item.kind === "login").length === loginsBefore + largeRows,
+      { parts: parts.map((part) => part.length), first, again },
+    );
+    const blankLead = vaultCsvParts(`\r\n , \r\n${largeCsv}`, VAULT_IMPORT_CSV_LIMIT);
+    check(
+      "a large export that starts with blank lines keeps the column names as the first line of each part",
+      blankLead.kind === "parts" &&
+        blankLead.parts.length > 1 &&
+        blankLead.parts.every((part) => part.startsWith("type,name,url,") && part.length <= VAULT_IMPORT_CSV_LIMIT),
+      blankLead.kind === "parts" ? blankLead.parts.map((part) => part.slice(0, 20)) : blankLead.kind,
+    );
+    const exported = (tag: string, count: number, noteLength: number, password = csvPassword) =>
+      [
+        "url,username,password,notes",
+        ...Array.from(
+          { length: count },
+          (_, row) => `https://${tag}-${row}.example.com/login,user${row},${password}-${row},${"n".repeat(noteLength)}`,
+        ),
+      ].join("\n");
+    const saved = vault.state().items.length;
+    const refused = [await importFile(exported("many", 4_000, 20)), await importFile(exported("notes", 1_000, 2_000))];
+    check(
+      "a file that the Vault list cannot show is refused before any part is sent: more than 5,000 items, or notes that make the list too large to send",
+      refused.every(({ stopped, sent }) => stopped === "full after 0" && sent === 0) &&
+        vault.state().items.length === saved,
+      refused,
+    );
+    const nearCsv = exported("near", 1_900, 250);
+    const near = await importFile(nearCsv);
+    await importFile(exported("fill", 5_000 - 20 - vault.state().items.length, 0));
+    const room = 5_000 - vault.state().items.length;
+    const nearAgain = await importFile(nearCsv);
+    const changed = await importFile(exported("near", 1_900, 250, `${csvPassword}-new`));
+    const full = await listed();
+    check(
+      "with 20 free places the same file can be imported again, and changed passwords stop the import before the list passes its limit: the list still shows every item in one WebRTC frame",
+      isDeepStrictEqual(near.total, { imported: 1_900, skipped: 0 }) &&
+        isDeepStrictEqual(nearAgain.total, { imported: 0, skipped: 1_900 }) &&
+        room === 20 &&
+        changed.stopped === "full after 20" &&
+        full.reply.status === 200 &&
+        full.items.length === 5_000 &&
+        full.items.length === vault.state().items.length &&
+        Buffer.byteLength(full.reply.text) < TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES,
+      { near, nearAgain, room, changed, items: full.items.length, bytes: Buffer.byteLength(full.reply.text) },
+    );
+    const oneHugeRow = `url,username,password,notes\nhttps://big.example.com,ada,${csvPassword},"${"x".repeat(VAULT_IMPORT_CSV_LIMIT)}"\n`;
+    check(
+      "a single row larger than the field limit is refused before any part is sent",
+      vaultCsvParts(oneHugeRow, VAULT_IMPORT_CSV_LIMIT).kind === "rowTooLarge",
+      vaultCsvParts(oneHugeRow, VAULT_IMPORT_CSV_LIMIT).kind,
     );
   }
 
