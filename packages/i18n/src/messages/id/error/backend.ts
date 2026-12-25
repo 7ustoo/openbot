@@ -665,6 +665,8 @@ export const messages = {
     "Memori server ini hampir habis sehingga browser tidak dapat membuka tab lain. Tutup satu tab atau tunggu hingga agen lain selesai.",
   "error.backend.browserNoMemory":
     "Memori server ini hampir habis sehingga browser belum dapat membuka tab. Tunggu hingga agen lain selesai, lalu coba lagi.",
+  "error.backend.browserProcessLimit":
+    "Browser tidak dapat menjalankan halaman ini, kemungkinan karena server ini mencapai batas {limit} proses dan thread. Minta pemilik server untuk menaikkan batas itu, misalnya batas proses kontainernya, lalu mulai ulang OpenBot. {detail}",
   "error.backend.browserOpenFailed": "Gagal membuka {url}: {reason}",
   "error.backend.popupSecureInput":
     "Pop-up diblokir selama proses input aman. Selesaikan atau batalkan input aman, lalu coba lagi dari halaman.",
