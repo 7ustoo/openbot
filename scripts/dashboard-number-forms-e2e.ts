@@ -342,7 +342,7 @@ await call("remove broken card", { action: "remove", cardId: badJson.result.card
 
 const taskList = join(workspace, "tasks.txt");
 const textCardRule =
-  /text card takes plain text, not JSON. It needs at least one line and at most 64 KiB, and shows only the first 2,000 characters.*"No open tasks".*exit with an error/;
+  /text card takes Markdown, not JSON. It needs at least one line and at most 64 KiB, and shows only the first 2,000 characters.*"No open tasks".*exit with an error/;
 writeFileSync(taskList, "- Pay invoice\n- Call Ana\n");
 const tasks = await call("add a text card from a list", {
   action: "add",
