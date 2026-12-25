@@ -253,6 +253,7 @@ const report: {
   refusedMessage?: { starts: string[]; statuses: Record<string, string> };
   refusedUserMessage?: { starts: string[]; statuses: string[] };
   requestResults?: { asker: string[]; colleague: string[] };
+  groupedAnswerTurns?: string[][];
   passed: boolean;
   error?: string;
 } = {
@@ -677,6 +678,38 @@ try {
   assert.deepEqual(retriedTurn.requesterResults, ["Teammate answered."], "retried turn: wrong result for the request");
   assert.equal(retriedTurn.laterInputs.length, 1, "retried turn: OpenBot sent a joined message again");
   assert.ok(retriedTurn.laterInputs[0]?.includes(waitingText), "retried turn: the waiting message did not run");
+
+  await sendAs(asker.id, recipient.id, { text: "HOLD-TURN before the grouped answers." });
+  const groupTurnId = await running(recipient.id);
+  const groupRequest = await runCauseEffect(
+    mailbox.enqueue({
+      sender: { kind: "agent", agentId: recipient.id },
+      recipientAgentIds: [asker.id, colleague.id],
+      text: "Check this together.",
+    }),
+  );
+  for (const { id } of groupRequest.deliveries) {
+    await runCauseEffect(mailbox.markStarting(id));
+    await runCauseEffect(mailbox.markRunning(id, `${groupTurnId}-${id}`));
+    await runCauseEffect(mailbox.markTerminal(id, "completed"));
+  }
+  const groupTexts = ["GROUP-ANSWER-ONE", "GROUP-QUESTION", "GROUP-ANSWER-TWO"] as const;
+  const groupAnswer = { replyToMessageId: groupRequest.messageId, expectsReply: false };
+  const beforeGroup = startedInputs().length;
+  await sendAs(asker.id, recipient.id, { ...groupAnswer, text: groupTexts[0] });
+  await sendAs(colleague.id, recipient.id, { text: groupTexts[1] });
+  await sendAs(colleague.id, recipient.id, { ...groupAnswer, text: groupTexts[2] });
+  await releaseAll();
+  report.groupedAnswerTurns = startedInputs()
+    .slice(beforeGroup)
+    .filter((input) => !input.includes(`Answered: ${groupTexts[1]}`))
+    .map((input) => groupTexts.filter((text) => input.includes(text)))
+    .filter((texts) => texts.length > 0);
+  assert.deepEqual(
+    report.groupedAnswerTurns,
+    [[groupTexts[1]], [groupTexts[0], groupTexts[2]]],
+    "grouped answers: the sender's earlier request did not run first, or the answers did not start in one turn",
+  );
 
   await sendAs(asker.id, recipient.id, { ...reply, text: "HOLD-TURN for a follow-up request.", expectsReply: true });
   await running(recipient.id);

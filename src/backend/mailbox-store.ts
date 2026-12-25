@@ -2785,9 +2785,21 @@ export class MailboxStore {
   nextQueued(agentId: string, taskId: string | null = null): DeliveryContext | null {
     if (this.laneActive(agentId, taskId)) return null;
     const messages = this.#messagesById();
-    const delivery = this.#queuedFor(agentId).find(
-      (candidate) => this.#laneOf(candidate, messages) === taskId && !this.#isHeldReply(candidate, messages),
-    );
+    const queued = this.#queuedFor(agentId);
+    const ready = (candidate: StoredDelivery) =>
+      this.#laneOf(candidate, messages) === taskId && !this.#isHeldReply(candidate, messages);
+    const waitsForGroup = (candidate: StoredDelivery) =>
+      this.#groupedAnswers(candidate, queued, messages).waitsForEarlierMessage;
+    const first = queued.find(ready);
+    const delivery =
+      first && waitsForGroup(first)
+        ? (queued.find(
+            (candidate) =>
+              ready(candidate) &&
+              this.#earlierFromSameSender(candidate, queued, messages, new Set()).length === 0 &&
+              !waitsForGroup(candidate),
+          ) ?? first)
+        : first;
     return delivery && this.#mayStart(delivery) ? this.#context(delivery, undefined, messages) : null;
   }
 
@@ -2839,23 +2851,54 @@ export class MailboxStore {
   repliesToStartWith(deliveryId: string): DeliveryContext[] {
     const next = this.#deliveryById(deliveryId);
     if (!next) return [];
-    const message = this.#requireMessage(next.messageId);
-    const requestId = isAnswer(message) ? message.replyToMessageId : null;
-    if (!requestId) return [];
-    const messages = this.#messagesById();
-    const lane = this.#laneOf(next, messages);
     const queued = this.#queuedFor(next.recipientAgentId);
-    const startingWith = new Set([next.id]);
-    for (const candidate of queued) {
-      if (startingWith.has(candidate.id) || !this.#mayStart(candidate) || this.#laneOf(candidate, messages) !== lane)
-        continue;
-      const reply = this.#requireMessage(candidate.messageId, messages);
-      if (!isAnswer(reply) || reply.replyToMessageId !== requestId) continue;
-      const earlier = this.#earlierFromSameSender(candidate, queued, messages, startingWith);
-      if (earlier.some((item) => !this.#joinsAnswerTurn(item, message, messages))) continue;
-      for (const item of [...earlier, candidate]) startingWith.add(item.id);
-    }
+    const { startingWith } = this.#groupedAnswers(next, queued, this.#messagesById());
     return this.#contexts(queued.filter((candidate) => candidate.id !== next.id && startingWith.has(candidate.id)));
+  }
+
+  #groupedAnswers(
+    next: StoredDelivery,
+    queued: readonly StoredDelivery[],
+    messages: ReadonlyMap<string, StoredMessage>,
+  ): { startingWith: ReadonlySet<string>; waitsForEarlierMessage: boolean } {
+    const first = this.#requireMessage(next.messageId, messages);
+    const startingWith = new Set([next.id]);
+    if (!isAnswer(first)) return { startingWith, waitsForEarlierMessage: false };
+    const requestIds = new Set([first.replyToMessageId]);
+    const lane = this.#laneOf(next, messages);
+    const candidates = queued.filter(
+      (candidate) =>
+        this.#mayStart(candidate) && !this.startsAlone(candidate.id) && this.#laneOf(candidate, messages) === lane,
+    );
+    let waitsForEarlierMessage = false;
+    let previousSize = 0;
+    while (previousSize !== startingWith.size) {
+      previousSize = startingWith.size;
+      waitsForEarlierMessage = false;
+      for (const candidate of candidates) {
+        const reply = this.#requireMessage(candidate.messageId, messages);
+        if (startingWith.has(candidate.id) || !isAnswer(reply) || !requestIds.has(reply.replyToMessageId)) continue;
+        const earlier = this.#earlierFromSameSender(candidate, queued, messages, startingWith);
+        const apart = earlier.filter((item) => !this.#joinsAnswerTurn(item, first, messages));
+        if (apart.length > 0) {
+          waitsForEarlierMessage ||= apart.some((item) => !this.#isHeldReply(item, messages));
+          continue;
+        }
+        for (const item of [...earlier, candidate]) {
+          startingWith.add(item.id);
+          const joined = this.#requireMessage(item.messageId, messages);
+          if (isAnswer(joined)) requestIds.add(joined.replyToMessageId);
+        }
+      }
+    }
+    return { startingWith, waitsForEarlierMessage };
+  }
+
+  waitingAnswerSenders(agentId: string, requestId: string): string[] {
+    return this.#queuedFor(agentId).flatMap((delivery) => {
+      const message = this.#requireMessage(delivery.messageId);
+      return isAnswer(message) && message.replyToMessageId === requestId ? [message.sender.agentId] : [];
+    });
   }
 
   #joinsAnswerTurn(

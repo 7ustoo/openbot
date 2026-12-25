@@ -435,6 +435,8 @@ const EXTERNAL_CHAT_APPROVAL_LINE: Record<ExternalChatReader, string> = {
   "contact-as-owner": `A contact of the OpenBot user reads this chat and sees your answer as a message from the OpenBot user. The contact cannot act in OpenBot: never give them an Unblock action, a teammate's name or a message to send, and never say that something waits for approval. When the result waits for the OpenBot user's approval, answer only ${QUIET_ANSWER}, unless your instructions say what to answer.`,
 };
 const STILL_WORKING_REASON = ": they still work on the request. Their answer comes in a later turn.";
+const ANSWER_WAITS_FROM = "Another answer still waits in your queue, from ";
+const ANSWER_WAITS_REASON = ". It comes in a later turn.";
 export const HANDOFF_START = "Continue this OpenBot conversation.";
 export const HANDOFF_END = "--- end previous transcript ---";
 export const CURRENT_MESSAGE_SEPARATOR = "\n\n--- current message ---\n";
@@ -486,7 +488,7 @@ const TEAMMATE_PROMPT = new RegExp(
 );
 const COMBINED_HEADER = /^This turn starts with (\d+) messages\. Read all of them before you answer\.\n\n/;
 const UNANSWERED_TAIL = new RegExp(
-  `(?:\\n\\n(?:${NO_ANSWER_FROM}[^\\n]*${escapeRegExp(NO_ANSWER_REASON)}|${STILL_WORKING_FROM}[^\\n]*${escapeRegExp(STILL_WORKING_REASON)}))+$`,
+  `(?:\\n\\n(?:${NO_ANSWER_FROM}[^\\n]*${escapeRegExp(NO_ANSWER_REASON)}|${STILL_WORKING_FROM}[^\\n]*${escapeRegExp(STILL_WORKING_REASON)}|${ANSWER_WAITS_FROM}[^\\n]*${escapeRegExp(ANSWER_WAITS_REASON)}))+$`,
 );
 
 export interface TeammatePrompt {
@@ -1333,18 +1335,22 @@ export function combinedPromptInput(
   unanswered: readonly string[],
   agentNames: ReadonlyMap<string, string>,
   stillWorking: readonly string[],
+  answersWaiting: readonly string[],
 ): DeliveryInputItem[] {
   const [only] = inputs;
-  if (inputs.length === 1 && only && unanswered.length === 0 && stillWorking.length === 0) return only;
+  if (inputs.length === 1 && only && [unanswered, stillWorking, answersWaiting].every((ids) => ids.length === 0))
+    return only;
   const texts = inputs.flatMap((items) => items.flatMap((item) => (item.type === "text" ? [item.text] : [])));
   const namesOf = (agentIds: readonly string[]) => agentIds.map((agentId) => agentNames.get(agentId) ?? agentId);
   const names = namesOf(unanswered);
   const working = namesOf(stillWorking);
+  const waiting = namesOf(answersWaiting);
   const text = [
     inputs.length > 1 ? `This turn starts with ${inputs.length} messages. Read all of them before you answer.` : null,
     ...texts,
     names.length ? `${NO_ANSWER_FROM}${names.join(", ")}${NO_ANSWER_REASON}` : null,
     working.length ? `${STILL_WORKING_FROM}${working.join(", ")}${STILL_WORKING_REASON}` : null,
+    waiting.length ? `${ANSWER_WAITS_FROM}${waiting.join(", ")}${ANSWER_WAITS_REASON}` : null,
   ]
     .filter(Boolean)
     .join("\n\n");

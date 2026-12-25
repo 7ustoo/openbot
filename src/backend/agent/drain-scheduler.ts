@@ -1442,6 +1442,9 @@ export class DrainScheduler {
           .flatMap((requestId) => this.#mailbox.unansweredRecipients(requestId))
           .filter((recipientId) => !stillWorking.has(recipientId)),
       );
+      const answersWaiting = new Set(
+        [...requestIds].flatMap((requestId) => this.#mailbox.waitingAnswerSenders(agent.id, requestId)),
+      );
       const sentRecapWorkSteps = new Map<string, string>();
       const mainLane = taskId === null && !channelDelivery && !messagingDelivery;
       const compacts = separatesCommand && isCompactCommand(delivery.text);
@@ -1549,6 +1552,7 @@ export class DrainScheduler {
           [...unanswered],
           agentNames,
           [...stillWorking],
+          [...answersWaiting],
         );
         const restarted = batch.filter((item) => item.restartedResult);
         const emptyAnswer =

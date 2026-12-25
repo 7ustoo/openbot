@@ -2297,8 +2297,11 @@ into the running turn while an earlier message from the same teammate waits in t
 held answer releases the teammate's held answers, so the later message does not wait for the other
 teammates. When the waiting answers start in one turn, the earlier queued notices and answers of each
 answering teammate start in the same turn, before its answer (`MailboxStore.repliesToStartWith`). An
-earlier request, or an earlier message for another chat-app message, starts a turn of its own, and the
-teammate's answer starts after it.
+earlier answer to another request brings the other waiting answers to that request with it. An
+earlier request, or an earlier message for another chat-app message, needs a turn of its own: it
+starts first, and all the answers start in one turn after it (`MailboxStore.nextQueued`). When the
+send orders of two teammates cross, no order keeps each group in one turn. The prompt then names each
+teammate whose answer still waits in the queue (`MailboxStore.waitingAnswerSenders`).
 
 Nothing else wakes the requester, so a turn of teammate results that ends with no answer and no
 step stopped the whole team (#7225). Codex ends such a turn as completed. `TurnLifecycle` fails it
