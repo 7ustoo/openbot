@@ -204,7 +204,7 @@ export function ProviderCodeLoginDialog(props: ProviderCodeLoginDialogProps) {
                       />
                     </div>
 
-                    <Show when={code().browserOpened}>
+                    <Show when={browserOpened()}>
                       <CopyButton
                         class="provider-code-login-copy"
                         value={code().verificationUrlComplete ?? code().verificationUrl}
