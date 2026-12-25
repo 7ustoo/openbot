@@ -876,6 +876,7 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
   failureCause: cursorFailureCause,
   processWideModel: true,
   sessionProcesses: true,
+  reopenKeepsPrompts: true,
   continuesCutAnswerInOwnProcess: true,
   mcpServersLoadWithSession: true,
   enableMcpServers: enableCursorMcpServers,
