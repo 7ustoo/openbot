@@ -728,6 +728,11 @@ interface CodexChildOwner {
   endsWithoutReport: number;
 }
 
+interface LimitFailure extends UsageLimitKey {
+  turnId: string;
+  startedModel: string;
+}
+
 interface RunningTurn {
   client: AgentClient;
   agentId: string;
@@ -794,7 +799,7 @@ export class TurnLifecycle {
   readonly #hooks: TurnHooks;
   readonly fileHistory = new ThreadFileHistory(() => this.#store.database);
   readonly #failedTurns = new Map<string, string>();
-  readonly #limitFailures = new Map<string, UsageLimitKey & { turnId: string }>();
+  readonly #limitFailures = new Map<string, LimitFailure>();
   readonly #followedModels = new Map<string, { from: string; to: string }>();
   readonly #observedCompactions = new Map<string, string>();
   readonly #itemTurns = new Map<string, string>();
@@ -1213,13 +1218,13 @@ export class TurnLifecycle {
     this.#hooks.emitRuntimeSnapshot();
   }
 
-  movedOffLimitedModel(agentId: string, current: UsageLimitKey): void {
+  movedOffLimitedModel(agentId: string, left: UsageLimitKey, current: UsageLimitKey): void {
     const failure = this.#limitFailures.get(agentId);
     if (
       !failure ||
       (failure.provider === current.provider &&
         failure.model === current.model &&
-        failure.accountId === current.accountId)
+        (failure.accountId === current.accountId || left.accountId === current.accountId))
     )
       return;
     this.#limitFailures.delete(agentId);
@@ -1233,17 +1238,22 @@ export class TurnLifecycle {
     run: RunAccount | undefined,
     startedOn: UsageLimitKey | null | undefined,
     followed: { from: string; to: string } | undefined,
-  ): (UsageLimitKey & { turnId: string }) | null {
+  ): LimitFailure | null {
     const agent = this.#store.get(agentId);
     if (!agent) return null;
     const { provider, accountId } = run ?? startedOn ?? runAccountOf(agent);
-    const started = model ?? startedOn?.model ?? agent.model;
-    return { turnId, provider, accountId, model: followed?.from === started ? followed.to : started };
+    const startedModel = model ?? startedOn?.model ?? agent.model;
+    const ranOn = followed?.from === startedModel ? followed.to : startedModel;
+    return { turnId, provider, accountId, startedModel, model: ranOn };
   }
 
-  #runsOn(agentId: string, limit: UsageLimitKey): boolean {
+  #runsOn(agentId: string, limit: LimitFailure): boolean {
     const agent = this.#store.get(agentId);
-    return agent !== undefined && runAccountOf(agent).provider === limit.provider && agent.model === limit.model;
+    return (
+      agent !== undefined &&
+      runAccountOf(agent).provider === limit.provider &&
+      (agent.model === limit.model || agent.model === limit.startedModel)
+    );
   }
 
   readonly requeueFailedTurn = Effect.fn("TurnLifecycle.requeueFailedTurn")(function* (
@@ -5613,8 +5623,13 @@ export class TurnLifecycle {
             sourceText("error.agent.routineProviderStopped", { provider: agentProviderName(stoppedProvider) }))
           : null;
       const ownLane = !taskTurn && this.#conversation.channelForThread(snapshot.threadId) === null;
+      const accountLimit =
+        limited ||
+        failureCause === "usage_limit" ||
+        failureCause === "billing" ||
+        (reportedError !== undefined && isUsageLimitDiagnostic(reportedError));
       const limitFailure =
-        ownLane && outcome === "failed" && (limited || failureCause === "usage_limit")
+        ownLane && outcome === "failed" && accountLimit
           ? this.#limitFailureOf(agentId, turnId, model, run, running?.startedOn, followed)
           : null;
       const staleLimitFailure = limitFailure !== null && !this.#runsOn(agentId, limitFailure);

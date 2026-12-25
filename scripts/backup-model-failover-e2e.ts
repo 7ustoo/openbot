@@ -92,6 +92,7 @@ const SPENDING_LIMIT_ERROR = "API error (status 402 Payment Required): personal-
 const SPEND_CAP_AT_PLAN_LIMIT =
   "You've hit your individual spend limit \u00b7 run /usage-credits to raise it, or visit https://claude.ai/admin-settings/usage \u00b7 your Fable limit resets 9am (UTC) \u00b7 Switch to another model to continue.";
 const SPEND_CAP_WITH_RESET_FRAME = "You've hit your individual spend limit \u00b7 run /usage-credits to raise it";
+const API_USAGE_CAP = "API Error: 429 You have reached your specified API usage limits. Contact your admin.";
 const MEMBER_SPEND_CAP =
   "You've hit your individual spend limit \u00b7 run /usage-credits to ask your admin for a higher limit";
 const ADMIN_SPEND_CAP =
@@ -356,6 +357,7 @@ const turn = (message) => {
   if (input.includes("capped-") && process.env.CLAUDE_CONFIG_DIR === ${JSON.stringify(defaultClaudeConfig)}) {
     const event = input.includes("capped-event");
     const said = input.includes("capped-credits-out") ? ${JSON.stringify(CREDITS_OUT)}
+      : input.includes("capped-text-api") ? ${JSON.stringify(API_USAGE_CAP)}
       : input.includes("capped-text-member") ? ${JSON.stringify(MEMBER_SPEND_CAP)}
       : input.includes("capped-text-admin") ? ${JSON.stringify(ADMIN_SPEND_CAP)}
       : input.includes("capped-text-own") ? ${JSON.stringify(OWN_SPEND_CAP)}
@@ -557,9 +559,10 @@ function execute(thread, params, reply) {
     }
     if (current.includes("usage-wait")) return;
     if (current.includes("followed-limit")) {
-      notify("openbot/model-followed", { from: params.model, to: ${JSON.stringify(OTHER_CODEX_MODEL)} });
+      const to = current.includes("unlisted") ? "gpt-6-unlisted" : ${JSON.stringify(OTHER_CODEX_MODEL)};
+      notify("openbot/model-followed", { from: params.model, to });
       const refuse = () => {
-        if (!fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(refuse, 25);
+        if (!current.includes("at-once") && !fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(refuse, 25);
         notify("error", { turnId, willRetry: false, causeCode: "usage_limit", error: { message: "The free model is out of requests for today." } });
         finish("failed");
       };
@@ -2507,22 +2510,32 @@ try {
     const failedTurn = (agentId: string) =>
       service.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agentId)?.turnId;
     const marks = [];
-    for (const [text, clears] of [
-      ["usage-spent case:left-limit", true],
-      ["plain-stall", false],
+    for (const [provider, text, clears] of [
+      ["codex", "usage-spent case:left-limit", true],
+      ["codex", "plain-stall", false],
+      ["claude", "capped-text-api", true],
+      ["claude", "capped-text-member", true],
+      ["claude", "capped-credits-out", true],
     ] as const) {
-      const agent = await createCodex(`Leaves after ${text}`);
-      const outcome = await send(agent.id, text);
+      const { id } = await (provider === "codex" ? createCodex(`Leaves after ${text}`) : create("Leaver"));
+      await waitFor("the greeting to end", () =>
+        service.listQueue(id).deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      const outcome = await send(id, text);
       assert.equal(outcome.status, "failed", "The message fails.");
-      const turnId = await waitFor("the failed mark", () => failedTurn(agent.id));
-      await runCauseEffect(service.updateAgent({ agentId: agent.id, reasoningEffort: "high" }));
-      assert.equal(failedTurn(agent.id), turnId, "A change that keeps the model keeps the mark.");
-      await runCauseEffect(service.updateAgent({ agentId: agent.id, provider: "claude", model: PRIMARY }));
-      assert.equal(agentOf(agent.id).provider, "claude", "The switch takes effect at once.");
-      const left = failedTurn(agent.id);
+      const turnId = await waitFor("the failed mark", () => failedTurn(id));
+      await runCauseEffect(service.updateAgent({ agentId: id, reasoningEffort: "high" }));
+      assert.equal(failedTurn(id), turnId, "A change that keeps the model keeps the mark.");
+      const next =
+        provider === "codex"
+          ? ({ provider: "claude", model: PRIMARY } as const)
+          : ({ provider: "codex", model: CODEX_MODEL } as const);
+      await runCauseEffect(service.updateAgent({ agentId: id, ...next }));
+      assert.equal(agentOf(id).provider, next.provider, "The switch takes effect at once.");
+      const left = failedTurn(id);
       assert.equal(left, clears ? undefined : turnId, `The mark after "${text}" and a switch.`);
       marks.push({ text, turnId, left: left ?? null });
-      await runCauseEffect(service.deleteAgent(agent.id));
+      await runCauseEffect(service.deleteAgent(id));
     }
     return { marks };
   });
@@ -2558,18 +2571,29 @@ try {
 
   await check("a limit on the model that the provider chose keeps the failed mark", async () => {
     await restart();
-    await rm(heldTurnFile, { force: true });
-    const agent = await createCodex("Follower");
-    const deliveryId = await submit(agent.id, "followed-limit");
-    await waitFor("the agent to follow its provider", () => agentOf(agent.id).model === OTHER_CODEX_MODEL);
-    writeFileSync(heldTurnFile, "release");
-    await waitFor("the message to fail", () => mailbox.getDelivery(deliveryId)?.delivery.status === "failed");
-    const failedTurn = () => service.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agent.id);
-    assert.ok(failedTurn(), "The agent is still on the limited model, so the mark stays.");
-    await runCauseEffect(service.updateAgent({ agentId: agent.id, model: CODEX_MODEL }));
-    assert.equal(failedTurn(), undefined, "Leaving the limited model clears the mark.");
-    await runCauseEffect(service.deleteAgent(agent.id));
-    return { deliveryId };
+    const failedTurn = (agentId: string) =>
+      service.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agentId);
+    const ended = [];
+    for (const [text, model] of [
+      ["followed-limit", OTHER_CODEX_MODEL],
+      ["followed-limit at-once", OTHER_CODEX_MODEL],
+      ["followed-limit unlisted at-once", CODEX_MODEL],
+    ] as const) {
+      await rm(heldTurnFile, { force: true });
+      const { id } = await createCodex("Follower");
+      const deliveryId = await submit(id, text);
+      if (!text.includes("at-once"))
+        await waitFor("the agent to follow its provider", () => agentOf(id).model === OTHER_CODEX_MODEL);
+      writeFileSync(heldTurnFile, "release");
+      await waitFor("the message to fail", () => mailbox.getDelivery(deliveryId)?.delivery.status === "failed");
+      await waitFor("the model after the turn", () => agentOf(id).model === model);
+      assert.ok(failedTurn(id), `Nobody moved the agent off the limited model, so the mark stays after "${text}".`);
+      await runCauseEffect(service.updateAgent({ agentId: id, provider: "claude", model: PRIMARY }));
+      assert.equal(failedTurn(id), undefined, "Leaving the limited model clears the mark.");
+      ended.push({ text, model });
+      await runCauseEffect(service.deleteAgent(id));
+    }
+    return { ended };
   });
 
   await check("without a backup, partial work waits and continues when the limit ends", async () => {
