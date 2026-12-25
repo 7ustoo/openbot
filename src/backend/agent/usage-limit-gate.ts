@@ -359,7 +359,14 @@ export class UsageLimitGate {
   }
 
   isUnlicensed(limit: UsageLimitKey): boolean {
-    return this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.unlicensed === true;
+    return (
+      this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.unlicensed === true ||
+      this.isAccountDisabled(limit)
+    );
+  }
+
+  isAccountDisabled(limit: UsageLimitKey): boolean {
+    return this.#refusedAccount(limit)?.unlicensed === true;
   }
 
   isUsageLimitFailure(limit: UsageLimitKey, agentId: string): boolean {
