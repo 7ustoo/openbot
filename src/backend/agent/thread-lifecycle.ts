@@ -366,7 +366,7 @@ export class ThreadLifecycle {
   readonly #threadRuntimeRefreshes = new Map<string, number>();
   readonly #sessionsWithoutComputerUse = new Set<string>();
   readonly #toolRepairs = new Map<string, { at: number; delay: number }>();
-  readonly #promisedChatTools = new Map<string, { refreshes: number; tools: string }>();
+  readonly #promisedChatTools = new Map<string, { refreshes: number; tools: string; inVain: boolean }>();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
   readonly #idleReleases = new Map<string, Deferred.Deferred<void>>();
@@ -546,7 +546,7 @@ export class ThreadLifecycle {
   ) {
     const threadId = this.#conversation.publicThreadId(agent.id, externalThreadId);
     const chat = yield* this.#chatMcpTools(agent, client, externalThreadId, config);
-    if (chat === "pending" || chat === "starting" || chat === "off") return false;
+    if (chat === "pending" || chat === "starting" || chat === "failed" || chat === "off") return false;
     const key = JSON.stringify([threadId, config.id]);
     if (chat !== "unreadable" && chatHasTestedTools(chat, tested)) {
       this.#toolRepairs.delete(key);
@@ -596,25 +596,26 @@ export class ThreadLifecycle {
     const [externalThreadId, client] = open;
     const chat = yield* this.#chatMcpTools(agent, client, externalThreadId, config);
     if (chat === "loaded" || chat === "pending" || chat === "unreadable") return null;
-    if (chat === "starting") return { state: "starting", tools: tested.tools, allTools: true };
     if (chat === "off") return { state: "missing", tools: tested.tools, allTools: true };
-    const names = new Set(chat.map((name) => name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH)));
+    const listed = chat === "starting" || chat === "failed" ? [] : chat;
+    const names = new Set(listed.map((name) => name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH)));
     const tools = tested.tools.filter((name) => !names.has(name));
     const key = JSON.stringify([threadId, config.id]);
     if (tools.length === 0) {
       this.#promisedChatTools.delete(key);
       return null;
     }
-    const promise = { refreshes: this.#threadRuntimeRefreshes.get(threadId) ?? 0, tools: tools.join("\u0000") };
+    const refreshes = this.#threadRuntimeRefreshes.get(threadId) ?? 0;
+    const promise = { refreshes, tools: tools.join("\u0000") };
     const earlier = this.#promisedChatTools.get(key);
-    const refreshedInVain = earlier?.tools === promise.tools && earlier.refreshes !== promise.refreshes;
+    const inVain =
+      earlier?.tools === promise.tools &&
+      (earlier.refreshes === refreshes ? earlier.inVain : earlier.refreshes === refreshes - 1);
     const refreshPending = this.runtimeRefreshPendingSince(agentId, threadId) !== null;
-    if (!refreshedInVain && refreshPending) this.#promisedChatTools.set(key, promise);
-    return {
-      state: refreshPending && !refreshedInVain ? "next_message" : "missing",
-      tools,
-      allTools: tools.length === tested.tools.length,
-    };
+    if (inVain || refreshPending) this.#promisedChatTools.set(key, { ...promise, inVain });
+    const allTools = tools.length === tested.tools.length;
+    if (chat === "starting") return { state: "starting", tools, allTools };
+    return { state: refreshPending && !inVain ? "next_message" : "missing", tools, allTools };
   }).bind(this);
 
   consumePendingHandoff(threadId: string): string | undefined {

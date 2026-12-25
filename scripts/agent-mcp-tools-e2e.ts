@@ -1081,7 +1081,10 @@ try {
     lacking({ ...allOfWiki, state: "starting" }),
   );
   assert.equal(stillStarts.result.inThisChat, "starting");
-  assert.match(stillStarts.result.next ?? "", /did not finish its start.*This is not certain/u);
+  assert.match(
+    stillStarts.result.next ?? "",
+    /did not finish its start.*When you find them, use them.*This is not certain/u,
+  );
 
   const staysMissing = await testWiki(
     "a chat that stays without the tools",

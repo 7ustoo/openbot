@@ -530,7 +530,8 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     const server = listed.success.data.find((row) => row.name === serverKey);
     if (!server) return [];
     if (server.runtimeStatus === "disabled") return "off";
-    if (server.toolsError || (server.runtimeStatus && server.runtimeStatus !== "connected")) return "starting";
+    if (server.runtimeStatus === "starting" || server.runtimeStatus === "notStarted") return "starting";
+    if (server.toolsError || (server.runtimeStatus && server.runtimeStatus !== "connected")) return "failed";
     return Object.values(server.tools).map((tool) => tool.name);
   }).bind(this);
 

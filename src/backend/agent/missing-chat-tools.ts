@@ -34,10 +34,14 @@ export function missingChatToolsNote(
   const tell = reader.person
     ? `tell the user in one plain sentence that ${name} ${status}, ${ask}, and end your turn`
     : `say in your report that ${name} ${status}, and end your turn. Nobody reads this turn live, so do not ask for a new message`;
+  const lacks =
+    missing.state === "starting"
+      ? `The server answers, but it did not finish its start in this chat, so ${which} can be absent. Look for them one time. When you find them, use them. When you do not, no search or call can reach them in this turn.`
+      : `The server answers, but this chat does not have ${which}. No search or call can reach them in this turn.`;
   return {
     server: name,
     tools: missing.tools,
-    text: `The server answers, but this chat does not have ${which}. No search or call can reach them in this turn. ${when} Do not test again in this turn, do not search for them, and do not reach the server another way, such as curl or a script. Do not save, remove or add the server again. When the request needs them, ${tell}.`,
+    text: `${lacks} ${when} Do not test again in this turn, do not search for them${missing.state === "starting" ? " again" : ""}, and do not reach the server another way, such as curl or a script. Do not save, remove or add the server again. When the request needs them${missing.state === "starting" ? " and you do not have them" : ""}, ${tell}.`,
   };
 }
 
@@ -50,7 +54,7 @@ function arrival(state: MissingChatTools["state"], waitsForBackground: boolean):
     ];
   if (state === "starting")
     return [
-      "The server did not finish its start in this chat. They can come with the next message, or a later one when the server is slow. This is not certain.",
+      "They can come with the next message, or a later one when the server is slow. This is not certain.",
       "is not ready in this chat yet",
       "ask them to send the request again in a minute",
     ];
