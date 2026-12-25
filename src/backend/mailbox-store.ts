@@ -2796,6 +2796,7 @@ export class MailboxStore {
         ? (queued.find(
             (candidate) =>
               ready(candidate) &&
+              this.#mayStart(candidate) &&
               this.#earlierFromSameSender(candidate, queued, messages, new Set()).length === 0 &&
               !waitsForGroup(candidate),
           ) ?? first)
