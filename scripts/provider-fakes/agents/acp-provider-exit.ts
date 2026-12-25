@@ -36,6 +36,11 @@ serveFakeAcpAgent({
       peer.fail(request, { code: -32603, message: "Internal error", data: { details: SMALL_CONTEXT } });
       return;
     }
+    if (scenario === "slow-sign-in") {
+      const refuse = () => peer.fail(request, { code: -32000, message: "Authentication required" });
+      setTimeout(refuse, 7_000);
+      return;
+    }
     if (existsSync(`${log}.paused`)) {
       logEntry({ event: "refused" });
       peer.fail(request, {

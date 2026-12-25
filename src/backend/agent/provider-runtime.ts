@@ -5980,6 +5980,11 @@ export class ProviderRuntime implements ProviderPort {
       const retry = this.#notReadyRetries.get(provider);
       if (retry?.timer !== timer) return;
       retry.timer = null;
+      if (this.#providerStarts.has(provider)) {
+        retry.attempts -= 1;
+        this.#scheduleNotReadyRetry(provider);
+        return;
+      }
       if (this.#launchStartsPending || this.#cliLogin.has(provider) || this.#providerConnectionCommands.has(provider)) {
         this.#scheduleNotReadyRetry(provider);
         return;

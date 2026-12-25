@@ -261,6 +261,9 @@ async function pausedGateway() {
     FAKE_AGENTS_ROOT: join(home, "OpenBot", "Agents"),
     FAKE_SCENARIO: "paused",
   });
+  const grok = join(home, "grok");
+  process.env.OPENBOT_GROK_PATH = grok;
+  await installFakeAgent(grok, "acp-provider-exit", { FAKE_LOG: log, FAKE_SCENARIO: "slow-sign-in" });
   const database = new OpenBotDatabase(userData);
   const store = new AgentStore(userData, home, database);
   const agents = new AgentService({
@@ -268,7 +271,7 @@ async function pausedGateway() {
     mailbox: new MailboxStore(userData, store.sharedRoot, store.database),
     browser,
     preferredProvider: "hermes",
-    offProviders: AGENT_PROVIDERS.filter((id) => id !== "hermes"),
+    offProviders: AGENT_PROVIDERS.filter((id) => id !== "hermes" && id !== "grok"),
   });
   const errors: string[] = [];
   const listed = () => agents.listModels().filter((model) => model.provider === "hermes").length;
@@ -285,9 +288,18 @@ async function pausedGateway() {
   try {
     await runCauseEffect(agents.initialize());
     const paused = row();
+    const refusals = async () =>
+      (await readJsonl<{ event: string }>(log)).filter((item) => item.event === "refused").length;
+    const beforeRefresh = await refusals();
+    const refreshed = runCauseEffect(agents.refreshProviders({ automatic: false }));
+    const deadline = Date.now() + 20_000;
+    while ((await refusals()) === beforeRefresh && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    const refusedInRefresh = (await refusals()) > beforeRefresh;
     await rm(`${log}.paused`);
+    await refreshed;
     await Promise.race([back, new Promise((resolve) => setTimeout(resolve, 20_000))]);
-    return { paused, ready: row(), errors };
+    return { paused, refusedInRefresh, ready: row(), errors };
   } finally {
     await runCauseEffect(agents.stop());
     database.close();
@@ -419,6 +431,7 @@ try {
       message: sourceText("error.provider.notReadyRetry", { provider: "Hermes" }),
       models: 0,
     },
+    refusedInRefresh: true,
     ready: { state: "available", message: null, models: 1 },
     errors: [],
   });
