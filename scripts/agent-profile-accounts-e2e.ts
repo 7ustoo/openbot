@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -45,6 +45,7 @@ const { NO_PROVIDER_CREDENTIALS } = await import("../src/backend/provider-driver
 
 const CALL_MARK = "PROFILE-CALL";
 const HOLD_MARK = "PROFILE-HOLD";
+const LIMIT_MARK = "PROFILE-LIMIT";
 const MODEL = "gpt-6-luna";
 const OTHER_MODEL = "gpt-6-sol";
 const ACCOUNT_MODEL = "gpt-6.1-sol";
@@ -129,6 +130,11 @@ const answer = (message) => {
           finish(params.threadId, turnId);
         }, 20);
         return;
+      }
+      if (text.includes(${JSON.stringify(LIMIT_MARK)})) {
+        const error = { message: "You've hit your usage limit. Try again later.", codexErrorInfo: "usageLimitExceeded" };
+        write({ method: "error", params: { threadId: params.threadId, turnId, willRetry: false, error } });
+        return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed", error } } });
       }
       if (!match) return setTimeout(() => finish(params.threadId, turnId), 20);
       const id = "tool-" + turnId;
@@ -1340,6 +1346,42 @@ try {
     JSON.stringify(storedAgent(busy.id).backupModels) === outgoingKept,
     JSON.stringify(storedAgent(busy.id).backupModels),
   );
+
+  await waitFor("the busy agent to end its work", () => idle(busy.id));
+  await runCauseEffect(accounts.setPool("codex", { leftOut: [] }));
+  const spender = await create("Spender");
+  const chooser = await create("Chooser");
+  await waitFor("the first turns to end", () => idle(spender.id) && idle(chooser.id));
+  await runCauseEffect(agents.updateAgent({ agentId: spender.id, model: OWN_ONLY_MODEL }));
+  await runCauseEffect(agents.sendMessage({ agentId: spender.id, text: `${LIMIT_MARK} Work on this.` }));
+  await waitFor("the own sign-in to reach its limit", () =>
+    agents.getRuntimeSnapshot().usageLimitedModels?.some((limit) => limit.model === OWN_ONLY_MODEL),
+  );
+  await runCauseEffect(agents.updateAgent({ agentId: chooser.id, model: MODEL, providerAccountId: second.id }));
+  const heldChoice = await callTool("choose a model of the held sign-in", coordinator.id, "update_profile", {
+    agentId: chooser.id,
+    model: OWN_ONLY_MODEL,
+  });
+  pass(
+    "With Pool accounts on, an agent can select a model whose only account is at its usage limit",
+    heldChoice.success && storedAgent(chooser.id).model === OWN_ONLY_MODEL,
+    heldChoice.text,
+  );
+  rmSync(releaseFile);
+  await runCauseEffect(
+    agents.updateAgent({ agentId: busy.id, provider: "codex", model: MODEL, providerAccountId: null }),
+  );
+  await runCauseEffect(agents.sendMessage({ agentId: busy.id, text: `${HOLD_MARK} Work again.` }));
+  await waitFor("the busy agent to work again", () => !idle(busy.id));
+  await runCauseEffect(agents.updateAgent({ agentId: busy.id, model: MODEL, providerAccountId: second.id }));
+  await runCauseEffect(agents.updateAgent({ agentId: busy.id, model: OWN_ONLY_MODEL }));
+  pass(
+    "With Pool accounts on, a waiting change accepts a model whose only account is at its usage limit",
+    storedAgent(busy.id).pendingRuntime?.model === OWN_ONLY_MODEL &&
+      storedAgent(busy.id).pendingRuntime?.providerAccountId === undefined,
+    JSON.stringify(storedAgent(busy.id).pendingRuntime),
+  );
+  writeFileSync(releaseFile, "");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

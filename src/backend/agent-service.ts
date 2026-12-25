@@ -7036,8 +7036,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (ready !== null) return ready;
     return this.#providers
       .poolMembers(provider, model)
-      .find((member) => this.#providers.accountModels(provider, member.accountId).some((option) => option.id === model))
-      ?.accountId;
+      .find(({ accountId }) =>
+        this.#agentModels({ provider, providerAccountId: accountId }).some(
+          (option) => option.provider === provider && option.id === model,
+        ),
+      )?.accountId;
   }
 
   #readyPoolMembers(provider: AgentProvider, model: string | null, agentId: string | null) {
