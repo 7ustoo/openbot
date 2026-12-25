@@ -438,7 +438,19 @@ async function checkPacedTyping(
   await check("501 characters keep the batch", "type_text", long, long);
   const closed = { text: `git commit -m "Fix (part 2)" && echo '{"a": [1]}' # don't stop` };
   await check("closed brackets and quotes are paced", "type_text", closed, { ...closed, delay_ms: PACE_MS });
-  for (const text of ["items.map((x) => {", 'say "hi', "1) first", "if (x) {\n  y();\n}", "a\tb", "<b>hi", "a</b>"])
+  for (const text of ["psql app <dump.sql >out.log 2>&1", "sort <in.txt 2>&1", "wc -l <in.txt &>log", "cat <a >>b"])
+    await check(`the redirects of ${text} are paced`, "type_text", { text }, { text, delay_ms: PACE_MS });
+  for (const text of [
+    "items.map((x) => {",
+    'say "hi',
+    "1) first",
+    "if (x) {\n  y();\n}",
+    "a\tb",
+    "<b>hi",
+    '<p class="a">hi',
+    "<h1>",
+    "a</b>",
+  ])
     await check(
       `an editor can complete ${JSON.stringify(text)}, so it keeps the batch`,
       "type_text",

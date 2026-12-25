@@ -7,7 +7,7 @@ export const TYPE_TEXT_NAMES: ReadonlySet<string> = new Set([TYPE_TEXT_TOOL, "ty
 const TYPING_DELAY = "delay_ms";
 const PACED_TYPING_DELAY_MS = 8;
 const PACED_TYPING_MAX_CHARS = 500;
-const LINE_BREAK_TAB_OR_TAG = /[\n\r\t]|<\/|<[A-Za-z][^<]*>/u;
+const LINE_BREAK_TAB_OR_TAG = /[\n\r\t]|<\/|<[A-Za-z](?:[^<]*[^\s<>&])?(?<!\s\d)>/u;
 const CLOSED_BY = new Map([
   [")", "("],
   ["]", "["],
