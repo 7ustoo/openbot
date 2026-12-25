@@ -556,15 +556,10 @@ export class McpGateway {
           refusedToken = token;
         },
       ).pipe(toMcpGatewayFailed);
-      if (refusedToken && stored && outcome.error === sourceText("error.backend.mcpSignInAccountRefused")) {
-        const key = mcpOAuthAccountKey(config.url);
-        const saved = this.#servers
-          .list()
-          .some((row) => row.transport === "http" && mcpOAuthAccountKey(row.url) === key);
-        if (!saved) {
-          yield* stored.endRefusedSignIn(config.url, refusedToken).pipe(toMcpGatewayFailed);
+      if (refusedToken && stored && !this.#savedAddress(config.url)) {
+        yield* stored.endRefusedSignIn(config.url, refusedToken).pipe(toMcpGatewayFailed);
+        if (outcome.error === sourceText("error.backend.mcpSignInAccountRefused"))
           return { toolCount: 0, error: sourceText("error.backend.mcpSignInUnsavedAccountRefused") };
-        }
       }
       if (outcome.error === null) yield* this.#recordSignInAsked(config, false);
       return { toolCount: outcome.toolCount, error: outcome.error };
@@ -767,7 +762,11 @@ export class McpGateway {
       signInPlace: "here",
       ...(open ? { open } : {}),
       ...(open && deepLinkRedirectUrl !== undefined ? { deepLinkRedirectUrl } : {}),
-    });
+    }).pipe(
+      Effect.onExit((exit) =>
+        Exit.isSuccess(exit) && exit.value.error === null ? Effect.void : this.#dropUnfinishedSignIn(input.config.url),
+      ),
+    );
     const resource = mcpOAuthAccountKey(input.config.url);
     const signedIn =
       resource === null
@@ -788,6 +787,25 @@ export class McpGateway {
     }
     return result;
   });
+
+  #savedAddress(url: string): boolean {
+    const account = mcpOAuthAccountKey(url);
+    return this.#servers.list().some((row) => row.transport === "http" && mcpOAuthAccountKey(row.url) === account);
+  }
+
+  #dropUnfinishedSignIn(url: string): Effect.Effect<void> {
+    const oauth = this.#oauth;
+    if (!oauth || this.#savedAddress(url)) return Effect.void;
+    return oauth.dropUnfinishedSignIn(url).pipe(
+      Effect.catch((failure) =>
+        Effect.sync(() =>
+          this.#logger.warn("OpenBot could not remove an unfinished MCP sign-in.", {
+            cause: toLogValue(failure.cause),
+          }),
+        ),
+      ),
+    );
+  }
 
   signInFailure(url: string): string | null {
     const resource = mcpOAuthAccountKey(url);
