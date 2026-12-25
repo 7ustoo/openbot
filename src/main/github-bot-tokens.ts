@@ -105,6 +105,7 @@ export class GitHubBotTokens {
     const changed = this.#changedRepositories;
     this.#changedRepositories = new Set();
     let refused = false;
+    let renewed = false;
     yield* Effect.gen({ self: this }, function* () {
       const response = yield* githubCall((fiberSignal) =>
         this.#fetch(new URL("/v1/github/installation-tokens", this.#apiUrl).toString(), {
@@ -141,6 +142,7 @@ export class GitHubBotTokens {
         }
       }
       this.#byRepository = next;
+      renewed = true;
       if (!changedOnlyUntil)
         this.#owners = new Set(answer.installations.map((installation) => installation.account.toLowerCase()));
       const firstExpiry = Math.min(...[...next.values()].map((entry) => entry.expiresAt));
@@ -162,6 +164,7 @@ export class GitHubBotTokens {
         }),
       ),
     );
+    if (!renewed) for (const key of changed) this.#changedRepositories.add(key);
     this.#nextAt = invalidations === this.#invalidations ? Math.min(this.#nextAt, latestNextAt) : 0;
     return refused;
   });

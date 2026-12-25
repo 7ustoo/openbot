@@ -1217,8 +1217,7 @@ export class GitHubConnectorService {
       userToken: () => this.accessToken(),
       repositoryToken: (owner, name) => this.#repositoryToken(owner, name),
       canRead: (owner, name, signal) => this.#canRead(owner, name, signal),
-      repositoryChanged: (organization, name) =>
-        this.#repositoryChanged(organization, name).pipe(Effect.catch(() => Effect.void)),
+      repositoryChanged: (organization, name) => this.#repositoryChanged(organization, name),
       refused: (token) => this.#refused(token),
     });
     const attempt5 = yield* Effect.gen({ self: this }, function* () {
