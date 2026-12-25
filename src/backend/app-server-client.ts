@@ -511,7 +511,8 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   ): Effect.fn.Return<ThreadMcpTools> {
     if (!this.running) return "pending";
     if (this.cliVersion !== undefined && !codexReportsThreadMcpTools(this.cliVersion)) return "unreadable";
-    if (this.#startingMcpServers.get(threadId)?.has(serverKey)) return "starting";
+    if (this.#startingMcpServers.get(threadId)?.has(serverKey))
+      return this.#failedMcpServers.get(threadId)?.has(serverKey) ? "retrying" : "starting";
     const listed = yield* Effect.result(
       this.#send(
         "mcpServerStatus/list",
