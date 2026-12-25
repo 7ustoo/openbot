@@ -6220,7 +6220,9 @@ export class OpenBotToolRouter {
       const snapshot = this.#conversation.ensureSnapshot(senderAgentId, params.threadId);
       this.#mailboxSync.syncMailboxMessages(snapshot);
       this.#conversation.emitConversation(snapshot);
-      const newRequest = !replyTo && answeredRequestIds.length === 0 && this.#mailbox.expectsReply(receipt.messageId);
+      const newRequest =
+        this.#mailbox.expectsReply(receipt.messageId) &&
+        !answeredRequestIds.some((requestId) => this.#mailbox.expectsReply(requestId));
       if (newRequest) this.#hooks.trackReplyRequest(senderAgentId, params.turnId, receipt.messageId);
       const note = newRequest ? { note: REPLY_COMES_NOTE } : {};
       return {

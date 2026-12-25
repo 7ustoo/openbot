@@ -86,6 +86,13 @@ const finishOnRelease = (threadId, turnId) => {
     finishTurn(threadId, turnId, "TEAMMATE-RESULT the report is fine.");
   }, 25);
 };
+const answerOnRelease = (threadId, turnId) => {
+  const timer = setInterval(() => {
+    if (!control().answerTo) return;
+    clearInterval(timer);
+    callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().answerTo], text: "TEAMMATE-ANSWER done." });
+  }, 25);
+};
 const answer = (message) => {
   const params = message.params || {};
   switch (message.method) {
@@ -115,6 +122,11 @@ const answer = (message) => {
       userItem(threadId, turnId, params.input);
       const text = textOf(params.input);
       if (text.includes("ASK-AND-POLL")) return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-REQUEST please check the report.", expectsReply: true });
+      if (text.includes("TEAMMATE-FOLLOW-UP")) return answerOnRelease(threadId, turnId);
+      if (text.includes("TEAMMATE-RESULT")) {
+        const replyToMessageId = /Message ID: (\\S+)/.exec(text)[1];
+        return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-FOLLOW-UP please check it again.", replyToMessageId });
+      }
       if (text.includes("TEAMMATE-REQUEST")) return finishOnRelease(threadId, turnId);
       setTimeout(() => finishTurn(threadId, turnId, "Answered."), 30);
       return;
@@ -146,7 +158,8 @@ process.stdin.on("data", (chunk) => {
         const call = toolCalls.get(message.id);
         toolCalls.delete(message.id);
         log({ method: "tool-result", id: message.id, params: { threadId: call.threadId, turnId: call.turnId, name: call.name, result: message.result ?? null } });
-        setTimeout(() => poll(call.threadId, call.turnId), 40);
+        if (control().answerTo) finishTurn(call.threadId, call.turnId, "Answered the follow-up.");
+        else setTimeout(() => poll(call.threadId, call.turnId), 40);
       } else log({ method: message.method ?? null, id: message.id ?? null, params: message.params ?? null });
     }
     newline = buffer.indexOf("\\n");
@@ -165,6 +178,8 @@ const report: {
   interruptedAfterPolls: number | null;
   firstDeliveryStatus: string | null;
   wakeTurnInput: string | null;
+  followUpNote: string | null;
+  answerNote: string | null;
   passed: boolean;
   error?: string;
 } = {
@@ -173,6 +188,8 @@ const report: {
   interruptedAfterPolls: null,
   firstDeliveryStatus: null,
   wakeTurnInput: null,
+  followUpNote: null,
+  answerNote: null,
   passed: false,
 };
 
@@ -220,6 +237,12 @@ function toolResults(threadId: string): ToolResultEntry[] {
       text: items.flatMap((item) => (isRecord(item) && typeof item.text === "string" ? [item.text] : [])).join("\n"),
     };
   });
+}
+
+function sentNotes(threadId: string): (string | null)[] {
+  return toolResults(threadId)
+    .filter((result) => result.name === "openbot.send_message")
+    .map((result) => getString(JSON.parse(result.text), "note") ?? null);
 }
 
 function inputText(params: unknown): string {
@@ -286,9 +309,8 @@ try {
   });
   await waitFor("OpenBot to stop the polling turn", () => entries("turn/interrupt", threadId).length === 1);
   const results = toolResults(threadId);
-  const sent = results.find((result) => result.name === "openbot.send_message");
   const polls = results.filter((result) => result.name === "openbot.history_read").map((result) => result.text);
-  report.sendMessageNote = sent ? (getString(JSON.parse(sent.text), "note") ?? null) : null;
+  report.sendMessageNote = sentNotes(threadId)[0] ?? null;
   report.pollResults = polls;
   report.interruptedAfterPolls = polls.length;
   assert.ok(report.sendMessageNote?.includes("end your turn"), "send_message gave no note to end the turn");
@@ -316,6 +338,21 @@ try {
     wakeInput.includes("kept checking for a teammate reply"),
     "the coordinator turn after the stop has no stop note",
   );
+  await waitFor(
+    "OpenBot to stop the turn that polls after a follow-up",
+    () => entries("turn/interrupt", threadId).length === 2,
+  );
+  report.followUpNote = sentNotes(threadId)[1] ?? null;
+  assert.ok(report.followUpNote?.includes("end your turn"), "the follow-up request got no note to end the turn");
+  await writeFile(controlPath, JSON.stringify({ recipient: recipient.id, release: true, answerTo: coordinator.id }));
+  const recipientThreadId = store.activeProviderSession(recipient.id)?.externalSessionId;
+  assert.ok(recipientThreadId, "the teammate has no session");
+  const answers = await waitFor("the teammate to answer the follow-up", () => {
+    const notes = sentNotes(recipientThreadId);
+    return notes.length > 0 ? notes : null;
+  });
+  report.answerNote = answers[0] ?? null;
+  assert.equal(report.answerNote, null, "an answer to a teammate got the note of a new request");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
