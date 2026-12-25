@@ -787,6 +787,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       errorBanners.forgetErrors();
       controller.setChannelDrafts({});
       controller.setThreadDrafts(draftsOfOtherHosts);
+      controller.setTasksPageDrafts(() => ({}));
       controller.clearTypedPromptAnswers();
       const editAgentId = untrack(controller.editingAgentId);
       const editServerId = untrack(controller.editingServerId);
