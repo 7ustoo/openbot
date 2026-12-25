@@ -11250,8 +11250,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return (
         read > PLAN_LOOKUP_MESSAGES ||
         message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
-        message.itemType === AGENT_EXCHANGE_ITEM_TYPE ||
-        message.author === "user"
+        (message.steered !== true && (message.itemType === AGENT_EXCHANGE_ITEM_TYPE || message.author === "user"))
       );
     };
     const latest = this.#store.database.findLastConversationMessage(agentId, threadId, endsLookup);

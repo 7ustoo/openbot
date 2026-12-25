@@ -96,6 +96,7 @@ interface FakeTurn {
   holdUntil?: string;
   streams?: string[];
   takesSteer?: boolean;
+  planFirst?: boolean;
   startsNext?: { afterMs: number; workMs: number; answer: string };
   reportsUsageAfterMs?: number;
   showsCalls?: boolean;
@@ -168,6 +169,10 @@ process.stdout.on("error", (error) => {
 });
 const log = (entry) => fs.appendFileSync(LOG, JSON.stringify(entry) + "\\n");
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
+const showPlan = (turn) => {
+  const plan = (turn.script.steps || []).map(([step, status]) => ({ step, status }));
+  if (plan.length > 0 || turn.script.planUpdate === "cleared") write({ method: "turn/plan/updated", params: { threadId: turn.threadId, turnId: turn.turnId, plan } });
+};
 const finish = (turn) => {
   timers.delete(turn.turnId);
   if (turn.script.streams && turn.script.streams.length > 0) {
@@ -175,8 +180,7 @@ const finish = (turn) => {
     write({ method: "item/agentMessage/delta", params: { threadId: turn.threadId, turnId: turn.turnId, itemId: "message-" + turn.turnId, delta } });
     return timers.set(turn.turnId, setTimeout(() => finish(turn), 30));
   }
-  const plan = (turn.script.steps || []).map(([step, status]) => ({ step, status }));
-  if (plan.length > 0 || turn.script.planUpdate === "cleared") write({ method: "turn/plan/updated", params: { threadId: turn.threadId, turnId: turn.turnId, plan } });
+  showPlan(turn);
   if (turn.script.planUpdate === "untracked") write({ method: "turn/plan/updated", params: { threadId: turn.threadId, turnId: turn.turnId, untracked: true } });
   (turn.script.commands || []).forEach((command, index) => {
     const step = { type: "commandExecution", id: "command-" + turn.turnId + "-" + index, command, cwd: turn.script.folder || "/tmp", status: "completed", aggregatedOutput: "", exitCode: 0 };
@@ -334,6 +338,7 @@ const answer = (message) => {
       const turn = { threadId: params.threadId, turnId, script, calls: namedCalls(script.calls || [], text), approvals: [...(script.approvals || [])] };
       turn.shownCalls = [...turn.calls];
       if (script.takesSteer) steerable.add(turnId);
+      if (script.planFirst) showPlan(turn);
       return callNext(turn);
     }
     case "turn/steer": {
@@ -2404,6 +2409,7 @@ try {
       ],
       answer: "I am blocked: I need you to give me the build key.",
     };
+    const release = join(root, "joined-build");
     const threads = {
       blocked: {
         title: "Blocked build",
@@ -2424,25 +2430,44 @@ try {
         title: "Dropped build",
         brief: `${verdicts({ verdict: "user", missing: "The build key of the dropped build." })} ${plan(blockedTurn)}`,
       },
+      joined: {
+        title: "Joined build",
+        brief: `${verdicts({ verdict: "user", missing: "The build key of the joined build." })} ${plan({
+          ...blockedTurn,
+          planFirst: true,
+          holdUntil: release,
+          takesSteer: true,
+        })}`,
+      },
     };
     const delegated = await send(
       lead.id,
       `Build the releases in threads. ${plan({
         steps: [],
-        answer: "Four threads build them.",
+        answer: "Five threads build them.",
         calls: Object.values(threads).map((thread) => ({ tool: "start_task", arguments: thread })),
       })}`,
     );
     assert.equal(await settled(delegated), "completed");
     const taskOf = (title: string) =>
       current.service.listTasks(lead.id).tasks.find((task) => task.title === title && task.origin === "agent");
-    const ids = await waitFor("the four threads to end their turns", () => {
+    const joinedTask = await waitFor("the plan of the joined build", () => {
+      const task = taskOf(threads.joined.title);
+      return task && current.service.readTask(lead.id, task.id).messages.some((message) => message.plan) ? task : null;
+    });
+    const joined = await send(lead.id, "Build it for Linux too.", joinedTask.id);
+    await waitFor("the message to join the running turn", () =>
+      current.service.readTask(lead.id, joinedTask.id).messages.some((message) => message.steered),
+    );
+    await writeFile(release, "");
+    assert.equal(await settled(joined), "completed");
+    const ids = await waitFor("the five threads to end their turns", () => {
       const tasks = Object.values(threads).map((thread) => taskOf(thread.title));
       return tasks.every((task) => task?.state === "idle" && task.outcome === "completed")
         ? tasks.map((task) => task?.id ?? "")
         : null;
     });
-    const [blockedId, finishedId, clearedId, droppedId] = ids;
+    const [blockedId, finishedId, clearedId, droppedId, joinedId] = ids;
     const dropped = await send(
       lead.id,
       `Forget that plan, the release is cancelled. ${plan({ steps: [], answer: "I stopped the release work." })}`,
@@ -2466,6 +2491,7 @@ try {
       finished: noteState(threads.finished.title, finishedId),
       cleared: noteState(threads.cleared.title, clearedId),
       dropped: noteState(threads.dropped.title, droppedId),
+      joined: noteState(threads.joined.title, joinedId),
     };
     assert.deepEqual(
       states,
@@ -2474,8 +2500,9 @@ try {
         finished: "done",
         cleared: "done",
         dropped: "done",
+        joined: "ended its turn with 2 open plan steps, not done",
       },
-      "The open-thread note names the open plan steps of the blocked thread only.",
+      "The open-thread note names the open plan steps of the blocked and the joined thread only.",
     );
     assert.ok(
       text.includes("read its last answer with openbot.history_read"),
