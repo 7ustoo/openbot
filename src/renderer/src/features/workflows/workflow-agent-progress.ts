@@ -18,17 +18,18 @@ export function workflowAgentProgress(
   if (!progress?.detail.trim()) return undefined;
   const turn = lines[progress.turnId] ?? [];
   const current = turn.at(-1)?.text === progress.detail ? turn.length - 1 : turn.length;
-  const several = (progress.openCount ?? 0) > 1;
+  const { openCount } = progress;
   return {
     agentId,
     detail: progress.detail,
-    previous: several
-      ? undefined
-      : turn
-          .slice(0, current)
-          .reverse()
-          .find((line) => line.text !== progress.detail)?.text,
+    previous:
+      openCount !== undefined && openCount > 1
+        ? undefined
+        : turn
+            .slice(0, current)
+            .reverse()
+            .find((line) => line.text !== progress.detail)?.text,
     activity: agentStepActivity(progress.activity),
-    done: progress.running ? current : turn.length,
+    done: openCount === undefined ? (progress.running ? current : turn.length) : Math.max(0, turn.length - openCount),
   };
 }

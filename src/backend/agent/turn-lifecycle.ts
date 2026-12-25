@@ -7082,7 +7082,9 @@ export class TurnLifecycle {
           activity: toolActivity(item, false) ?? "working",
           startedAt,
           waitsForCommand,
-          staysOpenInBackground: toolUsage(item)?.kind === "command",
+          staysOpenInBackground:
+            item.type === "commandExecution" ||
+            (running.client.provider === "antigravity" && toolUsage(item)?.kind === "command"),
         });
       }
       const mcpTool = completed ? undefined : toolUsage(item)?.tool;

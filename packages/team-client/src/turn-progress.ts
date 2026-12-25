@@ -14,12 +14,15 @@ export function shownTurnProgress(event: TurnProgressEvent): { detail: string; a
   };
 }
 
-export function withCallLine<Line extends { text: string; callId?: string | undefined }>(
+export function withCallLine<Line extends { text: string; callId?: string | undefined; error?: string | undefined }>(
   turn: readonly Line[],
   callId: string,
   text: string,
 ): readonly Line[] | null {
-  const known = turn.find((line) => line.callId === callId);
+  const last = turn.at(-1);
+  const announced = last && !last.callId && !last.error && last.text === text ? last : undefined;
+  const known = turn.find((line) => line.callId === callId) ?? announced;
   if (!known) return null;
-  return known.text === text ? turn : turn.map((line) => (line === known ? { ...line, text } : line));
+  if (known.callId && known.text === text) return turn;
+  return turn.map((line) => (line === known ? { ...line, text, callId } : line));
 }
