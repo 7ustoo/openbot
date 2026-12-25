@@ -2857,7 +2857,7 @@ export class MailboxStore {
         candidate.steeredAt === undefined ||
         candidate.id === delivery.id ||
         candidate.recipientAgentId !== delivery.recipientAgentId ||
-        candidate.turnId === null ||
+        candidate.turnId === delivery.turnId ||
         candidate.status === "queued" ||
         candidate.status === "cancelled"
       )

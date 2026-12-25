@@ -193,7 +193,7 @@ export interface QueuedOrder extends QueuedMessageOrder {
   waitedLong: boolean;
 }
 
-const NEWER_MESSAGES_IN_NOTE = 5;
+export const NEWER_MESSAGES_IN_NOTE = 5;
 const NEWER_MESSAGE_LIMIT = 500;
 
 function queuedMessageText(

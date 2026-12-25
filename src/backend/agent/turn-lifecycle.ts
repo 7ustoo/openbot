@@ -92,7 +92,7 @@ import type { BrowserUploadTarget } from "./browser-uploads";
 import { modelAtCapacity, retryCause } from "./codex-error-cause";
 import { type ContextCompaction, compactsOnRequest } from "./context-compaction";
 import type { ConversationRuntime } from "./conversation-runtime";
-import { type AcknowledgedRequest, HANDOFF_START, isPastedTextFile } from "./delivery-content";
+import { type AcknowledgedRequest, HANDOFF_START, isPastedTextFile, NEWER_MESSAGES_IN_NOTE } from "./delivery-content";
 import type { DeltaBuffer } from "./delta-buffer";
 import { type OpenBotStop, openBotStopNote, type StopNote } from "./developer-instructions";
 import type { FailureContext, FailureSignal } from "./failure-signal";
@@ -1738,6 +1738,15 @@ export class TurnLifecycle {
     return realRoots([path]).pipe(Effect.map((roots) => [path, ...roots]));
   }
 
+  #newerMessages(deliveries: readonly DeliveryContext[]): string[] {
+    const newer = deliveries.flatMap(({ delivery }) => this.#mailbox.queuedMessageOrder(delivery.id)?.newer ?? []);
+    const texts = new Map(newer.map(({ sentAt, text }) => [`${sentAt} ${text}`, text]));
+    return [...texts]
+      .sort(([first], [second]) => first.localeCompare(second))
+      .slice(-NEWER_MESSAGES_IN_NOTE)
+      .flatMap(([, text]) => (text.trim() ? [text] : []));
+  }
+
   #checkFinish(
     agentId: string,
     taskId: string | null,
@@ -1812,7 +1821,9 @@ export class TurnLifecycle {
     const context = chatLines(requestIndex < 0 ? [] : snapshot.messages.slice(0, requestIndex));
     const later = linked
       ? chatLines(snapshot.messages.slice(requestIndex + 1, replyIndex < 0 ? undefined : replyIndex))
-      : [];
+      : this.#newerMessages(deliveries).map(
+          (text): FinishCheckChatLine => ({ author: "user", text: redact(text), fromPerson: true }),
+        );
     const earlierTurnIds = new Set(
       deliveries.flatMap(({ planContinuation }) => planContinuation?.turnIds ?? []).filter((id) => id !== turnId),
     );

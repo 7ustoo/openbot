@@ -2427,10 +2427,12 @@ export class DrainScheduler {
   }
 
   #queuedOrders(batch: readonly DeliveryContext[]): ReadonlyMap<string, QueuedOrder> {
-    const now = Date.now();
     const orders = new Map<string, QueuedOrder>();
+    const [only] = batch;
+    if (batch.length === 1 && only && isSlashCommand(only.delivery.text)) return orders;
+    const now = Date.now();
     for (const item of batch) {
-      if (item.delivery.sender.kind !== "user" || isSlashCommand(item.delivery.text)) continue;
+      if (item.delivery.sender.kind !== "user") continue;
       if (item.resumeAfterUsageLimit || item.restartedResult || item.planContinuation) continue;
       const order = this.#mailbox.queuedMessageOrder(item.delivery.id);
       if (!order) continue;

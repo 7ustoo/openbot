@@ -250,7 +250,7 @@ const report: {
   waits: WaitCase[];
   newChats: NewChatCase[];
   retriedTurn?: RetriedTurnCase;
-  commandInput?: string;
+  overtakenCommands?: { alone: string; batched: string };
   refusedMessage?: { starts: string[]; statuses: Record<string, string> };
   refusedUserMessage?: { starts: string[]; statuses: string[] };
   requestResults?: { asker: string[]; colleague: string[] };
@@ -680,23 +680,29 @@ try {
   );
 
   busyMessageMode = "queue";
-  const commandText = "/review RETRY-COMMAND";
-  const newerText = "RETRY-NEWER message from the user.";
-  await setControl({ mode: "teammate" });
-  await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: "HOLD-TURN before a command." }));
-  const commandTurn = await running(recipient.id);
-  await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: commandText }));
-  const newer = await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: newerText }));
-  const newerId = newer.deliveries[0]?.id;
-  assert(newerId, "command: the newer message has no delivery");
-  await runCauseEffect(
-    agents.steerQueuedMessage({ agentId: recipient.id, deliveryId: newerId, expectedTurnId: commandTurn }),
-  );
-  await releaseAll();
+  const inputOfOvertaken = async (waiting: string[], newerText: string) => {
+    await setControl({ mode: "teammate" });
+    await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: `HOLD-TURN before ${newerText}` }));
+    const heldTurn = await running(recipient.id);
+    for (const text of waiting) await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text }));
+    const newer = await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: newerText }));
+    const deliveryId = newer.deliveries[0]?.id;
+    assert(deliveryId, `${newerText}: no delivery`);
+    await runCauseEffect(agents.steerQueuedMessage({ agentId: recipient.id, deliveryId, expectedTurnId: heldTurn }));
+    await releaseAll();
+    return startedInputs().find((input) => waiting.every((text) => input.includes(text))) ?? "";
+  };
+  const aloneCommand = "/review RETRY-ALONE";
+  const batch = ["RETRY-BATCH request.", "/review RETRY-BATCH"];
+  report.overtakenCommands = {
+    alone: await inputOfOvertaken([aloneCommand], "RETRY-NEWER-ONE."),
+    batched: await inputOfOvertaken(batch, "RETRY-NEWER-TWO."),
+  };
   busyMessageMode = "steer";
-  report.commandInput = startedInputs().find((input) => input.includes(commandText)) ?? "";
-  assert.ok(report.commandInput.includes(`"text":"${commandText}`), "command: the input does not start with it");
-  assert.ok(!report.commandInput.includes("old message"), "command: it has a queue note");
+  const { alone, batched } = report.overtakenCommands;
+  assert.ok(alone.includes(`"text":"${aloneCommand}`), "command alone: the input does not start with it");
+  assert.ok(!alone.includes("old message"), "command alone: it has a queue note");
+  assert.equal(batched.split("--- old message ---").length, 3, "command in a batch: a message has no queue note");
 
   await sendAs(asker.id, recipient.id, { ...reply, text: "HOLD-TURN for a follow-up request.", expectsReply: true });
   await running(recipient.id);
