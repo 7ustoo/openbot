@@ -354,6 +354,7 @@ import {
   EMAIL_LINKS_CAPABILITY,
   EMAIL_MULTI_ACCOUNT_CAPABILITY,
   EMAIL_ORDER_CAPABILITY,
+  EMAIL_SEND_REFUSALS_CAPABILITY,
   EMAIL_SENT_RECIPIENT_CAPABILITY,
   EMAIL_SIGNATURE_CARDS_CAPABILITY,
   EMAIL_SUGGEST_CAPABILITY,
@@ -377,6 +378,7 @@ import { HOST_REMOTE_CONTROL_POLICY_CAPABILITY } from "@openbot/contracts/team-p
 import { HOST_SHARED_INSTRUCTIONS_CAPABILITY } from "@openbot/contracts/team-protocol/host-shared-instructions-v1";
 import { HOST_SIGNAL_HOME_CAPABILITY } from "@openbot/contracts/team-protocol/host-signal-home-v1";
 import { HOST_UPDATE_EARLY_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/host-update-early-access-v1";
+import { HOST_UPDATE_STATUS_V2_CAPABILITY } from "@openbot/contracts/team-protocol/host-update-status-v2";
 import {
   HOST_RESTART_EVENT,
   type HostRestartEvent,
@@ -398,6 +400,7 @@ import {
   LIVE_VOICE_LANGUAGES_CAPABILITY,
   LIVE_VOICE_MODEL_CAPABILITY,
   LIVE_VOICE_THREADS_CAPABILITY,
+  LIVE_VOICE_UNSENT_WORDS_CAPABILITY,
 } from "@openbot/contracts/team-protocol/live-voice-v1";
 import { MAC_APPS_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/mac-apps-limit-v1";
 import {
@@ -406,6 +409,7 @@ import {
 } from "@openbot/contracts/team-protocol/machine-resources-v1";
 import { GITHUB_AGENT_ACCESS_CAPABILITY, MCP_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-access-v1";
 import { MCP_MANY_SERVERS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-many-servers-v1";
+import { MCP_SERVERS_EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-servers-events-v1";
 import { MEDIA_APPROVAL_CREDITS_CAPABILITY } from "@openbot/contracts/team-protocol/media-approval-credits-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
 import { MESSAGING_STATUS_CAPABILITY } from "@openbot/contracts/team-protocol/messaging-status-v1";
@@ -445,6 +449,7 @@ import { PROVIDER_ACCOUNT_MODELS_CAPABILITY } from "@openbot/contracts/team-prot
 import { PROVIDER_ACCOUNT_POOL_MODELS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-pool-models-v1";
 import { PROVIDER_ACCOUNT_POOL_STRATEGY_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-pool-strategy-v1";
 import { PROVIDER_ACCOUNT_POOL_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-pool-v1";
+import { PROVIDER_ACCOUNT_SPEEDS_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-speeds-v1";
 import {
   PROVIDER_ACCOUNT_USAGE_CAPABILITY,
   providerAccountUsageSendMode,
@@ -817,6 +822,7 @@ import {
   routeProviderAccountModels,
   routeProviderAccountPool,
   routeProviderAccountPoolStrategy,
+  routeProviderAccountSpeeds,
   routeProviderAccounts,
 } from "./team-api/route-provider-accounts";
 import { routeProviderDefault } from "./team-api/route-provider-default";
@@ -1941,6 +1947,7 @@ export class TeamApiServer {
       if ((await routeProviderHostSignIn(context, this.#options.providerHostSignIns)) === "handled") return;
       if ((await routeProviderAccounts(context, this.#options.providerAccounts)) === "handled") return;
       if ((await routeProviderAccountModels(context, this.#options.providerAccounts)) === "handled") return;
+      if ((await routeProviderAccountSpeeds(context, this.#options.providerAccounts)) === "handled") return;
       if ((await routeProviderAccountPool(context, this.#options.providerAccounts)) === "handled") return;
       if ((await routeProviderAccountPoolStrategy(context, this.#options.providerAccounts)) === "handled") return;
       if ((await routeLiveVoiceAccount(context, this.#options.providerAccounts)) === "handled") return;
@@ -4241,7 +4248,8 @@ export class TeamApiServer {
           return this.#options.channels !== undefined;
         if (capability === "remote-desktop-setup")
           return this.#options.remoteScreen?.checkSetup !== undefined && this.#options.remoteScreen?.test !== undefined;
-        if (capability === MCP_SERVERS_CAPABILITY) return this.#options.mcpServers !== undefined;
+        if (capability === MCP_SERVERS_CAPABILITY || capability === MCP_SERVERS_EVENTS_CAPABILITY)
+          return this.#options.mcpServers !== undefined;
         if (capability === ATTACHMENT_PREVIEW_CAPABILITY) return this.#options.attachmentPreviews !== undefined;
         if (capability === ATTACHMENT_THUMBHASH_CAPABILITY)
           return this.#options.attachmentPreviews?.thumbhash !== undefined;
@@ -4253,6 +4261,7 @@ export class TeamApiServer {
           capability === LIVE_VOICE_CAPABILITY ||
           capability === LIVE_VOICE_MODEL_CAPABILITY ||
           capability === LIVE_VOICE_LANGUAGES_CAPABILITY ||
+          capability === LIVE_VOICE_UNSENT_WORDS_CAPABILITY ||
           capability === VOICE_AGENT_PREPARE_CAPABILITY
         )
           return this.#options.liveVoice !== undefined;
@@ -4319,6 +4328,7 @@ export class TeamApiServer {
         if (capability === PROVIDER_ACCOUNTS_CAPABILITY || capability === PROVIDER_ACCOUNTS_EVENTS_CAPABILITY)
           return this.#options.providerAccounts !== undefined;
         if (capability === PROVIDER_ACCOUNT_MODELS_CAPABILITY) return this.#options.providerAccounts !== undefined;
+        if (capability === PROVIDER_ACCOUNT_SPEEDS_CAPABILITY) return this.#options.providerAccounts !== undefined;
         if (capability === PROVIDER_ACCOUNT_POOL_CAPABILITY) return this.#options.providerAccounts !== undefined;
         if (capability === PROVIDER_ACCOUNT_POOL_STRATEGY_CAPABILITY)
           return this.#options.providerAccounts !== undefined;
@@ -4519,6 +4529,7 @@ export class TeamApiServer {
         if (
           capability === HOST_UPDATE_CAPABILITY ||
           capability === HOST_MEMBER_UPDATE_CAPABILITY ||
+          capability === HOST_UPDATE_STATUS_V2_CAPABILITY ||
           capability === HOST_UPDATE_EARLY_ACCESS_CAPABILITY
         )
           return this.#options.admin?.update !== undefined;
@@ -4573,7 +4584,8 @@ export class TeamApiServer {
           capability === EMAIL_TEMPLATES_CAPABILITY ||
           capability === EMAIL_SIGNATURE_CARDS_CAPABILITY ||
           capability === EMAIL_DOMAIN_RULES_CAPABILITY ||
-          capability === EMAIL_LINKS_CAPABILITY
+          capability === EMAIL_LINKS_CAPABILITY ||
+          capability === EMAIL_SEND_REFUSALS_CAPABILITY
         )
           return this.#options.email !== undefined;
         if (capability === WORKFLOWS_GITHUB_CAPABILITY) return this.#options.workflows?.github !== undefined;
@@ -5028,6 +5040,7 @@ function eventCapability(event: AgentEvent): TeamCurrentCapability | null {
   if (event.type === "host-turn-limits-changed") return HOST_TURN_LIMITS_EVENTS_CAPABILITY;
   if (event.type === "provider-accounts-changed") return PROVIDER_ACCOUNTS_EVENTS_CAPABILITY;
   if (event.type === "library-folders-changed") return LIBRARY_FOLDERS_EVENTS_CAPABILITY;
+  if (event.type === "mcp-servers-changed") return MCP_SERVERS_EVENTS_CAPABILITY;
   if (event.type === "dashboard-changed") return DASHBOARD_CAPABILITY;
   if (event.type === "dashboard-pages-changed") return DASHBOARD_PAGES_CAPABILITY;
   if (event.type === "custom-widgets-changed") return CUSTOM_WIDGETS_CAPABILITY;

@@ -241,7 +241,7 @@ import type { AgentMemories } from "./agent-memories";
 import { AgentSettingsRefused } from "./agent-settings-refused";
 import { type ApprovalAutomationPolicy, NO_APPROVAL_AUTOMATION } from "./approval-automation";
 import type { AttachmentGateway } from "./attachment-gateway";
-import type { AttentionRegistry, CodexSubagentParent, SurfacedUiBlock } from "./attention-registry";
+import type { AttentionRegistry, CodexSubagentLookup, SurfacedUiBlock } from "./attention-registry";
 import { type AvatarImageDecoder, loadAvatarFile } from "./avatar-file";
 import {
   type AgentBrowserProfiles,
@@ -470,6 +470,7 @@ import {
 import { READ_VIDEO_DEFAULT_FRAMES, readVideoToolSchema, type VideoReaderHost } from "./video-reader";
 import { visualPageText } from "./visual-page-text";
 import type { WebhookRoutineRequester } from "./webhook-routine-tool";
+import { handleWhatsAppReadOnlyTool, isWhatsAppReadOnlyRequest } from "./whatsapp-read-only-tool";
 
 const logger = createOpenBotLogger("openbot-tool-router");
 
@@ -865,7 +866,7 @@ export interface OpenBotToolRouterOptions {
   outlookAccounts?: ((agentId?: string) => Effect.Effect<OutlookAccountToken[], McpOperationError>) | null | undefined;
   outlookApi?: OutlookApi | undefined;
   vaultItems?: VaultItems | null | undefined;
-  codexSubagentParent?: ((childThreadId: string) => CodexSubagentParent | undefined) | undefined;
+  codexSubagentParent?: CodexSubagentLookup | undefined;
   clientBrowser?: ClientBrowser | null | undefined;
   clientComputer?: ClientComputer | null | undefined;
   fromChrome?: ((deliveryId: string) => boolean) | undefined;
@@ -934,7 +935,7 @@ export class OpenBotToolRouter {
   readonly #mailboxSync: MailboxSync;
   readonly #conversation: ConversationRuntime;
   readonly #attention: AttentionRegistry;
-  readonly #codexSubagentParent: (childThreadId: string) => CodexSubagentParent | undefined;
+  readonly #codexSubagentParent: CodexSubagentLookup;
   readonly #browser: AgentBrowserHost;
   readonly #browserUploads: BrowserUploads;
   readonly #clientBrowser: ClientBrowser | null;
@@ -1126,9 +1127,9 @@ export class OpenBotToolRouter {
     });
   }
 
-  #asSubagentParent(params: DynamicToolCallParams): DynamicToolCallParams {
+  #asSubagentParent(client: AgentClient, params: DynamicToolCallParams): DynamicToolCallParams {
     if (this.#conversation.agentForThread(params.threadId)) return params;
-    const parent = this.#codexSubagentParent(params.threadId);
+    const parent = this.#codexSubagentParent(params.threadId, params.turnId, client);
     if (!parent || this.#conversation.agentForThread(parent.threadId) !== parent.agentId) return params;
     return { ...params, threadId: parent.threadId, turnId: parent.turnId };
   }
@@ -1170,7 +1171,7 @@ export class OpenBotToolRouter {
           return;
         case "item/tool/call": {
           if (!isDynamicToolCall(request.params)) throw new Error("Invalid dynamic tool request.");
-          let params = this.#asSubagentParent(request.params);
+          let params = this.#asSubagentParent(client, request.params);
           const fromSubagent = params.threadId !== request.params.threadId;
           const caller = this.#conversation.agentForThread(params.threadId);
           const mcpSender = caller && this.#turnRequesters(caller, params.turnId).find(isMcpTaskSender);
@@ -3122,6 +3123,12 @@ export class OpenBotToolRouter {
     }
 
     const executionThreadId = this.#conversation.publicThreadId(senderAgentId, params.threadId);
+    if (params.tool === "messaging_change_post" && isWhatsAppReadOnlyRequest(params.arguments))
+      return yield* handleWhatsAppReadOnlyTool(params, {
+        store: this.#messaging.store,
+        requestedByAdministrator: this.#requestedByAdministrator(senderAgentId, params.turnId, params.threadId),
+        approve: (reason) => this.#ownerApproval(client, request, params, senderAgentId, reason),
+      });
     if (
       isMessagingOutboundCall(params.tool, params.arguments) ||
       (params.tool === "messaging_history" &&
@@ -4155,7 +4162,7 @@ export class OpenBotToolRouter {
         const phonePlaces = searchPhonePlaces(setting);
         const found = matches.length > 0 || serverPlaces.length > 0 || chatPlaces.length > 0 || phonePlaces.length > 0;
         const apps =
-          "An app in Marketplace, such as Telegram, Slack or Notion, is not a setting: for one, call suggest_marketplace_app with its id.";
+          "To connect or test a Marketplace app, such as Telegram, Slack or Notion, call suggest_marketplace_app with its id.";
         return openBotToolResult({
           status: found ? "matches" : "not_found",
           matches,
