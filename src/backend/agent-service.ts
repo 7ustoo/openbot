@@ -11264,9 +11264,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (message.itemType !== AGENT_EXCHANGE_ITEM_TYPE)
       return message.author === "user" && message.source !== "routine" && message.itemType !== AGENT_WELCOME_ITEM_TYPE;
     if (message.exchange?.direction !== "incoming" || this.#mailbox.isTeammateQuestion(message.id)) return false;
+    if (!message.replyToMessageId) return true;
+    const delivery = this.#mailbox.getDelivery(message.id)?.delivery;
     return (
-      !message.replyToMessageId ||
-      this.#mailbox.chainOriginAgentId(message.exchange.messageId) === message.exchange.senderAgentId
+      delivery !== undefined &&
+      this.#mailbox.followsUpOwnAnswer(delivery) &&
+      this.#mailbox.chainOriginAgentId(delivery.messageId) === message.exchange.senderAgentId
     );
   }
 

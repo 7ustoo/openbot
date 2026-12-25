@@ -2528,6 +2528,44 @@ try {
     await waitFor("the thread to wait for the event", () => taskOf(threads.woken.title)?.state === "idle");
     await runCauseEffect(current.service.testRoutine({ agentId: lead.id, routineId: signal.id }));
     await waitFor("the thread's answer to the event", () => answersIn(threads.woken.title).length > 0);
+    const givenBuild = laterTurn({
+      ...blockedTurn,
+      planFirst: true,
+      calls: [
+        {
+          tool: "send_message",
+          arguments: {
+            recipientAgentIds: ["$SENDER"],
+            replyToMessageId: "$HEARD",
+            text: `Do you have the build key? ${laterTurn({
+              steps: [],
+              calls: [reply(`I have no key. ${stillBlocked}`)],
+              answer: "I told the thread that I have no key.",
+            })}`,
+          },
+        },
+      ],
+    });
+    await send(
+      keeper.id,
+      `Give the build to the overseer. ${plan({
+        steps: [],
+        calls: [
+          {
+            tool: "send_message",
+            arguments: {
+              recipientAgentIds: [lead.id],
+              newThreadTitle: "Given build",
+              text: `Build it for me. ${givenBuild}`,
+            },
+          },
+        ],
+        answer: "The overseer builds it.",
+      })}`,
+    );
+    await waitFor("the thread's answer to the teammate that gave the work", () => answersIn("Given build").length > 0);
+    await waitFor("the given thread to end its turns", () => taskOf("Given build")?.state === "idle");
+    const givenId = taskOf("Given build")?.id;
     const ids = await waitFor("the seven threads to end their turns", () => {
       const tasks = Object.values(threads).map((thread) => taskOf(thread.title));
       return tasks.every((task) => task?.state === "idle" && task.outcome === "completed")
@@ -2547,7 +2585,7 @@ try {
     const asked = loggedTurns().length;
     const status = await send(
       lead.id,
-      `How are @[Blocked build](thread:${blockedId}) and the others? ${plan({ steps: [], answer: "I checked them." })}`,
+      `How are @[Blocked build](thread:${blockedId}), @[Given build](thread:${givenId}) and the others? ${plan({ steps: [], answer: "I checked them." })}`,
     );
     assert.equal(await settled(status), "completed");
     const text = turnsSince(asked).find((turn) => turn.text.includes("and the others?"))?.text ?? "";
@@ -2579,11 +2617,19 @@ try {
       text.includes("read its last answer with openbot.history_read"),
       "The note tells the agent to read the last answer of a thread with open plan steps.",
     );
-    const tagged = new RegExp(`"Blocked build" \\(thread taskId ${blockedId}, ([^:)]*)`).exec(text)?.[1];
-    assert.equal(
+    const taggedState = (title: string, taskId: string | undefined) =>
+      new RegExp(`"${title}" \\(thread taskId ${taskId}, ([^:)]*)`).exec(text)?.[1];
+    const tagged = {
+      blocked: taggedState("Blocked build", blockedId),
+      given: taggedState("Given build", givenId),
+    };
+    assert.deepEqual(
       tagged,
-      "ended its turn with 2 open plan steps, not done",
-      "The tagged thread names its open plan steps.",
+      {
+        blocked: "ended its turn with 2 open plan steps, not done",
+        given: "ended its turn with 2 open plan steps, not done",
+      },
+      "Each tagged thread names its open plan steps.",
     );
     return { states, tagged };
   });
