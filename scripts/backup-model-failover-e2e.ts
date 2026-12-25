@@ -117,12 +117,14 @@ const geminiLog = join(root, "gemini.jsonl");
 const geminiRefused = join(root, "gemini-refused");
 const geminiFails = join(root, "gemini-fails");
 const customExecutable = join(root, "bin", "custom-acp");
+const museExecutable = join(root, "muse");
 const customUnlisted = join(root, "custom-unlisted");
 const customSignedIn = join(root, "custom-signed-in");
 const CUSTOM_MODEL = "bridge/deep";
 const GEMINI_MODEL = "gemini-3-flash";
 process.env.OPENBOT_ANTIGRAVITY_PATH = geminiExecutable;
 process.env.GEMINI_HOME = join(home, ".gemini");
+process.env.OPENBOT_MUSE_PATH = museExecutable;
 mkdirSync(home, { recursive: true });
 
 const { AgentService } = await import("../src/backend/agent-service");
@@ -599,7 +601,8 @@ function execute(thread, params, reply) {
       const continued = input.includes("Continue the unfinished task") && input.includes("checkpoint-result=" + caseId);
       fs.appendFileSync(${JSON.stringify(workLog)}, JSON.stringify({ caseId, step: continued ? "final" : "repeated-checkpoint" }) + "\\n");
     }
-    item({ id: randomUUID(), text: "Done.", type: "agentMessage", phase: "final_answer" });
+    const text = input.includes("Select the channel members") && input.includes("route-to-second") ? '{"agentId":"m2"}' : "Done.";
+    item({ id: randomUUID(), text, type: "agentMessage", phase: "final_answer" });
     finish("completed");
   });
 }
@@ -698,6 +701,10 @@ const TWO_EFFORTS = {
   defaultReasoningEffort: "medium",
   supportedReasoningEfforts: [{ reasoningEffort: "medium" }, { reasoningEffort: "low" }],
 };
+
+class MuseStandIn extends CodexAppServerClient {
+  override readonly provider = "muse";
+}
 
 class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   readonly provider = "claude";
@@ -979,6 +986,7 @@ interface CodexTurn {
 for (const [file, contents] of [
   [claudeExecutable, STAND_IN_CLAUDE],
   [codexExecutable, STAND_IN_CODEX],
+  [museExecutable, '#!/usr/bin/env node\nconsole.log("muse 1.5.5");\n'],
 ] as const) {
   await writeFile(file, contents, { mode: 0o755 });
 }
@@ -1004,6 +1012,7 @@ const events: AgentEvent[] = [];
 
 let codexRequestTimeoutMs = CODEX_REQUEST_TIMEOUT_MS;
 let claudeSignedOut = false;
+let museSideClients = 0;
 const signInNotices: string[] = [];
 
 const teammateToolResult = z.object({
@@ -1058,8 +1067,13 @@ const customAgentCredentials = {
   ],
 };
 
-function startService(providerAccounts?: InstanceType<typeof ProviderAccountStore>, customAgent = false) {
-  const providers = ["claude", "codex", "grok", "antigravity", ...(customAgent ? ["acp"] : [])];
+function startService(
+  providerAccounts?: InstanceType<typeof ProviderAccountStore>,
+  extraProvider: "acp" | "muse" | null = null,
+) {
+  const customAgent = extraProvider === "acp";
+  const providers = ["claude", "codex", "grok", "antigravity", ...(extraProvider ? [extraProvider] : [])];
+  let museStarted = false;
   const store = new AgentStore(userData, home, database);
   const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
   const service = new AgentService({
@@ -1078,6 +1092,16 @@ function startService(providerAccounts?: InstanceType<typeof ProviderAccountStor
       if (provider === "antigravity")
         return requireProviderDriver("antigravity").createClient(cli, 30_000, NO_PROVIDER_CREDENTIALS);
       if (provider === "acp") return requireProviderDriver("acp").createClient(cli, 30_000, customAgentCredentials);
+      if (provider === "muse" && museStarted) {
+        museSideClients++;
+        const { createProfileClient } = requireProviderDriver("muse");
+        assert.ok(createProfileClient, "Muse has its own client for turns without tools.");
+        return createProfileClient(cli, 30_000, NO_PROVIDER_CREDENTIALS);
+      }
+      if (provider === "muse") {
+        museStarted = true;
+        return new MuseStandIn(codexExecutable, CODEX_REQUEST_TIMEOUT_MS);
+      }
       const client = new ClaudeStandIn(cli, accountEnvironment);
       clients.push(client);
       return client;
@@ -1163,9 +1187,12 @@ async function check(name: string, run: () => Promise<unknown>) {
   report.checks.push({ name, passed: true, detail });
 }
 
-async function restart(providerAccounts?: InstanceType<typeof ProviderAccountStore>, customAgent = false) {
+async function restart(
+  providerAccounts?: InstanceType<typeof ProviderAccountStore>,
+  extraProvider: "acp" | "muse" | null = null,
+) {
   await runCauseEffect(service.stop());
-  ({ store, mailbox, service } = startService(providerAccounts, customAgent));
+  ({ store, mailbox, service } = startService(providerAccounts, extraProvider));
   await runCauseEffect(service.initialize());
 }
 
@@ -4073,7 +4100,7 @@ try {
 
   await check("a channel lead whose custom agent cannot run its model moves to its backup model", async () => {
     writeFileSync(customSignedIn, "1");
-    await restart(undefined, true);
+    await restart(undefined, "acp");
     failing([]);
     const author = { id: "local", name: "Alex" };
     const isListed = () => service.listModels().some(({ provider, id }) => provider === "acp" && id === CUSTOM_MODEL);
@@ -4184,6 +4211,123 @@ try {
       await runCauseEffect(service.deleteAgent(id));
     await restart();
     return { notes, alone: alone.error };
+  });
+
+  await check("a channel with a Muse lead routes on a member's model, or the lead takes the message", async () => {
+    await restart(undefined, "muse");
+    failing([]);
+    const author = { id: "local", name: "Alex" };
+    const museModel = await waitFor("the Muse model list", () =>
+      service.listModels().find(({ provider }) => provider === "muse"),
+    );
+    const createMuse = async (name: string) => {
+      const profile = { name, avatarSeed: randomUUID(), avatarHue: null, description: "Checks channel routing." };
+      const { id } = await runCauseEffect(
+        service.createAgent({ ...profile, provider: "muse", model: museModel.id, initialMessage: "Hello." }),
+      );
+      await waitFor(`${name} to finish its greeting`, () =>
+        service.listQueue(id).deliveries.every(({ status }) => status === "completed"),
+      );
+      await runCauseEffect(service.updateAgent({ agentId: id, backupModels: automaticBackups }));
+      return agentOf(id);
+    };
+    const lead = await createMuse("Muse lead");
+    const museMember = await createMuse("Muse member");
+    const helper = await createCodex("Muse lead helper");
+    const channelIds: string[] = [];
+    const channelOf = async (name: string, memberId: string) => {
+      const channelId = randomUUID();
+      channelIds.push(channelId);
+      const members = [{ agentId: lead.id }, { agentId: memberId }];
+      const draft = { name, title: "", instructions: "Answer.", leadAgentId: lead.id, members };
+      const save = { channelId, operationId: randomUUID(), type: "save" as const, draft };
+      await runCauseEffect(service.channels.command(save, author));
+      return async (text: string, recipientAgentId: string | null = null) => {
+        const tasks = () => service.channels.store.tasks(channelId);
+        const known = new Set(tasks().map(({ id }) => id));
+        const target = { recipientAgentId, replyToMessageId: null, attachmentDraftIds: [] };
+        const message = { channelId, operationId: randomUUID(), type: "send" as const, text };
+        await runCauseEffect(service.channels.command({ ...message, ...target }, author));
+        const task = await waitFor(`a message in ${name} to end`, () =>
+          tasks().find(({ id, state }) => !known.has(id) && ["completed", "failed", "paused"].includes(state)),
+        );
+        return { owner: task.ownerAgentId, state: task.state, error: task.error };
+      };
+    };
+    const sideClients = museSideClients;
+    const since = events.length;
+    const done = (owner: string) => ({ owner, state: "completed", error: null });
+    const toMixed = await channelOf("Muse and Codex", helper.id);
+    assert.deepEqual(
+      await toMixed("Prepare the notes. route-to-second"),
+      done(helper.id),
+      "The member's model routes.",
+    );
+    assert.deepEqual(
+      await toMixed("Prepare the notes.", helper.id),
+      done(helper.id),
+      "A chosen member gets the message.",
+    );
+    codexRequestTimeoutMs = CODEX_SILENT_START_TIMEOUT_MS;
+    writeFileSync(codexRoutingHangFile, "initialize");
+    const memberFailed = await toMixed("Prepare the notes. route-to-second").finally(() => {
+      codexRequestTimeoutMs = CODEX_REQUEST_TIMEOUT_MS;
+      writeFileSync(codexRoutingHangFile, "");
+    });
+    assert.deepEqual(memberFailed, done(lead.id), "The lead takes the message when the member's model fails.");
+    const hangs = () => readLog<string>(`${codexRoutingHangFile}.log`).length;
+    const hangsBefore = hangs();
+    codexRequestTimeoutMs = CODEX_SILENT_START_TIMEOUT_MS;
+    writeFileSync(codexRoutingHangFile, "initialize");
+    const moving = toMixed("Prepare the notes. route-to-second");
+    await waitFor("the member's routing turn to start", () => hangs() > hangsBefore).finally(() => {
+      codexRequestTimeoutMs = CODEX_REQUEST_TIMEOUT_MS;
+      writeFileSync(codexRoutingHangFile, "");
+    });
+    await runCauseEffect(service.updateAgent({ agentId: lead.id, provider: "codex", model: helper.model }));
+    assert.deepEqual(await moving, done(helper.id), "A lead that moved to another model routes the message again.");
+    await runCauseEffect(service.updateAgent({ agentId: lead.id, provider: "muse", model: museModel.id }));
+    const toMuseOnly = await channelOf("Muse only", museMember.id);
+    assert.deepEqual(
+      await toMuseOnly("Prepare the notes."),
+      done(lead.id),
+      "The lead takes it with only Muse members.",
+    );
+    const mixedChannel = channelIds[0] ?? "";
+    for (let part = 1; part <= 4; part++) await toMixed(`Part ${part}. ${"notes ".repeat(1_500)}`, helper.id);
+    const summary = await waitFor("the channel summary", () => {
+      const current = service.channels.store.summary(mixedChannel);
+      return current.version > 0 ? current : null;
+    });
+    assert.equal(summary.text, "Done.", "The member's model writes the summary.");
+    const routingTurns = () =>
+      readLog<CodexTurn>(codexLog).filter(({ input }) => input.includes("Select the channel members")).length;
+    const limitText = "usage-empty case:muse-helper";
+    await runCauseEffect(service.sendMessage({ agentId: helper.id, text: limitText, attachmentDraftIds: [] }));
+    await waitFor("the member to wait for its usage limit", () =>
+      service.listQueue(helper.id).deliveries.some(({ status }) => status === "queued"),
+    );
+    const turnsBefore = routingTurns();
+    assert.deepEqual(
+      await toMixed("Prepare the notes. route-to-second"),
+      done(lead.id),
+      "The lead takes the message while the member is at its usage limit.",
+    );
+    assert.equal(routingTurns(), turnsBefore, "A member at its usage limit gets no routing turn.");
+    assert.equal(museSideClients, sideClients, "Muse gets no turn without tools.");
+    for (const agent of [lead, museMember]) {
+      assert.equal(agentOf(agent.id).provider, "muse", `${agent.name} stays on Muse.`);
+      assert.deepEqual(await markers(agent.id, MODEL_SWITCH_ITEM_TYPES["provider-error"]), []);
+    }
+    assert.deepEqual(
+      events.slice(since).filter(({ type }) => type === "error"),
+      [],
+      "No separate error shows.",
+    );
+    for (const channelId of channelIds) await runCauseEffect(service.channels.deleteChannel(channelId));
+    for (const { id } of [lead, museMember, helper]) await runCauseEffect(service.deleteAgent(id));
+    await restart();
+    return { summary: summary.version };
   });
 
   await check("a last backup with a spent balance is not chosen again at the next provider error", async () => {
