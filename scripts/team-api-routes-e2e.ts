@@ -2437,6 +2437,10 @@ const fakeAgents: TeamApiAgents = {
       }));
     }),
   discardDraftAttachment: (id) => Effect.sync(() => record("discardDraftAttachment", id)),
+  separateStoredFile: (path) =>
+    Effect.sync(() => {
+      record("separateStoredFile", path);
+    }),
   resolveSharedFile: (path, options) =>
     Effect.sync(() => {
       record("resolveSharedFile", path);
@@ -26825,6 +26829,7 @@ try {
       "spreadsheet cells: only an admin edits a Library workbook",
       errorIs(memberShared, 403, sourceText("error.team.adminRequired")) &&
         ownerShared.status === 204 &&
+        callsOf("separateStoredFile").some(([path]) => String(path).endsWith(sharedWorkbookName)) &&
         /<v>2000<\/v>/u.test(workbookCell(sharedPathOnDisk, "B1")) &&
         /<v>2250<\/v>/u.test(workbookCell(sharedPathOnDisk, "B3")),
       [summary(memberShared), summary(ownerShared), workbookCell(sharedPathOnDisk, "B1")],

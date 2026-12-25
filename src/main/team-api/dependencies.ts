@@ -208,6 +208,7 @@ type TeamApiAgentMethods = Pick<
   | "prepareImportedAttachments"
   | "discardDraftAttachment"
   | "resolveSharedFile"
+  | "separateStoredFile"
   | "resolveWorkspaceFile"
   | "resolveLocalWorkspaceFile"
   | "listWorkspaceDirectory"

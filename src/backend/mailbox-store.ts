@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { playableMediaKind } from "@openbot/contracts/attachment-files";
 import { rewriteAttachmentReferences } from "@openbot/contracts/attachment-references";
 import type { ImageSize } from "@openbot/contracts/image-size";
@@ -5472,6 +5472,56 @@ export class MailboxStore {
     yield* this.#files.imageSizes.measure([shared]);
     return toAttachmentSummary(shared);
   }, Effect.uninterruptible).bind(this);
+
+  storedFileIdAt = Effect.fn("MailboxStore.storedFileIdAt")(function* (
+    this: MailboxStore,
+    path: string,
+  ): Effect.fn.Return<string | null, StoredStateFailure> {
+    return (yield* this.#recordsAt(path))[0]?.id ?? null;
+  }).bind(this);
+
+  separateStoredFile = Effect.fn("MailboxStore.separateStoredFile")(function* (
+    this: MailboxStore,
+    path: string,
+  ): Effect.fn.Return<void, StoredStateFailure> {
+    const [edited, ...others] = yield* this.#recordsAt(path);
+    if (!edited || others.length === 0) return;
+    const sharedPath = edited.path;
+    const copy = yield* this.#files
+      .storeGenerated({ sourcePath: sharedPath, name: edited.name, mimeType: edited.mimeType })
+      .pipe(toStoredStateFailure);
+    const moved = [...this.#state.generatedAttachments, ...this.#stagedGeneratedAttachments.values()].filter(
+      (record) => record !== edited && !record.deletedAt && record.path === sharedPath,
+    );
+    const discard = this.#files.removeAttachmentDirectories([copy.path]).pipe(toStoredStateFailure);
+    if (moved.length === 0) return yield* discard;
+    const previousChanges = this.#snapshotChanges();
+    for (const record of moved) {
+      record.path = copy.path;
+      if (!this.#stagedGeneratedAttachments.has(record.id)) this.#changes.generatedAttachmentIds.add(record.id);
+    }
+    const saved = yield* Effect.result(storedSync(() => this.#persist("attachment.separated")));
+    if (Result.isSuccess(saved)) return;
+    for (const record of moved) record.path = sharedPath;
+    this.#restoreChanges(previousChanges);
+    yield* discard;
+    return yield* saved.failure;
+  }, Effect.uninterruptible).bind(this);
+
+  readonly #recordsAt = Effect.fn("MailboxStore.recordsAt")(function* (
+    this: MailboxStore,
+    path: string,
+  ): Effect.fn.Return<StoredAttachment[], StoredStateFailure> {
+    const name = basename(path).normalize("NFC");
+    const records = this.#fileRecords().filter(
+      (record) => !record.deletedAt && basename(record.path).normalize("NFC") === name,
+    );
+    for (const stored of new Set(records.map((record) => record.path))) {
+      if ((yield* this.#files.managedTransferFile(stored).pipe(toStoredStateFailure)) !== path) continue;
+      return records.filter((record) => record.path === stored);
+    }
+    return [];
+  });
 
   listExportAttachments = Effect.fn("MailboxStore.listExportAttachments")(function* (
     this: MailboxStore,

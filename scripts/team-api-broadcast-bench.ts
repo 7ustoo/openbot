@@ -381,6 +381,7 @@ const fakeAgents: TeamApiAgents = {
   prepareImportedAttachments: unused("prepareImportedAttachments"),
   discardDraftAttachment: unused("discardDraftAttachment"),
   resolveSharedFile: unused("resolveSharedFile"),
+  separateStoredFile: unused("separateStoredFile"),
   resolveWorkspaceFile: unused("resolveWorkspaceFile"),
   resolveLocalWorkspaceFile: unused("resolveLocalWorkspaceFile"),
   listWorkspaceDirectory: unused("listWorkspaceDirectory"),

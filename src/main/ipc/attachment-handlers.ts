@@ -111,10 +111,11 @@ export interface AttachmentIpcDependencies {
     | "discardDraftAttachment"
     | "findWorkspacePath"
     | "resolveSharedFile"
+    | "separateStoredFile"
     | "resolveLocalWorkspaceFile"
     | "listLocalWorkspaceDirectory"
   >;
-  mailbox: Pick<MailboxStore, "resolveAttachment">;
+  mailbox: Pick<MailboxStore, "resolveAttachment" | "storedFileIdAt">;
   openedAttachmentsRoot: string;
   remoteServers: Pick<
     RemoteServerManager,
@@ -328,9 +329,11 @@ export function attachmentIpcHandlers({
           const sharedFile = await runCauseEffect(
             service.resolveSharedFile(parsed.path, { allowDirectory: parsed.action === "reveal", followLinks: true }),
           );
-          await deliverLocalFile(sharedFile.path, sharedFile.name, parsed.action, () =>
-            openOrRevealPath(sharedFile.path),
-          );
+          await deliverLocalFile(sharedFile.path, sharedFile.name, parsed.action, async () => {
+            const id = await runCauseEffect(mailbox.storedFileIdAt(sharedFile.path));
+            if (id === null) await openOrRevealPath(sharedFile.path);
+            else await openStoredCopy(openedAttachmentsRoot, { ...sharedFile, id });
+          });
         },
         remote: async (parsed, serverId) => {
           await deliverRemoteFile(
@@ -429,14 +432,11 @@ export function attachmentIpcHandlers({
         },
       }),
       editSpreadsheetCell: scopedHandler(parseEditSpreadsheetCell, {
-        local: async (parsed) =>
-          editSpreadsheetCell(
-            await spreadsheetFilePath(parsed.file),
-            parsed.sheet,
-            parsed.row,
-            parsed.column,
-            parsed.input,
-          ),
+        local: async (parsed) => {
+          const path = await spreadsheetFilePath(parsed.file);
+          await runCauseEffect(service.separateStoredFile(path));
+          await editSpreadsheetCell(path, parsed.sheet, parsed.row, parsed.column, parsed.input);
+        },
         remote: (parsed, serverId) => {
           requireSpreadsheetCells(serverId);
           return runCauseEffect(
@@ -497,14 +497,7 @@ export function openAttachmentForServer(
         shell.showItemInFolder(attachment.path);
         return;
       }
-      if (!isOpenableAttachmentName(attachment.path)) {
-        shell.showItemInFolder(attachment.path);
-        return;
-      }
-      const fileName = safeFileName(attachment.name) || basename(attachment.path);
-      await openPath(
-        await openedCopy(openedAttachmentsRoot, { id: input.attachmentId, path: attachment.path, fileName }),
-      );
+      await openStoredCopy(openedAttachmentsRoot, { ...attachment, id: input.attachmentId });
     },
     remote: async (target) => {
       const chosenPath =
@@ -570,6 +563,15 @@ async function openPath(path: string): Promise<void> {
   }
   const error = await shell.openPath(path);
   if (error) throw new Error(error);
+}
+
+async function openStoredCopy(root: string, stored: { id: string; path: string; name: string }): Promise<void> {
+  if (!isOpenableAttachmentName(stored.path)) {
+    shell.showItemInFolder(stored.path);
+    return;
+  }
+  const fileName = safeFileName(stored.name) || basename(stored.path);
+  await openPath(await openedCopy(root, { id: stored.id, path: stored.path, fileName }));
 }
 
 async function openOrRevealPath(path: string): Promise<void> {

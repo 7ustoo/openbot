@@ -19,7 +19,7 @@ const REFUSED_STATUS = { "too-large": 413, "sheet-missing": 409, "not-editable":
 export interface SpreadsheetCellsRouteDependencies {
   agents: Pick<
     TeamApiAgents,
-    "listAgents" | "resolveSharedFile" | "resolveWorkspaceFile" | "resolveLocalWorkspaceFile"
+    "listAgents" | "resolveSharedFile" | "separateStoredFile" | "resolveWorkspaceFile" | "resolveLocalWorkspaceFile"
   >;
   hiddenAgentIds: ReadonlySet<string>;
 }
@@ -79,6 +79,7 @@ export async function routeSpreadsheetCells(
   }
   const edit = parsed(parseEditSpreadsheetCell, body);
   const path = await spreadsheetPath(context, dependencies, edit, true);
+  await runCauseEffect(dependencies.agents.separateStoredFile(path));
   await editSpreadsheetCell(path, edit.sheet, edit.row, edit.column, edit.input).catch(rethrowRefusal);
   return empty(204);
 }

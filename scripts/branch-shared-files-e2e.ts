@@ -9,6 +9,7 @@ import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { translateFor } from "@openbot/i18n";
 import { plugin } from "bun";
 import { Effect } from "effect";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
 import { AgentStore } from "../src/backend/agent-store";
 import { AgentTasks } from "../src/backend/agent-tasks/agent-tasks";
@@ -17,6 +18,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { StorageUsageScanner, StorageUsageService } from "../src/backend/storage-usage";
+import { resolveSharedFile } from "../src/backend/workspace-paths";
 import { agentThreadModels } from "./agent-thread-models";
 
 const OUT = join(resolve(import.meta.dirname, ".."), ".openbot-build", "branch-shared-files-e2e");
@@ -33,6 +35,9 @@ interface Step {
 const report: { passed: boolean; steps: Step[] } = { passed: false, steps: [] };
 const root = await mkdtemp(join(tmpdir(), "openbot-branch-shared-files-"));
 const opened: string[] = [];
+type IpcListener = (event: { senderFrame: { url: string } }, payload: unknown) => Promise<unknown>;
+const listeners = new Map<string, IpcListener>();
+delete process.env.ELECTRON_RENDERER_URL;
 
 plugin({
   name: "branch-shared-files-electron-boundary",
@@ -43,7 +48,7 @@ plugin({
         app: { getPath: () => join(root, "user-data") },
         BrowserWindow: class {},
         dialog: {},
-        ipcMain: {},
+        ipcMain: { handle: (channel: string, listener: IpcListener) => listeners.set(channel, listener) },
         protocol: {},
         shell: {
           openPath: async (path: string) => {
@@ -179,6 +184,23 @@ async function profile(name: string) {
 }
 
 const image = randomBytes(1_960_000);
+
+function budgetWorkbook(): Uint8Array {
+  const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const packaged = "http://schemas.openxmlformats.org/package/2006";
+  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const entries = {
+    "[Content_Types].xml": `<Types xmlns="${packaged}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/></Types>`,
+    "_rels/.rels": `<Relationships xmlns="${packaged}/relationships"><Relationship Id="rId1" Type="${office}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${office}"><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships xmlns="${packaged}/relationships"><Relationship Id="rId1" Type="${office}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+    "xl/worksheets/sheet1.xml": `<worksheet xmlns="${main}"><sheetData><row r="1"><c r="A1"><v>100</v></c></row></sheetData></worksheet>`,
+  };
+  return zipSync(
+    Object.fromEntries(Object.entries(entries).map(([name, xml]) => [name, strToU8(`<?xml version="1.0"?>${xml}`)])),
+  );
+}
 
 try {
   await step("Branches of a chat add no copy of its files, and the files open after a restart", async () => {
@@ -486,6 +508,67 @@ try {
     } finally {
       Object.defineProperty(process, "platform", platform);
     }
+    app.database.close();
+  });
+
+  await step("A chat link and a cell edit do not break the file for the other chats", async () => {
+    const app = await profile("paths");
+    const sheet = await app.attach("answer", app.source("budget.xlsx", budgetWorkbook()));
+    const [first, second] = [
+      ...app.filesOf((await app.branch("answer")).threadId),
+      ...app.filesOf((await app.branch("answer")).threadId),
+    ];
+    assert.ok(first && second);
+    const path = app.mailbox.attachmentPath(sheet.id);
+    assert.ok(path);
+    const { attachmentIpcHandlers } = await import("../src/main/ipc/attachment-handlers");
+    const { openedAttachmentsFolder } = await import("../src/main/opened-attachments");
+    const unused = <Methods extends object>(methods: Methods) => Object.assign(Object.create(null), methods);
+    const { agentAttachments } = attachmentIpcHandlers(
+      unused({
+        mailbox: app.mailbox,
+        openedAttachmentsRoot: openedAttachmentsFolder(app.store.downloadsRoot),
+        getMainWindow: () => null,
+        translate: translateFor("en"),
+        remoteServers: {},
+        service: {
+          resolveSharedFile: (input: string, options?: { followLinks?: boolean }) =>
+            resolveSharedFile(app.store.sharedRoot, input, options),
+          separateStoredFile: (input: string) => app.mailbox.separateStoredFile(input),
+        },
+      }),
+    );
+    agentAttachments.openSharedFile("open-shared");
+    agentAttachments.editSpreadsheetCell("edit-cell");
+    const invoke = async (channel: string, payload: unknown) => {
+      const listener = listeners.get(channel);
+      assert.ok(listener);
+      await listener({ senderFrame: { url: "openbot-app://app/" } }, { serverId: LOCAL_SERVER_ID, payload });
+    };
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    assert.ok(platform);
+    Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
+    try {
+      await invoke("open-shared", { path, action: "open" });
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+    }
+    const copy = opened.at(-1);
+    assert.ok(copy && copy !== path, "A link to a stored file opens the copy.");
+    writeFileSync(copy, "My edit");
+    assert.equal(await app.readable([sheet.id, first, second]), 3);
+
+    const edit = { file: { kind: "shared", path }, sheet: "Budget", row: 0, column: 0, input: "300" };
+    await invoke("edit-cell", edit);
+    assert.match(strFromU8(unzipSync(readFileSync(path))["xl/worksheets/sheet1.xml"] ?? new Uint8Array()), /300/u);
+    assert.equal(await app.readable([first, second]), 2, "The other chats keep the file from before the edit.");
+    assert.equal(app.mailbox.attachmentPath(first), app.mailbox.attachmentPath(second), "They share one file.");
+    assert.equal(app.folders(), 2);
+    await invoke("edit-cell", { ...edit, input: "400" });
+    assert.equal(app.folders(), 2, "A second edit makes no copy.");
+    const restarted = new MailboxStore(join(root, "paths", "state"), app.store.sharedRoot, app.database);
+    await runCauseEffect(restarted.initialize());
+    assert.ok(await runCauseEffect(restarted.resolveAttachment(first)), "The new path is saved.");
     app.database.close();
   });
 

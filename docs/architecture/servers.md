@@ -33,7 +33,10 @@ this computer gives the default app a copy (`src/main/opened-attachments.ts`), s
 change the stored file. Each attachment has one copy in `~/OpenBot/Downloads/Opened`: a second Open gives
 the same path with the edits of the user, and an app that cannot read hidden folders (a snap) can open it.
 Storage counts the copies as downloads, and Clear does not delete them. A start or a later Open deletes
-the copies that have no change and that nobody opened for 7 days. An edited copy stays.
+the copies that have no change and that nobody opened for 7 days. An edited copy stays. A
+chat link to a path under Transfers opens the same copy (`MailboxStore.storedFileIdAt`). A cell edit in the
+side panel writes to the stored file itself, so `MailboxStore.separateStoredFile` first moves the other
+records of that path to a new file: only one chat has the edited file.
 
 Data retention deletes old history on a server. `createRetentionPolicyStore` keeps the policy in
 `openbot-retention-v1.json` in the profile folder of the host. It is off by default, and a file that
