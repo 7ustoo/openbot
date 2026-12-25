@@ -265,7 +265,11 @@ async function checkFollowUpWaitsBehindQuestionBack(mailbox: MailboxStore): Prom
     { sender: { kind: "agent", agentId: FAST_TEAMMATE }, recipientAgentIds: [agentId], text: "And which date?" },
     agentId,
   );
-  assert.equal(mailbox.joinsRunningTurn(original.deliveryId), false, "The question back waits for the turn end.");
+  assert.equal(
+    mailbox.runningTurnEntry(original.deliveryId),
+    "reply-expects-answer",
+    "The question back waits for the turn end.",
+  );
   assert.equal(
     mailbox.waitsBehindEarlierMessage(followUp.deliveryId, new Set()),
     true,
