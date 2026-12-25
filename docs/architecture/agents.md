@@ -2296,8 +2296,8 @@ into the running turn while an earlier message from the same teammate waits in t
 (`MailboxStore.waitsBehindEarlierMessage`). A later message from that teammate that is not itself a
 held answer releases the teammate's held answers, so the later message does not wait for the other
 teammates. The answers to one request still start in one turn, with no other message in it. When an
-answering teammate has an earlier queued message, that message starts first, in a turn of its own
-(`MailboxStore.nextQueued`). When two teammates answer two requests in opposite order, both rules
+answering teammate has an earlier queued message, also a held answer to another request, that message
+starts first, in a turn of its own (`MailboxStore.nextQueued`). When two teammates answer two requests in opposite order, both rules
 cannot hold: the answers to one request then stay together, and one answer passes an earlier message
 of its sender.
 

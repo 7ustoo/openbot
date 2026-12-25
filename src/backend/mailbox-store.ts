@@ -2815,7 +2815,7 @@ export class MailboxStore {
       queued.find(
         (candidate) =>
           this.#mayStart(candidate) &&
-          this.#startsInLane(candidate, lane, messages) &&
+          (visited.has(candidate.id) || this.#startsInLane(candidate, lane, messages)) &&
           !this.#earlierThanTurn(candidate, queued, messages),
       ) ?? first
     );
@@ -2830,7 +2830,7 @@ export class MailboxStore {
     const turnIds = new Set(turn.map((item) => item.id));
     return turn
       .flatMap((item) => this.#earlierFromSameSender(item, queued, messages, turnIds))
-      .filter((item) => this.#mayStart(item) && !this.#isHeldReply(item, messages))
+      .filter((item) => this.#mayStart(item))
       .sort(compareQueueOrder)[0];
   }
 
