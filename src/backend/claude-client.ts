@@ -582,7 +582,6 @@ interface ThreadRuntime {
   resumedUsage: boolean;
   restartedModels: Set<string> | null;
   contextRequest: number;
-  contextBaseline: ClaudeContextBaseline | null;
   liveContext: { messageId: string; usedTokens: number } | null;
   compacting: boolean;
   config: ThreadConfig;
@@ -1198,6 +1197,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly contextCompaction = CLAUDE_CONTEXT_COMPACTION;
   readonly compactsOnDemand = true;
   readonly #cacheTtls = new Map<string, number>();
+  readonly #contextBaselines = new Map<string, ClaudeContextBaseline>();
   readonly turnContext = true;
   readonly userInputNote = true;
   readonly imageInput = (): boolean => true;
@@ -1673,6 +1673,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       this.#turnContext.forget(threadId);
       this.#takenPrompts.delete(threadId);
       this.#cacheTtls.delete(threadId);
+      this.#contextBaselines.delete(threadId);
       this.#adoptedCopies.delete(threadId);
       this.#turnEndUsage.delete(threadId);
     }
@@ -2863,7 +2864,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       resumedUsage: resume,
       restartedModels: resume && (drop || !claudeRestoresUsageTotals(this.#cli.version)) ? new Set() : null,
       contextRequest: 0,
-      contextBaseline: null,
       liveContext: null,
       compacting: false,
       config,
@@ -3512,6 +3512,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (taken) this.#takenPrompts.set(copyId, new Set(taken));
     const cacheTtl = this.#cacheTtls.get(threadId);
     if (cacheTtl !== undefined) this.#cacheTtls.set(copyId, cacheTtl);
+    const baseline = this.#contextBaselines.get(threadId);
+    if (baseline)
+      this.#contextBaselines.set(copyId, {
+        usedTokens: contextTokens,
+        windowTokens: baseline.windowTokens,
+        categories: undefined,
+      });
     this.#adoptedCopies.add(copyId);
     return { externalThreadId: copyId, contextTokens };
   });
@@ -4708,12 +4715,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       window <= 0
     )
       return;
-    runtime.contextBaseline = { usedTokens: used, windowTokens: window, categories };
+    this.#contextBaselines.set(runtime.id, { usedTokens: used, windowTokens: window, categories });
     this.#sendContextUsage(runtime, used, window, categories);
   }
 
   #emitLiveContextUsage(runtime: ThreadRuntime, reply: unknown): void {
-    const baseline = runtime.contextBaseline;
+    const baseline = this.#contextBaselines.get(runtime.id);
     const messageId = getString(reply, "id");
     if (!baseline || !messageId || getString(reply, "model") === "<synthetic>" || !isRecord(reply)) return;
     const used = claudeRequestContextTokens(reply.usage);

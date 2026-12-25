@@ -45,7 +45,7 @@ const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
-const standIn = (logPath: string, releasePath: string) => `#!${process.execPath}
+const standIn = (logPath: string, releasePath: string, finishPath: string) => `#!${process.execPath}
 const fs = require("node:fs");
 const { join } = require("node:path");
 const { randomUUID } = require("node:crypto");
@@ -159,7 +159,15 @@ const turn = (message) => {
       cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 1000 } } };
   save({ type: "assistant", uuid, message: reply });
   write(frame({ type: "assistant", uuid, message: reply, user_message_uuid: message.uuid }));
-  result(message, "Answer " + tokens + ".");
+  if (!text.includes("HOLD")) {
+    result(message, "Answer " + tokens + ".");
+    return;
+  }
+  const timer = setInterval(() => {
+    if (!fs.existsSync(${JSON.stringify(finishPath)})) return;
+    clearInterval(timer);
+    result(message, "Answer " + tokens + ".");
+  }, 20);
 };
 const controlResponse = (request) =>
   request.subtype === "get_context_usage"
@@ -440,6 +448,7 @@ interface CaseReport {
   messagesAfterRestart?: string[];
   compaction?: AgentContextState["compaction"];
   compactionAtSwitch?: AgentContextState["compaction"];
+  usageDuringFourthTurn?: number | null;
   usageAfter?: number | null;
   sourceUnchanged?: boolean;
   errors: string[];
@@ -454,8 +463,9 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
   const userData = join(dir, "user-data");
   const logPath = join(dir, "claude.jsonl");
   const releasePath = join(dir, "release");
+  const finishPath = join(dir, "finish");
   mkdirSync(userData, { recursive: true });
-  await writeFile(claudeExecutable, standIn(logPath, releasePath), { mode: 0o755 });
+  await writeFile(claudeExecutable, standIn(logPath, releasePath, finishPath), { mode: 0o755 });
   const calls: Calls = { prepared: [], applied: [], discardOnApply: mode === "discard" };
   const result: CaseReport = {
     mode,
@@ -468,6 +478,7 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
   };
   const failures = result.failures;
   const database = new OpenBotDatabase(userData);
+  const clients: ClaudeStandIn[] = [];
   const start = () => {
     const store = new AgentStore(userData, home, database);
     const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
@@ -477,7 +488,11 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
       browser,
       preferredProvider: "claude",
       offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude"),
-      clientFactory: (_provider, cli) => new ClaudeStandIn(cli, calls),
+      clientFactory: (_provider, cli) => {
+        const client = new ClaudeStandIn(cli, calls);
+        clients.push(client);
+        return client;
+      },
       cacheExpiryCompaction: () => cacheExpiry,
       cacheExpiryCompactionDelayMs: CACHE_EXPIRY_DELAY_MS,
       backgroundCompaction: () => enabled,
@@ -507,8 +522,9 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
         model: CLAUDE_MODEL,
       }),
     );
-    const runTurn = async (text: string) => {
+    const runTurn = async (text: string, whileRunning?: () => Promise<void>) => {
       await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }));
+      await whileRunning?.();
       await waitFor(`the message "${text}" to end`, () => {
         const found = agents.listQueue(agent.id).deliveries.find((item) => item.text === text);
         return found && found.status === "completed" && idle(agent.id);
@@ -555,7 +571,19 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
       await writeFile(`${path}.new`, changed);
       await rename(`${path}.new`, path);
     }
-    await runTurn("Fourth message TOKENS=150000.");
+    if (!enabled) for (const client of clients) await runCauseEffect(client.releaseIdleThreads());
+    await runTurn("Fourth message TOKENS=150000. HOLD", async () => {
+      await waitFor("the fourth turn to answer", () => readLog(logPath).some((entry) => entry.tokens === 150000));
+      result.usageDuringFourthTurn = await waitFor(
+        "the context size of the running turn",
+        () => {
+          const used = contextState(agent.id)?.usage?.usedTokens;
+          return used === 150000 && used;
+        },
+        3_000,
+      ).catch(() => contextState(agent.id)?.usage?.usedTokens ?? null);
+      writeFileSync(finishPath, "");
+    });
 
     const log = readLog(logPath);
     result.copyCompactions = log.filter((entry) => entry.event === "compact" && entry.session !== first).length;
@@ -675,6 +703,10 @@ async function runCase(mode: CaseMode): Promise<CaseReport> {
       if (result.copyCompactions !== 0) failures.push("A copy was compacted while the switch was off.");
       if (result.activeSession !== first) failures.push("The active session changed while the switch was off.");
     }
+    if (result.usageDuringFourthTurn !== 150000)
+      failures.push(`The context during the fourth turn is ${result.usageDuringFourthTurn}, not 150000.`);
+    if (!enabled && log.filter((entry) => entry.event === "start" && entry.session === first).length !== 2)
+      failures.push("Claude did not close its idle process before the fourth turn.");
     if (result.liveCompactions !== 0) failures.push("The live session got a compact command.");
     if ((mode in THIRD_TURN_ENTRIES || viaCacheExpiry) && result.sourceUnchanged !== true)
       failures.push("The source transcript changed after the third turn.");
