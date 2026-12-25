@@ -767,7 +767,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
       return { threads: [], next: null } satisfies EmailListPage;
     const access = yield* requireAccess(input.accountId);
     const first = input.query === undefined && input.before === undefined;
-    const page = first
+    const page: ListedPage = first
       ? yield* sync.page({
           accountId: input.accountId,
           folderPath: input.folderPath,
@@ -785,7 +785,11 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
       preferences.get().tags,
       rolePath(input.accountId, ["sent"]),
     );
-    return { threads: summaries.slice(0, EMAIL_LIMITS.page), next: page.next } satisfies EmailListPage;
+    return {
+      threads: summaries.slice(0, EMAIL_LIMITS.page),
+      next: page.next,
+      ...(page.unsearchable ? { unsearchable: true } : {}),
+    } satisfies EmailListPage;
   });
 
   const listPage = Effect.fn("EmailService.listPage")(function* (input: EmailListInput) {

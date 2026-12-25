@@ -92,9 +92,70 @@ function searchCriteria(
     ...(flag === "starred" ? { flagged: true } : {}),
     ...(flag === "unread" ? { seen: false } : {}),
   };
-  if (trimmed) return { ...range, or: [{ subject: trimmed }, { from: trimmed }, { body: trimmed }] };
+  if (trimmed) return { ...range, ...textCriteria(trimmed) };
   return Object.keys(range).length === 0 ? null : range;
 }
+
+function textCriteria(text: string): SearchObject {
+  return { or: [{ subject: text }, { from: text }, { body: text }] };
+}
+
+type TextKind = "ascii" | "unicode";
+
+const NON_ASCII = /[\u0080-\uffff]/;
+const WORDS = /[\p{L}\p{M}\p{N}]{2,}/gu;
+const SAMPLED_MESSAGES = 10;
+const KNOWN_TEXTS = 3;
+
+function textKind(text: string): TextKind {
+  return NON_ASCII.test(text) ? "unicode" : "ascii";
+}
+
+function sampledMessages(exists: number): string {
+  const step = Math.max(1, (exists - 1) / (SAMPLED_MESSAGES - 1));
+  const positions = Array.from({ length: Math.min(SAMPLED_MESSAGES, exists) }, (_, index) =>
+    Math.round(exists - index * step),
+  );
+  return [...new Set(positions)].join(",");
+}
+
+function knownText(message: FetchMessageObject, kind: TextKind): string[] {
+  const sender = message.envelope?.from?.[0];
+  if (kind === "ascii") {
+    const address = sender?.address ?? "";
+    return address !== "" && textKind(address) === "ascii" ? [address] : [];
+  }
+  const words = `${sender?.name ?? ""} ${message.envelope?.subject ?? ""}`.match(WORDS) ?? [];
+  return words.filter((word) => textKind(word) === "unicode").slice(0, 1);
+}
+
+const textSearchAnswers = new WeakMap<ImapSession["client"], Map<TextKind, boolean>>();
+
+const searchesText = Effect.fn("EmailList.searchesText")(function* (
+  session: ImapSession,
+  exists: number,
+  kind: TextKind,
+) {
+  if (exists === 0) return true;
+  const answers = textSearchAnswers.get(session.client) ?? new Map<TextKind, boolean>();
+  textSearchAnswers.set(session.client, answers);
+  const known = answers.get(kind);
+  if (known !== undefined) return known;
+  const sampled = yield* session.call((client) =>
+    client.fetchAll(sampledMessages(exists), { uid: true, envelope: true }),
+  );
+  const texts = sampled.sort((left, right) => right.uid - left.uid).flatMap((message) => knownText(message, kind));
+  if (texts.length < 2) return true;
+  for (const text of [...new Set(texts)].slice(0, KNOWN_TEXTS)) {
+    const found = yield* session.call((client) => client.search(textCriteria(text), { uid: true }));
+    if (!found) return true;
+    if (found.length === 0) continue;
+    answers.set(kind, true);
+    return true;
+  }
+  answers.set(kind, false);
+  return false;
+});
 
 const fetchPreviews = Effect.fn("EmailList.previews")(function* (
   session: ImapSession,
@@ -127,6 +188,7 @@ const fetchPreviews = Effect.fn("EmailList.previews")(function* (
 export interface ListedPage {
   messages: ListedMessage[];
   next: number | null;
+  unsearchable?: true;
 }
 
 const LISTING_FIELDS = {
@@ -235,7 +297,13 @@ export const listMessages = Effect.fn("EmailList.messages")(function* (
         ? yield* searchedUids(session, criteria, search.before)
         : yield* newestUids(session, mailbox, openBefore === mailbox.path);
       const page = listed.uids;
-      if (page.length === 0) return { messages: [], next: null } satisfies ListedPage;
+      if (page.length === 0) {
+        const query = search.before === undefined ? (search.query?.trim() ?? "") : "";
+        const searchable =
+          query === "" ||
+          (yield* searchesText(session, mailbox.exists, textKind(query)).pipe(Effect.orElseSucceed(() => true)));
+        return { messages: [], next: null, ...(searchable ? {} : { unsearchable: true }) } satisfies ListedPage;
+      }
       const box = mailboxKey(scope, mailbox);
       const known = new Map<number, CachedListing>();
       for (const uid of page) {
