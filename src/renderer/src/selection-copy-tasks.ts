@@ -2,45 +2,48 @@ const TASK_ITEM = ".message-markdown-task";
 const TASK_BOX = ".message-markdown-checkbox input";
 
 export interface TaskMarkers {
-  readonly startsSelection: boolean;
+  readonly start: string;
+  readonly insideTexts: ReadonlyMap<Text, string>;
   readonly byNode: ReadonlyMap<Node, string>;
 }
 
 export function selectedTaskMarkers(ranges: readonly Range[]): TaskMarkers {
   const owners = new Set<Element | null>();
+  const insideTexts = new Map<Text, string>();
   const byNode = new Map<Node, string>();
+  let start = "";
   if (ranges.some(holdsTaskItem)) {
     for (const range of ranges) {
       for (const text of selectedTexts(range)) {
         const item = text.parentElement?.closest(TASK_ITEM) ?? null;
         if (owners.has(item)) continue;
+        const first = owners.size === 0;
         owners.add(item);
-        const box = item?.querySelector<HTMLInputElement>(TASK_BOX);
-        if (box) byNode.set(markedNode(text), box.checked ? "[x] " : "[ ] ");
+        const continued = !first && item?.contains(range.startContainer) === true;
+        if (!item || continued || text.parentElement?.closest("li") !== item) continue;
+        const box = item.querySelector<HTMLInputElement>(TASK_BOX);
+        if (!box) continue;
+        const marker = box.checked ? "[x] " : "[ ] ";
+        byNode.set(markedNode(text), marker);
+        if (first) start = marker;
+        else insideTexts.set(text, marker);
       }
     }
   }
-  const [first] = owners;
-  return owners.size > 1 ? { startsSelection: Boolean(first), byNode } : { startsSelection: false, byNode: new Map() };
+  return owners.size > 1 ? { start, insideTexts, byNode } : { start: "", insideTexts: new Map(), byNode: new Map() };
 }
 
 export function markedSelectionText(selection: Selection, markers: TaskMarkers): string {
-  const inside = [...markers.byNode].slice(markers.startsSelection ? 1 : 0);
-  const added = inside.map(([node, marker]) => {
-    const text = document.createTextNode(marker);
-    node.parentNode?.insertBefore(text, node);
-    return text;
-  });
+  for (const [text, marker] of markers.insideTexts) text.insertData(0, marker);
   try {
     return selection.toString();
   } finally {
-    for (const text of added) text.remove();
+    for (const [text, marker] of markers.insideTexts) text.deleteData(0, marker.length);
   }
 }
 
 export function withStartMarker(text: string, markers: TaskMarkers): string {
-  const [first = ""] = markers.byNode.values();
-  return markers.startsSelection ? text.replace(/^\s*/u, (indent) => indent + first) : text;
+  return markers.start ? text.replace(/^\s*/u, (indent) => indent + markers.start) : text;
 }
 
 function holdsTaskItem(range: Range): boolean {
