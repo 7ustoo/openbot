@@ -366,7 +366,10 @@ export class ThreadLifecycle {
   readonly #threadRuntimeRefreshes = new Map<string, number>();
   readonly #sessionsWithoutComputerUse = new Set<string>();
   readonly #toolRepairs = new Map<string, { at: number; delay: number }>();
-  readonly #promisedChatTools = new Map<string, { refreshes: number; tools: string; inVain: boolean }>();
+  readonly #promisedChatTools = new Map<
+    string,
+    { turnId: string | null; refreshes: number; tools: string; inVain: boolean }
+  >();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
   readonly #idleReleases = new Map<string, Deferred.Deferred<void>>();
@@ -605,12 +608,15 @@ export class ThreadLifecycle {
       this.#promisedChatTools.delete(key);
       return null;
     }
+    const turnId = this.#activeTurnOf(agentId, threadId);
     const refreshes = this.#threadRuntimeRefreshes.get(threadId) ?? 0;
-    const promise = { refreshes, tools: tools.join("\u0000") };
+    const promise = { turnId, refreshes, tools: tools.join("\u0000") };
     const earlier = this.#promisedChatTools.get(key);
     const inVain =
       earlier?.tools === promise.tools &&
-      (earlier.refreshes === refreshes ? earlier.inVain : earlier.refreshes === refreshes - 1);
+      (earlier.turnId === turnId
+        ? earlier.inVain
+        : earlier.refreshes !== refreshes && earlier.turnId === this.#turnBefore(agentId, threadId, turnId));
     const refreshPending = this.runtimeRefreshPendingSince(agentId, threadId) !== null;
     if (inVain || refreshPending) this.#promisedChatTools.set(key, { ...promise, inVain });
     const allTools = tools.length === tested.tools.length;
@@ -2354,6 +2360,12 @@ export class ThreadLifecycle {
   ) {
     yield* this.#refreshThreadRuntime(threadId);
   }, Effect.uninterruptible).bind(this);
+
+  #turnBefore(agentId: string, threadId: string, turnId: string | null): string | undefined {
+    return this.#conversation
+      .ensureSnapshot(agentId, threadId)
+      .messages.findLast((message) => message.turnId !== undefined && message.turnId !== turnId)?.turnId;
+  }
 
   #activeTurnOf(agentId: string, threadId: string): string | null {
     const snapshot = [...this.#conversation.activeSnapshots()].find(
