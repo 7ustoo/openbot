@@ -46,6 +46,7 @@ const { NO_PROVIDER_CREDENTIALS } = await import("../src/backend/provider-driver
 const CALL_MARK = "PROFILE-CALL";
 const HOLD_MARK = "PROFILE-HOLD";
 const LIMIT_MARK = "PROFILE-LIMIT";
+const THREAD_MARK = "PROFILE-THREAD";
 const MODEL = "gpt-6-luna";
 const OTHER_MODEL = "gpt-6-sol";
 const ACCOUNT_MODEL = "gpt-6.1-sol";
@@ -122,7 +123,7 @@ const answer = (message) => {
       const text = (params.input || []).map((item) => item.text || "").join("\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-      const match = text.includes(${JSON.stringify(CALL_MARK)}) ? /<<ARGS([\\s\\S]*?)ARGS>>/.exec(text) : null;
+      const match = text.includes(${JSON.stringify(CALL_MARK)}) ? [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>/g)].at(-1) : null;
       if (text.includes(${JSON.stringify(HOLD_MARK)})) {
         const held = setInterval(() => {
           if (!existsSync(${JSON.stringify(releaseFile)})) return;
@@ -131,6 +132,8 @@ const answer = (message) => {
         }, 20);
         return;
       }
+      if (text.includes(${JSON.stringify(THREAD_MARK)}))
+        log({ thread: { model: params.model, own: !process.env.CODEX_HOME.startsWith(${JSON.stringify(accountsRoot)}) } });
       if (text.includes(${JSON.stringify(LIMIT_MARK)})) {
         const error = { message: "You've hit your usage limit. Try again later.", codexErrorInfo: "usageLimitExceeded" };
         write({ method: "error", params: { threadId: params.threadId, turnId, willRetry: false, error } });
@@ -190,6 +193,7 @@ process.stdin.on("data", (chunk) => {
 `;
 
 interface ToolLog {
+  thread?: { model: string; own: boolean };
   turnId: string;
   result: { success: boolean; contentItems: { type: string; text: string }[] } | null;
   error: unknown;
@@ -1087,7 +1091,22 @@ try {
       `${chosen.text} ${storedAgent(planned.id).model} ${storedAgent(planned.id).providerAccountId}`,
     );
   }
-  await runCauseEffect(agents.deleteAgent(planned.id));
+  await runCauseEffect(agents.updateAgent({ agentId: planned.id, model: MODEL, providerAccountId: second.id }));
+  const startedThread = await callTool("start a thread on a model of the own sign-in", planned.id, "start_task", {
+    title: "Own model",
+    brief: `${THREAD_MARK} Work on this.`,
+    provider: "codex",
+    model: OWN_ONLY_MODEL,
+  });
+  const threadRun = await waitFor(
+    "the thread to run",
+    () => toolLogs().find(({ thread }) => thread?.model === OWN_ONLY_MODEL)?.thread,
+  );
+  pass(
+    "With Pool accounts on, a thread runs a model that the agent's account does not have on another account",
+    startedThread.success && threadRun.own,
+    `${startedThread.text} ${JSON.stringify(threadRun)}`,
+  );
   const pooled = await create("Pooled");
   await waitFor("the pooled agent's first turn to end", () => idle(pooled.id));
   const pinnedSecond = await callTool("pin the second account", coordinator.id, "update_profile", {
@@ -1364,8 +1383,10 @@ try {
   });
   pass(
     "With Pool accounts on, an agent can select a model whose only account is at its usage limit",
-    heldChoice.success && storedAgent(chooser.id).model === OWN_ONLY_MODEL,
-    heldChoice.text,
+    heldChoice.success &&
+      storedAgent(chooser.id).model === OWN_ONLY_MODEL &&
+      storedAgent(chooser.id).providerAccountId === undefined,
+    `${heldChoice.text} ${storedAgent(chooser.id).providerAccountId}`,
   );
   rmSync(releaseFile);
   await runCauseEffect(

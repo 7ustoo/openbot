@@ -2058,13 +2058,11 @@ A plan can serve models that the first account's does not, so the account check 
 `models` only the ones that the provider's catalogue does not list: the picker shows the catalogue on the
 account's entry, with the models an admin turned off left out, and then these. `updateAgent` accepts a model
 of the agent's account. A failed list keeps the last one. For Codex, a plan can also
-serve fewer models (#6903). `missingAccountModels` gives the catalogue models that an added account does not
-list. `#agentModels` leaves them out, so backups, the account pool, the agent tools and an account change do
-not use them. The row carries them as `missingModels` (`provider-account-missing-models-v1` on a joined
-server), and the pickers hide them for that account, or for the pool when no connected account has them. The
-agent's current model stays visible. A model that the catalogue gets more than one minute after the account's
-list was read is not missing: the account can have it too. An account with an API key, and each other
-provider, has no missing models, because the list can be partial. `provider-accounts-v1` does not carry it;
+serve fewer models (#6903): `#agentModels` and the pickers leave out the `missingModels` of the account
+(`missingAccountModels`, `provider-account-missing-models-v1` on a joined server), and an account pool uses an
+account that has the model. The agent's current model stays visible. The catalogue can be read again later than
+the account's list, so a model that it gets more than one minute after that read is not missing. An API key
+account and each other provider have none, because their list can be partial. `provider-accounts-v1` does not carry it;
 `provider-account-models-v1` does, so the web client, a joined desktop and mobile show these models for the account.
 For a model that the catalogue also lists, the row carries the account's speeds as `modelSpeeds`
 (`provider-account-speeds-v1` on a joined server), because a plan can have Ultrafast when the first
