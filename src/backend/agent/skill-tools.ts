@@ -9,7 +9,7 @@ import type {
   SkillConversationEvent,
   UninstallSkillInput,
 } from "@openbot/contracts/ipc";
-import { GITHUB_SKILL_ID_MAX_LENGTH } from "@openbot/contracts/ipc";
+import { GITHUB_SKILL_ID_MAX_LENGTH, isFolderSkill } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
 import { z } from "zod";
@@ -248,7 +248,25 @@ export const runLocalSkillTool = Effect.fn("SkillTools.run")(function* (
     case "set_skill_enabled": {
       const input = yield* toolStep(() => setSkillEnabledSchema.parse(args));
       const target = yield* toolStep(() => targetAgent(input.agentId));
-      return yield* api.setEnabled({ ...input, agentId: target });
+      return yield* api.setEnabled({ ...input, agentId: target }).pipe(
+        Effect.catch((failure) =>
+          api.listInstalled(target).pipe(
+            Effect.orElseSucceed((): InstalledSkill[] => []),
+            Effect.flatMap((skills) => {
+              const location = skills.find(
+                (skill) => skill.skillId === input.skillId && isFolderSkill(skill),
+              )?.location;
+              return Effect.fail(
+                location === undefined
+                  ? failure
+                  : new ToolOperationFailed({
+                      cause: new Error(sourceText("error.skill.folderSkillToggle", { location })),
+                    }),
+              );
+            }),
+          ),
+        ),
+      );
     }
     case "uninstall_skill": {
       const input = yield* toolStep(() => uninstallSkillSchema.parse(args));
