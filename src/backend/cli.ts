@@ -17,6 +17,7 @@ import { launchedProcessOutput } from "./process-launch-output";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
 import { PROVIDER_PROCESS_GROUP, readProcessGroupOutput } from "./provider-process-group";
 import { isWindowsFileBlock } from "./windows-file-block";
+import { windowsPowerShellFolder } from "./windows-powershell-path";
 
 export { compareReleases, isVersion, olderVersion } from "@openbot/contracts/cli-version";
 
@@ -1291,6 +1292,8 @@ export function windowsWhere(command: string, path: string | null, launchProcess
 }
 
 const REGISTRY_VALUE_MISSING_EXIT_CODE = 1;
+const REGISTRY_POWERSHELL_TIMEOUT_MS = 15_000;
+const CHARACTER_CODES = /^\d+(?:,\d+)*$/u;
 const UNEXPANDED_WINDOWS_VARIABLE = /%[^%]+%/u;
 
 interface RegistryRead {
@@ -1300,29 +1303,61 @@ interface RegistryRead {
 
 const registryReads = new Map<string, RegistryRead>();
 
-function readWindowsRegistryValues(name: string): Promise<(string | null)[]> {
-  const reg = windowsSystemTool("reg.exe");
+type RegistryValueReader = (key: string, name: string) => Promise<string | null>;
+
+function queryRegistryValue(key: string, name: string): Promise<string | null> {
   const line = new RegExp(`^\\s*${name}\\s+REG_(?:EXPAND_)?SZ\\s+(.*)$`, "imu");
-  return Promise.all(
-    WINDOWS_ENVIRONMENT_KEYS.map(
-      (key) =>
-        new Promise<string | null>((resolve) => {
-          execFile(reg, ["query", key, "/v", name], { timeout: 5_000, windowsHide: true }, (error, stdout) => {
-            if (!error) resolve(line.exec(stdout)?.[1] ?? "");
-            else resolve(error.code === REGISTRY_VALUE_MISSING_EXIT_CODE ? "" : null);
-          });
-        }),
-    ),
-  );
+  return new Promise((resolve) => {
+    execFile(
+      windowsSystemTool("reg.exe"),
+      ["query", key, "/v", name],
+      { timeout: 5_000, windowsHide: true },
+      (error, stdout) => {
+        if (!error) resolve(line.exec(stdout)?.[1] ?? "");
+        else resolve(error.code === REGISTRY_VALUE_MISSING_EXIT_CODE ? "" : null);
+      },
+    );
+  });
 }
 
-const windowsRegistryValues = Effect.fn("Cli.windowsRegistryValues")(function* (name: string, reuseMs: number) {
+function readRegistryCharacterCodes(key: string, name: string): Promise<string | null> {
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$value = [string](Get-ItemProperty -LiteralPath '${key.replace("\\", ":\\")}' -Name '${name}').${name}`,
+    "($value.ToCharArray() | ForEach-Object { [int]$_ }) -join ','",
+  ].join("; ");
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([variable]) => variable.toUpperCase() !== "PSMODULEPATH"),
+  );
+  return new Promise((resolve) => {
+    execFile(
+      win32.join(windowsPowerShellFolder(process.env), "powershell.exe"),
+      ["-NoProfile", "-NonInteractive", "-InputFormat", "None", "-Command", script],
+      { env, timeout: REGISTRY_POWERSHELL_TIMEOUT_MS, windowsHide: true },
+      (error, stdout) => {
+        const codes = stdout.trim();
+        resolve(!error && CHARACTER_CODES.test(codes) ? String.fromCharCode(...codes.split(",").map(Number)) : null);
+      },
+    );
+  });
+}
+
+async function readUnicodeRegistryValue(key: string, name: string): Promise<string | null> {
+  const queried = await queryRegistryValue(key, name);
+  return queried ? readRegistryCharacterCodes(key, name) : queried;
+}
+
+const windowsRegistryValues = Effect.fn("Cli.windowsRegistryValues")(function* (
+  name: string,
+  reuseMs: number,
+  readValue: RegistryValueReader,
+) {
   const kept = registryReads.get(name);
   if (kept && (kept.settledAt === null || Date.now() - kept.settledAt < reuseMs)) {
     return yield* Effect.promise(() => kept.values);
   }
   const read: RegistryRead = {
-    values: readWindowsRegistryValues(name).finally(() => {
+    values: Promise.all(WINDOWS_ENVIRONMENT_KEYS.map((key) => readValue(key, name))).finally(() => {
       read.settledAt = Date.now();
     }),
     settledAt: null,
@@ -1336,7 +1371,7 @@ function expandWindowsVariables(value: string): string {
 }
 
 export const windowsRegistryPathFolders = Effect.fn("Cli.windowsRegistryPathFolders")(function* () {
-  return (yield* windowsRegistryValues("Path", REGISTRY_PATH_REUSE_MS))
+  return (yield* windowsRegistryValues("Path", REGISTRY_PATH_REUSE_MS, queryRegistryValue))
     .flatMap((value) => (value ?? "").split(";"))
     .map((folder) => expandWindowsVariables(folder.trim()))
     .filter((folder) => folder.length > 0);
@@ -1346,7 +1381,7 @@ let savedHermesHome: string | undefined;
 
 export const readSavedHermesHome = Effect.fn("Cli.readSavedHermesHome")(function* () {
   if (process.platform !== "win32" || process.env.HERMES_HOME?.trim()) return;
-  const values = yield* windowsRegistryValues("HERMES_HOME", 0);
+  const values = yield* windowsRegistryValues("HERMES_HOME", 0, readUnicodeRegistryValue);
   if (values.includes(null)) return;
   savedHermesHome = values
     .map((value) => expandWindowsVariables((value ?? "").trim()))
