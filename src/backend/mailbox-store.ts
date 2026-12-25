@@ -255,7 +255,7 @@ interface StoredDelivery extends UsageLimitState {
 
 export interface QueuedMessageOrder {
   sentAt: string;
-  newer: { text: string; attachments: { id: string; name: string }[]; sentAt: string }[];
+  newer: { deliveryId: string; text: string; attachments: { id: string; name: string }[]; sentAt: string }[];
 }
 
 export interface FailedTurnEvidence {
@@ -2871,7 +2871,14 @@ export class MailboxStore {
         this.#laneOf(candidate, messages) !== lane
       )
         return [];
-      return [{ text: steered.text, attachments: steered.attachments, sentAt: lastWrittenAt(steered) }];
+      return [
+        {
+          deliveryId: candidate.id,
+          text: steered.text,
+          attachments: steered.attachments,
+          sentAt: lastWrittenAt(steered),
+        },
+      ];
     });
     return { sentAt, newer: newer.sort((a, b) => a.sentAt.localeCompare(b.sentAt)) };
   }

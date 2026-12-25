@@ -238,12 +238,6 @@ function requestParts(request: readonly string[]): string[] {
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-function laterChatHeading({ reports, replies }: Pick<FinishCheckInput, "reports" | "replies">) {
-  if (reports?.length) return "The chat after the request and before these results, oldest first.";
-  if (replies?.length) return "The chat after the request and before the teammate replies, oldest first.";
-  return "The request waited in a queue. The user sent these messages after it, oldest first, and the agent already handled them in an earlier turn.";
-}
-
 function laterChatLines(later: readonly FinishCheckChatLine[]): string[] {
   const lines = later.map((message) => ({ ...message, text: oneLine(message.text) }));
   const limit = requestMessageLimit(lines.filter((line) => line.fromPerson).map((line) => line.text.length));
@@ -530,7 +524,7 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
     ...(later.length > 0
       ? [
           "",
-          `${laterChatHeading(input)} A later user message can change or stop the request:`,
+          `The chat after the request and before ${input.reports?.length ? "these results" : "the teammate replies"}, oldest first. A later user message can change or stop the request:`,
           "<later-chat>",
           ...later,
           "</later-chat>",
