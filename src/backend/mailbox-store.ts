@@ -1782,7 +1782,7 @@ export class MailboxStore {
   }
 
   #waitsForReplaceableRecheck(delivery: StoredDelivery): boolean {
-    return waitsForStoppedRecheck(delivery) && !this.#isHeldByEdit(delivery);
+    return waitsForStoppedRecheck(delivery) && this.#mayStart(delivery);
   }
 
   newMessageReplacesRecheck(agentId: string, taskId: string | null): boolean {
