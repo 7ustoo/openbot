@@ -1062,6 +1062,25 @@ try {
     storedAgent(planned.id).providerAccountId === undefined && storedAgent(planned.id).model === OWN_ONLY_MODEL,
     JSON.stringify(agents.listAgents().find((agent) => agent.id === planned.id)),
   );
+  for (const [tool, target] of [
+    ["update_profile", { agentId: planned.id }],
+    ["update_agents", { agentIds: [planned.id] }],
+  ] as const) {
+    await runCauseEffect(agents.updateAgent({ agentId: planned.id, model: MODEL, providerAccountId: second.id }));
+    const chosen = await callTool(`${tool} to a model of the own sign-in`, coordinator.id, tool, {
+      ...target,
+      provider: "codex",
+      model: OWN_ONLY_MODEL,
+    });
+    await callTool(`run after ${tool}`, planned.id, "list_models", { provider: "codex" });
+    pass(
+      `With Pool accounts on, ${tool} accepts a model that only another pool account has`,
+      chosen.success &&
+        storedAgent(planned.id).model === OWN_ONLY_MODEL &&
+        storedAgent(planned.id).providerAccountId === undefined,
+      `${chosen.text} ${storedAgent(planned.id).model} ${storedAgent(planned.id).providerAccountId}`,
+    );
+  }
   await runCauseEffect(agents.deleteAgent(planned.id));
   const pooled = await create("Pooled");
   await waitFor("the pooled agent's first turn to end", () => idle(pooled.id));
@@ -1290,6 +1309,23 @@ try {
       storedAgent(busy.id).model === MODEL &&
       storedAgent(busy.id).providerAccountId === undefined,
     `${modelWhileQueued.text} ${JSON.stringify(mergedQueue)}`,
+  );
+  await runCauseEffect(accounts.setPool("codex", { leftOut: [] }));
+  await runCauseEffect(agents.updateAgent({ agentId: busy.id, model: OWN_ONLY_MODEL }));
+  const pooledQueue = storedAgent(busy.id).pendingRuntime;
+  pass(
+    "With Pool accounts on, a waiting change to a model that its account does not have waits for another account",
+    pooledQueue?.model === OWN_ONLY_MODEL && (pooledQueue.providerAccountId ?? "default") === "default",
+    JSON.stringify(pooledQueue),
+  );
+  await runCauseEffect(accounts.setPool("codex", null));
+  await runCauseEffect(
+    agents.updateAgent({
+      agentId: busy.id,
+      provider: "codex",
+      model: EXTRA_MODELS[0] ?? MODEL,
+      providerAccountId: second.id,
+    }),
   );
   writeFileSync(releaseFile, "");
   await waitFor(

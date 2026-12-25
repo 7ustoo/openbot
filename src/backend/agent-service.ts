@@ -4757,7 +4757,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const accountId = this.#poolAccountForModel(provider, model, undefined);
     return accountId === undefined
       ? undefined
-      : this.#providers.accountModels(provider, accountId).find((option) => option.id === model);
+      : this.#agentModels({ provider, providerAccountId: accountId }).find(
+          (option) => option.provider === provider && option.id === model,
+        );
   }
 
   #noteListedAfterStart(client: AgentClient | null): void {
@@ -6297,8 +6299,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const listedOnQueuedAccount = queuedModels.find(
         (model) => model.provider === queued.provider && model.id === (requestedModel?.id ?? queued.model),
       );
-      const poolServesModel = !queued.providerAccountId && this.#pooled(queued) && poolAccount !== undefined;
-      const queuedModel = listedOnQueuedAccount ?? (poolServesModel ? requestedModel : undefined);
+      const queuedPoolAccount =
+        requestedModel && !listedOnQueuedAccount
+          ? this.#poolAccountForModel(queued.provider, requestedModel.id, queued.providerAccountId, input.agentId)
+          : undefined;
+      const queuedModel = listedOnQueuedAccount ?? (queuedPoolAccount === undefined ? undefined : requestedModel);
       if (requestedModel && !queuedModel)
         yield* lifecycleStep("validate agent update", () => {
           throw modelUnavailableError(
@@ -6310,9 +6315,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         });
       if (input.provider || input.model) yield* this.#prepareQueuedProvider(queued.provider, true);
       if (!runtimeOnly) yield* this.#applyFieldsNow(input, initiatingAgentId);
+      const { providerAccountId: waitingAccount, ...waiting } = queued;
+      const nextAccount = agentProviderAccount({
+        providerAccountId: waitingAccount && (queuedPoolAccount ?? waitingAccount),
+      });
       return yield* queue(
         {
-          ...queued,
+          ...waiting,
+          ...(nextAccount ? { providerAccountId: nextAccount } : {}),
           ...(requestedModel ? { model: requestedModel.id } : {}),
           reasoningEffort: queuedEffort(input.reasoningEffort ?? queued.reasoningEffort, queuedModel),
         },

@@ -74,12 +74,16 @@ export function missingAccountModels(
   usesPool: boolean,
 ): ReadonlySet<string> {
   const accounts = host?.providers.find((entry) => entry.provider === provider)?.accounts ?? [];
+  const selected = accounts.filter((account) => account.id === accountId);
   const pool = usesPool ? host?.pools?.find((entry) => entry.provider === provider)?.pool : undefined;
-  const member = (id: string) => !isPlanlessAccount(provider, { id }) && !pool?.leftOut.includes(id);
+  if (!pool) return modelsMissingOnAll(selected);
+  const members = accounts.filter(
+    (account) => !isPlanlessAccount(provider, account) && !pool.leftOut.includes(account.id),
+  );
   return modelsMissingOnAll(
-    pool && member(accountId)
-      ? accounts.filter((account) => account.state === "connected" && member(account.id))
-      : accounts.filter((account) => account.id === accountId),
+    members.some((account) => account.id === accountId)
+      ? members.filter((account) => account.state === "connected")
+      : selected,
   );
 }
 
