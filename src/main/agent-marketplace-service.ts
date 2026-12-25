@@ -30,6 +30,7 @@ type MarketplaceSource = NonNullable<AgentSummary["marketplaceSource"]>;
 interface ProfileUpdate {
   write: Effect.Effect<AgentSummary, AgentMarketplaceFailure>;
   restore: Effect.Effect<void>;
+  replaceMissingPicture: Effect.Effect<AgentSummary | null>;
 }
 
 interface AgentMarketplaceAuth {
@@ -231,9 +232,11 @@ export class AgentMarketplaceService {
               createdRoutineIds.push(created.id);
               nextRoutineIds.push(created.id);
             }
+            let replaceMissingPicture: ProfileUpdate["replaceMissingPicture"] = Effect.succeed(null);
             if (existing) {
               const update = yield* this.unchangedProfileUpdate(existing, profile, avatar);
               restoreProfile = update.restore;
+              replaceMissingPicture = update.replaceMissingPicture;
               agent = yield* update.write;
             } else {
               agent = yield* this.agents.setAvatar(agent.id, avatar).pipe(toAgentMarketplaceFailure);
@@ -253,6 +256,7 @@ export class AgentMarketplaceService {
                 profile,
               }),
             );
+            agent = (yield* replaceMissingPicture) ?? agent;
             const nextRoutineNames = new Set(detail.routines.map((routine) => routine.name));
             for (const { id: routineId } of unmatchedOwnedRoutines.filter(
               (owned) => !nextRoutineNames.has(owned.name) && owned.updatedAt === owned.createdAt,
@@ -353,13 +357,19 @@ export class AgentMarketplaceService {
         ...(unchangedAvatar ? { avatarSeed: from.avatarSeed, avatarHue: from.avatarHue } : {}),
       });
     const writeAvatar = (image: AvatarImageInput | null) => this.agents.setAvatar(current.id, image);
-    const write = unchangedAvatar
-      ? writeFields(listing).pipe(Effect.andThen(writeAvatar(avatar)))
-      : writeFields(listing);
-    const restoreAvatar = unchangedAvatar && picture !== "missing" ? Effect.ignore(writeAvatar(picture)) : Effect.void;
+    const write = writeFields(listing).pipe(toAgentMarketplaceFailure);
+    const restore = Effect.ignore(writeFields(current));
+    if (!unchangedAvatar) return { write, restore, replaceMissingPicture: Effect.succeed(null) };
+    if (picture === "missing")
+      return {
+        write,
+        restore,
+        replaceMissingPicture: writeAvatar(avatar).pipe(Effect.catch(() => Effect.succeed(null))),
+      };
     return {
-      write: write.pipe(toAgentMarketplaceFailure),
-      restore: Effect.ignore(writeFields(current)).pipe(Effect.andThen(restoreAvatar)),
+      write: write.pipe(Effect.andThen(writeAvatar(avatar).pipe(toAgentMarketplaceFailure))),
+      restore: restore.pipe(Effect.andThen(Effect.ignore(writeAvatar(picture)))),
+      replaceMissingPicture: Effect.succeed(null),
     };
   });
 
