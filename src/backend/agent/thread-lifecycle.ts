@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { isGameStudioProfile } from "@openbot/contracts/game-studio";
 import {
   AGENT_INSTRUCTION_FILE_NAMES,
@@ -264,6 +265,11 @@ function chatHasTestedTools(chat: readonly string[] | "loaded", tested: TestedMc
   return chat.length === tested.toolCount && tested.tools.every((name) => names.has(name));
 }
 
+function toolsMissingFrom(chat: readonly string[], tools: readonly string[]): string[] {
+  const names = new Set(chat.map((name) => name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH)));
+  return tools.filter((name) => !names.has(name));
+}
+
 const CODEX_DIRECT_ONLY_NAMESPACES = [...visibleDynamicTools("codex").map((namespace) => namespace.name), "image_gen"];
 
 const CAPTURE_READ_TIMEOUT_MS = 10_000;
@@ -368,7 +374,7 @@ export class ThreadLifecycle {
   readonly #toolRepairs = new Map<string, { at: number; delay: number }>();
   readonly #promisedChatTools = new Map<
     string,
-    { turnId: string | null; refreshes: number; tools: string; inVain: boolean }
+    { threadId: string; config: McpServerConfig; refreshes: number; tools: readonly string[]; inVain: boolean }
   >();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
@@ -600,28 +606,40 @@ export class ThreadLifecycle {
     const chat = yield* this.#chatMcpTools(agent, client, externalThreadId, config);
     if (chat === "loaded" || chat === "pending" || chat === "unreadable") return null;
     if (chat === "off") return { state: "missing", tools: tested.tools, allTools: true };
-    const listed = chat === "starting" || chat === "failed" ? [] : chat;
-    const names = new Set(listed.map((name) => name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH)));
-    const tools = tested.tools.filter((name) => !names.has(name));
+    const tools = toolsMissingFrom(chat === "starting" || chat === "failed" ? [] : chat, tested.tools);
     const key = JSON.stringify([threadId, config.id]);
     if (tools.length === 0) {
       this.#promisedChatTools.delete(key);
       return null;
     }
-    const turnId = this.#activeTurnOf(agentId, threadId);
     const refreshes = this.#threadRuntimeRefreshes.get(threadId) ?? 0;
-    const promise = { turnId, refreshes, tools: tools.join("\u0000") };
     const earlier = this.#promisedChatTools.get(key);
     const inVain =
-      earlier?.tools === promise.tools &&
-      (earlier.turnId === turnId
-        ? earlier.inVain
-        : earlier.refreshes !== refreshes && earlier.turnId === this.#turnBefore(agentId, threadId, turnId));
+      earlier !== undefined &&
+      isDeepStrictEqual(earlier.tools, tools) &&
+      (earlier.inVain || earlier.refreshes !== refreshes);
     const refreshPending = this.runtimeRefreshPendingSince(agentId, threadId) !== null;
-    if (inVain || refreshPending) this.#promisedChatTools.set(key, { ...promise, inVain });
+    if (inVain || refreshPending) this.#promisedChatTools.set(key, { threadId, config, refreshes, tools, inVain });
     const allTools = tools.length === tested.tools.length;
     if (chat === "starting") return { state: "starting", tools, allTools };
     return { state: refreshPending && !inVain ? "next_message" : "missing", tools, allTools };
+  }).bind(this);
+
+  readonly forgetKeptToolPromises = Effect.fn("ThreadLifecycle.forgetKeptToolPromises")(function* (
+    this: ThreadLifecycle,
+    agentId: string,
+    externalThreadId: string,
+  ) {
+    const threadId = this.#conversation.publicThreadId(agentId, externalThreadId);
+    const promises = [...this.#promisedChatTools].filter(([, promise]) => promise.threadId === threadId);
+    const agent = this.#store.list().find((candidate) => candidate.id === agentId);
+    const client = this.#conversation.loadedClientFor(externalThreadId);
+    if (promises.length === 0 || !agent || !client) return;
+    for (const [key, promise] of promises) {
+      const chat = yield* this.#chatMcpTools(agent, client, externalThreadId, promise.config);
+      const kept = chat === "loaded" || (Array.isArray(chat) && toolsMissingFrom(chat, promise.tools).length === 0);
+      if (kept && this.#promisedChatTools.get(key) === promise) this.#promisedChatTools.delete(key);
+    }
   }).bind(this);
 
   consumePendingHandoff(threadId: string): string | undefined {
@@ -2360,12 +2378,6 @@ export class ThreadLifecycle {
   ) {
     yield* this.#refreshThreadRuntime(threadId);
   }, Effect.uninterruptible).bind(this);
-
-  #turnBefore(agentId: string, threadId: string, turnId: string | null): string | undefined {
-    return this.#conversation
-      .ensureSnapshot(agentId, threadId)
-      .messages.findLast((message) => message.turnId !== undefined && message.turnId !== turnId)?.turnId;
-  }
 
   #activeTurnOf(agentId: string, threadId: string): string | null {
     const snapshot = [...this.#conversation.activeSnapshots()].find(
