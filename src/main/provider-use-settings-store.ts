@@ -1,6 +1,7 @@
 import {
   AGENT_PROVIDERS,
   type AgentProviderId,
+  isAgentProvider,
   MANAGED_RUNTIME_PROVIDERS,
   type ManagedProviderId,
 } from "@openbot/contracts/agent-providers";
@@ -13,6 +14,7 @@ const ProviderUseFile = Schema.Struct({
   version: Schema.Literal(1),
   off: Schema.Array(Schema.Literals(AGENT_PROVIDERS.filter((provider) => provider !== "acp"))),
   installed: Schema.optional(Schema.Array(Schema.String)),
+  connected: Schema.optional(Schema.Array(Schema.String)),
 });
 const decodeProviderUseFile = Schema.decodeUnknownResult(ProviderUseFile);
 
@@ -25,6 +27,7 @@ export class ProviderUseSettingsStore {
   readonly #writes = Semaphore.makeUnsafe(1);
   #off: AgentProviderId[] = [];
   #installed: ManagedProviderId[] = [];
+  #connected: AgentProviderId[] | null = null;
   #readOnly = false;
 
   constructor(path: string) {
@@ -39,6 +42,7 @@ export class ProviderUseSettingsStore {
           ? {
               off: [...decoded.success.off],
               installed: (decoded.success.installed ?? []).filter(isManagedProviderId),
+              connected: decoded.success.connected?.filter(isAgentProvider) ?? null,
             }
           : null;
       }),
@@ -49,6 +53,7 @@ export class ProviderUseSettingsStore {
     } else if (result.success) {
       this.#off = result.success.off;
       this.#installed = result.success.installed;
+      this.#connected = result.success.connected;
       return;
     }
     this.#readOnly = true;
@@ -62,6 +67,10 @@ export class ProviderUseSettingsStore {
     return [...this.#installed];
   }
 
+  connected(): readonly AgentProviderId[] | null {
+    return this.#connected && [...this.#connected];
+  }
+
   readonly set = Effect.fn("ProviderUseSettings.set")(function* (
     this: ProviderUseSettingsStore,
     provider: AgentProviderId,
@@ -71,7 +80,7 @@ export class ProviderUseSettingsStore {
       Effect.gen({ self: this }, function* () {
         const off = this.#off.filter((id) => id !== provider);
         if (!on) off.push(provider);
-        yield* this.#write(off, this.#installed);
+        yield* this.#write(off, this.#installed, this.#connected);
         this.#off = off;
       }).pipe(Effect.uninterruptible),
     );
@@ -86,18 +95,40 @@ export class ProviderUseSettingsStore {
       Effect.gen({ self: this }, function* () {
         const installed = this.#installed.filter((id) => id !== provider);
         if (chosen) installed.push(provider);
-        yield* this.#write(this.#off, installed);
+        yield* this.#write(this.#off, installed, this.#connected);
         this.#installed = installed;
       }).pipe(Effect.uninterruptible),
     );
   }).bind(this);
 
-  #write(off: readonly AgentProviderId[], installed: readonly ManagedProviderId[]) {
+  readonly setConnected = Effect.fn("ProviderUseSettings.setConnected")(function* (
+    this: ProviderUseSettingsStore,
+    providers: readonly AgentProviderId[],
+  ) {
+    return yield* this.#writes.withPermit(
+      Effect.gen({ self: this }, function* () {
+        const connected = [...providers];
+        yield* this.#write(this.#off, this.#installed, connected);
+        this.#connected = connected;
+      }).pipe(Effect.uninterruptible),
+    );
+  }).bind(this);
+
+  #write(
+    off: readonly AgentProviderId[],
+    installed: readonly ManagedProviderId[],
+    connected: readonly AgentProviderId[] | null,
+  ) {
     if (this.#readOnly)
       return Effect.fail(
         new PreferenceFileFailure({ cause: new Error(sourceText("error.provider.useSettingsReadOnly")) }),
       );
-    const file = installed.length > 0 ? { version: 1, off, installed } : { version: 1, off };
+    const file = {
+      version: 1,
+      off,
+      ...(installed.length > 0 ? { installed } : {}),
+      ...(connected ? { connected } : {}),
+    };
     return writePreferenceFile(this.#path, file, { createDirectory: true });
   }
 }

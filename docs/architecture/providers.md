@@ -1110,7 +1110,16 @@ installed version". `chooseInstalledCli` saves the choice in the `installed` lis
 `openbot-provider-use-v1.json`, and `chooseInstalledFirst` then runs the user's CLI also when the copy
 is newer. The row then offers "Use OpenBot's version", and an update clears the choice. The offer
 compares the release with the newer of the two CLIs, so a copy that is already the newest offers no
-update. When the user's CLI goes away, main calls
+update.
+
+The launcher of a version manager (mise, Volta or aqua) can download or update a CLI each time it runs.
+OpenBot therefore does not run it by itself for a provider that never connected through the user's CLI
+and that no agent uses. The provider row then says how to start it. A start by the user or for an agent
+runs the launcher, and the first connection saves the provider in the `connected` list of
+`openbot-provider-use-v1.json`, so later starts run it. A profile from before this list has no list: its
+first start runs all launchers once and saves the providers that connect.
+
+When the user's CLI goes away, main calls
 `providerUseChanged`, which stamps the copy again, or reads the store when a sibling collected it. OpenBot never runs the CLI's own updater, so no version it offers depends
 on another release channel. An explicit `OPENBOT_*_PATH` suppresses the offer, because that path
 names the binary to run and the managed copy is not it. The owner comes from the last resolution of
