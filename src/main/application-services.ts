@@ -2330,8 +2330,8 @@ export async function createApplicationServices({
     join(app.getPath("userData"), "provider-accounts"),
   );
   await Promise.all([runCauseEffect(providerUse.load()), runCauseEffect(providerAccounts.load())]);
-  if (databaseAtStartup === "missing" && providerUse.connected() === null)
-    await runCauseEffect(providerUse.setConnected([]).pipe(Effect.ignore));
+  if (databaseAtStartup === "missing" && providerUse.cliRecord() === null)
+    await runCauseEffect(providerUse.setCliRecord({ connected: [], undecided: [] }).pipe(Effect.ignore));
   const providerRuntimesRoot =
     localServerChild?.runtimeRoot ??
     providerRuntimeRoot({
@@ -3072,15 +3072,11 @@ export async function createApplicationServices({
               ),
             )
         : Effect.void,
-    connectedCliProviders: providerUse.connected(),
-    saveConnectedCliProviders: (providers) =>
+    cliRecord: providerUse.cliRecord(),
+    saveCliRecord: (record) =>
       providerUse
-        .setConnected(providers)
-        .pipe(
-          Effect.mapError(
-            (error) => new AgentLifecycleFailed({ operation: "saveConnectedCliProviders", cause: error.cause }),
-          ),
-        ),
+        .setCliRecord(record)
+        .pipe(Effect.mapError((error) => new AgentLifecycleFailed({ operation: "saveCliRecord", cause: error.cause }))),
     preferredProvider: setupState.preferredProvider ?? "codex",
     bundledExecutables: providerRuntimes.bundledExecutables(),
     prepareAgentWorkspace: (agent) =>

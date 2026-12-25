@@ -1116,8 +1116,10 @@ The launcher of a version manager (mise, Volta or aqua) can download or update a
 OpenBot therefore does not run it by itself for a provider that never connected through the user's CLI
 and that no agent uses. The provider row then says how to start it. A start by the user or for an agent
 runs the launcher, and the first connection saves the provider in the `connected` list of
-`openbot-provider-use-v1.json`, so later starts run it. A profile from before this list has no list: its
-first start runs all launchers once and saves the providers that connect.
+`openbot-provider-use-v1.json`, so later starts run it. Providers that share a CLI, such as Pi and
+OpenRouter, share this decision. A profile from before this list starts with all providers in the
+`undecided` list, and their launchers run as before. A provider leaves that list when its CLI answers:
+connected, signed out, missing or too old. A timeout or another error decides nothing.
 
 When the user's CLI goes away, main calls
 `providerUseChanged`, which stamps the copy again, or reads the store when a sibling collected it. OpenBot never runs the CLI's own updater, so no version it offers depends

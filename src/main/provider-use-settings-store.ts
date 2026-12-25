@@ -7,6 +7,7 @@ import {
 } from "@openbot/contracts/agent-providers";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result, Schema, Semaphore } from "effect";
+import type { ProviderCliRecord } from "../backend/agent/provider-runtime";
 import { isMissingFileError } from "../backend/file-errors";
 import { PreferenceFileFailure, readPreferenceFile, writePreferenceFile } from "./preference-file";
 
@@ -15,6 +16,7 @@ const ProviderUseFile = Schema.Struct({
   off: Schema.Array(Schema.Literals(AGENT_PROVIDERS.filter((provider) => provider !== "acp"))),
   installed: Schema.optional(Schema.Array(Schema.String)),
   connected: Schema.optional(Schema.Array(Schema.String)),
+  undecided: Schema.optional(Schema.Array(Schema.String)),
 });
 const decodeProviderUseFile = Schema.decodeUnknownResult(ProviderUseFile);
 
@@ -27,7 +29,7 @@ export class ProviderUseSettingsStore {
   readonly #writes = Semaphore.makeUnsafe(1);
   #off: AgentProviderId[] = [];
   #installed: ManagedProviderId[] = [];
-  #connected: AgentProviderId[] | null = null;
+  #cliRecord: ProviderCliRecord | null = null;
   #readOnly = false;
 
   constructor(path: string) {
@@ -42,7 +44,12 @@ export class ProviderUseSettingsStore {
           ? {
               off: [...decoded.success.off],
               installed: (decoded.success.installed ?? []).filter(isManagedProviderId),
-              connected: decoded.success.connected?.filter(isAgentProvider) ?? null,
+              cliRecord: decoded.success.connected
+                ? {
+                    connected: decoded.success.connected.filter(isAgentProvider),
+                    undecided: (decoded.success.undecided ?? []).filter(isAgentProvider),
+                  }
+                : null,
             }
           : null;
       }),
@@ -53,7 +60,7 @@ export class ProviderUseSettingsStore {
     } else if (result.success) {
       this.#off = result.success.off;
       this.#installed = result.success.installed;
-      this.#connected = result.success.connected;
+      this.#cliRecord = result.success.cliRecord;
       return;
     }
     this.#readOnly = true;
@@ -67,8 +74,8 @@ export class ProviderUseSettingsStore {
     return [...this.#installed];
   }
 
-  connected(): readonly AgentProviderId[] | null {
-    return this.#connected && [...this.#connected];
+  cliRecord(): ProviderCliRecord | null {
+    return this.#cliRecord;
   }
 
   readonly set = Effect.fn("ProviderUseSettings.set")(function* (
@@ -80,7 +87,7 @@ export class ProviderUseSettingsStore {
       Effect.gen({ self: this }, function* () {
         const off = this.#off.filter((id) => id !== provider);
         if (!on) off.push(provider);
-        yield* this.#write(off, this.#installed, this.#connected);
+        yield* this.#write(off, this.#installed, this.#cliRecord);
         this.#off = off;
       }).pipe(Effect.uninterruptible),
     );
@@ -95,21 +102,20 @@ export class ProviderUseSettingsStore {
       Effect.gen({ self: this }, function* () {
         const installed = this.#installed.filter((id) => id !== provider);
         if (chosen) installed.push(provider);
-        yield* this.#write(this.#off, installed, this.#connected);
+        yield* this.#write(this.#off, installed, this.#cliRecord);
         this.#installed = installed;
       }).pipe(Effect.uninterruptible),
     );
   }).bind(this);
 
-  readonly setConnected = Effect.fn("ProviderUseSettings.setConnected")(function* (
+  readonly setCliRecord = Effect.fn("ProviderUseSettings.setCliRecord")(function* (
     this: ProviderUseSettingsStore,
-    providers: readonly AgentProviderId[],
+    record: ProviderCliRecord,
   ) {
     return yield* this.#writes.withPermit(
       Effect.gen({ self: this }, function* () {
-        const connected = [...providers];
-        yield* this.#write(this.#off, this.#installed, connected);
-        this.#connected = connected;
+        yield* this.#write(this.#off, this.#installed, record);
+        this.#cliRecord = record;
       }).pipe(Effect.uninterruptible),
     );
   }).bind(this);
@@ -117,7 +123,7 @@ export class ProviderUseSettingsStore {
   #write(
     off: readonly AgentProviderId[],
     installed: readonly ManagedProviderId[],
-    connected: readonly AgentProviderId[] | null,
+    cliRecord: ProviderCliRecord | null,
   ) {
     if (this.#readOnly)
       return Effect.fail(
@@ -127,7 +133,8 @@ export class ProviderUseSettingsStore {
       version: 1,
       off,
       ...(installed.length > 0 ? { installed } : {}),
-      ...(connected ? { connected } : {}),
+      ...(cliRecord ? { connected: cliRecord.connected } : {}),
+      ...(cliRecord && cliRecord.undecided.length > 0 ? { undecided: cliRecord.undecided } : {}),
     };
     return writePreferenceFile(this.#path, file, { createDirectory: true });
   }

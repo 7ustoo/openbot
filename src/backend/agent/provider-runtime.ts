@@ -430,6 +430,11 @@ interface RefusedCredential extends CredentialRefusal {
   readonly account: AccountReadResult["account"] | undefined;
 }
 
+export interface ProviderCliRecord {
+  readonly connected: readonly AgentProvider[];
+  readonly undecided: readonly AgentProvider[];
+}
+
 export interface ProviderHooks {
   bindClient(client: AgentClient): void;
   onProvidersReady(): Effect.Effect<void, ProviderOperationFailed>;
@@ -584,11 +589,11 @@ export class ProviderRuntime implements ProviderPort {
   readonly #firstSignInFailureRechecked = new Set<AgentProvider>();
   readonly #startFailures = new Map<AgentProvider, number>();
   readonly #startWaitsForUser = new Set<AgentProvider>();
-  readonly #launchersAllowed: Set<AgentProvider>;
+  readonly #launchersAllowed = new Set<AgentProvider>();
   readonly #skippedLaunchers = new Set<AgentProvider>();
   readonly #connectedClis: Set<AgentProvider>;
-  #learnsConnectedClis: boolean;
-  readonly #saveConnectedClis: (providers: readonly AgentProvider[]) => Effect.Effect<void, ProviderOperationFailed>;
+  readonly #undecidedClis: Set<AgentProvider>;
+  readonly #saveCliRecord: (record: ProviderCliRecord) => Effect.Effect<void, ProviderOperationFailed>;
   readonly #slowStarts = new Map<AgentProvider, number>();
   readonly #activatedAt = new Map<AgentProvider, number>();
   readonly #servedTurn = new WeakSet<AgentClient>();
@@ -617,8 +622,8 @@ export class ProviderRuntime implements ProviderPort {
     offProviders?: readonly AgentProvider[];
     saveProviderUse?: (provider: AgentProvider, on: boolean) => Effect.Effect<void, ProviderOperationFailed>;
     installedCliProviders?: readonly AgentProvider[];
-    connectedCliProviders?: readonly AgentProvider[] | null;
-    saveConnectedCliProviders?: (providers: readonly AgentProvider[]) => Effect.Effect<void, ProviderOperationFailed>;
+    cliRecord?: ProviderCliRecord | null;
+    saveCliRecord?: (record: ProviderCliRecord) => Effect.Effect<void, ProviderOperationFailed>;
     saveInstalledCliChoice?: (
       provider: AgentProvider,
       installed: boolean,
@@ -647,10 +652,13 @@ export class ProviderRuntime implements ProviderPort {
     this.#idleRelease = options.idleRelease ?? null;
     this.#saveProviderUse = options.saveProviderUse ?? (() => Effect.void);
     this.#installedChosen = new Set(options.installedCliProviders);
-    this.#connectedClis = new Set(options.connectedCliProviders);
-    this.#launchersAllowed = new Set(options.connectedCliProviders);
-    this.#learnsConnectedClis = options.connectedCliProviders === null;
-    this.#saveConnectedClis = options.saveConnectedCliProviders ?? (() => Effect.void);
+    this.#connectedClis = new Set(options.cliRecord?.connected);
+    this.#undecidedClis = new Set(
+      options.cliRecord === null
+        ? BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id).filter((id) => id !== "acp")
+        : options.cliRecord?.undecided,
+    );
+    this.#saveCliRecord = options.saveCliRecord ?? (() => Effect.void);
     this.#saveInstalledChoice = options.saveInstalledCliChoice ?? (() => Effect.void);
     this.#conversation = options.conversation;
     this.#hooks = options.hooks;
@@ -1030,12 +1038,7 @@ export class ProviderRuntime implements ProviderPort {
       this.#wakeClis.delete(provider);
       if (userStart) this.#launchersAllowed.add(provider);
       this.#skippedLaunchers.delete(provider);
-      const skipLaunchers =
-        !userStart &&
-        !this.#learnsConnectedClis &&
-        !choice.installedChosen &&
-        !this.#launchersAllowed.has(provider) &&
-        !(this.#hooks.isProviderReferenced ?? this.#hooks.isProviderAssigned)(provider);
+      const skipLaunchers = !userStart && !choice.installedChosen && !this.#runsLauncher(provider);
       const { cli, passedOver, unusedCopyVersion } = yield* chooseInstalledFirst(
         (input) => driver.resolveCli({ ...input, launchProcess: this.#credentials.launchProcess, skipLaunchers }),
         choice.bundledExecutable,
@@ -1046,9 +1049,19 @@ export class ProviderRuntime implements ProviderPort {
         toProviderOperationFailed,
         Effect.tapError((failure) =>
           Effect.sync(() => {
-            if (failure.cause instanceof CodexCliError && failure.cause.code === "launcher")
-              this.#skippedLaunchers.add(provider);
+            if (!(failure.cause instanceof CodexCliError)) return;
+            if (failure.cause.code === "launcher") this.#skippedLaunchers.add(provider);
+            if (failure.cause.code === "outdated") this.#launchersAllowed.add(provider);
+            if (failure.cause.code === "missing" || failure.cause.code === "outdated")
+              this.#noteCliAnswer(provider, null, false);
           }),
+        ),
+        Effect.mapError((failure) =>
+          failure.cause instanceof CodexCliError && failure.cause.code === "launcher" && this.#needsKeyOnly(provider)
+            ? new ProviderOperationFailed({
+                cause: new ProviderSignInError({ message: this.#signInRequiredMessage(provider) }),
+              })
+            : failure,
         ),
         Effect.mapError((failure) =>
           failure.cause instanceof CodexCliError &&
@@ -1061,6 +1074,7 @@ export class ProviderRuntime implements ProviderPort {
         ),
       );
       this.#cliSources.set(provider, cli);
+      if (userStart) this.#startSkippedLaunchers(provider);
       const offeredCopy =
         passedOver ??
         (cliProvider === "opencode" && unusedCopyVersion
@@ -1947,10 +1961,6 @@ export class ProviderRuntime implements ProviderPort {
       }),
     );
     this.#launchStartsPending = false;
-    if (this.#learnsConnectedClis && !this.#hooks.isStopping()) {
-      this.#learnsConnectedClis = false;
-      yield* this.#storeConnectedClis();
-    }
     yield* Deferred.done(completion, exit);
     for (const provider of starting)
       if (this.#providerStarts.get(provider) === completion) this.#providerStarts.delete(provider);
@@ -3670,16 +3680,50 @@ export class ProviderRuntime implements ProviderPort {
     return client.replaceForNextTurn?.(this.#conversation.clientThreads(client)) ?? Effect.succeed(false);
   }
 
-  #noteConnectedCli(provider: AgentProvider, cli: AgentCliInfo): void {
-    if (provider === "acp" || cli.source !== "system" || this.#connectedClis.has(provider)) return;
-    this.#connectedClis.add(provider);
-    this.#launchersAllowed.add(provider);
-    if (!this.#learnsConnectedClis) Effect.runFork(this.#storeConnectedClis());
+  #sharesCli(provider: AgentProvider): AgentProvider[] {
+    const cliProvider = requireProviderDriver(provider).cliProvider ?? provider;
+    return BUILT_IN_PROVIDER_DRIVERS.filter((driver) => (driver.cliProvider ?? driver.id) === cliProvider).map(
+      (driver) => driver.id,
+    );
   }
 
-  #storeConnectedClis(): Effect.Effect<void> {
-    return this.#saveConnectedClis([...this.#connectedClis]).pipe(
-      Effect.catch(() => Effect.sync(() => logger.warn("OpenBot could not save which provider CLIs connected."))),
+  #runsLauncher(provider: AgentProvider): boolean {
+    return this.#sharesCli(provider).some(
+      (id) =>
+        !this.#off.has(id) &&
+        (this.#launchersAllowed.has(id) ||
+          this.#connectedClis.has(id) ||
+          this.#undecidedClis.has(id) ||
+          (this.#hooks.isProviderReferenced ?? this.#hooks.isProviderAssigned)(id)),
+    );
+  }
+
+  #needsKeyOnly(provider: AgentProvider): boolean {
+    return isKeyOnlyProvider(provider) && !this.hasProviderKey(provider);
+  }
+
+  #startSkippedLaunchers(provider: AgentProvider): void {
+    for (const id of this.#sharesCli(provider)) {
+      if (id === provider || !this.#skippedLaunchers.has(id) || this.#needsKeyOnly(id)) continue;
+      Effect.runFork(
+        this.#startProvider(id, { preserveCheckErrors: true }).pipe(Effect.ignore, Effect.forkIn(this.#scope)),
+      );
+    }
+  }
+
+  #noteCliAnswer(provider: AgentProvider, cli: AgentCliInfo | null, connected: boolean): void {
+    if (provider === "acp") return;
+    const ownCli = cli?.source === "system";
+    if (ownCli) this.#launchersAllowed.add(provider);
+    const decided = this.#undecidedClis.delete(provider);
+    const added = connected && ownCli && !this.#connectedClis.has(provider);
+    if (added) this.#connectedClis.add(provider);
+    if (!decided && !added) return;
+    const record = { connected: [...this.#connectedClis], undecided: [...this.#undecidedClis] };
+    Effect.runFork(
+      this.#saveCliRecord(record).pipe(
+        Effect.catch(() => Effect.sync(() => logger.warn("OpenBot could not save which provider CLIs connected."))),
+      ),
     );
   }
 
@@ -4491,7 +4535,7 @@ export class ProviderRuntime implements ProviderPort {
         this.#compactionModes.set(provider, client.contextCompaction ?? "unsupported");
         if (previousClient !== client) this.#activatedAt.set(provider, Date.now());
         this.#cli.set(provider, cli);
-        this.#noteConnectedCli(provider, cli);
+        this.#noteCliAnswer(provider, cli, true);
         const ownWasSignedOut = this.#ownSignedOut.has(provider);
         const ownWithoutModels = this.#ownWithoutModels(provider);
         this.#setOwnAccount(provider, account);
@@ -5116,6 +5160,7 @@ export class ProviderRuntime implements ProviderPort {
             this.#startFailures.delete(provider);
             this.#noteSignInAfterExit(provider);
             yield* candidate.stop().pipe(Effect.catch(() => Effect.void));
+            this.#noteCliAnswer(provider, resolvedCli, false);
             this.#setStatus({
               providers: updateProviderStatus(this.#status.providers, provider, {
                 state: "sign-in-required",
@@ -5140,7 +5185,7 @@ export class ProviderRuntime implements ProviderPort {
               withSignIn(this.#changesSinceExit.get(provider), this.#accounts.get(provider), authenticated),
             );
           this.#cli.set(provider, resolvedCli);
-          this.#noteConnectedCli(provider, resolvedCli);
+          this.#noteCliAnswer(provider, resolvedCli, true);
           this.#clients.set(provider, candidate);
           this.#firstSignInFailureRechecked.delete(provider);
           this.#compactionModes.set(provider, candidate.contextCompaction ?? "unsupported");

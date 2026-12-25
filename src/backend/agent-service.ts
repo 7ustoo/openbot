@@ -427,6 +427,7 @@ import {
 import { providerRefusal } from "./agent/provider-refusal";
 import {
   type AgentClientFactory,
+  type ProviderCliRecord,
   type ProviderIdleRelease,
   ProviderOperationFailed,
   ProviderRuntime,
@@ -768,8 +769,8 @@ export interface AgentServiceOptions {
   saveProviderUse?: (provider: AgentProvider, on: boolean) => Effect.Effect<void, AgentLifecycleFailed>;
   installedCliProviders?: readonly AgentProvider[];
   saveInstalledCliChoice?: (provider: AgentProvider, installed: boolean) => Effect.Effect<void, AgentLifecycleFailed>;
-  connectedCliProviders?: readonly AgentProvider[] | null;
-  saveConnectedCliProviders?: (providers: readonly AgentProvider[]) => Effect.Effect<void, AgentLifecycleFailed>;
+  cliRecord?: ProviderCliRecord | null;
+  saveCliRecord?: (record: ProviderCliRecord) => Effect.Effect<void, AgentLifecycleFailed>;
   localSkillTools?: (() => LocalSkillTools) | undefined;
   reviewSkills?: ((agentId: string) => Effect.Effect<readonly ReviewSkill[], unknown>) | undefined;
   geminiLiveKey?: (() => string | null) | undefined;
@@ -1653,9 +1654,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       installedCliProviders: options.installedCliProviders ?? [],
       saveInstalledCliChoice: (provider, installed) =>
         (options.saveInstalledCliChoice?.(provider, installed) ?? Effect.void).pipe(toProviderOperationFailed),
-      connectedCliProviders: options.connectedCliProviders === undefined ? [] : options.connectedCliProviders,
-      saveConnectedCliProviders: (providers) =>
-        (options.saveConnectedCliProviders?.(providers) ?? Effect.void).pipe(toProviderOperationFailed),
+      ...(options.cliRecord === undefined ? {} : { cliRecord: options.cliRecord }),
+      saveCliRecord: (record) => (options.saveCliRecord?.(record) ?? Effect.void).pipe(toProviderOperationFailed),
       conversation: this.#conversation,
       hooks: {
         bindClient: (client) => {
