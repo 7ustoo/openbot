@@ -1,5 +1,6 @@
 import {
   browserSignInOnThisComputer,
+  codeSignInOpensBrowser,
   isKeyOnlyProvider,
   type ManagedProviderId,
   pasteCodeSignInSupported,
@@ -453,7 +454,7 @@ const Providers = createSimpleContext({
       };
       return {
         connect: async (provider, accountId) => {
-          if (!browserSignInOnThisComputer(provider, appInfo()?.platform ?? ""))
+          if (!browserSignInOnThisComputer(provider, appInfo()?.platform ?? "") || codeSignInOpensBrowser(provider))
             return connection.connectAccountWithCode(provider, accountId);
           await providersPort().connectProviderAccount({ provider, accountId });
         },
