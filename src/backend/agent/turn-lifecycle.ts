@@ -1740,11 +1740,11 @@ export class TurnLifecycle {
     return realRoots([path]).pipe(Effect.map((roots) => [path, ...roots]));
   }
 
-  #requestInSentOrder(deliveries: readonly DeliveryContext[], shownLater: ReadonlySet<string>): string[] {
+  #requestInSentOrder(deliveries: readonly DeliveryContext[], shownElsewhere: ReadonlySet<string>): string[] {
     const answered = new Map<string, { sentAt: string; text: string }>();
     const request = deliveries.map(({ delivery }) => {
       const order = this.#mailbox.queuedMessageOrder(delivery.id);
-      const newer = order?.newer.filter(({ deliveryId, text }) => text.trim() && !shownLater.has(deliveryId)) ?? [];
+      const newer = order?.newer.filter(({ deliveryId, text }) => text.trim() && !shownElsewhere.has(deliveryId)) ?? [];
       for (const { deliveryId, sentAt, text } of newer.slice(-NEWER_MESSAGES_IN_NOTE))
         answered.set(deliveryId, { sentAt, text: `${ANSWERED_MESSAGE_MARK} ${text}` });
       return { sentAt: order?.sentAt ?? delivery.createdAt, text: delivery.text };
@@ -1807,32 +1807,35 @@ export class TurnLifecycle {
       const ids = new Set(contexts.map(({ delivery }) => delivery.id));
       return snapshot.messages.findIndex((message) => message.delivery !== undefined && ids.has(message.delivery.id));
     };
-    const chatLines = (messages: readonly ConversationMessage[]) =>
+    const shownMessages = (messages: readonly ConversationMessage[]) =>
       messages
         .filter(
           (message) =>
             message.text.trim().length > 0 &&
             (message.author === "user" || (message.author === "assistant" && message.itemType !== "commentary")),
         )
-        .slice(-FINISH_CHECK_CONTEXT_MESSAGES)
-        .map((message): FinishCheckChatLine => {
-          const author = lineAuthor(message);
-          return {
-            author,
-            text: redact(message.text),
-            ...(author === "user" && message.senderAgentId === undefined ? { fromPerson: true } : {}),
-          };
-        });
+        .slice(-FINISH_CHECK_CONTEXT_MESSAGES);
+    const chatLines = (messages: readonly ConversationMessage[]) =>
+      shownMessages(messages).map((message): FinishCheckChatLine => {
+        const author = lineAuthor(message);
+        return {
+          author,
+          text: redact(message.text),
+          ...(author === "user" && message.senderAgentId === undefined ? { fromPerson: true } : {}),
+        };
+      });
     const replyIndex = indexOf(deliveries);
     const requestIndex = linked && origin ? indexOf([origin]) : replyIndex;
-    const shownLater = new Set(
-      linked ? snapshot.messages.slice(requestIndex + 1).flatMap(({ delivery }) => delivery?.id ?? []) : [],
-    );
-    const request = shown(this.#requestInSentOrder(requestDeliveries, shownLater));
-    const context = chatLines(requestIndex < 0 ? [] : snapshot.messages.slice(0, requestIndex));
-    const later = linked
-      ? chatLines(snapshot.messages.slice(requestIndex + 1, replyIndex < 0 ? undefined : replyIndex))
+    const laterMessages = linked
+      ? shownMessages(snapshot.messages.slice(requestIndex + 1, replyIndex < 0 ? undefined : replyIndex))
       : [];
+    const later = chatLines(laterMessages);
+    const shownElsewhere = new Set([
+      ...laterMessages.flatMap(({ delivery }) => delivery?.id ?? []),
+      ...deliveries.map(({ delivery }) => delivery.id),
+    ]);
+    const request = shown(this.#requestInSentOrder(requestDeliveries, shownElsewhere));
+    const context = chatLines(requestIndex < 0 ? [] : snapshot.messages.slice(0, requestIndex));
     const earlierTurnIds = new Set(
       deliveries.flatMap(({ planContinuation }) => planContinuation?.turnIds ?? []).filter((id) => id !== turnId),
     );
