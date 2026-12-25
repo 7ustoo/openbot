@@ -3198,6 +3198,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.channels.requeueForLimit(deliveryId, continueWork, backupWait),
         keepChannelDelivery: (deliveryId, costUsd) => this.channels.keepForRetry(deliveryId, costUsd),
         channelAnswerMissing: (deliveryId) => this.channels.answerMissing(deliveryId),
+        channelDeliveredOrWaits: (deliveryId) => this.channels.deliveredOrWaits(deliveryId),
         channelResultPosted: (deliveryId) => {
           const assignment = this.channels.store.assignmentForDelivery(deliveryId);
           return (
@@ -3211,6 +3212,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#tools.endQuietRoutineRun(turnId);
           if (nothingNew) this.#routines.rememberQuietRuns(agentId, turnId);
         },
+        routineRunFailed: (turnId) => this.#tools.endFailedRoutineRun(turnId),
         startedRoutineRun: (deliveryId) => this.#routines.runForDelivery(deliveryId) !== null,
         closeRoutineSession: (externalThreadId, archive) => this.#threads.closeRoutineThread(externalThreadId, archive),
         followUpMessages: (agentId, messages) => this.followUps.completed(agentId, messages),
@@ -3570,8 +3572,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         routineDeliveryBehindTurn: (agentId, turnId) => this.#turn.routineDeliveryBehindTurn(agentId, turnId),
         requestNoUpdate: (agentId, threadId, turnId, channelRun) =>
           this.#turn.requestNoUpdate(agentId, threadId, turnId, channelRun),
-        reportRoutineFailure: (agentId, turnId, reason, channelRun) =>
-          this.#turn.reportRoutineFailure(agentId, turnId, reason, channelRun),
+        reportRoutineFailure: (agentId, turnId, reason, channelRun, alreadyAsked) =>
+          this.#turn.reportRoutineFailure(agentId, turnId, reason, channelRun, alreadyAsked),
         requestNewChat: (agentId, routineDeliveryId) => {
           if (routineDeliveryId === null) this.#requestedNewChats.set(agentId, { by: "self" });
           else if (this.#noNewChatRequestOutsideRoutines(agentId))

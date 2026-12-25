@@ -174,6 +174,7 @@ import { newestFiles, readFilePaths } from "./refused-files";
 import { type FinishedReply, ReplyMask } from "./reply-mask";
 import {
   answeredRequestId,
+  carriesMedia,
   dropNoUpdateAnswers,
   type FollowsUpOwnAnswer,
   isEmptyRunAnswer,
@@ -188,6 +189,8 @@ import {
   quietRunStepsMessage,
   quietTeammateDelivery,
   quietTeammateTurnDelivery,
+  type RoutineFailureReport,
+  saysNothingNew,
   settleQuietChannelTurn,
   settleQuietRoutineTurn,
   teammateRequest,
@@ -545,6 +548,7 @@ export interface TurnHooks {
   waitOpenInChat(agentId: string, taskId: string | null): boolean;
   waitServesRequests(agentId: string, deliveryIds: readonly string[]): boolean;
   routineRunEndedQuiet?(agentId: string, turnId: string, nothingNew: boolean): void;
+  routineRunFailed?(turnId: string): void;
   startedRoutineRun(deliveryId: string): boolean;
   emitToolUsage(usage: ToolUsageSignal): void;
   turnModel(agentId: string, turnId: string): string | null;
@@ -561,6 +565,7 @@ export interface TurnHooks {
   mayContinueOnBackup(agentId: string, turnId: string): boolean;
   channelResultPosted(deliveryId: string): boolean;
   channelAnswerMissing(deliveryId: string): boolean;
+  channelDeliveredOrWaits(deliveryId: string): boolean;
   requeueChannelDelivery(deliveryId: string, continueWork?: boolean, backupWait?: boolean): Effect.Effect<boolean>;
   keepChannelDelivery(
     deliveryId: string,
@@ -854,6 +859,7 @@ export class TurnLifecycle {
   readonly #stopNotes = new Map<string, StopNote & { agentId: string }>();
   readonly #quietRepeats = new Set<string>();
   readonly #reportedFailures = new Map<string, string>();
+  readonly #questionedFailures = new Map<string, string>();
   readonly #endedTurns = new Set<string>();
   readonly #channelResultNotes = new Map<string, Set<string>>();
   readonly #completingTurns = new Set<string>();
@@ -1268,6 +1274,7 @@ export class TurnLifecycle {
     this.#stopNotes.clear();
     this.#quietRepeats.clear();
     this.#reportedFailures.clear();
+    this.#questionedFailures.clear();
     this.#endedTurns.clear();
     this.#channelResultNotes.clear();
     this.#refusedRetries.clear();
@@ -2530,7 +2537,7 @@ export class TurnLifecycle {
 
   #silentTurn(turnId: string): boolean {
     const running = this.#runningTurns.get(turnId);
-    return running?.acted === false && running.narration === null && !this.#reportedFailures.has(turnId);
+    return running?.acted === false && running.narration === null && !this.#reportsFailure(turnId);
   }
 
   #silentTaskReportTurn(agentId: string, turnId: string): boolean {
@@ -2659,7 +2666,7 @@ export class TurnLifecycle {
   ): void {
     if (
       this.#noUpdateTurns.has(turnId) ||
-      this.#reportedFailures.has(turnId) ||
+      this.#reportsFailure(turnId) ||
       !deliveries.every(
         ({ delivery, channelId }) => channelId === undefined && this.#hooks.startedRoutineRun(delivery.id),
       ) ||
@@ -2700,6 +2707,20 @@ export class TurnLifecycle {
     deliveries: readonly DeliveryContext[],
     messages: readonly ConversationMessage[],
   ): boolean {
+    return (
+      this.#ownWorkDeliveredOrWaits(agentId, threadId, turnId, deliveries, messages) ||
+      this.#teammateWorksInBackground(agentId, this.#taskForThread(agentId, threadId)) ||
+      this.#waitingThreads.get(threadId)?.agentId === agentId
+    );
+  }
+
+  #ownWorkDeliveredOrWaits(
+    agentId: string,
+    threadId: string,
+    turnId: string,
+    deliveries: readonly DeliveryContext[],
+    messages: readonly ConversationMessage[],
+  ): boolean {
     const taskId = this.#taskForThread(agentId, threadId);
     const turnIds = turnIdsOfRequest(turnId, deliveries);
     return (
@@ -2713,10 +2734,8 @@ export class TurnLifecycle {
           showsResult(message),
       ) ||
       [...turnIds].some((id) => this.#mailbox.sentFromTurn(agentId, id).length > 0) ||
-      this.#teammateWorksInBackground(agentId, taskId) ||
       this.#hooks.awaitsChannelResult(agentId, taskId, turnIds) ||
-      this.#hooks.briefedTaskWorks(agentId, taskId, turnIds) ||
-      this.#waitingThreads.get(threadId)?.agentId === agentId
+      this.#hooks.briefedTaskWorks(agentId, taskId, turnIds)
     );
   }
 
@@ -3229,7 +3248,7 @@ export class TurnLifecycle {
   }
 
   endsQuietWithCallText(threadId: string, turnId: string, answer: string): boolean {
-    if (!isNoUpdateCallText(answer) || this.#reportedFailures.has(turnId)) return false;
+    if (!isNoUpdateCallText(answer) || this.#reportsFailure(turnId)) return false;
     const agentId = this.#conversation.agentForThread(threadId);
     return (
       agentId !== undefined &&
@@ -4660,6 +4679,7 @@ export class TurnLifecycle {
     turnId: string,
     channelRun = false,
   ): "quiet" | "shown" | "unanswered" | null {
+    if (this.#questionedFailures.has(turnId)) return "shown";
     if (channelRun) {
       this.#quietChannelTurns.add(turnId);
       if (this.#reportedFailures.has(turnId)) return "shown";
@@ -4700,7 +4720,7 @@ export class TurnLifecycle {
 
   #quietAfterNoUpdate(agentId: string, threadId: string, turnId: string): boolean {
     const running = this.#runningTurns.get(turnId);
-    if (!running || this.#reportedFailures.has(turnId)) return false;
+    if (!running || this.#reportsFailure(turnId)) return false;
     if (this.#quietChannelTurns.has(turnId)) return true;
     if (!this.#noUpdateTurns.has(turnId)) return false;
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
@@ -4712,7 +4732,7 @@ export class TurnLifecycle {
   }
 
   #answeredTeammateTurn(agentId: string, turnId: string): boolean {
-    if (!this.#runningTurns.has(turnId) || this.#reportedFailures.has(turnId)) return false;
+    if (!this.#runningTurns.has(turnId) || this.#reportsFailure(turnId)) return false;
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
     return deliveries.length > 0 && this.#answeredEachTeammateRequest(deliveries);
   }
@@ -4737,7 +4757,7 @@ export class TurnLifecycle {
   }
 
   #unaskedTeammateTurn(agentId: string, turnId: string): boolean {
-    if (!this.#runningTurns.has(turnId) || this.#reportedFailures.has(turnId)) return false;
+    if (!this.#runningTurns.has(turnId) || this.#reportsFailure(turnId)) return false;
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
     return deliveries.length > 0 && deliveries.every((delivery) => this.#endsWithoutReply(agentId, delivery));
   }
@@ -4842,7 +4862,7 @@ export class TurnLifecycle {
   }
 
   quietChannelTurn(turnId: string): boolean {
-    return this.#quietChannelTurns.has(turnId) && !this.#reportedFailures.has(turnId);
+    return this.#quietChannelTurns.has(turnId) && !this.#reportsFailure(turnId);
   }
 
   channelNote(turnId: string, messageId: string): "result" | "pending" | "running" | null {
@@ -4869,11 +4889,27 @@ export class TurnLifecycle {
     this.#quietChannelTurns.delete(turnId);
   }
 
-  reportRoutineFailure(agentId: string, turnId: string, reason: string, channelRun = false): boolean {
+  reportRoutineFailure(
+    agentId: string,
+    turnId: string,
+    reason: string,
+    channelRun: boolean,
+    alreadyAsked: boolean,
+  ): RoutineFailureReport | null {
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
-    if (!channelRun && !deliveries.some(({ delivery }) => delivery.sender.kind === "routine")) return false;
+    if (!channelRun && !deliveries.some(({ delivery }) => delivery.sender.kind === "routine")) return null;
+    if (!alreadyAsked && !this.#reportsFailure(turnId)) {
+      this.#questionedFailures.set(turnId, reason);
+      this.#noUpdateTurns.delete(turnId);
+      this.#quietChannelTurns.delete(turnId);
+      return "questioned";
+    }
     this.#reportedFailures.set(turnId, reason);
-    return true;
+    return "failed";
+  }
+
+  #reportsFailure(turnId: string): boolean {
+    return this.#reportedFailures.has(turnId) || this.#questionedFailures.has(turnId);
   }
 
   #quietRoutineTurn(
@@ -5007,8 +5043,11 @@ export class TurnLifecycle {
       const quietChannelRun = this.#quietChannelTurns.has(turnId);
       this.#quietEmptyAnswers.delete(turnId);
       this.#clearQuietEnd(turnId);
-      const reportedFailure = this.#reportedFailures.get(turnId);
+      const confirmedFailure = this.#reportedFailures.get(turnId);
       this.#reportedFailures.delete(turnId);
+      const questionedFailure = this.#questionedFailures.get(turnId);
+      this.#questionedFailures.delete(turnId);
+      if (questionedFailure !== undefined && status !== "completed") this.#hooks.routineRunFailed?.(turnId);
       if (running) {
         this.#keepTurnTiming(turnId, running);
         logger.info("A turn finished.", {
@@ -5551,6 +5590,22 @@ export class TurnLifecycle {
       const resultSent = (delivery: QueueDelivery) =>
         !this.#conversation.isExecutionThread(snapshot.threadId) &&
         this.#sendsResult(agentId, turnId, delivery, deliveries, answerText);
+      const withdrawsFailure =
+        (answerText !== undefined && !saysNothingNew(answerText)) ||
+        snapshot.messages.some(
+          (message) =>
+            message.turnId === turnId &&
+            message.author === "assistant" &&
+            message.status === "completed" &&
+            carriesMedia(message),
+        ) ||
+        (questionedFailure !== undefined &&
+          (deliveries.some(({ delivery }) => this.#hooks.channelDeliveredOrWaits(delivery.id)) ||
+            (running?.startedBackgroundWork === true && this.#waitingThreads.get(threadId)?.agentId === agentId) ||
+            this.#ownWorkDeliveredOrWaits(agentId, threadId, turnId, deliveries, snapshot.messages)));
+      const reportedFailure = confirmedFailure ?? (withdrawsFailure ? undefined : questionedFailure);
+      if (outcome === "completed" && confirmedFailure === undefined && reportedFailure !== undefined)
+        this.#hooks.routineRunFailed?.(turnId);
       const settles = outcome === "completed" && reportedFailure === undefined;
       if (routineRun && !settles) this.#hooks.forgetRoutineSource(threadId);
       const lateResult =
@@ -6265,6 +6320,7 @@ export class TurnLifecycle {
     this.#capacityNotices.delete(turnId);
     this.#retryNotices.delete(turnId);
     this.#reportedFailures.delete(turnId);
+    if (this.#questionedFailures.delete(turnId)) this.#hooks.routineRunFailed?.(turnId);
     this.#quietEmptyAnswers.delete(turnId);
     this.#clearQuietEnd(turnId);
     this.#markEnded(turnId);
