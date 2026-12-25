@@ -160,6 +160,7 @@ import {
   DISCONNECTED_GITHUB_CONNECTOR,
   type GitHubConnectorStatus,
   type RoutineModelChoice,
+  type ThreadModelChoice,
 } from "@openbot/contracts/ipc";
 import { mcpAccountUrl } from "@openbot/contracts/mcp-accounts";
 import { decodeMcpManagementState, MCP_LINK_CHECK_CAPABILITY } from "@openbot/contracts/openbot-mcp";
@@ -858,6 +859,7 @@ import {
   ROUTINE_END_TIMES_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-end-times-v1";
 import { ROUTINE_MODELS_CAPABILITY, ROUTINE_MODELS_ROUTES } from "@openbot/contracts/team-protocol/routine-models-v1";
+import { THREAD_MODELS_CAPABILITY, THREAD_MODELS_ROUTES } from "@openbot/contracts/team-protocol/thread-models-v1";
 import { decodeEventRoutineRuns } from "@openbot/contracts/ipc-events";
 import { ROUTINE_QUIET_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-quiet-runs-v1";
 import {
@@ -1019,6 +1021,11 @@ import {
   MESSAGING_STATUS_ROUTE,
 } from "@openbot/contracts/team-protocol/messaging-status-v1";
 import {
+  WHATSAPP_UNLINK_CAPABILITY,
+  WHATSAPP_UNLINK_CODECS,
+  WHATSAPP_UNLINK_ROUTES,
+} from "@openbot/contracts/team-protocol/whatsapp-unlink-v1";
+import {
   WHATSAPP_WORKING_MESSAGE_CAPABILITY,
   WHATSAPP_WORKING_MESSAGE_CODECS,
   WHATSAPP_WORKING_MESSAGE_ROUTES,
@@ -1042,6 +1049,7 @@ import { RoutineInputError } from "@openbot/team-client/routine-schedule";
 import { updateCustomProvider } from "@openbot/team-client/team-admin-requests";
 import { Deferred, Effect } from "effect";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { AgentSettingsRefused } from "../src/backend/agent/agent-settings-refused";
 import { OpenedChromeTabs, runClientBrowserTool, withClientTabs, withOpenedTabs } from "../src/backend/agent/client-browser-tools";
 import { runUserComputerTool } from "../src/backend/agent/client-computer-tools";
 import { compactsOnRequest } from "../src/backend/agent/context-compaction";
@@ -1548,6 +1556,7 @@ const OPENCODE_CATALOG = {
 const SPENT_WEEK = { usedPercent: 100, windowDurationMins: 10_080, resetsAt: 1_900_000_000 };
 
 const THREAD_LIMIT_START_TEXT = "A new topic";
+const THREAD_MODEL_START_TEXT = "Check the invoices on the small model";
 
 function installFailure(id: string): Error {
   if (id === "known") return new Error(sourceText("error.marketplace.differentListing"));
@@ -2037,6 +2046,28 @@ dashboardPages.bindRoutines(dashboardPageRoutines);
 const routineRecordTimes = { createdAt: "2026-11-01T08:00:00.000Z", updatedAt: "2026-11-01T08:00:00.000Z" };
 const mainChatRoutines = new Set(["routine-ada", "routine-hook", "routine-once"]);
 const routineModels = new Map<string, RoutineModelChoice>();
+let threadModel: ThreadModelChoice | null = null;
+
+function modelTask(agentId: string, model: ThreadModelChoice | undefined): AgentTask {
+  return {
+    id: "task-model",
+    agentId,
+    threadId: "thread-task-model",
+    origin: "user",
+    title: THREAD_MODEL_START_TEXT,
+    state: "queued",
+    outcome: null,
+    hold: null,
+    activeTurnId: null,
+    progress: null,
+    error: null,
+    queuedMessages: [],
+    createdAt: "2026-12-24T09:00:00.000Z",
+    updatedAt: "2026-12-24T09:00:00.000Z",
+    closedAt: null,
+    ...(model ? { model } : {}),
+  };
+}
 let routineRecords: OwnedRoutineRecord[] = [
   {
     id: "routine-ada",
@@ -3296,6 +3327,10 @@ const fakeAgentTasks: TeamApiAgentTasks = {
     };
   },
   startTask: (input, sender) => {
+    if (input.text === THREAD_MODEL_START_TEXT) {
+      record("startTask", input, sender);
+      return Effect.succeed(modelTask(input.agentId, input.model));
+    }
     if (input.text !== THREAD_LIMIT_START_TEXT) return unused("startTask")();
     record("startTask", input, sender);
     return Effect.fail(new AgentLifecycleFailed({ operation: "start task", cause: new AgentThreadLimitError() }));
@@ -3367,6 +3402,11 @@ const fakeAgentTasks: TeamApiAgentTasks = {
   },
   markTaskRead: unused("markTaskRead"),
   branchTask: unused("branchTask"),
+  setTaskModel: ({ taskId, model }) => {
+    if (taskId !== "task-model") throw new AgentSettingsRefused(sourceText("error.backend.threadNotFound"));
+    threadModel = model;
+    return model;
+  },
 };
 
 const mailbox: TeamApiMailbox = {
@@ -3735,7 +3775,8 @@ const whatsappMessaging: TeamApiConnectors["messaging"] = {
       };
     }),
   cancelWhatsAppLink: () => Effect.sync(() => record("whatsapp.cancelLink")),
-  disconnectWhatsAppNumber: (workspaceId) => Effect.sync(() => record("whatsapp.disconnect", workspaceId)),
+  disconnectWhatsAppNumber: (workspaceId, keepOrchestrator = false) =>
+    Effect.sync(() => record(keepOrchestrator ? "whatsapp.unlink" : "whatsapp.disconnect", workspaceId)),
   addWhatsAppOrchestrator: (input) =>
     Effect.sync(() => {
       record("whatsapp.addOrchestrator", input);
@@ -21924,6 +21965,25 @@ try {
         isDeepStrictEqual(callsOf("whatsapp.disconnect"), [[WHATSAPP_NUMBER]]),
       [summary(pause), summary(reconnect), summary(disconnect)],
     );
+    const unlinkInput = { json: { workspaceId: WHATSAPP_NUMBER }, protocol: TEAM_PROTOCOL_V10 };
+    const withUnlink = { ...unlinkInput, capabilities: [WHATSAPP_UNLINK_CAPABILITY] };
+    const unlinkUnsupported = await call("POST", WHATSAPP_UNLINK_ROUTES.unlink, { ...unlinkInput, token: adaToken });
+    const memberUnlink = await call("POST", WHATSAPP_UNLINK_ROUTES.unlink, { ...withUnlink, token: bobToken });
+    const refusedUnlinks = callsOf("whatsapp.unlink").length;
+    const unlink = await call("POST", WHATSAPP_UNLINK_ROUTES.unlink, { ...withUnlink, token: adaToken });
+    const unlinkCodec = WHATSAPP_UNLINK_CODECS.get(WHATSAPP_UNLINK_ROUTES.unlink);
+    assert(unlinkCodec, WHATSAPP_UNLINK_ROUTES.unlink);
+    unlinkCodec.response(unlink.status, unlink.body);
+    check(
+      "an admin unlinks a number and keeps the orchestrator; the released disconnect still deletes it (#10993)",
+      errorIs(unlinkUnsupported, 400, sourceText("error.team.connectorsUnsupported")) &&
+        errorIs(memberUnlink, 403, sourceText("error.team.adminRequired")) &&
+        refusedUnlinks === 0 &&
+        unlink.status === 200 &&
+        isDeepStrictEqual(callsOf("whatsapp.unlink"), [[WHATSAPP_NUMBER]]) &&
+        isDeepStrictEqual(callsOf("whatsapp.disconnect"), [[WHATSAPP_NUMBER]]),
+      [summary(unlinkUnsupported), summary(memberUnlink), summary(unlink)],
+    );
     const telegramLink = await call("POST", CONNECTORS_ROUTES.messagingConnect, {
       token: adaToken,
       json: { platform: "telegram", place: "direct" },
@@ -24715,6 +24775,78 @@ try {
       [summary(invalid), summary(gone), summary(missing)],
     );
     routineModels.clear();
+  }
+
+  {
+    const capabilities = [AGENT_HIDDEN_CAPABILITY, THREAD_MODELS_CAPABILITY];
+    const small = { provider: "codex", model: "gpt-6-luna", reasoningEffort: "low" } as const;
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const older = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    check(
+      "the host advertises thread-models-v1 to a protocol 10 peer and not to a protocol 9 peer",
+      list(field(compatibility.body, "capabilities")).includes(THREAD_MODELS_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(THREAD_MODELS_CAPABILITY),
+      [summary(compatibility), summary(older)],
+    );
+    const send = (path: string, token: string, json: object, peer = capabilities) =>
+      call("POST", path, { token, json, capabilities: peer });
+    const start = {
+      agentId: "agent-ada",
+      text: THREAD_MODEL_START_TEXT,
+      attachmentDraftIds: [],
+      model: small,
+      clientMessageId: "client-thread-model",
+    };
+    const set = { agentId: "agent-ada", taskId: "task-model", model: small };
+    const unsupported = await send(THREAD_MODELS_ROUTES.start, adaToken, start, [AGENT_HIDDEN_CAPABILITY]);
+    check(
+      "the thread model routes without the capability get 400 threadModelsUnsupported",
+      errorIs(unsupported, 400, sourceText("error.team.threadModelsUnsupported")),
+      summary(unsupported),
+    );
+    accessLevels = { revision: 313, everyone: { "agent-ada": "chat" }, roles: [] };
+    const startsBefore = callsOf("startTask").length;
+    const memberStart = await send(THREAD_MODELS_ROUTES.start, bobToken, start);
+    const memberSet = await send(THREAD_MODELS_ROUTES.set, bobToken, set);
+    const memberStarts = callsOf("startTask").length - startsBefore;
+    accessLevels = { revision: 314, everyone: {}, roles: [] };
+    check(
+      "a member who can only use the agent gets 403 on start and set, and no thread starts",
+      memberStart.status === 403 && memberSet.status === 403 && memberStarts === 0 && threadModel === null,
+      [summary(memberStart), summary(memberSet)],
+    );
+    const started = await send(THREAD_MODELS_ROUTES.start, adaToken, start);
+    check(
+      "an admin starts a thread on its own model, and the reply has that model",
+      started.status === 200 && isDeepStrictEqual(field(started.body, "model"), small),
+      summary(started),
+    );
+    const saved = await send(THREAD_MODELS_ROUTES.set, adaToken, set);
+    const savedModel = threadModel;
+    const cleared = await send(THREAD_MODELS_ROUTES.set, adaToken, { ...set, model: null });
+    check(
+      "an admin sets the model of a thread and clears it again",
+      isDeepStrictEqual(saved.body, { model: small }) &&
+        isDeepStrictEqual(savedModel, small) &&
+        isDeepStrictEqual(cleared.body, { model: null }) &&
+        threadModel === null,
+      [summary(saved), summary(cleared)],
+    );
+    const invalid = await send(THREAD_MODELS_ROUTES.set, adaToken, {
+      ...set,
+      model: { provider: "codex", model: "not a model" },
+    });
+    const withoutModel = await send(THREAD_MODELS_ROUTES.start, adaToken, { ...start, model: null });
+    const gone = await send(THREAD_MODELS_ROUTES.set, adaToken, { ...set, taskId: "task-none" });
+    const missing = await send(THREAD_MODELS_ROUTES.set, adaToken, { ...set, agentId: "agent-none" });
+    check(
+      "an invalid model and a start with no model get 400, an unknown thread gets 409 and an unknown agent gets 404",
+      invalid.status === 400 &&
+        withoutModel.status === 400 &&
+        errorIs(gone, 409, sourceText("error.backend.threadNotFound")) &&
+        errorIs(missing, 404, sourceText("error.team.agentNotFound")),
+      [summary(invalid), summary(withoutModel), summary(gone), summary(missing)],
+    );
   }
 
   {
@@ -27930,6 +28062,7 @@ try {
     );
     const limit = sourceText("error.backend.threadOpenLimitReached", { count: INPUT_LIMITS.agentTasks });
     const loggedBeforeLimit = logged.length;
+    const startsBeforeLimit = callsOf("startTask").length;
     const fullMove = await call("POST", AGENT_QUEUE_TASK_ROUTES.run, {
       token: bobToken,
       ...v9,
@@ -27958,7 +28091,7 @@ try {
         errorIs(fullStart, 409, limit) &&
         errorIs(fullFilesStart, 409, limit) &&
         errorIs(fullRestore, 409, limit) &&
-        callsOf("startTask").length === 2 &&
+        callsOf("startTask").length === startsBeforeLimit + 2 &&
         callsOf("reopenTask").length === 1 &&
         logged.slice(loggedBeforeLimit).every((line) => !line.includes("Team API request failed")),
       [summary(fullMove), summary(fullStart), summary(fullFilesStart), summary(fullRestore)],
@@ -28646,6 +28779,36 @@ try {
         field(notNaming.body, "tasks", 1, "id") === "task-idle" &&
         field(notNaming.body, "tasks", 1, "naming") === undefined,
       [summary(naming), summary(notNaming)],
+    );
+    const listWith = (model: DynamicRecord) => {
+      const listed = isDynamicRecord(naming.body) ? naming.body : {};
+      const tasks = Array.isArray(listed.tasks) ? listed.tasks : [];
+      return { ...listed, tasks: tasks.map((task, index) => (index === 0 && isDynamicRecord(task) ? { ...task, model } : task)) };
+    };
+    const threadModels = [
+      { provider: "codex", model: "gpt-next", reasoningEffort: "low" },
+      { provider: "provider-of-tomorrow", model: "model-of-tomorrow" },
+      { provider: "codex", model: "gpt-next", reasoningEffort: "effort-of-tomorrow" },
+    ].map((model) => {
+      const listed = listWith(model);
+      const event = agentTasksEvent({ type: "agent-tasks-changed", snapshot: listed });
+      const response = teamSideRouteCodec(AGENT_TASKS_ROUTES.list)?.response(AGENT_TASKS_ROUTES.list, 200, listed);
+      return {
+        event: event?.type === "agent-tasks-changed" ? event.snapshot.tasks.map((task) => task.model ?? null) : null,
+        response: [field(response, "tasks", 0, "model") ?? null, field(response, "tasks", 1, "id")],
+      };
+    });
+    check(
+      "a thread list with a model from a newer provider or effort still opens, and that thread shows no own model",
+      isDeepStrictEqual(threadModels, [
+        {
+          event: [{ provider: "codex", model: "gpt-next", reasoningEffort: "low" }, null],
+          response: [{ provider: "codex", model: "gpt-next", reasoningEffort: "low" }, "task-idle"],
+        },
+        { event: [null, null], response: [null, "task-idle"] },
+        { event: [null, null], response: [null, "task-idle"] },
+      ]),
+      threadModels,
     );
   }
 

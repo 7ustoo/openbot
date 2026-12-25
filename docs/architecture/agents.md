@@ -385,6 +385,26 @@ Clients read and set the choice through the `routineModels` IPC group. A joined 
 `routine-models-v1`. An instance transfer keeps the choice, without the account, when the new server
 offers the model.
 
+## Thread models
+
+A thread can have its own model (#20060): provider, model, account and reasoning effort. The table
+`agent_thread_models` (migration 90) holds one row for each thread with an explicit choice. A thread with
+no row follows its agent. A choice in a thread does not change the agent, its main chat or its other
+threads. `ThreadModels` (`src/backend/agent/thread-models.ts`) owns the table. It shares `LaneModels`
+(`src/backend/agent/lane-models.ts`) with `RoutineModels`, so [Routine models](#routine-models) also says
+how a thread's run resolves its model, waits at a limit, uses a backup and handles a removed account.
+
+A person makes the choice when the thread starts or later. An agent makes it with the optional
+model parameters of `openbot.start_task`. Follow-ups and restarts keep the choice. A routine's thread
+refuses a choice, because the routine owns its model.
+
+Clients read the choice in `model` of the agent task and set it through `agent.setTaskModel`. A joined
+host uses the routes of `thread-models-v1`, which need the `manage` permission, and sends `model` only
+to a peer that has the capability. The desktop and the web client show the choice in the chat header, or
+in the message box when the thread is open beside the chat. A new thread that continues another thread
+gets its choice. An instance transfer keeps the choice, without the account. When the new server does not
+offer the model, the import gives a warning and the thread follows its agent.
+
 ## Routine end times
 
 A temporary routine, such as a follow-up that waits for a reply or an event, has an end time (#34476).
@@ -1161,6 +1181,11 @@ names the agent whose flows changed.
 - A link belongs to one routine and applies only to runs that started after it. An agent with several
   inputs waits for all of them and gets them in one message. An agent whose inputs all failed is
   skipped, so a failure never leaves a flow waiting.
+- A step can end its turn before its report: it asked a teammate, or its Claude background work, or that
+  of the teammate, still runs. The report then comes in a later turn. An agent with a link to a next agent therefore waits for
+  these turns, for one hour at most (`AgentService.routineLaterTurns`), and hands on the answers of all
+  its turns, oldest first. The wait stays in memory: after a restart, Claude background work has ended,
+  so the flow hands on the answers that it has. A run with no next agent does not wait.
 - In a quiet run, a step can have a result for the next agent and nothing for the user. The prompt of a
   step with a next agent says so, and the agent gives that result to `routine_no_update` in
   `forNextAgent`. The chat stays quiet, and the flow hands the text on

@@ -318,6 +318,7 @@ export interface AgentThreadViewProps {
   onRespondApproval: (decision: "accept" | "decline") => Promise<boolean>;
   media?: MediaApprovalControls | undefined;
   approvalCard?: ((approval: AgentApproval) => JSX.Element | undefined) | undefined;
+  modelPicker?: JSX.Element | undefined;
   context?: ContextUsageView | undefined;
   onCompactContext?: (() => Promise<void>) | undefined;
   waitsForAnswer?: boolean | undefined;
@@ -1410,6 +1411,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                   label={activityLabel()}
                   detail={task().progress}
                   steps={props.activeSteps}
+                  stepProvider={task().model?.provider}
                   latestStepInChat={props.latestStepInChat}
                   stepsOpenByDefault={props.stepsOpenByDefault}
                   plain={plainActivity()}
@@ -1631,6 +1633,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               onSideQuestion={props.onSideQuestion}
             />
             <div class="composer-primary-actions">
+              {props.modelPicker}
               <Show when={props.task?.id} keyed>
                 {(_taskId) => (
                   <Show when={props.context}>

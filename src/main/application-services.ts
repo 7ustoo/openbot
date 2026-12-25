@@ -2998,6 +2998,7 @@ export async function createApplicationServices({
       ...(certificateEnvironment.SSL_CERT_FILE ? { systemCertificatesFile: certificateEnvironment.SSL_CERT_FILE } : {}),
       runtimeDirectory: join(app.getPath("userData"), "runtimes", "yt-dlp"),
       target: runtimeTarget(process.platform, process.arch),
+      server: Boolean(hostedServer || serverModeEnvironment || localServerChild),
       transcribe: (audio) => {
         if (voiceServer.dictates()) return voiceServer.transcribe(audio, voice.getSettings().language);
         return voice.getModelStatus().pipe(
@@ -3541,6 +3542,7 @@ export async function createApplicationServices({
         const found = lookupDelivery(deliveryId);
         return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
       },
+      laterTurns: (deliveryId) => service.routineLaterTurns(deliveryId),
       turnAnswer: (agentId, turnId) => flowRoutineStore.answerToHandOn(agentId, turnId),
       runAnswer: (agentId, deliveryId) =>
         routineRunAnswer(mailbox.getDelivery(deliveryId), (turnId) => flowRoutineStore.answerToHandOn(agentId, turnId)),

@@ -29,6 +29,7 @@ import type {
   RoutineFields,
   ServerSummary,
   TeamPresenceSnapshot,
+  ThreadModelChoice,
   TurnRetryWait,
   UpdateAgentAdminSettingsInput,
   UpdateAgentInput,
@@ -389,6 +390,7 @@ export interface ConversationThreads {
   newerMessages: AgentThreadOlderMessages | undefined;
   approval: AgentApproval | undefined;
   acceptsFiles: boolean;
+  model?: ConversationThreadModel | undefined;
   acceptsReplies: boolean;
   onSend: (text: string, attachmentDraftIds: string[], replyToMessageId?: string | null) => Promise<boolean>;
   onStop: () => void;
@@ -408,6 +410,11 @@ export interface ConversationThreads {
   onOpenRoutineRun: (routineId: string, messageId: string) => Promise<boolean>;
   focusMessage: { taskId: string; messageId: string; nonce: number } | null;
   onOpenMessage: (taskId: string | null, messageId: string) => Promise<boolean>;
+}
+
+export interface ConversationThreadModel {
+  value: ThreadModelChoice | null;
+  onChange?: ((value: ThreadModelChoice | null) => void) | undefined;
 }
 
 interface ThreadQueueActions {
@@ -447,6 +454,7 @@ export interface SideThread {
   newerMessages: AgentThreadOlderMessages | undefined;
   focusMessage: { messageId: string; nonce: number } | undefined;
   approval: AgentApproval | undefined;
+  model?: ConversationThreadModel | undefined;
   onSend: (text: string, attachmentDraftIds: string[], replyToMessageId?: string | null) => Promise<boolean>;
   onSpeak?: ((text: string) => Promise<string | null>) | undefined;
   onStop: () => void;

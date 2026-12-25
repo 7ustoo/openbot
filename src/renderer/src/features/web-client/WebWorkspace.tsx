@@ -285,6 +285,7 @@ import {
   createCreditsStore,
   createCreditsSummary,
   createRailCreditMove,
+  creditServerPictures,
   creditsRailMenu,
   serverCreditPayment,
 } from "@openbot/ui/features/credits/credits-store";
@@ -431,6 +432,7 @@ import {
   takeChatLinkRequest,
 } from "../chat-links/chat-link-requests";
 import { createConnectorRegistry, createConnectorSet } from "../connectors/connector-registry";
+import { globalSearchConnectors } from "../connectors/global-search-connectors";
 import { hostMessagingApi } from "../connectors/host-messaging-port";
 import { hostWhatsAppAgentPort, hostWhatsAppPort } from "../connectors/whatsapp-connector";
 import { Conversation, createConversationController } from "../conversation/Conversation";
@@ -955,6 +957,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       };
     }),
   );
+  const creditPictures = creditServerPictures(servers, () => null);
   const server = createMemo(() => servers().find((item) => item.active));
   createEffect(
     () => ({ accountId: props.accountId, activeId: server()?.id, active: pendingSendServer(server()) }),
@@ -2190,7 +2193,12 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     return () => openCredits(serverCreditPayment(creditsSummary.state(), server()?.id ?? null).serverId);
   }
   function creditsMenu(): CreditsMenu {
-    return { state: creditsSummary.state(), onOpen: openCredits, onRefresh: creditsSummary.refresh };
+    return {
+      state: creditsSummary.state(),
+      serverPictures: creditPictures,
+      onOpen: openCredits,
+      onRefresh: creditsSummary.refresh,
+    };
   }
   const wrapped = createWrappedController({
     serverId: () => server()?.id,
@@ -3783,6 +3791,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     const compactContext = compactTaskContext();
     return conversationThreads({
       canChat: canChatWithAgent(agent.id),
+      canManage: deletesAnyAgentMessage(agent.id),
       agent: { id: agent.id, updatedAt: agent.updatedAt ?? agent.time },
       tasks: current.tasks,
       tabs: current.tabs,
@@ -4430,6 +4439,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                         credits={move().credits}
                         server={move().server}
                         direction={move().direction}
+                        serverPictures={creditPictures}
                         onChange={(state) => creditsSummary.adopt(state)}
                         onClose={creditMove.close}
                       />
@@ -4565,6 +4575,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                             <BuyCreditsPage
                               store={credits}
                               initialServerId={request.serverId}
+                              serverPictures={creditPictures}
                               headerFrame="window"
                               billingDetails={billingCalls}
                               models={creditModels()}
@@ -5442,6 +5453,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       <>
                         <CreditsSection
                           store={credits}
+                          serverPictures={creditPictures}
                           onBuy={(serverId) => {
                             setBillingOpen(false);
                             openCredits(serverId);
@@ -5471,6 +5483,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     routines={searchRoutines()}
                     routinesLoading={searchRoutinesLoading()}
                     onSelectRoutine={selectSearchRoutine}
+                    actions={globalSearchConnectors(connectors, t, (appId) =>
+                      openSuggestedApp({ appId, connect: false }),
+                    )}
                     onOpenChange={searchVisibility.setOpen}
                     onSelectAgent={(id) => {
                       setMobilePane("conversation");
