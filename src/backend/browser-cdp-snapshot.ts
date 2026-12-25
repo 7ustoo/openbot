@@ -126,7 +126,94 @@ function skipHiddenSubtrees(rule: HiddenSubtreeRule): string {
 }
 
 const SKIP_HIDDEN_SUBTREES = skipHiddenSubtrees("strict");
-const OPEN_MODAL_TEST = `((node.localName === 'dialog' && node.matches(':modal')) || String(node.getAttribute('aria-modal')).toLowerCase() === 'true')`;
+const OPEN_MODAL_TEST = `((node.localName === 'dialog' && node.matches(':modal')) || String(node.getAttribute('aria-modal')).toLowerCase() === 'true' || ['dialog', 'alertdialog'].includes((node.getAttribute('role') || '').trim().split(' ')[0].toLowerCase()))`;
+
+const SHOWN_CONTENT_RULES = `
+  const composedParent = node => node.parentElement ?? (node.getRootNode() instanceof ShadowRoot ? node.getRootNode().host : null);
+  const isInside = (node, container) => {
+    for (let element = node; element; element = composedParent(element)) if (element === container) return true;
+    return false;
+  };
+  const hiddenRoot = node => {
+    let root = null;
+    for (let element = node; element; element = composedParent(element)) {
+      if (String(element.getAttribute('aria-hidden')).toLowerCase() === 'true' || element.hasAttribute('inert')) root = element;
+    }
+    return root;
+  };
+  const overlap = (first, second) => ({
+    left: Math.max(first.left, second.left),
+    top: Math.max(first.top, second.top),
+    right: Math.min(first.right, second.right),
+    bottom: Math.min(first.bottom, second.bottom),
+  });
+  const isEmpty = box => box.right - box.left <= 1 || box.bottom - box.top <= 1;
+  const canScrollTo = (box, scroller, left, top) => {
+    const spareWidth = scroller.scrollWidth - scroller.clientWidth;
+    const start = getComputedStyle(scroller).direction === 'rtl' ? -spareWidth : 0;
+    const x = box.left - left + scroller.scrollLeft;
+    const y = box.top - top + scroller.scrollTop;
+    return x + box.right - box.left > start && x < start + scroller.scrollWidth &&
+      y + box.bottom - box.top > 0 && y < scroller.scrollHeight;
+  };
+  const isLayer = (element, view) => {
+    if (!['fixed', 'absolute'].includes(view.getComputedStyle(element).position)) return false;
+    const box = overlap(element.getBoundingClientRect(), { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
+    return !isEmpty(box) && (box.right - box.left) * (box.bottom - box.top) >= view.innerWidth * view.innerHeight / 2;
+  };
+  const isUnderLayer = (node, hit, view) => {
+    for (let element = hit; element && !isInside(node, element); element = composedParent(element)) if (isLayer(element, view)) return true;
+    return false;
+  };
+  const pointsOf = box => [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]]
+    .map(([x, y]) => [box.left + (box.right - box.left) * x, box.top + (box.bottom - box.top) * y]);
+  const isBoxShown = (node, rect, isText, root) => {
+    const document = node.ownerDocument;
+    const view = document.defaultView;
+    if (!view || !view.innerWidth || !view.innerHeight) return true;
+    let box = rect;
+    let target = node;
+    let position = isText ? 'static' : view.getComputedStyle(node).position;
+    if (isEmpty(box)) return false;
+    for (let element = isText ? node : composedParent(node); element && element !== document.body && element !== document.documentElement; element = composedParent(element)) {
+      if (position === 'fixed') break;
+      const style = view.getComputedStyle(element);
+      if (position === 'absolute' && style.position === 'static') continue;
+      if (style.overflowX !== 'visible' && style.display !== 'inline' && style.display !== 'contents') {
+        const frame = element.getBoundingClientRect();
+        const clipped = overlap(box, frame);
+        const scrolls = [style.overflowX, style.overflowY].some(value => value === 'auto' || value === 'scroll');
+        if (!isEmpty(clipped)) box = clipped;
+        else if (scrolls && canScrollTo(box, element, frame.left, frame.top)) {
+          box = frame;
+          target = element;
+        } else return false;
+        if (isEmpty(box)) return false;
+      }
+      position = style.position;
+    }
+    const inView = overlap(box, { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
+    if (!isEmpty(inView)) {
+      return pointsOf(inView).some(([x, y]) => {
+        const hit = target.getRootNode().elementFromPoint(x, y);
+        return !hit || isInside(target, hit) || (isInside(hit, root) && !isUnderLayer(target, hit, view));
+      });
+    }
+    const page = document.scrollingElement ?? document.documentElement;
+    if (position === 'fixed' || !canScrollTo(box, page, 0, 0)) return false;
+    return pointsOf({ left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight }).some(([x, y]) => {
+      const hit = document.elementFromPoint(x, y);
+      return !hit || !isUnderLayer(node, hit, view);
+    });
+  };
+  const isShown = (node, rects, isText) => {
+    const root = hiddenRoot(node);
+    return !root || [...rects].slice(0, 5).some(rect => isBoxShown(node, rect, isText, root));
+  };`;
+
+function shownContentRules(checksHiddenContent: boolean): string {
+  return checksHiddenContent ? SHOWN_CONTENT_RULES : "const isShown = () => true;";
+}
 
 export const ELEMENT_TEXT_EXPRESSION = String.raw`String(hiddenInputUse(this) ? [...(this.labels ?? [])].map(label => label.innerText ?? label.textContent ?? '').join(' ') || (this.type === 'file' ? '' : this.name) : this.innerText ?? this.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 500)`;
 
@@ -483,11 +570,12 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
         let hasVisualSurface = document.contentType.startsWith('image/');
         let hasFrame = false;
         let hasOpenModal = false;
+        ${shownContentRules(pass === "visible")}
         const visibleRects = node => {
           const range = node.ownerDocument.createRange();
           range.selectNodeContents(node);
           const rects = [...range.getClientRects()];
-          return rects.length > 0 ? rects : null;
+          return rects.length > 0 && isShown(node.parentElement, rects, true) ? rects : null;
         };
         while (roots.length && scanned < maxNodes) {
           const root = roots.shift();
@@ -528,7 +616,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
             if (tag === 'canvas' || tag === 'video') hasVisualSurface = true;
             if (tag === 'iframe' || tag === 'frame') {
               hasFrame = true;
-              try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+              try { if (node.contentDocument && isShown(node, node.getClientRects(), false)) roots.push(node.contentDocument); } catch {}
             }
             if (node.shadowRoot) roots.push(node.shadowRoot);
           }
@@ -625,10 +713,12 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
           let combined = '';
           let chars = 0;
           let scanned = 0;
+          ${shownContentRules(rule === "drawn-visible")}
           const isVisibleText = node => {
             const range = node.ownerDocument.createRange();
             range.selectNodeContents(node);
-            return range.getClientRects().length > 0;
+            const rects = range.getClientRects();
+            return rects.length > 0 && isShown(node.parentElement, rects, true);
           };
           while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && chars < ${MAX_SCANNED_TEXT}) {
             if (performance.now() >= scanDeadline) return { matched: false, expired: true };
@@ -655,7 +745,7 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
               }
               if (node.nodeType !== 1) continue;
               if ((node.localName === 'iframe' || node.localName === 'frame')) {
-                try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+                try { if (node.contentDocument && isShown(node, node.getClientRects(), false)) roots.push(node.contentDocument); } catch {}
               }
               if (node.shadowRoot) roots.push(node.shadowRoot);
             }
@@ -1213,9 +1303,10 @@ function actionableNodesExpression(limit: number, pass: SnapshotPassKind, listSe
       const height = view?.innerHeight ?? 0;
       return [...node.getClientRects()].some(rect => rect.bottom > 0 && rect.right > 0 && rect.top < height && rect.left < width);
     };
+    ${shownContentRules(pass === "visible")}
     const isCandidate = node => {
       if (node.nodeType !== 1) return false;
-      return ${CONTROL_TEST};
+      return ${CONTROL_TEST} && isShown(node, node.getClientRects(), false);
     };
     ${elementRules(element)}
     const limit = ${Math.max(0, limit)};
@@ -1229,7 +1320,7 @@ function actionableNodesExpression(limit: number, pass: SnapshotPassKind, listSe
         scanned++;
         if (node.shadowRoot) roots.push(node.shadowRoot);
         if (node.localName === 'iframe' || node.localName === 'frame') {
-          try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+          try { if (node.contentDocument && isShown(node, node.getClientRects(), false)) roots.push(node.contentDocument); } catch {}
         }
         if (!isCandidate(node)) continue;
         if (isInView(node)) inView.push(node);

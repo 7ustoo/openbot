@@ -23,8 +23,18 @@ const PAGES: Record<string, string> = {
   header: `<header><p>Acme scheduling</p></header>${hidden(CONTENT)}`,
   "open-dialog": `${hidden(`${CONTENT}<button style="opacity:0">Hidden menu</button>`)}<dialog open>Cookies keep you signed in</dialog>`,
   upload: `${hidden(CONTENT)}${TITLE}<label for="file">Resume</label><input id="file" type="file" style="opacity:0">`,
+  "below-fold": `<main aria-hidden="true"><div style="height:3000px"></div>${CONTENT}</main>${TITLE}`,
+  scroller: `<main aria-hidden="true" style="height:200px;overflow:auto"><div style="height:900px"></div>${CONTENT}</main>${TITLE}`,
+  card: `<main aria-hidden="true"><div style="position:relative;height:200px"><div style="position:absolute;inset:0"></div>${DETAILS}<button id="calendar" onclick="window.clicks = 1" style="position:relative">${BUTTON}</button></div></main>${TITLE}`,
   inert: `<main inert>${CONTENT}</main>${TITLE}`,
   modal: `${hidden(CONTENT)}<div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff">Processing</div>`,
+  "dialog-role": `${hidden(CONTENT)}<div style="position:fixed;inset:0;background:#000c"></div><div role="dialog" style="position:fixed;left:40%;top:40%;background:#fff">Processing your payment</div>`,
+  "small-dialog": `${hidden(CONTENT)}<div role="alertdialog" style="position:fixed;right:0;bottom:0">Processing your payment</div>`,
+  splash: `${hidden(CONTENT)}<div style="position:fixed;inset:0;background:#fff">Loading</div>`,
+  "splash-inside": `${TITLE}<main aria-hidden="true">${CONTENT}<div style="position:fixed;inset:0;background:#fff">Loading</div></main>`,
+  "splash-below-fold": `<main aria-hidden="true"><div style="height:3000px"></div>${CONTENT}</main><div style="position:fixed;inset:0;background:#fff">Loading</div>`,
+  "off-screen": `<div aria-hidden="true" style="position:absolute;left:-3000px">${CONTENT}</div>${TITLE}`,
+  "zero-height": `<div aria-hidden="true" style="height:0;overflow:hidden">${CONTENT}</div>${TITLE}`,
   "aria-modal-dialog": `${hidden(CONTENT)}${TITLE}<dialog open aria-modal="true">Sign in to continue</dialog>`,
   overlay: `${hidden(CONTENT)}${TITLE}<div role="dialog" aria-hidden="true" style="position:fixed;left:0;right:0;bottom:0;height:120px;background:#eee"><button>Cancel</button></div>`,
   frame: `${hidden(CONTENT)}${TITLE}<iframe srcdoc="<button>Chat with us</button>"></iframe>`,
@@ -36,8 +46,22 @@ const PAGES: Record<string, string> = {
   only: hidden(CONTENT),
   code: '<p>Enter the code from your authenticator app</p><input aria-label="Code" aria-hidden="true">',
 };
-const READ_PAGES = ["title", "header", "open-dialog", "upload"];
-const KEPT_OUT = ["modal", "aria-modal-dialog", "overlay", "frame", "cross-origin-frame", "controls"];
+const READ_PAGES = ["title", "header", "open-dialog", "upload", "below-fold", "scroller", "card"];
+const KEPT_OUT = [
+  "modal",
+  "dialog-role",
+  "small-dialog",
+  "splash",
+  "splash-inside",
+  "splash-below-fold",
+  "off-screen",
+  "zero-height",
+  "aria-modal-dialog",
+  "overlay",
+  "frame",
+  "cross-origin-frame",
+  "controls",
+];
 
 const snapshotSchema = z.object({
   revision: z.number(),
@@ -89,15 +113,24 @@ export async function runHiddenPageScenario(browser: BrowserHost, origin: string
       assert.equal(await page.clicks(), 1);
     });
   }
-  for (const name of KEPT_OUT) {
-    await withPage(name, async (page) => {
-      const { elements } = await page.read();
+  const keepOut = (name: string) =>
+    withPage(name, async (page) => {
+      const { text, elements } = await page.read();
+      assert(!text.includes(TEXT), `The snapshot reads the background of the ${name} page.`);
       assert(!elements.some((element) => element.name === BUTTON), `The ${name} page lists its background.`);
       assert(!(await page.waitForText()).success, `wait_for read the background of the ${name} page.`);
+      assert(!(await page.waitForButton()).success, `wait_for found a background control of the ${name} page.`);
       assert(!(await page.clickButton()).success, `A click reached the background of the ${name} page.`);
       assert.equal(await page.clicks(), 0);
     });
-  }
+  const waiting = [...KEPT_OUT];
+  const keepNextOut = async (): Promise<void> => {
+    const name = waiting.shift();
+    if (!name) return;
+    await keepOut(name);
+    await keepNextOut();
+  };
+  await Promise.all(Array.from({ length: 4 }, keepNextOut));
   await withPage("many-controls", async (page) => {
     const clicked = await page.clickButton();
     assert(!clicked.success, "A click chose the first of two buttons when the scan was not complete.");
@@ -186,6 +219,7 @@ function hiddenPage(browser: BrowserHost, tabId: string, contents: WebContents) 
       return { kind: "ref", ref: element.ref, revision };
     },
     waitForText: () => call("wait_for", { text: TEXT, timeoutMs: 1_000 }),
+    waitForButton: () => call("wait_for", { target: { kind: "role", role: "button", name: BUTTON }, timeoutMs: 1_000 }),
     clickButton: () => call("click", { target: { kind: "role", role: "button", name: BUTTON } }),
     clicks: async (): Promise<unknown> => contents.executeJavaScript("window.clicks ?? 0", true),
   };
