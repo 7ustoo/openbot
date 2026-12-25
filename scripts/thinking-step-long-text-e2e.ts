@@ -121,7 +121,12 @@ interface FailureCounts {
   mark: number | undefined;
 }
 
-function failureCounts(failedSteps: number, failedSubagents: number, activeTurnId: string | null): FailureCounts {
+function failureCounts(
+  failedSteps: number,
+  failedSubagents: number,
+  activeTurnId: string | null,
+  answered = true,
+): FailureCounts {
   return createRoot((dispose) => {
     try {
       const turnId = "failed-steps";
@@ -160,14 +165,14 @@ function failureCounts(failedSteps: number, failedSubagents: number, activeTurnI
             error: null,
           })),
         },
-        { ...row, id: "answer", kind: "text", body: "The slides are uploaded." },
       ];
+      if (answered) messages.push({ ...row, id: "answer", kind: "text", body: "The slides are uploaded." });
       const facts = createTurnSteps({
         messages: () => messages,
         lines: () => undefined,
         activeTurnId: () => activeTurnId,
         answerShown: () => true,
-      }).factsAbove("answer");
+      }).factsAbove(answered ? "answer" : "progress");
       return { menu: facts?.failed, mark: facts?.failedMark };
     } finally {
       dispose();
@@ -297,6 +302,7 @@ try {
     failedSubagent: failureCounts(0, 1, null),
     recoveredStepsAndFailedSubagent: failureCounts(3, 1, null),
     runningTurn: failureCounts(3, 0, "failed-steps"),
+    endedWithNoAnswer: failureCounts(3, 0, null, false),
     noFailure: failureCounts(0, 0, null),
   };
   assert.deepEqual(report.failures, {
@@ -304,6 +310,7 @@ try {
     failedSubagent: { menu: 1, mark: 1 },
     recoveredStepsAndFailedSubagent: { menu: 4, mark: 1 },
     runningTurn: { menu: 3, mark: 3 },
+    endedWithNoAnswer: { menu: 3, mark: 3 },
     noFailure: { menu: 0, mark: 0 },
   });
   report.passed = true;
