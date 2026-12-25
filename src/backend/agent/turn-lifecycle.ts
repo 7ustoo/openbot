@@ -40,7 +40,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, redactText } from "@openbot/logging";
+import { createOpenBotLogger, redactText, UNSCANNED_TEXT } from "@openbot/logging";
 import { type CauseCode, classifyFailure, isCauseCode, isForbiddenReply } from "@openbot/telemetry";
 import { classifyUserError, userErrorMessage } from "@openbot/user-errors";
 import { Cause, Deferred, Effect, Exit, Option, Result, Schedule, Schema, Scope } from "effect";
@@ -640,8 +640,6 @@ const STREAMING_DELTA_METHODS: ReadonlySet<string> = new Set([
 export function isStreamingDelta(method: string): boolean {
   return STREAMING_DELTA_METHODS.has(method);
 }
-
-const UNSCANNED_TEXT = "[redacted-unscanned]";
 
 function toolResults(outcomes: ReadonlyMap<string, ToolOutcome>): ReadonlyMap<string, string> {
   return new Map([...outcomes].flatMap(([id, { result }]) => (result ? [[id, result] as const] : [])));
