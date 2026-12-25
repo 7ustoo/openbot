@@ -11247,10 +11247,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     let read = 0;
     const endsLookup = (message: ConversationMessage) => {
       read += 1;
+      const joinedOtherTurn = message.steered === true && message.turnId !== message.id;
       return (
         read > PLAN_LOOKUP_MESSAGES ||
         message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
-        (message.steered !== true && (message.itemType === AGENT_EXCHANGE_ITEM_TYPE || message.author === "user"))
+        (!joinedOtherTurn && (message.itemType === AGENT_EXCHANGE_ITEM_TYPE || message.author === "user"))
       );
     };
     const latest = this.#store.database.findLastConversationMessage(agentId, threadId, endsLookup);
