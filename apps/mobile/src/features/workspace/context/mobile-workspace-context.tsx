@@ -2475,6 +2475,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         return;
       }
       const readsQuestionList = hasCapability(serverCapabilities.current, serverId, PENDING_PROMPTS_CAPABILITY);
+      const isTaskThread = taskThreadCheck(queryClient, queryScope, serverId);
       const ownEvent = withoutTaskTurns(queryClient, queryScope, serverId, event);
       const chatEvent =
         ownEvent?.type === "conversation" &&
@@ -2484,7 +2485,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       questionListReads.receive(serverId, event, chatEvent, liveState.get().activityByServer[serverId] ?? {});
       if (chatEvent) {
         const activityEvent = readsQuestionList
-          ? withKnownQuestions(chatEvent, liveState.get().threadWaitsByServer[serverId] ?? [])
+          ? withKnownQuestions(chatEvent, liveState.get().threadWaitsByServer[serverId] ?? [], isTaskThread)
           : chatEvent;
         liveState.update("activityByServer", (current) => {
           const previous = current[serverId] ?? {};
@@ -2513,12 +2514,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       });
       liveState.update("threadWaitsByServer", (current) => {
         const previous = current[serverId] ?? [];
-        const next = reduceThreadWaits(
-          previous,
-          event,
-          taskThreadCheck(queryClient, queryScope, serverId),
-          readsQuestionList,
-        );
+        const next = reduceThreadWaits(previous, event, isTaskThread, readsQuestionList);
         return next === previous ? current : { ...current, [serverId]: next };
       });
       if (event.type === "turn-progress" || event.type === "agent-task-step") {

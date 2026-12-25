@@ -76,6 +76,7 @@ export class QuestionListReads {
 export function withKnownQuestions<Event extends AgentEvent | TeamRealtimeEvent>(
   event: Event,
   waits: readonly MobileThreadWait[],
+  isTaskThread: IsTaskThread,
 ): Event {
   if (event.type !== "runtime-snapshot" || event.snapshot.attentionComplete) return event;
   const { snapshot } = event;
@@ -84,6 +85,7 @@ export function withKnownQuestions<Event extends AgentEvent | TeamRealtimeEvent>
     return reason === "question" &&
       questions &&
       !wait.task &&
+      !isTaskThread(agentId, threadId) &&
       !snapshot.pendingPrompts.some((prompt) => isSameQuestion(prompt, wait))
       ? [{ requestId, agentId, threadId, turnId, questions }]
       : [];
