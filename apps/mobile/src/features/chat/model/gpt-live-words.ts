@@ -161,7 +161,7 @@ export function createSpokenWords({
   function closeLine(): void {
     if (!openLine) return;
     const text = openLine.text.trim();
-    lines.push({ ...openLine, text, heardBefore: heard });
+    lines.push({ ...openLine, text });
     heard = withLine(heard, text);
     openLine = null;
   }
@@ -178,7 +178,7 @@ export function createSpokenWords({
       openLine = {
         text: event.final ? event.text : (openLine?.text ?? "") + event.text,
         request: openLine?.request ?? "none",
-        heardBefore: heard,
+        heardBefore: openLine?.heardBefore ?? heard,
       };
       if (event.final) {
         closeLine();

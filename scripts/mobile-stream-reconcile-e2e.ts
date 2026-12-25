@@ -979,10 +979,18 @@ function liveCallKeepsUnsentWords() {
   chatty.tracker.requestStarted();
   chatty.showsInChat("Four.");
   chatty.ends();
+  const overlapped = liveCall();
+  overlapped.says("I need a table", false);
+  for (const detail of details) overlapped.voiceSays(detail);
+  overlapped.says("I need a table on Monday.");
+  overlapped.says("Four.");
+  overlapped.tracker.requestStarted();
+  overlapped.showsInChat("Four.");
+  overlapped.ends();
   check(
     "live voice: a line that is over the limits of the host is kept",
-    [limited, chatty].every(({ kept }) => kept.join("|") === "I need a table on Monday."),
-    { limited: limited.kept, chatty: chatty.kept },
+    [limited, chatty, overlapped].every(({ kept }) => kept.join("|") === "I need a table on Monday."),
+    { limited: limited.kept, chatty: chatty.kept, overlapped: overlapped.kept },
   );
 
   const typed = liveCall();
