@@ -547,9 +547,11 @@ export function createTurnSteps(deps: {
       if (!turn) return undefined;
       const failedSteps = turn.stored?.steps.filter((step) => step.failed === true).length ?? 0;
       const failedSubagents = turn.ran.filter(({ subagent }) => subagent.status === "failed").length;
+      const failed = failedSteps + failedSubagents;
       return {
         durationMs: turn.turnEnd - turn.turnStart,
-        failed: failedSteps + failedSubagents,
+        failed,
+        failedMark: turnId === deps.activeTurnId() ? failed : failedSubagents,
         closesTurn: closesTurn(messageId, turnId),
       };
     },
