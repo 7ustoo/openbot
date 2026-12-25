@@ -541,7 +541,7 @@ function addRepositoryCreationHint(result: Awaited<ReturnType<Client["callTool"]
 
 function changedRepositoryName(tool: string, args: CallToolRequest["params"]["arguments"]): string | null {
   const name = tool === "create_repository" ? args?.name : tool === "fork_repository" ? args?.repo : null;
-  return isString(name) ? name : null;
+  return isString(name) ? name.replace(/[^\w.-]+/gu, "-") : null;
 }
 
 function errorTexts(result: Awaited<ReturnType<Client["callTool"]>>): string[] {
