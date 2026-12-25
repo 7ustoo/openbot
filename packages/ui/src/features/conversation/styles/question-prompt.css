@@ -208,6 +208,7 @@
 .question-prompt-option-preview {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   padding-inline-start: var(--ui-card-indent);
   padding-block-end: var(--openbot-space-1-5);
