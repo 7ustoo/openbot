@@ -40,6 +40,21 @@ const DISABLED_VALUE_LEAD = `${DISABLED_CONTROL_FACTS} If it looks usable, do no
 
 const DISABLED_HINT = "Do what the message says before the driver message.";
 
+const INCOMPLETE_TYPING_CODE = "type_text_incomplete";
+const NO_TYPING_PROGRESS =
+  /type_text incomplete: delivered 0 of (\d+) character\(s\)([^;\n]*); retry only the remaining suffix/u;
+const RESEND_HINT =
+  "Only the first 0 characters landed. Read the field to confirm, then type only the missing rest; do not resend it all.";
+const LIST_WINDOWS_TOOL = "list_windows";
+const HIDDEN_WINDOW_TYPING_RULE =
+  "Do not type or set this text again while its window is not on the screen. The text can be there already, and an empty read of a hidden window proves nothing. If the window cannot be made visible, tell the user to look at it.";
+const UNCONFIRMED_TYPING_HINT =
+  "Call list_windows to see if the window is on the screen, before you type anything again. Do what the message says.";
+const UNCONFIRMED_TYPING_FACTS =
+  "but the field did not show the text in time. The text can still arrive late, and it can then be there twice. A window that is hidden or on another Space can read as empty until it is visible, so an empty read of a hidden window proves nothing. Do not type the text again now.";
+const VISIBLE_WINDOW_STEPS =
+  "If its is_on_screen is true, do not bring it to the front: call get_window_state without since. If it is false, call bring_to_front with the same pid and window_id, then get_window_state without since. The field of a visible window can be slow: if the text is not there, call get_window_state one more time, after the result of the first call. Type only what two new reads of the visible window, both made after this answer, show as missing. A read from before you typed does not count. Do not type again if the window is not in the list, if it does not become visible, or if you may not bring it to the front: tell the user that the text can be there already, and that the window must be visible to check it.";
+
 const REPEATED_TEXT_MIN_CHARS = 256;
 const BINARY_TEXT_MIN_CHARS = 1_024;
 const BASE64_TEXT = /^[A-Za-z0-9+/]+={0,2}$/u;
@@ -51,6 +66,7 @@ export function rewriteCallAnswer(parsed: DynamicRecord, tool?: string): string 
     withUnconfirmedPress(parsed.result, tool) ??
     withBrowserSetupHint(parsed.result) ??
     withDisabledControlLead(parsed.result, tool) ??
+    withUnconfirmedTyping(parsed.result) ??
     withClickSentLead(parsed.result) ??
     withCoveredWindowLead(parsed.result);
   const copied = withStructuredText(changed ?? parsed.result) ?? changed;
@@ -173,6 +189,63 @@ function withDisabledHint<T>(value: T): T | DynamicRecord {
   if (!isDynamicRecord(value) || value.code !== DISABLED_CODE) return value;
   const { next_call: _driverCall, ...rest } = value;
   return { ...rest, hint: DISABLED_HINT };
+}
+
+function withUnconfirmedTyping(result: unknown): DynamicRecord | null {
+  if (!isDynamicRecord(result) || !isDynamicRecord(result.structuredContent)) return null;
+  const { structuredContent: structured } = result;
+  const steps = Array.isArray(structured.steps) ? structured.steps : [];
+  const unconfirmed = [structured, ...steps].find(isUnconfirmedTyping);
+  if (!unconfirmed) return null;
+  const corrected = withDriverText(result, (text) => unconfirmedTypingText(text, typedWindow(unconfirmed)));
+  if (!corrected) return null;
+  const reported = steps.length > 0 ? { steps: steps.map(withUnconfirmedTypingReport) } : {};
+  return { ...corrected, structuredContent: { ...withUnconfirmedTypingReport(structured), ...reported } };
+}
+
+function isUnconfirmedTyping(value: unknown): value is DynamicRecord {
+  if (!isDynamicRecord(value) || value.code !== INCOMPLETE_TYPING_CODE) return false;
+  return value.delivered_chars === 0 || (typeof value.message === "string" && NO_TYPING_PROGRESS.test(value.message));
+}
+
+function typedWindow({ next_call: driverCall }: DynamicRecord): DynamicRecord | null {
+  return isDynamicRecord(driverCall) && isDynamicRecord(driverCall.arguments) ? driverCall.arguments : null;
+}
+
+function withUnconfirmedTypingReport<T>(value: T): T | DynamicRecord {
+  if (!isUnconfirmedTyping(value)) return value;
+  const { delivered_chars: _count, retry_from_character: _offset, next_call: _driverCall, message, ...rest } = value;
+  const window = typedWindow(value);
+  const said = typeof message === "string" ? { message: unconfirmedTypingText(message, window) ?? message } : {};
+  return {
+    ...rest,
+    ...said,
+    ...windowListCall(window),
+    code: UNCONFIRMED_CODE,
+    effect: "unverifiable",
+    retryable: false,
+    hint: UNCONFIRMED_TYPING_HINT,
+  };
+}
+
+function windowListCall(window: DynamicRecord | null): DynamicRecord {
+  if (typeof window?.pid !== "number") return {};
+  const session = typeof window.session === "string" ? { session: window.session } : {};
+  return { next_call: { tool: LIST_WINDOWS_TOOL, arguments: { pid: window.pid, ...session } } };
+}
+
+function unconfirmedTypingText(driverText: string, window: DynamicRecord | null): string | null {
+  if (!NO_TYPING_PROGRESS.test(driverText)) return null;
+  const target =
+    typeof window?.window_id === "number" ? `window_id ${window.window_id}` : "the window that you typed in";
+  const corrected = driverText
+    .replace(
+      NO_TYPING_PROGRESS,
+      (_sentence, requested: string, route: string) =>
+        `type_text sent the keys for ${requested} character(s)${route}, ${UNCONFIRMED_TYPING_FACTS} First call list_windows with the same pid and find ${target}. ${VISIBLE_WINDOW_STEPS}`,
+    )
+    .replace(RESEND_HINT, () => UNCONFIRMED_TYPING_HINT);
+  return `${HIDDEN_WINDOW_TYPING_RULE}\n${corrected}`;
 }
 
 function afterLead(lead: string, driverText: string): string {
