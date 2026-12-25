@@ -315,6 +315,10 @@ export const messages = {
     "OpenCode가 실행 중인 컴퓨터에서 자체 로컬 서비스에 연결하지 못해요. 방화벽, 보안 앱, 프록시 또는 VPN 앱이 막고 있을 수 있어요. 해당 앱에서 OpenCode를 허용한 뒤 다시 시도해 주세요.",
   "error.provider.opencodeRateLimited":
     "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 몇 분 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 약 {minutes}분 후에 다시 요청을 받아요. 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "모델 제공자가 속도 제한 때문에 요청을 거부했어요. 약 {hours}시간 후에 다시 요청을 받아요. 기다리거나 다른 모델을 선택한 후 다시 시도해 주세요.\n{detail}",
   "error.provider.opencodeBilling":
     "모델 제공자가 계정 결제 문제 때문에 요청을 거부했어요. 기다려도 해결되지 않아요. 제공자 계정에 결제 수단이나 잔액을 추가하거나 다른 모델을 선택하세요.\n{detail}",
   "error.provider.opencodeInvalidUpload":

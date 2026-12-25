@@ -312,6 +312,10 @@ export const messages = {
     "OpenCode nie może połączyć się z własną usługą lokalną na komputerze, na którym działa. Może to blokować zapora, aplikacja zabezpieczająca albo aplikacja proxy lub VPN. Zezwól na OpenCode w tej aplikacji, a potem spróbuj ponownie.",
   "error.provider.opencodeRateLimited":
     "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Zaczekaj kilka minut lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Znowu przyjmie żądania za około {minutes} min. Zaczekaj lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "Dostawca modelu odrzucił żądanie z powodu limitu zapytań. Znowu przyjmie żądania za około {hours} godz. Zaczekaj lub wybierz inny model, a potem spróbuj ponownie.\n{detail}",
   "error.provider.opencodeBilling":
     "Dostawca modelu odrzucił żądanie z powodu rozliczeń konta. Czekanie tego nie naprawi. Dodaj metodę płatności lub środki na koncie dostawcy albo wybierz inny model.\n{detail}",
   "error.provider.opencodeInvalidUpload":

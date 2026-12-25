@@ -319,6 +319,10 @@ export const messages = {
     "OpenCode tidak dapat terhubung ke layanan lokalnya sendiri di komputer yang menjalankannya. Firewall, aplikasi keamanan, atau aplikasi proksi atau VPN dapat memblokirnya. Izinkan OpenCode di aplikasi tersebut, lalu coba lagi.",
   "error.provider.opencodeRateLimited":
     "Penyedia model menolak permintaan karena batas laju permintaan tercapai. Tunggu beberapa menit atau pilih model lain, lalu coba lagi.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "Penyedia model menolak permintaan karena batas laju permintaan tercapai. Penyedia menerima permintaan lagi dalam sekitar {minutes} menit. Tunggu atau pilih model lain, lalu coba lagi.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "Penyedia model menolak permintaan karena batas laju permintaan tercapai. Penyedia menerima permintaan lagi dalam sekitar {hours} jam. Tunggu atau pilih model lain, lalu coba lagi.\n{detail}",
   "error.provider.opencodeBilling":
     "Penyedia model menolak permintaan karena masalah tagihan akun. Menunggu tidak akan mengatasinya. Tambahkan metode pembayaran atau dana ke akun penyedia, atau pilih model lain.\n{detail}",
   "error.provider.opencodeInvalidUpload":
