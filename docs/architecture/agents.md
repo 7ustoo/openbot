@@ -219,6 +219,13 @@ the relayed result (`MailboxStore.hasSentResultFor`), so both decide the same. T
 request and a reply from a later turn do not count. The import also reads the stored file and question
 messages of the turn, because the provider history does not hold them. A reply to a message of the
 agent can hold the result that the user asked for, so it is never quiet.
+A teammate result that comes after the agent already answered in the same chat
+(`#resultsAfterAnswer`, #19898) is the exception: it ends quiet after a `routine_no_update` call. Text
+that the agent writes in that turn becomes quiet answers too, because the tool told it that the turn
+ends without a message (#35580). A file, an image or a question keeps the turn shown. So does an
+answer that the turn wrote before its first `routine_no_update` call, such as the answer to an earlier
+result steered into the same turn, and a message that was steered into the turn
+(`steeredIntoOtherWork`), because the text can be its answer: the turn then ends as it did before #35580.
 
 A quiet turn can start background work, such as a background command or subagent. When it ends while
 no turn runs, Claude starts a turn of its own to answer it, and no delivery started that turn. The
