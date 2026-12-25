@@ -126,4 +126,13 @@ export const messages = {
     "“{title}” pano sayfasında (sayfa kimliği {id}) bu seçimlerin ve yorumların söylediğini yap. Sonra sonucu göstermek için sayfayı yeniden yaz:\n\n{notes}",
   "dashboard.doc.prompt.request": "Sayfanın tamamı hakkında: {request}",
   "dashboard.error.load": "Pano sayfası yüklenemedi.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Yenile",
+  "dashboard.missionControl.openExternal": "Tarayıcıda aç",
+  "dashboard.missionControl.editUrl": "URL’yi düzenle",
+  "dashboard.missionControl.url": "Adres",
+  "dashboard.missionControl.empty": "Burada göstermek için bir site adresi ayarlayın.",
+  "dashboard.missionControl.invalid": "Bir http veya https adresi girin.",
+  "dashboard.missionControl.fallback": "Bu pencere siteyi gömemez. Tarayıcıda açın.",
+  "dashboard.missionControl.open": "Mission Control’u aç",
 } as const satisfies PartialTranslation<typeof source>;

@@ -127,4 +127,13 @@ export const messages = {
     "ダッシュボードのページ「{title}」(ページ ID {id})で、次の選択とコメントのとおりに作業してください。その後、結果がわかるようにページを書き直してください:\n\n{notes}",
   "dashboard.doc.prompt.request": "ページ全体について: {request}",
   "dashboard.error.load": "ダッシュボードのページを読み込めませんでした。",
+  "dashboard.missionControl.title": "ミッションコントロール",
+  "dashboard.missionControl.reload": "再読み込み",
+  "dashboard.missionControl.openExternal": "ブラウザで開く",
+  "dashboard.missionControl.editUrl": "URLを編集",
+  "dashboard.missionControl.url": "アドレス",
+  "dashboard.missionControl.empty": "ここに表示するサイトのアドレスを設定してください。",
+  "dashboard.missionControl.invalid": "http または https のアドレスを入力してください。",
+  "dashboard.missionControl.fallback": "このウィンドウではサイトを埋め込めません。ブラウザで開いてください。",
+  "dashboard.missionControl.open": "ミッションコントロールを開く",
 } as const satisfies PartialTranslation<typeof source>;

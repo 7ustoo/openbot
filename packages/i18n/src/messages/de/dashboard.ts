@@ -130,4 +130,13 @@ export const messages = {
     "Erledige auf der Dashboard-Seite „{title}“ (Seiten-ID {id}), was diese Auswahlen und Kommentare sagen. Schreibe die Seite dann neu, um das Ergebnis zu zeigen:\n\n{notes}",
   "dashboard.doc.prompt.request": "Zur ganzen Seite: {request}",
   "dashboard.error.load": "Die Dashboard-Seite konnte nicht geladen werden.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Neu laden",
+  "dashboard.missionControl.openExternal": "Im Browser öffnen",
+  "dashboard.missionControl.editUrl": "URL bearbeiten",
+  "dashboard.missionControl.url": "Adresse",
+  "dashboard.missionControl.empty": "Lege eine Website-Adresse fest, um sie hier zu zeigen.",
+  "dashboard.missionControl.invalid": "Gib eine http- oder https-Adresse ein.",
+  "dashboard.missionControl.fallback": "Dieses Fenster kann die Website nicht einbetten. Öffne sie im Browser.",
+  "dashboard.missionControl.open": "Mission Control öffnen",
 } as const satisfies PartialTranslation<typeof source>;

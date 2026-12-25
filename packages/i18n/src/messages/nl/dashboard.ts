@@ -127,4 +127,13 @@ export const messages = {
     "Doe op de dashboardpagina ‘{title}’ (pagina-ID {id}) wat deze keuzes en opmerkingen zeggen. Schrijf de pagina daarna opnieuw om het resultaat te tonen:\n\n{notes}",
   "dashboard.doc.prompt.request": "Over de hele pagina: {request}",
   "dashboard.error.load": "De dashboardpagina kon niet worden geladen.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Herladen",
+  "dashboard.missionControl.openExternal": "Openen in browser",
+  "dashboard.missionControl.editUrl": "URL bewerken",
+  "dashboard.missionControl.url": "Adres",
+  "dashboard.missionControl.empty": "Stel een websiteadres in om het hier te tonen.",
+  "dashboard.missionControl.invalid": "Voer een http- of https-adres in.",
+  "dashboard.missionControl.fallback": "Dit venster kan de website niet insluiten. Open hem in de browser.",
+  "dashboard.missionControl.open": "Mission Control openen",
 } as const satisfies PartialTranslation<typeof source>;

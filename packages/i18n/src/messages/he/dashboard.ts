@@ -124,4 +124,13 @@ export const messages = {
     "בדף „{title}” בלוח המחוונים (מזהה דף {id}), בצע את מה שהבחירות והתגובות האלה אומרות. אחר כך כתוב את הדף מחדש כדי להציג את התוצאה:\n\n{notes}",
   "dashboard.doc.prompt.request": "לגבי הדף כולו: {request}",
   "dashboard.error.load": "לא ניתן לטעון את דף לוח הבקרה.",
+  "dashboard.missionControl.title": "מרכז הבקרה",
+  "dashboard.missionControl.reload": "רענון",
+  "dashboard.missionControl.openExternal": "פתיחה בדפדפן",
+  "dashboard.missionControl.editUrl": "עריכת כתובת",
+  "dashboard.missionControl.url": "כתובת",
+  "dashboard.missionControl.empty": "הגדירו כתובת אתר כדי להציג אותה כאן.",
+  "dashboard.missionControl.invalid": "הזינו כתובת http או https.",
+  "dashboard.missionControl.fallback": "החלון הזה לא יכול להטמיע את האתר. פתחו אותו בדפדפן.",
+  "dashboard.missionControl.open": "פתיחת מרכז הבקרה",
 } as const satisfies PartialTranslation<typeof source>;

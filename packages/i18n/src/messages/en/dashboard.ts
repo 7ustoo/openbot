@@ -124,4 +124,13 @@ export const messages = defineMessages("dashboard", {
     "On the Dashboard page “{title}” (page ID {id}), do what these choices and comments say. Then write the page again to show the result:\n\n{notes}",
   "dashboard.doc.prompt.request": "About the whole page: {request}",
   "dashboard.error.load": "The Dashboard page could not load.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Reload",
+  "dashboard.missionControl.openExternal": "Open in browser",
+  "dashboard.missionControl.editUrl": "Edit URL",
+  "dashboard.missionControl.url": "Address",
+  "dashboard.missionControl.empty": "Set a website address to show it here.",
+  "dashboard.missionControl.invalid": "Enter an http or https address.",
+  "dashboard.missionControl.fallback": "This window cannot embed the website. Open it in your browser.",
+  "dashboard.missionControl.open": "Open Mission Control",
 });

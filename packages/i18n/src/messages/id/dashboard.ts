@@ -127,4 +127,13 @@ export const messages = {
     "Di halaman Dasbor “{title}” (ID halaman {id}), ikuti pilihan dan komentar berikut. Lalu tulis ulang halaman untuk menampilkan hasilnya:\n\n{notes}",
   "dashboard.doc.prompt.request": "Tentang seluruh halaman: {request}",
   "dashboard.error.load": "Halaman Dasbor gagal dimuat.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Muat ulang",
+  "dashboard.missionControl.openExternal": "Buka di browser",
+  "dashboard.missionControl.editUrl": "Edit URL",
+  "dashboard.missionControl.url": "Alamat",
+  "dashboard.missionControl.empty": "Tetapkan alamat situs untuk menampilkannya di sini.",
+  "dashboard.missionControl.invalid": "Masukkan alamat http atau https.",
+  "dashboard.missionControl.fallback": "Jendela ini tidak dapat menyematkan situs. Buka di browser.",
+  "dashboard.missionControl.open": "Buka Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

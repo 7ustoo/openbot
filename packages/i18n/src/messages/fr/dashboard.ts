@@ -129,4 +129,13 @@ export const messages = {
     "Sur la page du tableau de bord « {title} » (ID de page {id}), fais ce que disent ces choix et commentaires. Puis réécris la page pour montrer le résultat :\n\n{notes}",
   "dashboard.doc.prompt.request": "Sur toute la page : {request}",
   "dashboard.error.load": "Impossible de charger la page du tableau de bord.",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "Recharger",
+  "dashboard.missionControl.openExternal": "Ouvrir dans le navigateur",
+  "dashboard.missionControl.editUrl": "Modifier l’URL",
+  "dashboard.missionControl.url": "Adresse",
+  "dashboard.missionControl.empty": "Définissez une adresse de site pour l’afficher ici.",
+  "dashboard.missionControl.invalid": "Saisissez une adresse http ou https.",
+  "dashboard.missionControl.fallback": "Cette fenêtre ne peut pas intégrer le site. Ouvrez-le dans le navigateur.",
+  "dashboard.missionControl.open": "Ouvrir Mission Control",
 } as const satisfies PartialTranslation<typeof source>;

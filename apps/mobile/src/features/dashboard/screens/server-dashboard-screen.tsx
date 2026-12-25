@@ -5,6 +5,7 @@ import {
   dashboardPageSections,
 } from "@openbot/contracts/dashboard-page-document";
 import { agentAccessRank, type DashboardCard, type DashboardPageSummary } from "@openbot/contracts/ipc";
+import { DASHBOARD_MISSION_CONTROL_VIEW } from "@openbot/contracts/mission-control";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
@@ -21,9 +22,11 @@ import { DashboardPageActions } from "@/features/dashboard/components/dashboard-
 import { DashboardPageMeta } from "@/features/dashboard/components/dashboard-page-meta";
 import { DashboardPageParts, type PartView } from "@/features/dashboard/components/dashboard-page-parts";
 import { DashboardPageTabs } from "@/features/dashboard/components/dashboard-page-tabs";
+import { MissionControlPanel } from "@/features/dashboard/components/mission-control-panel";
 import { useDashboardPageDraft } from "@/features/dashboard/model/dashboard-page-draft";
 import { DASHBOARD_PAGE_PARSER } from "@/features/dashboard/model/dashboard-page-parser";
 import { selectDashboardView, useDashboardView } from "@/features/dashboard/model/dashboard-selection";
+import { selectMissionControl, useMissionControlOpen } from "@/features/dashboard/model/mission-control-store";
 import { useAgentModelName } from "@/features/dashboard/model/use-agent-model-name";
 import { useDashboard } from "@/features/dashboard/model/use-dashboard";
 import { useDashboardPageMenu } from "@/features/dashboard/model/use-dashboard-page-menu";
@@ -109,6 +112,7 @@ function ServerDashboard({ serverId }: { serverId: string }) {
   const { server, online, supported, query, remove, move, askUpdate, canRefresh, refreshCard } = useDashboard(serverId);
   const { supported: pagesSupported, query: list } = useDashboardPageList(serverId);
   const selected = useDashboardView(serverId);
+  const missionOpen = useMissionControlOpen((state) => state.open);
   const agents = useMobileWorkspaceSelector((workspace) => workspace.agents);
   const access = useAgentAccessLevels(serverId);
   const unavailable = useServerUnavailableCause(serverId, (checks) => checks.canUseDashboard(serverId), "member");
@@ -243,6 +247,11 @@ function ServerDashboard({ serverId }: { serverId: string }) {
     (view: string) => {
       setHighlighted(null);
       setCommentingPage(null);
+      if (view === DASHBOARD_MISSION_CONTROL_VIEW) {
+        selectMissionControl(true);
+        return;
+      }
+      selectMissionControl(false);
       selectDashboardView(serverId, view);
     },
     [serverId],
@@ -293,13 +302,23 @@ function ServerDashboard({ serverId }: { serverId: string }) {
     <DashboardPageTabs
       pages={pages}
       mainPageId={mainPageId}
-      activeView={activePageId ?? DASHBOARD_CARDS_VIEW}
+      activeView={missionOpen ? DASHBOARD_MISSION_CONTROL_VIEW : (activePageId ?? DASHBOARD_CARDS_VIEW)}
       showCards={cards.length > 0}
       onSelect={selectView}
     />
   ) : null;
   const listFailed = showsContent && list.isFetched && list.data === undefined;
   const onRefresh = supported && online && query.data ? refresh : null;
+
+  if (showsContent && missionOpen)
+    return (
+      <DashboardPageLinkContext value={openLinkedPage}>
+        <View className="flex-1">
+          {tabs}
+          <MissionControlPanel />
+        </View>
+      </DashboardPageLinkContext>
+    );
 
   if (!showsContent || activePageId === null)
     return (

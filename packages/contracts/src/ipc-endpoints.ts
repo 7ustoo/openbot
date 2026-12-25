@@ -906,6 +906,7 @@ import type {
 } from "./license";
 import type { MarketplaceListingLink } from "./marketplace-links";
 import type { McpInstallRequest } from "./mcp-install-links";
+import type { MissionControlBounds, MissionControlShowInput, MissionControlState } from "./mission-control";
 import type { AccountSession, MobileConnectedDevice, MobileConnectLink, MobileConnectTicket } from "./mobile-connect";
 import type { McpManagementInput, McpManagementState } from "./openbot-mcp";
 import type { AcceptedOwnerTransfer, OwnerTransfer } from "./owner-transfer";
@@ -2666,6 +2667,15 @@ export const IPC_ENDPOINTS = {
     disconnect: request<string, void>()("remote-desktop:disconnect"),
     event: event<RemoteDesktopSession[]>()("remote-desktop:event"),
   },
+
+  missionControl: {
+    show: request<MissionControlShowInput, void>()("mission-control:show"),
+    hide: request<undefined, void>()("mission-control:hide"),
+    setBounds: request<MissionControlBounds, void>()("mission-control:set-bounds"),
+    navigate: request<string, void>()("mission-control:navigate"),
+    reload: request<undefined, void>()("mission-control:reload"),
+    state: event<MissionControlState>()("mission-control:state"),
+  },
 } as const;
 
 export type IpcEndpoints = typeof IPC_ENDPOINTS;
@@ -2746,6 +2756,7 @@ export const IPC_GROUP_PATHS = {
   host: "host",
   events: "events",
   remoteDesktop: "remoteDesktop",
+  missionControl: "missionControl",
 } as const satisfies { readonly [Group in keyof IpcEndpoints]: string | null };
 
 export type IpcGroupName = keyof IpcEndpoints;

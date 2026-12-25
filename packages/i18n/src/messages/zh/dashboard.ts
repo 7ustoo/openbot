@@ -123,4 +123,13 @@ export const messages = {
     "在仪表板页面“{title}”（页面 ID {id}）上，按照这些选择和评论完成工作。然后重写页面以显示结果：\n\n{notes}",
   "dashboard.doc.prompt.request": "关于整个页面：{request}",
   "dashboard.error.load": "无法加载仪表盘页面。",
+  "dashboard.missionControl.title": "任务控制台",
+  "dashboard.missionControl.reload": "重新加载",
+  "dashboard.missionControl.openExternal": "在浏览器中打开",
+  "dashboard.missionControl.editUrl": "编辑网址",
+  "dashboard.missionControl.url": "地址",
+  "dashboard.missionControl.empty": "设置网站地址后即可在此显示。",
+  "dashboard.missionControl.invalid": "请输入 http 或 https 地址。",
+  "dashboard.missionControl.fallback": "此窗口无法嵌入该网站。请在浏览器中打开。",
+  "dashboard.missionControl.open": "打开任务控制台",
 } as const satisfies PartialTranslation<typeof source>;

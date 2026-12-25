@@ -5,9 +5,13 @@ import { AGENT_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-
 import { DASHBOARD_REFRESH_CAPABILITY } from "@openbot/contracts/team-protocol/dashboard-v1";
 import { classifyFailure } from "@openbot/telemetry";
 import type { ComposerAgent } from "@openbot/ui/data";
-import { type DashboardModelPicker, DashboardView } from "@openbot/ui/features/dashboard/DashboardView";
+import {
+  type DashboardMissionControl,
+  type DashboardModelPicker,
+  DashboardView,
+} from "@openbot/ui/features/dashboard/DashboardView";
 import { currentText } from "@openbot/ui/text";
-import { createEffect, Show, untrack } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
 import { appPort } from "../../app-port";
 import { useNavigation } from "../../navigation";
@@ -27,6 +31,13 @@ import { type DashboardPort, dashboardPort } from "./dashboard-port";
 import { dashboardUpdatePrompt } from "./dashboard-prompt";
 import { createDashboardStore } from "./dashboard-store";
 import { createDashboardTabs } from "./dashboard-tabs-store";
+import {
+  bindMissionControlNativeSlot,
+  missionControlNativeAvailable,
+  navigateMissionControl,
+  reloadMissionControl,
+} from "./mission-control-embed";
+import { createMissionControlStore } from "./mission-control-store";
 
 export function DashboardScreen(props: {
   serverId: string;
@@ -71,15 +82,52 @@ export function DashboardScreen(props: {
   const pagesLoaded = () => props.pagesEnabled !== true || pages.listed();
   const hasCards = () => !store.ready() || store.cards().length > 0;
   const activePage = () => activeDashboardPageId(pages.pages(), hasCards(), pages.selected(), pages.mainPageId());
+  const mission = createMissionControlStore(() => props.serverId);
+  const [frameKey, setFrameKey] = createSignal(0);
+  const nativeEmbed = missionControlNativeAvailable();
+  const bindNativeSlot = nativeEmbed
+    ? bindMissionControlNativeSlot({
+        url: mission.url,
+        open: mission.open,
+        onUrl: mission.setCurrentUrl,
+      })
+    : undefined;
+  const missionControl = (): DashboardMissionControl => ({
+    url: mission.url(),
+    embed: nativeEmbed ? "native" : "iframe",
+    currentUrl: mission.currentUrl(),
+    frameKey: `${mission.url() ?? ""}:${frameKey()}`,
+    onSaveUrl: (url) => {
+      mission.saveUrl(url);
+      if (url !== null) navigateMissionControl(url);
+    },
+    onReload: () => {
+      if (nativeEmbed) reloadMissionControl();
+      else setFrameKey((value) => value + 1);
+    },
+    onOpenExternal: () => {
+      const url = mission.url();
+      if (url) props.onOpenLink(url);
+    },
+    onNativeSlot: bindNativeSlot,
+  });
   const tabs = createDashboardTabs({
     serverId: () => props.serverId,
-    activeView: () => activePage() ?? DASHBOARD_CARDS_VIEW,
+    activeView: () => (mission.open() ? mission.view : (activePage() ?? DASHBOARD_CARDS_VIEW)),
     knownViews: () => {
-      if (!pages.listed() || !store.ready()) return [];
+      if (!pages.listed() || !store.ready()) return [mission.view];
       const views = pages.pages().map((page) => page.id);
-      return hasCards() || views.length === 0 ? [...views, DASHBOARD_CARDS_VIEW] : views;
+      const base = hasCards() || views.length === 0 ? [...views, DASHBOARD_CARDS_VIEW] : views;
+      return [...base, mission.view];
     },
-    select: pages.select,
+    select: (view) => {
+      if (view === mission.view) {
+        mission.select(true);
+        return;
+      }
+      mission.select(false);
+      pages.select(view);
+    },
   });
   const openLink = (url: string) => {
     const chatLink = parseChatLinkUrl(url);
@@ -112,7 +160,10 @@ export function DashboardScreen(props: {
         mainPageId={pages.mainPageId()}
         page={pages.page()}
         pageSource={pageSource()}
-        onSelectPage={pages.select}
+        onSelectPage={(view) => {
+          mission.select(false);
+          pages.select(view);
+        }}
         onSendPageRequest={(page, text) => pages.send(page.agentId, text)}
         onRemovePage={pages.remove}
         onMakeMainPage={pages.setMain}
@@ -126,6 +177,9 @@ export function DashboardScreen(props: {
         onOpenAgentChat={props.onOpenAgentChat}
         modelPicker={(agentId) => (access(agentId) === "manage" ? props.modelPicker?.(agentId) : undefined)}
         tabs={tabs}
+        missionControl={missionControl()}
+        missionControlOpen={mission.open()}
+        onSelectMissionControl={() => mission.select(true)}
       />
     </div>
   );

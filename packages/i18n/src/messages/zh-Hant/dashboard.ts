@@ -124,4 +124,13 @@ export const messages = {
     "在儀表板頁面「{title}」（頁面 ID {id}）上，按照這些選擇和評論完成工作。然後重寫頁面以顯示結果：\n\n{notes}",
   "dashboard.doc.prompt.request": "關於整個頁面：{request}",
   "dashboard.error.load": "無法載入儀表盤頁面。",
+  "dashboard.missionControl.title": "任務控制台",
+  "dashboard.missionControl.reload": "重新載入",
+  "dashboard.missionControl.openExternal": "在瀏覽器中開啟",
+  "dashboard.missionControl.editUrl": "編輯網址",
+  "dashboard.missionControl.url": "地址",
+  "dashboard.missionControl.empty": "設定網站地址後即可在此顯示。",
+  "dashboard.missionControl.invalid": "請輸入 http 或 https 地址。",
+  "dashboard.missionControl.fallback": "此視窗無法嵌入該網站。請在瀏覽器中開啟。",
+  "dashboard.missionControl.open": "開啟任務控制台",
 } as const satisfies PartialTranslation<typeof source>;

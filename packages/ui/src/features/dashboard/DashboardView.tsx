@@ -20,6 +20,7 @@ import {
   dashboardTrendReading,
   dashboardTrendValue,
 } from "@openbot/contracts/ipc";
+import { DASHBOARD_MISSION_CONTROL_VIEW } from "@openbot/contracts/mission-control";
 import type { AppTextKey } from "@openbot/i18n";
 import {
   AppWindow,
@@ -67,8 +68,9 @@ import {
 } from "./DashboardPageDocument";
 import { type DashboardPageTabs, DashboardTabs } from "./DashboardTabs";
 import { createClock, relativeTime } from "./dashboard-time";
+import { type DashboardMissionControl, MissionControlPanel } from "./MissionControlPanel";
 
-export type { DashboardModelPicker, DashboardPageTabs };
+export type { DashboardMissionControl, DashboardModelPicker, DashboardPageTabs };
 
 export type DashboardViewProps = Readonly<{
   cards: readonly DashboardCard[];
@@ -105,6 +107,9 @@ export type DashboardViewProps = Readonly<{
   onOpenAgentChat?: ((agentId: string) => void) | undefined;
   modelPicker?: ((agentId: string) => DashboardModelPicker | undefined) | undefined;
   tabs?: DashboardPageTabs | undefined;
+  missionControl?: DashboardMissionControl | undefined;
+  missionControlOpen?: boolean | undefined;
+  onSelectMissionControl?: (() => void) | undefined;
   class?: string | undefined;
 }>;
 
@@ -1135,6 +1140,8 @@ export function DashboardView(props: DashboardViewProps) {
   });
   const mainPageId = () => props.mainPageId ?? null;
   const activePage = () => activeDashboardPageId(pages(), hasCards(), props.selectedPageId ?? null, mainPageId());
+  const missionOpen = () => props.missionControl !== undefined && props.missionControlOpen === true;
+  const showTabs = () => pages().length > 0 || props.missionControl !== undefined;
   const [actionsMount, setActionsMount] = createSignal<HTMLElement>();
   const shownPage = () => {
     const page = props.page;
@@ -1143,17 +1150,21 @@ export function DashboardView(props: DashboardViewProps) {
   return (
     <section class={pageClass()} aria-label={t("dashboard.page.title")}>
       <PageHeader title={t("dashboard.page.title")} frame="window" class="dashboard-header">
-        <Show when={settled() && pages().length === 0 && cardsTitle()}>
+        <Show when={settled() && !showTabs() && cardsTitle()}>
           {(count) => <span class="dashboard-title-count">{count()}</span>}
         </Show>
-        <Show when={settled() && pages().length > 0}>
+        <Show when={settled() && showTabs()}>
           <DashboardTabs
             pages={pages()}
             mainPageId={mainPageId()}
-            activeView={activePage() ?? DASHBOARD_CARDS_VIEW}
+            activeView={missionOpen() ? DASHBOARD_MISSION_CONTROL_VIEW : (activePage() ?? DASHBOARD_CARDS_VIEW)}
             cardsTitle={cardsTitle()}
+            missionControl={props.missionControl !== undefined}
             control={props.tabs}
-            onSelect={(view) => props.onSelectPage?.(view)}
+            onSelect={(view) => {
+              if (view === DASHBOARD_MISSION_CONTROL_VIEW) props.onSelectMissionControl?.();
+              else props.onSelectPage?.(view);
+            }}
           />
         </Show>
         <div class="dashboard-header-actions" ref={setActionsMount} />
@@ -1175,20 +1186,32 @@ export function DashboardView(props: DashboardViewProps) {
         </Show>
         <Show when={settled() && !props.onRetryPages}>
           <Show
-            when={activePage() === null}
+            when={missionOpen() && props.missionControl}
             fallback={
-              <Show when={activePage()} keyed>
-                {(id) => (
-                  <Show when={shownPage()?.id === id && shownPage()}>
-                    {(page) => (
-                      <DashboardPageArea {...props} draftFor={draftFor} page={page()} actionsMount={actionsMount()} />
+              <Show
+                when={activePage() === null}
+                fallback={
+                  <Show when={activePage()} keyed>
+                    {(id) => (
+                      <Show when={shownPage()?.id === id && shownPage()}>
+                        {(page) => (
+                          <DashboardPageArea
+                            {...props}
+                            draftFor={draftFor}
+                            page={page()}
+                            actionsMount={actionsMount()}
+                          />
+                        )}
+                      </Show>
                     )}
                   </Show>
-                )}
+                }
+              >
+                <DashboardCards {...props} grid={grid} />
               </Show>
             }
           >
-            <DashboardCards {...props} grid={grid} />
+            {(control) => <MissionControlPanel control={control()} />}
           </Show>
         </Show>
       </div>

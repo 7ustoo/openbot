@@ -4946,6 +4946,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onDownloadProgress: () => () => undefined,
     },
     remoteDesktop: mockTeam.remoteDesktop,
+    missionControl: {
+      show: async () => undefined,
+      hide: async () => undefined,
+      setBounds: async () => undefined,
+      navigate: async () => undefined,
+      reload: async () => undefined,
+      onState: () => () => undefined,
+    },
   };
 
   return {

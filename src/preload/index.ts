@@ -448,6 +448,7 @@ import {
   decodeWhatsAppLinkStateReply,
   decodeWhatsAppOverviewReply,
 } from "./messaging-decoding";
+import { decodeMissionControlState } from "./mission-control-decoding";
 import {
   decodePasswordManagerChange,
   decodePasswordManagerResponse,
@@ -2164,6 +2165,14 @@ const openbotApi: OpenBotDesktopApi = {
     selectDisplay: decodeVoid,
     disconnect: decodeVoid,
     event: decodeRemoteDesktopSessions,
+  }),
+  missionControl: bridgeGroup(IPC_ENDPOINTS.missionControl, {
+    show: decodeVoid,
+    hide: decodeVoid,
+    setBounds: decodeVoid,
+    navigate: decodeVoid,
+    reload: decodeVoid,
+    state: decodeMissionControlState,
   }),
 };
 

@@ -121,4 +121,13 @@ export const messages = {
     "ในหน้าแดชบอร์ด “{title}” (ID หน้า {id}) ให้ทำตามตัวเลือกและความคิดเห็นเหล่านี้ จากนั้นเขียนหน้าใหม่เพื่อแสดงผลลัพธ์:\n\n{notes}",
   "dashboard.doc.prompt.request": "เกี่ยวกับทั้งหน้า: {request}",
   "dashboard.error.load": "โหลดหน้าแดชบอร์ดไม่ได้",
+  "dashboard.missionControl.title": "Mission Control",
+  "dashboard.missionControl.reload": "โหลดใหม่",
+  "dashboard.missionControl.openExternal": "เปิดในเบราว์เซอร์",
+  "dashboard.missionControl.editUrl": "แก้ไข URL",
+  "dashboard.missionControl.url": "ที่อยู่",
+  "dashboard.missionControl.empty": "ตั้งค่าที่อยู่เว็บไซต์เพื่อแสดงที่นี่",
+  "dashboard.missionControl.invalid": "ใส่ที่อยู่ http หรือ https",
+  "dashboard.missionControl.fallback": "หน้าต่างนี้ฝังเว็บไซต์ไม่ได้ เปิดในเบราว์เซอร์",
+  "dashboard.missionControl.open": "เปิด Mission Control",
 } as const satisfies PartialTranslation<typeof source>;
