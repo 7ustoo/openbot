@@ -150,6 +150,7 @@ export function createChatVirtualizer<TScrollElement extends Element, TItemEleme
         return;
       }
       smoothJumpPending = false;
+      virtualizer.cancelScroll();
       if (untrack(virtualized)) measureRenderedRows();
     });
   };
