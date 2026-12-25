@@ -875,6 +875,11 @@ async function runSignInAppRedirectHost(): Promise<RedirectHostCase> {
         oauth.signInAppRedirectHost(server.url) === "127.0.0.1",
       "a removed sign-in app kept its host",
     );
+    check(
+      result,
+      oauth.signInAppRedirectHost("https://mcp.tradingview.com/mcp") === null,
+      "a server that returns through openbot.run offered a callback host",
+    );
     return result;
   } finally {
     await runCauseEffect(oauth.close());
