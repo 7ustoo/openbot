@@ -920,16 +920,25 @@ const ACP_CHANGE_KINDS: ReadonlySet<string> = new Set(["edit", "delete", "move"]
 const PROGRESS_NOTE_TOOL =
   /(?<![A-Za-z])(?:report_progress|update_steps|update_plan|write_todos|TodoWrite)(?![A-Za-z_])/u;
 
-function calledToolNames(item: ThreadItem): string[] {
-  let args = item.arguments;
-  if (isString(args)) {
-    try {
-      args = JSON.parse(args);
-    } catch {
-      args = null;
-    }
+function inputRecord(input: unknown): DynamicRecord | null {
+  if (!isString(input)) return isRecord(input) ? input : null;
+  try {
+    return getRecord({ parsed: JSON.parse(input) }, "parsed");
+  } catch {
+    return null;
   }
-  const called = isRecord(args) ? [getString(args, "name"), getString(args, "tool")] : [];
+}
+
+export function toolInputKey(input: unknown): string {
+  const record = inputRecord(input);
+  if (!record || !isString(record.command)) return JSON.stringify(record ?? input ?? null);
+  const { description: _description, ...call } = record;
+  return JSON.stringify(call);
+}
+
+function calledToolNames(item: ThreadItem): string[] {
+  const args = inputRecord(item.arguments);
+  const called = [getString(args, "name"), getString(args, "tool")];
   return [openBotTool(item), getString(item, "tool"), getString(item, "name"), ...called].filter(isString);
 }
 
@@ -937,12 +946,13 @@ export function workStepKey(item: ThreadItem): string | null {
   const names = calledToolNames(item);
   if (!isToolItem(item) || names.some((name) => REPLY_CHECK_NAME.test(name) || PROGRESS_NOTE_TOOL.test(name)))
     return null;
+  const runsCommand = getString(inputRecord(item.arguments), "command") !== null;
   const kind = getString(item, "toolKind");
   const changesFile = item.type === "fileChange" || (kind !== null && ACP_CHANGE_KINDS.has(kind));
-  const call = [...TOOL_CALL_KEYS, "inputDigest"].map((key) => item[key] ?? null);
+  const call = [...TOOL_CALL_KEYS, "inputDigest"].map((key) => toolInputKey(item[key]));
   const result = resultParts(item).join("\n").replace(/\d+/gu, "");
   return createHash("sha256")
-    .update(JSON.stringify([item.type, names, call, result, changesFile ? item.id : null]))
+    .update(JSON.stringify([item.type, runsCommand ? null : names, call, result, changesFile ? item.id : null]))
     .digest("base64url");
 }
 

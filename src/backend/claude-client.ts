@@ -93,7 +93,7 @@ import {
   stopSubagents,
   subagentFor,
 } from "./agent/subagent-updates";
-import { toolActivity, toolProgressText } from "./agent/thread-items";
+import { toolActivity, toolInputKey, toolProgressText } from "./agent/thread-items";
 import {
   claudeBridgedToolName,
   DIRECT_BROWSER_TOOL_DEFINITIONS,
@@ -4423,9 +4423,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         turn.toolCalls.set(toolCall.id, {
           name,
           input: completedToolInput(toolCall.input),
-          inputDigest: createHash("sha256")
-            .update(JSON.stringify(toolCall.input ?? null))
-            .digest("base64url"),
+          inputDigest: createHash("sha256").update(toolInputKey(toolCall.input)).digest("base64url"),
         });
         if (name !== CLAUDE_REACTION_TOOL) turn.stepNeedsAnswer = true;
         this.#emitToolCall(runtime, toolCall.id, name, false, toolCall.input);

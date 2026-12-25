@@ -92,7 +92,7 @@ const poll = (threadId, turnId) => {
     toolItem(threadId, turnId, { type: "commandExecution", command: "build part-" + "abcdefghijklmnop"[count], aggregatedOutput: "ok", exitCode: 0 });
   } else {
     if (count > MAX_POLLS) return finishTurn(threadId, turnId, "Still no news.");
-    toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "bash", arguments: JSON.stringify({ command: "sleep 15; cat journal.md" }), result: JSON.stringify({ chunk_id: "exec-" + count + "-1", output: "no news" }) });
+    toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "bash", arguments: JSON.stringify({ command: "sleep 15; cat journal.md", description: "Look again " + "abcdefghijklmnopqrstuvwxyz"[count] }), result: JSON.stringify({ chunk_id: "exec-" + count + "-1", output: "no news" }) });
     toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "report_progress", arguments: JSON.stringify({ text: "No news at check " + "abcdefghijklmnopqrstuvwxyz"[count] }), result: "" });
     toolItem(threadId, turnId, { type: "mcpToolCall", server: "muse", tool: "mcp__openbot__tool_call", arguments: JSON.stringify({ name: "openbot.history_read", arguments: {} }), result: "history " + "abcdefghijklmnopqrstuvwxyz"[count] });
   }
@@ -215,6 +215,8 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
   step("edit-2", "Edit", { file_path: "/tmp/report.md", old_string: "two", new_string: "three" }, "The file was updated.");
   step("read-1", "Read", { file_path: "/tmp/journal.md" }, "1 no news");
   step("read-2", "Read", { file_path: "/tmp/journal.md" }, "1 no news");
+  step("bash-1", "Bash", { command: "sleep 15; cat journal.md", description: "Check again" }, "no news");
+  step("bash-2", "Bash", { command: "sleep 15; cat journal.md", description: "Wait for the reply" }, "no news");
   step("check-1", "mcp__openbot__tool_call", { name: "openbot.history_read", arguments: {} }, "history a");
   write({ type: "result", subtype: "success", is_error: false, result: "Done.", user_message_uuid: message.uuid, user_message_uuids: [message.uuid], terminal_reason: "completed", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [] });
 });
@@ -510,7 +512,18 @@ try {
   const { "edit-1": firstEdit, "edit-2": secondEdit, "read-1": firstRead, "read-2": secondRead } = report.claudeSteps;
   assert.ok(firstEdit && secondEdit && firstEdit !== secondEdit, "two Claude edits of one file count as one step");
   assert.ok(firstRead && firstRead === secondRead, "a repeated Claude read with the same result counts as new work");
+  assert.ok(report.claudeSteps["bash-1"], "a Claude command has no step key");
+  assert.equal(report.claudeSteps["bash-1"], report.claudeSteps["bash-2"], "a new description makes a new Claude step");
   assert.equal(report.claudeSteps["check-1"], null, "a Claude reply check counts as work");
+  const titledCommand = (title: string) =>
+    workStepKey({
+      type: "toolCall",
+      toolKind: "execute",
+      name: title,
+      arguments: { command: "sleep 15; cat journal.md", description: title },
+      result: "no news",
+    });
+  assert.equal(titledCommand("Check again"), titledCommand("Wait for the reply"), "a new title makes a new step");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
