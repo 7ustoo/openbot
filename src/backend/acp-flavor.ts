@@ -206,6 +206,7 @@ export interface AcpFlavor {
   modelHearsAudio?(modelId: string): boolean;
   sessionProcesses?: true;
   continuesCutAnswerInOwnProcess?: true;
+  holdsBackgroundShells?: true;
   modelsLoadWithSession?: true;
   sessionProcessesBefore?: string;
   estimatedContext?: { readonly agentBefore: string; readonly windowTokens: number };
@@ -878,6 +879,7 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
   sessionProcesses: true,
   reopenKeepsPrompts: true,
   continuesCutAnswerInOwnProcess: true,
+  holdsBackgroundShells: true,
   mcpServersLoadWithSession: true,
   enableMcpServers: enableCursorMcpServers,
   trustFolder: trustCursorFolder,
