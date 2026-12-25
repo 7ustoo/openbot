@@ -36,7 +36,10 @@ export function olderPageInfo(
   page: { messages: readonly { id: string }[]; pageInfo: ConversationPageInfo },
 ): LoadedPageInfo {
   const start = loaded.findIndex((message) => message.id === page.messages[0]?.id);
-  return info && start > 0 ? { ...info, overlapCursor: page.pageInfo.olderCursor } : page.pageInfo;
+  if (start <= 0) return page.pageInfo;
+  const { olderCursor: overlapCursor, olderCount } = page.pageInfo;
+  const kept = info ?? { hasOlder: true, ...(olderCount === undefined ? {} : { olderCount: olderCount - start }) };
+  return { ...kept, olderCursor: null, overlapCursor };
 }
 
 export function mergeConversationPage<Message extends { id: string }>(
