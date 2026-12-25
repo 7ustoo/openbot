@@ -14,6 +14,7 @@ interface OpenedAttachment {
 }
 
 const runningCopies = new Map<string, Promise<string>>();
+let lastTurn: Promise<void> = Promise.resolve();
 
 export function openedAttachmentsFolder(downloadsRoot: string): string {
   return join(downloadsRoot, "Opened");
@@ -36,8 +37,10 @@ async function findOrCopy(root: string, attachment: OpenedAttachment): Promise<s
   const folderName = `${attachment.id.replace(/[^a-z0-9_-]/gi, "-")}-${await contentVersion(attachment.path)}`;
   const folder = join(root, folderName);
   const target = join(folder, attachment.fileName);
-  await touch(folder);
-  if (!(await isFile(target))) await copyTo(folder, target, attachment.path);
+  await inTurn(async () => {
+    await touch(folder);
+    if (!(await isFile(target))) await copyTo(folder, target, attachment.path);
+  });
   void removeOldOpenedCopies(root, folderName);
   return target;
 }
@@ -58,8 +61,23 @@ async function copyTo(folder: string, target: string, source: string): Promise<v
 async function removeOldCopy(root: string, name: string): Promise<void> {
   const folder = join(root, name);
   const [file, ...others] = await readdir(folder);
-  if (!file || others.length > 0 || Date.now() - (await stat(folder)).mtimeMs <= UNCHANGED_COPY_KEPT_MS) return;
-  if (name.endsWith(`-${await contentVersion(join(folder, file))}`)) await rm(folder, { recursive: true, force: true });
+  if (!file || others.length > 0) return;
+  const copy = join(folder, file);
+  if (!(await isOld(folder, copy)) || !name.endsWith(`-${await contentVersion(copy)}`)) return;
+  await inTurn(async () => {
+    if (await isOld(folder, copy)) await rm(folder, { recursive: true, force: true });
+  });
+}
+
+async function isOld(...paths: string[]): Promise<boolean> {
+  const infos = await Promise.all(paths.map((path) => stat(path)));
+  return infos.every((info) => Date.now() - info.mtimeMs > UNCHANGED_COPY_KEPT_MS);
+}
+
+function inTurn(work: () => Promise<void>): Promise<void> {
+  const turn = lastTurn.then(work);
+  lastTurn = turn.catch(() => undefined);
+  return turn;
 }
 
 async function contentVersion(path: string): Promise<string> {

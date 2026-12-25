@@ -500,7 +500,10 @@ try {
 
       const unchanged = await open(second.id);
       const old = new Date(Date.now() - 8 * DAY_MS);
-      for (const copy of [path, unchanged]) utimesSync(dirname(copy), old, old);
+      for (const copy of [path, unchanged]) {
+        utimesSync(copy, old, old);
+        utimesSync(dirname(copy), old, old);
+      }
       await open(branched);
       await removeOldOpenedCopies(openedAttachmentsRoot);
       assert.equal(existsSync(unchanged), false, "An old copy with no change is removed.");
