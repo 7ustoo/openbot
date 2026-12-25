@@ -16,6 +16,8 @@ export const messages = {
   "error.computerUse.socketNotReady": "Подключение не принято за {seconds} с. {reason}",
   "error.computerUse.stoppedByUser":
     "Пользователь остановил управление компьютером для этого агента. Не используйте управление компьютером снова в этом ходе.",
+  "error.computerUse.pressUnconfirmed":
+    "{detail}. Приложение не подтвердило это нажатие, поэтому оно могло уже сработать. Прежде чем нажать снова, прочитайте окно и проверьте результат, например очередь печати.",
   "error.computerUse.typingUnconfirmed":
     "type_text отправил нажатия клавиш, но поле не изменилось, поэтому неизвестно, дошёл ли текст.",
   "error.computerUse.typingUnconfirmedNext":

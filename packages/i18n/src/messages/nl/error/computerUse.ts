@@ -16,6 +16,8 @@ export const messages = {
   "error.computerUse.socketNotReady": "Er is binnen {seconds} seconden geen verbinding geaccepteerd. {reason}",
   "error.computerUse.stoppedByUser":
     "De gebruiker heeft computerbesturing voor deze agent gestopt. Gebruik computerbesturing niet meer in deze beurt.",
+  "error.computerUse.pressUnconfirmed":
+    "{detail}. De app heeft deze klik niet bevestigd, dus die kan al effect hebben gehad. Lees het venster en controleer het resultaat, bijvoorbeeld de afdrukwachtrij, voordat je opnieuw klikt.",
   "error.computerUse.typingUnconfirmed":
     "type_text heeft de toetsen verstuurd, maar het veld toonde geen wijziging. Het is dus niet bekend of de tekst is aangekomen.",
   "error.computerUse.typingUnconfirmedNext":

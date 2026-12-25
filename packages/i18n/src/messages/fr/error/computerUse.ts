@@ -17,6 +17,8 @@ export const messages = {
   "error.computerUse.socketNotReady": "Il n’a accepté aucune connexion en {seconds} secondes. {reason}",
   "error.computerUse.stoppedByUser":
     "L’utilisateur a arrêté Computer Use pour cet agent. N’utilisez plus Computer Use pendant ce tour.",
+  "error.computerUse.pressUnconfirmed":
+    "{detail}. L’app n’a pas confirmé cet appui : il a peut-être déjà pris effet. Avant d’appuyer à nouveau, lisez la fenêtre et vérifiez le résultat, par exemple la file d’impression.",
   "error.computerUse.typingUnconfirmed":
     "type_text a envoyé les touches, mais le champ n’a montré aucun changement : on ne sait donc pas si le texte est arrivé.",
   "error.computerUse.typingUnconfirmedNext":

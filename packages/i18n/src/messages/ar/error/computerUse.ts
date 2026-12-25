@@ -13,6 +13,8 @@ export const messages = {
   "error.computerUse.socketNotReady": "لم يقبل اتصالًا خلال {seconds} ثانية. {reason}",
   "error.computerUse.stoppedByUser":
     "أوقف المستخدم التحكم في الحاسوب لهذا الوكيل. لا تستخدم التحكم في الحاسوب مرة أخرى في هذا الدور.",
+  "error.computerUse.pressUnconfirmed":
+    "{detail}. لم يؤكد التطبيق هذا الضغط، لذلك ربما نُفّذ بالفعل. قبل أن تضغط مرة أخرى، اقرأ النافذة وتحقق من النتيجة، مثل قائمة انتظار الطباعة.",
   "error.computerUse.typingUnconfirmed":
     "أرسل type_text المفاتيح، لكن الحقل لم يُظهر أي تغيير، لذلك لا يُعرف هل وصل النص.",
   "error.computerUse.typingUnconfirmedNext":
