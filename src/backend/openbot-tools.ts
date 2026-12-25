@@ -464,7 +464,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "dashboard",
     description:
-      'Dashboard cards. list with cardId includes chart lines. Only add or remove on request. add needs title, request (user words), refresh and chart, number (optional caption, change, progress, trend, sparkline), numbers or text. By cardId: update title/request/content, move before a card or last, resize, remove. refresh {command,everySeconds} runs in your workspace and repeats; never call a model or agent in it (a routine can write a file it prints). It prints chart lines, number with caption on line 2, JSON like {"number":"7","trend":[3,7]} or numbers fields. Text card: plain text, max 2000 chars, never empty: with no rows, say so; if a read fails, exit 1. refresh null stops.',
+      'Dashboard cards. list with cardId includes chart lines. Add/remove only on request. add needs title, request (user words), refresh and chart (lines), number (optional caption, change, progress, trend, sparkline), 2-4 numbers or text. By cardId: update title/request/content, move before a card or last, resize cols/rows 1-4, remove. refresh {command,everySeconds} runs in your workspace now and every 10-86400 s; no model or agent calls in it (a routine can write a file it prints). Print chart lines, number with caption on line 2, JSON like {"number":"7","trend":[3,7]} or numbers fields, or plain text, never empty: with no rows, say so; failed read: exit 1. refresh null stops.',
     shape: dashboardToolSchema.shape,
   },
   {
