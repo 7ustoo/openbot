@@ -15,6 +15,11 @@ const MAX_STRUCTURED_TEXT_CHARS = 65_536;
 const ELEMENT_ADDRESS_NOTE =
   "To act on an element, send this pid, window_id and snapshot_id with the element_index that the tree in the result text shows.";
 
+const CLICK_SENT_REFUSAL = /foreground_unavailable: exact target HWND [^\n]* was not foreground after the click/u;
+
+const CLICK_SENT_LEAD =
+  "The click was sent. The driver could not confirm the result, because another window came to the front. That window is often the menu, dropdown or dialog that the click opened. It is a separate window, so get_window_state of the target does not show it and looks unchanged. Call get_desktop_state now and continue from what the screen shows. Do not send the click again before that. A typing call that ends this way sent only its click, and no text.";
+
 const REPEATED_TEXT_MIN_CHARS = 256;
 const BINARY_TEXT_MIN_CHARS = 1_024;
 const BASE64_TEXT = /^[A-Za-z0-9+/]+={0,2}$/u;
@@ -22,7 +27,10 @@ const BASE64_TEXT = /^[A-Za-z0-9+/]+={0,2}$/u;
 export function rewriteCallAnswer(parsed: DynamicRecord, tool?: string): string | null {
   if (parsed.ok === false) return refusalWithMessage(parsed);
   if (parsed.ok !== true) return null;
-  const changed = withUnconfirmedPress(parsed.result, tool) ?? withBrowserSetupHint(parsed.result);
+  const changed =
+    withUnconfirmedPress(parsed.result, tool) ??
+    withBrowserSetupHint(parsed.result) ??
+    withClickSentLead(parsed.result);
   const copied = withStructuredText(changed ?? parsed.result) ?? changed;
   const result = withErrorReason(copied ?? parsed.result) ?? copied;
   return result ? JSON.stringify({ ...parsed, result }) : null;
@@ -107,6 +115,22 @@ export function parseAnswerLine(line: string): DynamicRecord | null {
     return null;
   }
   return !unsafeInteger && isDynamicRecord(parsed) ? parsed : null;
+}
+
+function withClickSentLead(result: unknown): DynamicRecord | null {
+  if (!isDynamicRecord(result) || result.isError !== true || !Array.isArray(result.content)) return null;
+  const refused = result.content.findIndex(
+    (item) =>
+      isDynamicRecord(item) &&
+      item.type === "text" &&
+      typeof item.text === "string" &&
+      CLICK_SENT_REFUSAL.test(item.text),
+  );
+  if (refused === -1) return null;
+  const content = result.content.map((item, index) =>
+    index === refused ? { ...item, text: `${CLICK_SENT_LEAD}\nDriver message: ${item.text}` } : item,
+  );
+  return { ...result, content };
 }
 
 function withErrorReason(result: unknown): DynamicRecord | null {
