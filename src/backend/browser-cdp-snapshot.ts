@@ -173,9 +173,12 @@ const SHOWN_CONTENT_RULES = `
       ['img', 'video', 'canvas', 'svg', 'iframe'].includes(element.localName);
   };
   const staysDuringScroll = (layer, scroller, view) => {
-    for (let element = layer; element; element = composedParent(element)) {
-      if (element === scroller) return false;
-      if (view.getComputedStyle(element).position === 'fixed') return true;
+    let position = 'static';
+    for (let element = layer; element && position !== 'fixed'; element = composedParent(element)) {
+      const next = view.getComputedStyle(element).position;
+      const scrollsLayer = position !== 'absolute' || next !== 'static' || element === element.ownerDocument.documentElement;
+      if (element === scroller && scrollsLayer) return false;
+      if (scrollsLayer) position = next;
     }
     return true;
   };
