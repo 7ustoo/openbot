@@ -17,6 +17,7 @@ import {
   GOOGLE_RESET_FIELDS,
   GOOGLE_TIMED_QUOTA,
 } from "./agent/provider-diagnostics";
+import { ANTIGRAVITY_CONTEXT_COMPACTION } from "./agent-client";
 import { readAntigravitySubagentUsage } from "./antigravity-subagent-usage";
 import { isMissingFileError } from "./file-errors";
 import { matchAntigravityPrompt } from "./invented-prompt";
@@ -642,7 +643,7 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   selfWakeTools: /\b(?:start|invoke)_subagent\b|^(?:Run(?:ning)? )?schedule\??$/u,
   toolPlan: (name, update, input) =>
     isStepListTool(name) && update.status === "completed" ? stepListPlan(input) : null,
-  contextCompaction: "handoff",
+  contextCompaction: ANTIGRAVITY_CONTEXT_COMPACTION,
   closeKeepsSession: true,
   reopenKeepsPrompts: true,
   sessionProcesses: true,

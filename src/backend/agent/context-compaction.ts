@@ -10,7 +10,7 @@ import { AGENT_LIST_LIMIT_WITHOUT_LARGE_LISTS } from "@openbot/contracts/team-pr
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Schema } from "effect";
-import type { AgentClient } from "../agent-client";
+import { type AgentClient, fixedContextCompaction } from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import type { StoredContextUsage } from "../database/thread-context-usage";
 import { causeHelpers } from "../effect-boundary";
@@ -320,8 +320,9 @@ export class ContextCompaction {
           ? (this.#display.get(session.externalSessionId) ?? (offersCompaction ? UNKNOWN_CONTEXT : null))
           : null;
         if (!display) return [];
+        const mode = this.#providers.lastCompactionMode(agent) ?? fixedContextCompaction(agent.provider);
         const usage =
-          display.usage && this.#providers.lastCompactionMode(agent) === "handoff"
+          display.usage && mode === "handoff"
             ? { ...display.usage, autoCompactAt: null }
             : this.#currentUsage(session?.externalSessionId ?? threadId, display.usage, agent.provider);
         return [{ agentId, threadId, usage, compaction: display.compaction }];
