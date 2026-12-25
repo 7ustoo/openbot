@@ -1787,6 +1787,12 @@ export class MailboxStore {
       .map((delivery) => delivery.id);
   }
 
+  stoppedRecheckIds(agentId: string): string[] {
+    return this.#queuedFor(agentId)
+      .filter(waitsForStoppedRecheck)
+      .map((delivery) => delivery.id);
+  }
+
   newMessageReplacesRecheck(agentId: string, taskId: string | null): boolean {
     const queued = this.#queuedFor(agentId);
     if (!queued.some(waitsForStoppedRecheck)) return false;

@@ -4700,6 +4700,54 @@ try {
     return { turns: requestsOf(mark) };
   });
 
+  await check("a chat and a side thread can be deleted while a stopped recheck waits", async () => {
+    const agent = await createAgent("Deleted");
+    const id = await send(agent.id, answeredThenLimited("deleted"));
+    await waitsWithGap(id);
+    await runCauseEffect(current.service.deleteAgentHistory(agent.id));
+    assert.ok(!chatMessages(agent.id).some((message) => message.id === id), "The chat is empty.");
+    await endLimit();
+    const task = await runCauseEffect(
+      current.service.startTask({ agentId: agent.id, text: answeredThenLimited("deleted-thread") }),
+    );
+    await waitFor(
+      "the recheck of the side thread to wait",
+      () => current.mailbox.stoppedRecheckIds(agent.id).length > 0,
+    );
+    await runCauseEffect(current.service.deleteTask({ agentId: agent.id, taskId: task.id }));
+    assert.deepEqual(current.mailbox.stoppedRecheckIds(agent.id), []);
+    await endLimit();
+    return { deleted: true };
+  });
+
+  await check("a plan step that a usage limit stops after a recheck does not keep the old missing work", async () => {
+    const agent = await createAgent("Planned");
+    const id = await send(
+      agent.id,
+      answeredThenLimited(
+        "planned",
+        {
+          steps: [
+            ["Compare", "completed"],
+            ["Write", "pending"],
+          ],
+          commands: ["compare owner"],
+          answer: "The register agrees.",
+        },
+        { steps: [], hitsLimit: "planned-step" },
+      ),
+    );
+    await waitsWithGap(id);
+    await endLimit();
+    await waitFor("the plan step to stop", () => shownStatus(agent.id, id).queue === "queued" && limitOf(agent.id));
+    const held = current.mailbox.getDelivery(id)?.resumeAfterUsageLimit;
+    assert.ok(held, "The finished work stays with the request.");
+    assert.equal(held.recheck, undefined);
+    await endLimit();
+    assert.equal(await settled(id), "completed");
+    return { held: held.workSteps.length > 0 };
+  });
+
   await check("a request with no answer runs before a new message after a usage limit", async () => {
     const agent = await createAgent("Unanswered");
     const mark = loggedTurns().length;

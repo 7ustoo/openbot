@@ -6527,7 +6527,9 @@ export class TurnLifecycle {
       const resume =
         finishedWork ??
         resumeAfterUsageLimit ??
-        (recheck === undefined ? undefined : { turnId, previousTurnIds: [turnId], workSteps: "" });
+        (recheck === undefined && earlier?.recheck === undefined
+          ? undefined
+          : { turnId, previousTurnIds: [turnId], workSteps: "" });
       let continuation: UsageLimitContinuation | undefined;
       if (resume) {
         const ids = new Set(earlier?.previousTurnIds);
