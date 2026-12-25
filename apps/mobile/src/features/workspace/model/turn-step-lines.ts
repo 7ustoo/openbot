@@ -20,6 +20,7 @@ export function appendTurnStepLine(
   text: string,
   after: string | null,
   error?: string,
+  step?: number,
   callId?: string,
 ): TurnStepLines {
   const turn = lines[turnId] ?? [];
@@ -28,7 +29,8 @@ export function appendTurnStepLine(
   const updated = callId ? withCallLine(turn, callId, text) : null;
   if (updated) return updated === turn ? lines : { ...lines, [turnId]: updated };
   if (!callId && last?.text === text && last.error === error) return lines;
-  const sequence = last ? Number(last.id.slice(last.id.lastIndexOf(":") + 1)) + 1 : 0;
+  const sequence = step ?? (last ? Number(last.id.slice(last.id.lastIndexOf(":") + 1)) + 1 : 0);
+  if (step !== undefined && turn.some((line) => line.id === `${turnId}:${step}`)) return lines;
   const next: Record<string, readonly TurnStepLine[]> = { ...lines };
   delete next[turnId];
   next[turnId] = [
