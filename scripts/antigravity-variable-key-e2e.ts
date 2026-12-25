@@ -73,6 +73,11 @@ interface LogEntry {
   usage?: string[];
 }
 
+interface ReconnectResult {
+  loggedOutOfGoogle: boolean;
+  stateAfterCancel: string | undefined;
+}
+
 interface CaseResult {
   state: string | undefined;
   startKey: string | null | undefined;
@@ -80,7 +85,7 @@ interface CaseResult {
   usageRuns: number;
   rateLimits?: unknown;
   email?: unknown;
-  reconnect?: { loggedOutOfGoogle: boolean; stateAfterCancel: string | undefined };
+  reconnect?: ReconnectResult;
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-antigravity-variable-key-e2e-"));
@@ -143,7 +148,7 @@ function geminiState(providers: ProviderRuntime): string | undefined {
   return providers.status().providers?.find((row) => row.id === "antigravity")?.state;
 }
 
-async function reconnectThenCancel(providers: ProviderRuntime, log: string): Promise<CaseResult["reconnect"]> {
+async function reconnectThenCancel(providers: ProviderRuntime, log: string): Promise<ReconnectResult> {
   await runCauseEffect(providers.connectProvider("antigravity", async () => undefined));
   const deadline = Date.now() + 15_000;
   while (!(await readLog(log)).some((entry) => entry.authenticate === "oauth-personal")) {
