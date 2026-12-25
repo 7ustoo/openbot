@@ -4046,6 +4046,7 @@ export class TurnLifecycle {
             const link = accountLink(params);
             this.#failoverTurns.set(errorTurnId, {
               message,
+              ...(providerShownMessage === null ? {} : { shownMessage: providerShownMessage }),
               context,
               quiet: true,
               ...retryAfter,
@@ -4093,11 +4094,17 @@ export class TurnLifecycle {
             errorTurnId !== null &&
             this.#runningTurns.has(errorTurnId)
           ) {
-            this.#hooks.emitError("agent_error", workspaceCredits ?? message, agentId, context, accountLink(params));
+            this.#hooks.emitError(
+              "agent_error",
+              workspaceCredits ?? providerShownMessage ?? message,
+              agentId,
+              context,
+              accountLink(params),
+            );
             return;
           }
           this.#hooks.emitFailure?.({ code: "agent_error", ...(agentId !== undefined ? { agentId } : {}), ...context });
-          if (taskId !== null) this.#hooks.taskFailed(taskId, workspaceCredits ?? message);
+          if (taskId !== null) this.#hooks.taskFailed(taskId, workspaceCredits ?? providerShownMessage ?? message);
           return;
         }
         const context = {
