@@ -99,6 +99,7 @@ export class GitHubBotTokens {
   ): Effect.fn.Return<boolean, GitHubOperationError> {
     const epoch = this.#epoch;
     const invalidations = this.#invalidations;
+    const latestNextAt = keepValidTokens ? this.#nextAt : Number.POSITIVE_INFINITY;
     let refused = false;
     yield* Effect.gen({ self: this }, function* () {
       const response = yield* githubCall((fiberSignal) =>
@@ -124,22 +125,22 @@ export class GitHubBotTokens {
       const json = yield* githubCall(() => response.json());
       const answer = yield* githubDecode(() => answerSchema.parse(json));
       if (epoch !== this.#epoch) return;
-      const kept = keepValidTokens ? this.#byRepository : new Map<string, GitHubBotToken>();
-      const next = new Map<string, GitHubBotToken>();
+      const kept = keepValidTokens ? [...this.#byRepository].filter(([, entry]) => entry.expiresAt > this.#now()) : [];
+      const next = new Map<string, GitHubBotToken>(kept);
       for (const installation of answer.installations) {
         const expiresAt = Date.parse(installation.expiresAt);
         if (!Number.isFinite(expiresAt)) continue;
         registerSecretValue(installation.token);
         for (const repository of installation.repositories) {
-          const known = kept.get(repository.toLowerCase());
-          next.set(
-            repository.toLowerCase(),
-            known && known.expiresAt > this.#now() ? known : { token: installation.token, expiresAt },
-          );
+          const key = repository.toLowerCase();
+          if (!keepValidTokens || !next.has(key)) next.set(key, { token: installation.token, expiresAt });
         }
       }
       this.#byRepository = next;
-      this.#owners = new Set(answer.installations.map((installation) => installation.account.toLowerCase()));
+      this.#owners = new Set([
+        ...(keepValidTokens ? this.#owners : []),
+        ...answer.installations.map((installation) => installation.account.toLowerCase()),
+      ]);
       const firstExpiry = Math.min(...[...next.values()].map((entry) => entry.expiresAt));
       this.#nextAt = next.size > 0 ? firstExpiry - RENEW_MARGIN_MS : this.#now() + EMPTY_RETRY_MS;
       this.#failureLogged = false;
@@ -159,7 +160,7 @@ export class GitHubBotTokens {
         }),
       ),
     );
-    if (invalidations !== this.#invalidations) this.#nextAt = 0;
+    this.#nextAt = invalidations === this.#invalidations ? Math.min(this.#nextAt, latestNextAt) : 0;
     return refused;
   });
 }
