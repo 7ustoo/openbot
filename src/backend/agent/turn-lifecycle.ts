@@ -748,7 +748,8 @@ interface RunningTurn {
   narrationOpenTools: ReadonlySet<string>;
   narrationLaterTools: Set<string>;
   openTools: Map<string, OpenTool>;
-  lastToolStartedAt: number;
+  modelResponses: number;
+  lastToolResponse: number;
   lastProgress: TurnProgressEvent | null;
   openMcpTools: Map<string, string>;
   failureReports: Set<string>;
@@ -773,19 +774,19 @@ interface SelfStartedOrigins {
 interface OpenTool {
   text: string;
   activity: AgentStepActivity;
-  startedAt: number;
+  modelResponse: number;
   waitsForCommand: boolean;
-  staysOpenInBackground: boolean;
 }
 
 type TurnProgressEvent = Extract<AgentEvent, { type: "turn-progress" }>;
 
-const PARALLEL_START_MS = 1_000;
+const KEEPS_BACKGROUND_CALLS_OPEN: ReadonlySet<AgentProvider> = new Set(["codex", "antigravity", "muse"]);
+const MODEL_RESPONSE_METHODS: ReadonlySet<string> = new Set(["thread/tokenUsage/updated", "openbot/usage"]);
 
-function countedOpenTools({ openTools, lastToolStartedAt }: RunningTurn): OpenTool[] {
+function countedOpenTools({ openTools, lastToolResponse, client }: RunningTurn): OpenTool[] {
+  const newestResponseOnly = KEEPS_BACKGROUND_CALLS_OPEN.has(client.provider);
   return [...openTools.values()].filter(
-    (tool) =>
-      !tool.waitsForCommand && !(tool.staysOpenInBackground && lastToolStartedAt - tool.startedAt > PARALLEL_START_MS),
+    (tool) => !tool.waitsForCommand && (!newestResponseOnly || tool.modelResponse === lastToolResponse),
   );
 }
 
@@ -3391,6 +3392,9 @@ export class TurnLifecycle {
         }
       }
     }
+    if (threadId && MODEL_RESPONSE_METHODS.has(notification.method))
+      for (const turn of this.#runningTurns.values())
+        if (turn.threadId === threadId && turn.client === source) turn.modelResponses += 1;
     if (threadId && !agentId && notification.method === "thread/tokenUsage/updated")
       this.#collectCodexChildUsage(threadId, params, source);
     if (threadId && agentId && MODEL_ANSWERED_METHODS.has(notification.method))
@@ -3452,7 +3456,8 @@ export class TurnLifecycle {
           narrationOpenTools: new Set(),
           narrationLaterTools: new Set(),
           openTools: new Map(),
-          lastToolStartedAt: 0,
+          modelResponses: 0,
+          lastToolResponse: 0,
           lastProgress: null,
           openMcpTools: new Map(),
           failureReports: new Set(),
@@ -7075,16 +7080,13 @@ export class TurnLifecycle {
       running.toolsSinceCompaction.add(item.id);
       if (completed) toolClosed = openTools.delete(item.id);
       else {
-        const startedAt = openTools.get(item.id)?.startedAt ?? Date.now();
-        if (!waitsForCommand) running.lastToolStartedAt = Math.max(running.lastToolStartedAt, startedAt);
+        const modelResponse = openTools.get(item.id)?.modelResponse ?? running.modelResponses;
+        if (!waitsForCommand) running.lastToolResponse = Math.max(running.lastToolResponse, modelResponse);
         openTools.set(item.id, {
           text: toolProgress ?? sourceText("status.agent.toolStepWorking"),
           activity: toolActivity(item, false) ?? "working",
-          startedAt,
+          modelResponse,
           waitsForCommand,
-          staysOpenInBackground:
-            item.type === "commandExecution" ||
-            (running.client.provider === "antigravity" && toolUsage(item)?.kind === "command"),
         });
       }
       const mcpTool = completed ? undefined : toolUsage(item)?.tool;
