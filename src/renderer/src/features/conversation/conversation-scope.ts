@@ -556,6 +556,7 @@ export function createConversationViewScope(props: ConversationProps) {
   const currentChatErrorRun = () => currentChatErrorEntry()?.run ?? null;
   const currentChatErrorLink = () => currentChatErrorEntry()?.link ?? null;
   const currentChatErrorDetails = () => currentChatErrorEntry()?.details ?? null;
+  const currentChatErrorFailedTurnId = () => currentChatErrorEntry()?.failedTurnId ?? null;
   const currentChatErrorNotice = () => currentChatErrorEntry()?.notice === true;
   const currentChatErrorCompactionRefusal = () => currentChatErrorEntry()?.compactionRefusal === true;
   const retryTurnCall = (): ((input: RetryTurnInput) => Promise<void>) | undefined => {
@@ -3771,6 +3772,7 @@ export function createConversationViewScope(props: ConversationProps) {
     currentChatErrorRun,
     currentChatErrorLink,
     currentChatErrorDetails,
+    currentChatErrorFailedTurnId,
     currentChatErrorNotice,
     currentChatErrorCompactionRefusal,
     currentChatErrorRetry,
