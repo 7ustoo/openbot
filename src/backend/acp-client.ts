@@ -204,6 +204,7 @@ import {
 import {
   type ProviderClientOperationError,
   ProviderSignInError,
+  ProviderUnreachableError,
   providerCall,
   providerFailure,
   providerResult,
@@ -2344,6 +2345,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (this.#models.length === 0 && !this.options.allowNoModels) {
         const reason =
           noModelsAfterRetry?.(this.options.argv, this.#transport) ?? sourceText("error.provider.acpNoModels");
+        if (this.#flavor.unreachableWithoutModels?.(reason)) throw new ProviderUnreachableError({ message: reason });
         if (!this.#flavor.accountWithoutModels?.(reason)) throw new Error(reason);
         this.#withoutModelsReason = reason;
         this.#signedIn = false;
