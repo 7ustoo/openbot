@@ -1530,13 +1530,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   });
 
   canReleaseProcess(): boolean {
-    if (this.#threads.ids().next().done) return true;
     if (this.runsBackgroundWork()) return false;
+    if (this.#threads.ids().next().done) return true;
     return this.#supportsSessionResume || this.#loadsSessions;
   }
 
   runsBackgroundWork(): boolean {
-    return this.backgroundWorkThreads().length > 0;
+    return this.#endingSessionProcesses.size > 0 || this.backgroundWorkThreads().length > 0;
   }
 
   backgroundWorkThreads(): string[] {

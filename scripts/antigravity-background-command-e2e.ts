@@ -94,7 +94,7 @@ function runs(pid: number): boolean {
   }
 }
 
-async function checkCursorShells(): Promise<Report["cursorShells"]> {
+async function checkCursorShells(): Promise<NonNullable<Report["cursorShells"]>> {
   const directory = join(root, "cursor");
   const executable = join(directory, "bin", "cursor-agent");
   const log = join(directory, "agent.jsonl");
@@ -119,10 +119,11 @@ async function checkCursorShells(): Promise<Report["cursorShells"]> {
   const first = await startThread(client, { cwd: root });
   const second = await startThread(client, { cwd: root });
   const routine = await startThread(client, { cwd: root });
-  await answer(first, "shell first");
   await answer(routine, "shell routine");
   assert.ok(client.releaseThread, "The Cursor client can close a chat.");
   await runCauseEffect(client.releaseThread(routine));
+  assert.equal(client.canReleaseProcess?.(), false, "The provider stays while the shell of a closed chat runs.");
+  await answer(first, "shell first");
   await answer(second, "plain second");
   await waitFor(async () => (await finished()).length === 2, "both shells finish after their chats stop working");
   await answer(first, "plain first");
