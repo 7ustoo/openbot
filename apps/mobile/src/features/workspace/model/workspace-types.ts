@@ -87,6 +87,7 @@ import type {
   DashboardSnapshot,
   DecideWorkflowStepInput,
   DeleteBrowserProxyInput,
+  DisconnectWhatsAppNumberInput,
   DraftAttachment,
   ExportInstanceInput,
   ForeignProviderId,
@@ -197,6 +198,7 @@ import type {
   SetNotificationExceptionInput,
   SetRoutineModelInput,
   SetRoutineResultDestinationInput,
+  SetThreadModelInput,
   SetWhatsAppFailureNoticesInput,
   SetWhatsAppGroupEveryMessageInput,
   SetWhatsAppOwnNumberInput,
@@ -213,6 +215,7 @@ import type {
   StopRoutineRunInput,
   StorageDisk,
   StorageUsage,
+  ThreadModelChoice,
   UninstallSkillInput,
   UpdateAgentAdminSettingsInput,
   UpdateAgentBackupModelsInput,
@@ -690,7 +693,7 @@ export interface MobileWorkspaceContextValue {
   startWhatsAppLink: (input: StartWhatsAppLinkInput, serverId: string) => Promise<WhatsAppLinkState>;
   loadWhatsAppLinkState: (serverId: string) => Promise<WhatsAppLinkState>;
   cancelWhatsAppLink: (serverId: string) => Promise<void>;
-  disconnectWhatsAppNumber: (input: MessagingWorkspaceInput, serverId: string) => Promise<void>;
+  disconnectWhatsAppNumber: (input: DisconnectWhatsAppNumberInput, serverId: string) => Promise<void>;
   reconnectWhatsAppNumber: (input: MessagingWorkspaceInput, serverId: string) => Promise<void>;
   setWhatsAppEnabled: (input: SetMessagingEnabledInput, serverId: string) => Promise<void>;
   addWhatsAppOrchestrator: (serverId: string) => Promise<AddMessagingOrchestratorResult>;
@@ -967,6 +970,7 @@ export interface MobileWorkspaceContextValue {
   canUseRoutineCards: (serverId: string) => boolean;
   canUseRoutineEndTimes: (serverId: string) => boolean;
   canUseRoutineModels: (serverId: string) => boolean;
+  canUseThreadModels: (serverId: string) => boolean;
   canUseTasks: (serverId: string) => boolean;
   canUseAssistance: (serverId: string) => boolean;
   canUseFollowUps: (serverId: string) => boolean;
@@ -1038,9 +1042,16 @@ export interface MobileWorkspaceContextValue {
   ) => Promise<ConversationSnapshot>;
   loadOlderAgentTaskMessages: (input: ReadAgentTaskPageInput, serverId: string) => Promise<AgentTaskPage>;
   startAgentTask: (
-    input: { agentId: string; text: string; attachmentDraftIds?: string[]; clientMessageId: string },
+    input: {
+      agentId: string;
+      text: string;
+      attachmentDraftIds?: string[];
+      clientMessageId: string;
+      model?: ThreadModelChoice;
+    },
     serverId: string,
   ) => Promise<AgentTask>;
+  setThreadModel: (input: SetThreadModelInput, serverId: string) => Promise<ThreadModelChoice | null>;
   runQueuedMessageAsTask: (input: { agentId: string; deliveryId: string }, serverId: string) => Promise<AgentTask>;
   sendAgentTaskMessage: (
     input: AgentTaskInput & {
@@ -1153,6 +1164,7 @@ export type MobileWorkspaceCapabilityCheck =
   | "canUseRoutineCards"
   | "canUseRoutineEndTimes"
   | "canUseRoutineModels"
+  | "canUseThreadModels"
   | "canUseTasks"
   | "canUseAssistance"
   | "canUseFollowUps"

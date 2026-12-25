@@ -82,6 +82,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   type AccountUsage,
+  type AgentBackupModelChoice,
   type AgentMemorySource,
   type AgentPermissionLevel,
   agentAccessRank,
@@ -136,7 +137,12 @@ import { type AgentApiKeys, apiKeyFailureLog, type SavedApiKey } from "../agent-
 import type { AgentClient, AgentProvider, CommandWaitResult } from "../agent-client";
 import type { AgentTables } from "../agent-data/agent-tables";
 import type { AgentStore } from "../agent-store";
-import { type AgentTasks, ARCHIVE_THREADS_TOOL, archiveThreadsToolSchema } from "../agent-tasks/agent-tasks";
+import {
+  type AgentTasks,
+  ARCHIVE_THREADS_TOOL,
+  archiveThreadsToolSchema,
+  type TaskModelRequest,
+} from "../agent-tasks/agent-tasks";
 import { ARCHIVE_THREADS_ACTION_ID, archiveThreadsCardSpec } from "../agent-tasks/archive-threads-card";
 import { type AgentWaits, AWAIT_EVENT_TOOL } from "../agent-waits/agent-waits";
 import { attachmentCall } from "../attachment-effects";
@@ -1865,9 +1871,14 @@ export class OpenBotToolRouter {
           failure.cause instanceof Error ? failure.cause.message : sourceText("error.backend.apiKeySaveFailed"),
         ),
       );
-    if (params.tool === "list_api_keys")
+    if (params.tool === "list_api_keys") {
+      const vault = this.#vaultItems;
+      const closedVault =
+        vault && !vault.ready()
+          ? `${vaultClosedText(vault.status())} Until the Vault opens, this list has no Vault keys. Tell the user this before you call request_api_key.`
+          : null;
       return yield* apiKeys.list(agentId).pipe(
-        Effect.map((keys) => openBotToolResult({ keys })),
+        Effect.map((keys) => openBotToolResult(closedVault ? { keys, vault: closedVault } : { keys })),
         Effect.catch((failure) =>
           Effect.sync(() => {
             logger.warn("Unable to list the saved API keys of an agent", { error: apiKeyFailureLog(failure) });
@@ -1875,6 +1886,7 @@ export class OpenBotToolRouter {
           }),
         ),
       );
+    }
     if (params.tool === "remove_api_key") {
       const parsed = removeApiKeyToolSchema.safeParse(params.arguments);
       if (!parsed.success)
@@ -3921,6 +3933,7 @@ export class OpenBotToolRouter {
         !(callerTaskId !== null && this.#tasks.isRoutineThread(callerTaskId)),
       laneTaskId: callerTaskId,
       requesterIds: this.#memberRequesters(senderAgentId, params.turnId),
+      requestedModel: (request: TaskModelRequest) => this.#requestedTaskModel(senderAgentId, request),
     };
     const waitResult = this.#waits.handleTool(params, {
       agentId: senderAgentId,
@@ -4247,7 +4260,7 @@ export class OpenBotToolRouter {
     executionThreadId: string,
   ) {
     const parsed = htmlRenderToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const args = parsed.data;
     const messageId = visualReplyMessageId(params.threadId, params.turnId, params.callId);
     const servesExternalChat =
@@ -4298,7 +4311,7 @@ export class OpenBotToolRouter {
       return openBotToolFailure("Set the backdrop from your own chat, not from a task thread.");
     }
     const parsed = setBackdropToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const args = parsed.data;
     const messageId = backdropMessageId(params.threadId, params.turnId, params.callId);
     if (
@@ -4337,7 +4350,7 @@ export class OpenBotToolRouter {
     params: DynamicToolCallParams,
   ) {
     const parsed = htmlPreviewToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const args = parsed.data;
     const preview = this.#visualPreview;
     if (!preview) return openBotToolFailure("This OpenBot cannot draw a page. Call html_render without a preview.");
@@ -4368,7 +4381,7 @@ export class OpenBotToolRouter {
     params: DynamicToolCallParams,
   ) {
     const parsed = readImageToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const fitImage = this.#fitImage;
     if (!fitImage) return openBotToolFailure("This OpenBot cannot open images.");
     const file = yield* this.#readLocalFile(senderAgentId, parsed.data.path, IMAGE_FILE);
@@ -4461,7 +4474,7 @@ export class OpenBotToolRouter {
     params: DynamicToolCallParams,
   ) {
     const parsed = readDocumentToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const file = yield* this.#readLocalFile(senderAgentId, parsed.data.path, PDF_FILE);
     if (Result.isFailure(file)) return openBotToolFailure(file.failure);
     const { firstPage = 1, offset = 0 } = parsed.data;
@@ -4486,7 +4499,7 @@ export class OpenBotToolRouter {
     params: DynamicToolCallParams,
   ) {
     const parsed = readVideoToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const reader = this.#videoReader;
     if (!reader) return openBotToolFailure("This OpenBot cannot read videos. Use openbot_browser to read the page.");
     return yield* reader.read({ url: parsed.data.url, frames: parsed.data.frames ?? READ_VIDEO_DEFAULT_FRAMES }).pipe(
@@ -4534,7 +4547,7 @@ export class OpenBotToolRouter {
       return Result.isFailure(sources) ? captureFailure(sources.failure) : openBotToolResult(sources.success);
     }
     const parsed = captureScreenToolSchema.safeParse(params.arguments, { reportInput: true });
-    if (!parsed.success) return openBotToolFailure(profileToolErrorMessage(parsed.error));
+    if (!parsed.success) return openBotToolFailure(this.#hooks.redactMcp(profileToolErrorMessage(parsed.error)));
     const capture = parsed.data;
     const messageId = responseAttachmentMessageId(params.threadId, params.turnId, params.callId);
     if (this.#conversation.ensureSnapshot(agent.id, threadId).messages.some(({ id }) => id === messageId)) {
@@ -4585,11 +4598,14 @@ export class OpenBotToolRouter {
     const tools = this.#creditMediaTools;
     if (!agentId || !tools) return openBotToolFailure(sourceText("error.billing.mediaSignInRequired"));
     const threadId = this.#conversation.publicThreadId(agentId, params.threadId);
-    const sendLate = request.answerBeforeMs === undefined ? null : this.#attention.lateNoteSender(agentId, threadId);
     const answerBefore =
-      sendLate && request.answerBeforeMs !== undefined
-        ? { at: calledAt + request.answerBeforeMs, late: sendLate }
-        : undefined;
+      request.answerBeforeMs === undefined && request.timedOut === undefined
+        ? undefined
+        : {
+            at: request.answerBeforeMs === undefined ? null : calledAt + request.answerBeforeMs,
+            timedOut: request.timedOut,
+            late: this.#attention.lateNoteSender(agentId, threadId),
+          };
     const messageId = responseAttachmentMessageId(params.threadId, params.turnId, params.callId);
     if (
       params.tool !== LIST_MEDIA_MODELS_TOOL &&
@@ -4613,6 +4629,7 @@ export class OpenBotToolRouter {
     });
     return yield* tools.handle({
       agentId,
+      threadId,
       turnId: params.turnId,
       tool: params.tool,
       arguments: params.arguments,
@@ -5430,6 +5447,26 @@ export class OpenBotToolRouter {
     };
     return result;
   }, Effect.uninterruptible);
+
+  #requestedTaskModel(agentId: string, request: TaskModelRequest): AgentBackupModelChoice | null {
+    const agent = this.#requireAgent(agentId);
+    const statuses = this.#hooks.providerStatuses();
+    const runtime = requestedRuntime(
+      agent,
+      request,
+      requestModels(agent, request, this.#hooks),
+      statuses,
+      (provider) => this.#hooks.hiddenModels?.(provider),
+      () => this.#hooks.customEndpoints(),
+    );
+    if (Object.keys(runtime).length === 0) return null;
+    requireRunnableChange(agent, runtime, statuses);
+    return {
+      provider: runtime.provider ?? agent.provider,
+      model: runtime.model ?? agent.model,
+      ...(runtime.reasoningEffort ? { reasoningEffort: runtime.reasoningEffort } : {}),
+    };
+  }
 
   readonly #createAgent = Effect.fn("OpenBotToolRouter.createAgent")(
     function* (
