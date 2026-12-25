@@ -66,17 +66,15 @@ export interface HermesProfileData {
   hasHistory: boolean;
 }
 
-function hermesRoot(
-  env: NodeJS.ProcessEnv = hermesEnvironment(),
-  home: string = homedir(),
-  platform: NodeJS.Platform = process.platform,
-): string {
+function hermesRoot(): string {
+  const env = hermesEnvironment();
+  const home = homedir();
   const configured = env.HERMES_HOME?.trim();
   if (configured)
     return profileRoot(
       configured === "~" || configured.startsWith("~/") ? join(home, configured.slice(1)) : configured,
     );
-  if (platform === "win32" && env.LOCALAPPDATA) return join(env.LOCALAPPDATA, "hermes");
+  if (process.platform === "win32" && env.LOCALAPPDATA) return join(env.LOCALAPPDATA, "hermes");
   return join(home, ".hermes");
 }
 
