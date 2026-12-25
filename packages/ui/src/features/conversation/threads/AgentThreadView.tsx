@@ -652,7 +652,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       fades.stop();
     };
   });
-  function showMessage(messageId: string): boolean {
+  function showMessage(messageId: string, jump = false): boolean {
     const id = CSS.escape(messageId);
     const message = scroller?.querySelector<HTMLElement>(
       `[data-chat-search-message="${id}"],[data-chat-search-group~="${id}"]`,
@@ -665,7 +665,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const view = scroller.getBoundingClientRect();
     const bounds = row.getBoundingClientRect();
     const distance = Math.abs(bounds.top + bounds.height / 2 - (view.top + view.height / 2));
-    const behavior = distance <= view.height * NEAR_SCROLL_VIEWS ? preferredMessageScrollBehavior() : "auto";
+    const near = !jump && distance <= view.height * NEAR_SCROLL_VIEWS;
+    const behavior = near ? preferredMessageScrollBehavior() : "auto";
     row.scrollIntoView({ behavior, block: "center", inline: "nearest" });
     delete row.dataset.replyFlash;
     void row.offsetWidth;
@@ -688,7 +689,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }),
     ({ focus }) => {
       if (!focus || shownMessageFocuses.has(focus)) return;
-      if (showMessage(focus.messageId)) shownMessageFocuses.add(focus);
+      if (showMessage(focus.messageId, true)) shownMessageFocuses.add(focus);
     },
   );
   const teammateTurns = createMemo(() => teammateTurnIds(props.messages));
