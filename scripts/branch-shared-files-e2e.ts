@@ -17,6 +17,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { StorageUsageScanner, StorageUsageService } from "../src/backend/storage-usage";
+import { agentThreadModels } from "./agent-thread-models";
 
 const OUT = join(resolve(import.meta.dirname, ".."), ".openbot-build", "branch-shared-files-e2e");
 const BRANCHES = 7;
@@ -81,6 +82,7 @@ async function profile(name: string) {
     store: threads,
     mailbox,
     conversation,
+    models: agentThreadModels(store),
     hooks: {
       emit: (_event: AgentEvent) => {},
       agent: (agentId) => store.list().find((agent) => agent.id === agentId),
