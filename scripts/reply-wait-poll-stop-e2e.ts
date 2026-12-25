@@ -262,6 +262,7 @@ const report: {
   workTurns: Record<string, { checks: number; notes: number; interrupts: number }>;
   laterTurnChecks: number | null;
   secondTeammateChecks: number | null;
+  chatAppRequest: { checks: number; notes: number; interrupts: number } | null;
   claudeSteps: Record<string, string | null> | null;
   earlyReply: { checksBeforeReply: number; checks: number; nextTurnHasReply: boolean } | null;
   passed: boolean;
@@ -278,6 +279,7 @@ const report: {
   workTurns: {},
   laterTurnChecks: null,
   secondTeammateChecks: null,
+  chatAppRequest: null,
   claudeSteps: null,
   earlyReply: null,
   passed: false,
@@ -356,9 +358,9 @@ function checksOf(threadId: string): string[] {
 }
 
 async function askTeammates(
-  scenario: "WORK" | "NUMBERS" | "EARLY" | "LATER" | "PAIR",
+  scenario: "WORK" | "NUMBERS" | "EARLY" | "LATER" | "PAIR" | "CHAT-APP",
   teammates = 1,
-): Promise<{ agentId: string; threadId: string }> {
+): Promise<{ agentId: string; threadId: string; teammateIds: string[] }> {
   const create = (name: string, initialMessage: string) =>
     runCauseEffect(
       agents.createAgent({
@@ -383,7 +385,7 @@ async function askTeammates(
     "the new coordinator session",
     () => store.activeProviderSession(coordinator.id)?.externalSessionId,
   );
-  return { agentId: coordinator.id, threadId };
+  return { agentId: coordinator.id, threadId, teammateIds: ids };
 }
 
 async function claudeStepKeys(): Promise<Record<string, string | null>> {
@@ -578,6 +580,33 @@ try {
   await writeFile(controlPath, JSON.stringify({ recipient: recipient.id, release: true, early: true, pair: true }));
   report.secondTeammateChecks = await checksAtStop("the turn that waits for the second teammate", pair.threadId);
   assert.ok(report.secondTeammateChecks <= 9, "the wait for a second teammate is not stopped");
+
+  const chatApp = await askTeammates("CHAT-APP");
+  await waitFor(
+    "the first turn of the chat-app agent to end",
+    () => agents.listQueue(chatApp.agentId).deliveries[0]?.status === "completed",
+  );
+  await runCauseEffect(
+    mailbox.enqueue({
+      sender: { kind: "agent", agentId: chatApp.agentId },
+      recipientAgentIds: chatApp.teammateIds,
+      text: "TEAMMATE-LATER please check the report.",
+      sourcePaths: [],
+      idempotencyKey: "chat-app-request",
+      messagingReturn: { linkId: "link", authorId: "author", authorName: "Ada", platformMessageId: "1" },
+    }),
+  );
+  await runCauseEffect(agents.sendMessage({ agentId: chatApp.agentId, text: "ANY-NEWS?" }));
+  await waitFor("the main chat turn to end by itself", () => {
+    const deliveries = agents.listQueue(chatApp.agentId).deliveries;
+    return deliveries.length >= 2 && deliveries.every(({ status }) => status === "completed");
+  });
+  report.chatAppRequest = {
+    checks: checksOf(chatApp.threadId).length,
+    notes: checksOf(chatApp.threadId).filter((text) => text.includes("Do not check again")).length,
+    interrupts: entries("turn/interrupt", chatApp.threadId).length,
+  };
+  assert.deepEqual(report.chatAppRequest, { checks: MAX_POLLS, notes: 0, interrupts: 0 });
 
   report.claudeSteps = await claudeStepKeys();
   const { "edit-1": firstEdit, "edit-2": secondEdit, "read-1": firstRead, "read-2": secondRead } = report.claudeSteps;

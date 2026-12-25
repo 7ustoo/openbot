@@ -1814,6 +1814,7 @@ export class MailboxStore {
         lane?.taskId === taskId &&
         request.channelId === undefined &&
         request.senderChannelId === undefined &&
+        !(request.messagingReturn && this.#usesMessagingLane(agentId, request.messagingReturn.linkId)) &&
         !(request.replyToMessageId && this.isTeammateRequest(agentId, request.replyToMessageId));
       return (
         (sentIds.has(request.id) || sentInLane) &&
