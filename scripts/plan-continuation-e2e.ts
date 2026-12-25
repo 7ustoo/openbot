@@ -2495,12 +2495,20 @@ try {
           calls: [{ tool: "await_event", arguments: { note: "Wait for the key.", routineId: signal.id } }],
         })}`,
       },
+      reported: {
+        title: "Reported build",
+        brief: `${verdicts({ verdict: "user", missing: "The build key of the reported build." })} ${plan(blockedTurn)}`,
+      },
+      replaced: {
+        title: "Replaced build",
+        brief: `${verdicts({ verdict: "user", missing: "The build key of the replaced build." })} ${plan(blockedTurn)}`,
+      },
     };
     const delegated = await send(
       lead.id,
       `Build the releases in threads. ${plan({
         steps: [],
-        answer: "Seven threads build them.",
+        answer: "The threads build them.",
         calls: Object.values(threads).map((thread) => ({ tool: "start_task", arguments: thread })),
       })}`,
     );
@@ -2566,13 +2574,49 @@ try {
     await waitFor("the thread's answer to the teammate that gave the work", () => answersIn("Given build").length > 0);
     await waitFor("the given thread to end its turns", () => taskOf("Given build")?.state === "idle");
     const givenId = taskOf("Given build")?.id;
-    const ids = await waitFor("the seven threads to end their turns", () => {
+    const ids = await waitFor("the threads to end their turns", () => {
       const tasks = Object.values(threads).map((thread) => taskOf(thread.title));
       return tasks.every((task) => task?.state === "idle" && task.outcome === "completed")
         ? tasks.map((task) => task?.id ?? "")
         : null;
     });
-    const [blockedId, finishedId, clearedId, droppedId, joinedId, askedId, wokenId] = ids;
+    const [blockedId, finishedId, clearedId, droppedId, joinedId, askedId, wokenId, reportedId, replacedId] = ids;
+    assert.ok(reportedId, "The thread for the workflow report exists.");
+    const reportedMessages = () => current.service.readTask(lead.id, reportedId).messages;
+    const beforeReport = reportedMessages().length;
+    await runCauseEffect(
+      current.service.reportWorkflowRun({
+        starter: { agentId: lead.id, taskId: reportedId, turnId: "workflow-turn", requesterIds: [] },
+        reportKey: "workflow-report-of-the-reported-build",
+        report: { workflowId: "release-workflow", title: "Release", runId: "release-run", number: 1, status: "failed" },
+      }),
+    );
+    await waitFor("the thread's turn on the workflow report", () => {
+      const task = current.service.listTasks(lead.id).tasks.find((entry) => entry.id === reportedId);
+      return task?.state === "idle" && reportedMessages().length >= beforeReport + 2;
+    });
+    const replacing = await send(
+      lead.id,
+      `Give the replaced build other work. ${plan({
+        steps: [],
+        calls: [
+          {
+            tool: "message_task",
+            arguments: {
+              taskId: replacedId ?? "",
+              text: `Only write the notes. ${plan({ steps: [], answer: "I wrote the notes." })}`,
+            },
+          },
+        ],
+        answer: "The thread writes the notes.",
+      })}`,
+    );
+    assert.equal(await settled(replacing), "completed");
+    await waitFor("the thread's answer to the new work", () =>
+      current.service
+        .readTask(lead.id, replacedId ?? "")
+        .messages.some((message) => message.text === "I wrote the notes."),
+    );
     const dropped = await send(
       lead.id,
       `Forget that plan, the release is cancelled. ${plan({ steps: [], answer: "I stopped the release work." })}`,
@@ -2599,6 +2643,8 @@ try {
       joined: noteState(threads.joined.title, joinedId),
       asked: noteState(threads.asked.title, askedId),
       woken: noteState(threads.woken.title, wokenId),
+      reported: noteState(threads.reported.title, reportedId),
+      replaced: noteState(threads.replaced.title, replacedId),
     };
     assert.deepEqual(
       states,
@@ -2610,8 +2656,10 @@ try {
         joined: "ended its turn with 2 open plan steps, not done",
         asked: "ended its turn with 2 open plan steps, not done",
         woken: "ended its turn with 2 open plan steps, not done",
+        reported: "ended its turn with 2 open plan steps, not done",
+        replaced: "done",
       },
-      "The open-thread note names the open plan steps until a new request, not until a reply or an event.",
+      "The open-thread note names the open plan steps until a new request, not until a reply, a report or an event.",
     );
     assert.ok(
       text.includes("read its last answer with openbot.history_read"),
