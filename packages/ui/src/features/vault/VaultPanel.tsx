@@ -75,9 +75,21 @@ import {
 } from "@openbot/ui";
 import type { UserErrorDetails } from "@openbot/user-errors";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, createStore, For, Match, Show, Switch, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createStore,
+  For,
+  Match,
+  onSettled,
+  Show,
+  Switch,
+  untrack,
+} from "solid-js";
+import { createListVirtualizer } from "../../components/createListVirtualizer";
 import { useText } from "../../text";
-import { createRowWindow, ROW_WINDOW_FROM } from "../files/file-row-window";
+import { ROW_WINDOW_FROM, scrollParent } from "../files/file-row-window";
 import type { SettingsCrumb } from "../settings/SettingsDialogShell";
 import { CardLimitFields } from "./card-limit-fields";
 import { type VaultAgentChoice, type VaultAgentScope, VaultAgentsButton } from "./VaultAgents";
@@ -481,8 +493,8 @@ export function VaultPanel(props: VaultPanelProps) {
   const agentChoices = () => (props.state.agentScope && props.agents?.length ? props.agents : undefined);
   const saveAgents = (item: VaultItemSummary, agents: VaultAgentScope) =>
     run(() => props.onSave(saveInput(draftOf(item.kind, item), item.id, agents)));
-  const itemRow = (item: VaultItemSummary) => (
-    <Item class="settings-modal-row integrations-hub-row">
+  const itemRow = (item: VaultItemSummary, place?: ItemRowPlace) => (
+    <Item {...place} class="settings-modal-row integrations-hub-row">
       <Button
         type="button"
         variant="ghost"
@@ -736,7 +748,7 @@ export function VaultPanel(props: VaultPanelProps) {
                                 </Item>
                               }
                             >
-                              <For each={shown()}>{itemRow}</For>
+                              <For each={shown()}>{(item) => itemRow(item)}</For>
                             </Show>
                           </ItemGroup>
                         }
@@ -937,22 +949,80 @@ function ContactLogo(props: { name: string }) {
   );
 }
 
+const ITEM_ROW_HEIGHT = 64;
+const ITEM_ROW_OVERSCAN = 10;
+
+interface ItemRowPlace {
+  readonly "data-index": number;
+  ref: (element: HTMLElement) => void;
+}
+
 function ItemRowWindow(props: {
   items: readonly VaultItemSummary[];
   label: string;
-  row: (item: VaultItemSummary) => JSX.Element;
+  row: (item: VaultItemSummary, place: ItemRowPlace) => JSX.Element;
 }) {
-  const rows = createRowWindow(() => props.items.length);
-  const drawn = createMemo(() => props.items.slice(rows.start(), rows.end()));
+  const [scroller, setScroller] = createSignal<HTMLElement>();
+  const [listTop, setListTop] = createSignal(0);
+  let list: HTMLDivElement | undefined;
+  const rows = createListVirtualizer({
+    rows: createMemo(() => (scroller() ? props.items.map((item) => ({ key: item.id, size: ITEM_ROW_HEIGHT })) : [])),
+    getScrollElement: () => untrack(scroller),
+    scrollMargin: listTop,
+    pinnedIndex: () => -1,
+    overscan: ITEM_ROW_OVERSCAN,
+  });
+  const itemById = createMemo(() => new Map(props.items.map((item) => [item.id, item])));
+  const drawn = createMemo(() => rows.items().flatMap((row) => itemById().get(String(row.key)) ?? []));
+  const firstIndex = () => rows.items()[0]?.index ?? 0;
+  const before = () => (rows.items()[0]?.start ?? listTop()) - listTop();
+  const after = () => Math.max(0, rows.totalSize() - ((rows.items().at(-1)?.end ?? listTop()) - listTop()));
+
+  onSettled(() => {
+    let frame: number | undefined;
+    let resized: ResizeObserver | undefined;
+    const begin = () => {
+      frame = undefined;
+      if (!list) return;
+      if (!list.isConnected) {
+        frame = requestAnimationFrame(begin);
+        return;
+      }
+      const element = list;
+      const target = scrollParent(element) ?? document.documentElement;
+      const measure = () => {
+        setListTop(element.getBoundingClientRect().top - target.getBoundingClientRect().top + target.scrollTop);
+      };
+      setScroller(target);
+      measure();
+      resized = new ResizeObserver(measure);
+      resized.observe(target);
+    };
+    begin();
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      resized?.disconnect();
+    };
+  });
+
   return (
     <ItemGroup
-      ref={rows.attach}
+      ref={list}
       class="settings-modal-card"
       surface="subtle"
       aria-label={props.label}
-      style={{ "padding-block": `${rows.before()}px ${rows.after()}px` }}
+      style={{ "padding-block": `${before()}px ${after()}px`, "overflow-anchor": "none" }}
     >
-      <For each={drawn()}>{(item) => props.row(item)}</For>
+      <For each={drawn()}>
+        {(item, index) =>
+          props.row(item, {
+            get "data-index"() {
+              return firstIndex() + index();
+            },
+            ref: rows.measureElement,
+          })
+        }
+      </For>
     </ItemGroup>
   );
 }

@@ -13,7 +13,7 @@ interface RowRange {
 const sameRange = (left: RowRange, right: RowRange) =>
   left.start === right.start && left.end === right.end && left.stride === right.stride;
 
-function scrollParent(element: HTMLElement): HTMLElement | undefined {
+export function scrollParent(element: HTMLElement): HTMLElement | undefined {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") return node;
