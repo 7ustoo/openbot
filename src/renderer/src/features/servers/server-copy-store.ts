@@ -33,9 +33,18 @@ interface RunningCopy {
   includeFiles: boolean;
   result: Promise<InstanceTransferResult>;
   progress: CopyAgentsProgress | null;
+  unconfirmed: boolean;
 }
 
 const runningCopies = new Map<string, RunningCopy>();
+
+export function hasUnconfirmedCopy(serverId: string): boolean {
+  return runningCopies.get(serverId)?.unconfirmed === true;
+}
+
+export function forgetUnconfirmedCopy(serverId: string): void {
+  if (hasUnconfirmedCopy(serverId)) runningCopies.delete(serverId);
+}
 
 export function createServerCopyStore(
   serverId: string,
@@ -50,7 +59,7 @@ export function createServerCopyStore(
     toAgents: null,
     fromError: null,
     toError: null,
-    phase: running ? "copying" : "idle",
+    phase: running ? (running.unconfirmed ? "unconfirmed" : "copying") : "idle",
     progress: running?.progress ?? null,
     result: null,
     error: null,
@@ -152,8 +161,9 @@ export function createServerCopyStore(
         load("to", copying.toId);
       },
       (error: unknown) => {
-        if (!settled()) return;
         if (errorReference(error) === "transfer/unconfirmed") {
+          copying.unconfirmed = true;
+          if (disposed) return;
           setState((draft) => {
             draft.phase = "unconfirmed";
             draft.progress = null;
@@ -161,6 +171,7 @@ export function createServerCopyStore(
           load("to", copying.toId);
           return;
         }
+        if (!settled()) return;
         setState((draft) => {
           draft.phase = "idle";
           draft.progress = null;
@@ -170,7 +181,7 @@ export function createServerCopyStore(
     );
   }
 
-  if (running) followCopy(running);
+  if (running && !running.unconfirmed) followCopy(running);
 
   function setIncludeFiles(includeFiles: boolean): void {
     setState((draft) => {
@@ -193,6 +204,7 @@ export function createServerCopyStore(
       includeFiles,
       result: calls.copy({ fromServerId: state.fromId, agentIds, includeFiles }, toId),
       progress: null,
+      unconfirmed: false,
     };
     current = copying;
     runningCopies.set(serverId, copying);

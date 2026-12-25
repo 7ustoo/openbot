@@ -2,7 +2,12 @@ import type { AgentProviderId } from "@openbot/contracts/agent-providers";
 import { CopyAgentsDialog, type CopyAgentsServer } from "@openbot/ui/features/transfer/CopyAgentsDialog";
 import { InstanceTransferView } from "@openbot/ui/features/transfer/InstanceTransferView";
 import { createSignal, Show, untrack } from "solid-js";
-import { createServerCopyStore, type ServerCopyCalls } from "./server-copy-store";
+import {
+  createServerCopyStore,
+  forgetUnconfirmedCopy,
+  hasUnconfirmedCopy,
+  type ServerCopyCalls,
+} from "./server-copy-store";
 import { createServerTransferStore, type ServerTransferCalls } from "./server-transfer-store";
 
 export interface ServerCopyOptions {
@@ -22,10 +27,14 @@ export interface ServerTransferOptions {
 export function ServerTransferPanel(props: ServerTransferOptions & { serverId: string }) {
   const calls = props.calls ?? window.openbot.instanceTransfer;
   const store = createServerTransferStore(props.serverId, calls);
-  const [copyOpen, setCopyOpen] = createSignal(false);
+  const [copyOpen, setCopyOpen] = createSignal(untrack(() => hasUnconfirmedCopy(props.serverId)));
   const openCopy = () => (props.copy ? () => setCopyOpen(true) : undefined);
   function openCopyOptions() {
     return copyOpen() ? props.copy : undefined;
+  }
+  function closeCopy() {
+    forgetUnconfirmedCopy(props.serverId);
+    setCopyOpen(false);
   }
   return (
     <>
@@ -61,7 +70,7 @@ export function ServerTransferPanel(props: ServerTransferOptions & { serverId: s
         onCopy={openCopy()}
       />
       <Show when={openCopyOptions()}>
-        {(copy) => <ServerCopy serverId={props.serverId} options={copy()} onClose={() => setCopyOpen(false)} />}
+        {(copy) => <ServerCopy serverId={props.serverId} options={copy()} onClose={closeCopy} />}
       </Show>
     </>
   );
