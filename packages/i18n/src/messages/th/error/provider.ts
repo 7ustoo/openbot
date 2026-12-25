@@ -396,7 +396,7 @@ export const messages = {
   "error.provider.antigravityOverrideInvalid":
     "เซิร์ฟเวอร์ Gemini ใน OPENBOT_ANTIGRAVITY_PATH หายไปหรือเรียกใช้ไม่ได้ แก้ไขพาธหรือนำตัวแปรออก แล้วรีสตาร์ต OpenBot",
   "error.provider.antigravityOverrideUnreadable":
-    "เซิร์ฟเวอร์ Gemini ใน OPENBOT_ANTIGRAVITY_PATH เริ่มทำงานแล้ว แต่ OpenBot อ่านเวอร์ชันไม่ได้ ตั้งค่าตัวแปรเป็น Antigravity CLI 1.5.3 ขึ้นไป หรือนำตัวแปรออก แล้วรีสตาร์ต OpenBot",
+    "OpenBot อ่านเวอร์ชันของเซิร์ฟเวอร์ Gemini ใน OPENBOT_ANTIGRAVITY_PATH ไม่ได้ ตั้งค่าตัวแปรเป็น Antigravity CLI 1.5.3 ขึ้นไปที่ใช้งานได้ หรือนำตัวแปรออก แล้วรีสตาร์ต OpenBot",
   "error.provider.antigravityVersionUnreadable": "อ่านเวอร์ชันของเซิร์ฟเวอร์ Gemini ไม่ได้",
   "error.provider.antigravitySignIn": "ลงชื่อเข้าใช้ด้วย Google เพื่อใช้ Gemini",
   "error.provider.antigravityModelAtCapacity":

@@ -447,7 +447,7 @@ export const messages = {
   "error.provider.antigravityOverrideInvalid":
     "De Gemini-server in OPENBOT_ANTIGRAVITY_PATH ontbreekt of is niet uitvoerbaar. Corrigeer het pad of verwijder de variabele en start OpenBot daarna opnieuw.",
   "error.provider.antigravityOverrideUnreadable":
-    "De Gemini-server in OPENBOT_ANTIGRAVITY_PATH is gestart, maar OpenBot kan de versie niet lezen. Stel de variabele in op Antigravity CLI 1.5.3 of nieuwer, of verwijder hem, en start OpenBot daarna opnieuw.",
+    "OpenBot kan de versie van de Gemini-server in OPENBOT_ANTIGRAVITY_PATH niet lezen. Stel de variabele in op een werkende Antigravity CLI 1.5.3 of nieuwer, of verwijder hem, en start OpenBot daarna opnieuw.",
   "error.provider.antigravityVersionUnreadable": "Kan de versie van de Gemini-server niet lezen.",
   "error.provider.antigravitySignIn": "Log in met Google om Gemini te gebruiken.",
   "error.provider.antigravityModelAtCapacity":

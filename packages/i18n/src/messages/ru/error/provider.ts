@@ -444,7 +444,7 @@ export const messages = {
   "error.provider.antigravityOverrideInvalid":
     "Сервер Gemini из OPENBOT_ANTIGRAVITY_PATH не найден или не является исполняемым. Исправьте путь или удалите переменную, затем перезапустите OpenBot.",
   "error.provider.antigravityOverrideUnreadable":
-    "Сервер Gemini из OPENBOT_ANTIGRAVITY_PATH запустился, но OpenBot не может прочитать его версию. Укажите в переменной Antigravity CLI 1.5.3 или новее либо удалите её, затем перезапустите OpenBot.",
+    "OpenBot не может прочитать версию сервера Gemini из OPENBOT_ANTIGRAVITY_PATH. Укажите в переменной рабочий Antigravity CLI 1.5.3 или новее либо удалите её, затем перезапустите OpenBot.",
   "error.provider.antigravityVersionUnreadable": "Версию сервера Gemini определить не удалось.",
   "error.provider.antigravitySignIn": "Чтобы использовать Gemini, войдите через Google.",
   "error.provider.antigravityModelAtCapacity":
