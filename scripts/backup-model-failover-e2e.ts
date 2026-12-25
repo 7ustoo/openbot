@@ -2456,6 +2456,7 @@ try {
       const left = failedTurn(agent.id);
       assert.equal(left, clears ? undefined : turnId, `The mark after "${text}" and a switch.`);
       marks.push({ text, turnId, left: left ?? null });
+      await runCauseEffect(service.deleteAgent(agent.id));
     }
     return { marks };
   });
@@ -2485,7 +2486,8 @@ try {
       last.type === "runtime-snapshot" && !last.snapshot.failedTurns.some((turn) => turn.agentId === agent.id),
       "The snapshot after the turn has no failed mark for the agent.",
     );
-    return { status: ended.status, model: agentOf(agent.id).model };
+    await runCauseEffect(service.deleteAgent(agent.id));
+    return { status: ended.status };
   });
 
   await check("without a backup, partial work waits and continues when the limit ends", async () => {
