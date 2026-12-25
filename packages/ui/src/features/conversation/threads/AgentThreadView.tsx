@@ -659,6 +659,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     );
     const row = message?.closest<HTMLElement>(".virtual-chat-row");
     if (!row || !scroller) return false;
+    stopPlaceWait();
+    placeToRestore = undefined;
     atEnd = false;
     const view = scroller.getBoundingClientRect();
     const bounds = row.getBoundingClientRect();
