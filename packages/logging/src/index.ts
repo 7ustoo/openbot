@@ -1,5 +1,5 @@
 import { dummyLogger, type Logger } from "ts-log";
-import { completeCutJson, findUnnamedValueObject } from "./cut-json";
+import { completeCutJson, findUncertainTail } from "./cut-json";
 
 export { maskIdentifiers } from "./identifiers";
 export type { Logger };
@@ -372,7 +372,7 @@ const JSON_ONLY_SECRET_SHAPE = new RegExp(
   "iu",
 );
 
-const BARE_JSON_MASK = /("\s*:\s*)\[redacted\](?=\s*(?:[,}\]]|$))/gu;
+const UNKNOWN_JSON_KEY = /(?:^(?:[^"\\]|\\.)*|"value)"\s*:\s*$/su;
 
 const JSON_ESCAPE = /\\(?:u([0-9A-Fa-f]{4})|(["\\/bfnrt]))/gu;
 
@@ -406,13 +406,24 @@ function keptOrUnscanned(text: string, emails: boolean): string {
   return hidesSecret(text, emails) ? UNSCANNED : text;
 }
 
-function scannedCutJson(text: string, emails: boolean): string {
-  if (JSON_ONLY_SECRET_SHAPE.test(jsonUnescaped(text))) return UNSCANNED;
-  const masked = applyTextRules(text, emails).replace(BARE_JSON_MASK, '$1"[redacted]"');
-  const completed = completeCutJson(masked);
-  if (completed === null || parseRedacted(completed, emails) !== completed) return UNSCANNED;
-  const unnamedValue = findUnnamedValueObject(masked);
-  return unnamedValue === null ? masked : masked.slice(0, unnamedValue) + UNSCANNED;
+function scannedCutJson(text: string, before: string, emails: boolean): string {
+  if (UNKNOWN_JSON_KEY.test(before) || JSON_ONLY_SECRET_SHAPE.test(jsonUnescaped(before + text.charAt(0))))
+    return UNSCANNED;
+  let tail: number | null;
+  try {
+    tail = findUncertainTail(text, (cutString) => redact(cutString, emails) !== cutString);
+  } catch {
+    return UNSCANNED;
+  }
+  const known = tail === null ? text : text.slice(0, tail);
+  const end = tail === null ? "" : UNSCANNED;
+  const completed = completeCutJson(known);
+  const scanned = completed && parseRedacted(completed.json, emails);
+  if (!completed || !scanned) return UNSCANNED;
+  if (scanned === completed.json) return known + end;
+  const added = completed.ending + completed.closers;
+  const open = scanned.endsWith(added) ? scanned.slice(0, -added.length) : null;
+  return (open === null || open.endsWith("[redacted]") ? scanned.slice(0, -completed.closers.length) : open) + end;
 }
 
 function redactEmbeddedJson(value: string, emails: boolean, unscanned: UnscannedText): string {
@@ -431,7 +442,7 @@ function redactEmbeddedJson(value: string, emails: boolean, unscanned: Unscanned
     const end = findBalancedEnd(value, start);
     if (end < 0 && startsLikeJson(value, start)) {
       if (unscanned === "keepScannedCut")
-        return result + value.slice(index, start) + scannedCutJson(value.slice(start), emails);
+        return result + value.slice(index, start) + scannedCutJson(value.slice(start), value.slice(0, start), emails);
       if (unscanned !== "keep" || hidesSecret(value.slice(start), emails))
         return `${result + value.slice(index, start)}${UNSCANNED}`;
     }

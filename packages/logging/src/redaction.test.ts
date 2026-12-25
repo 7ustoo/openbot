@@ -708,8 +708,23 @@ describe("redactDataCell", () => {
     ["a value before its secret key", { list: [{ value: secret, key: "token" }], end: 1 }],
     ["a secret in JSON inside a string", { body: JSON.stringify({ headers: { a: secret } }), end: 1 }],
     ["a password in a note", { note: `password: ${secret}`, end: 1 }],
+    ["a quoted password in a note", { note: `DB_PASSWORD="two words ${secret}"\nPORT=1`, end: 1 }],
+    ["a quoted authorization in a note", { note: `Authorization: "Basic ${secret}=="`, end: 1 }],
+    ["a password that looks like JSON", { list: [{ password: `ab"},${secret}` }], end: 1 }],
+    ["a value between a plain name and a secret key", { name: "Stripe", value: secret, key: "apiKey" }],
   ])("hides %s at each position of the cut", (_, value) => {
     for (const part of everyCut(JSON.stringify(value))) expect(redactDataCell(part)).not.toContain(secret);
+  });
+
+  it.each([
+    ["a headers name", `5000},"headers":{"X-Tenant":"${secret}","Accept":"text`],
+    ["a secret name", `"credentials":{"user":"bob","pin":"${secret}","region":"e`],
+    ["a secret list", `"token":[1,{"pin":"${secret}","region":"e`],
+    ["a secret name and value pair", `"name":"api_key","value":{"current":"${secret}","note":"cu`],
+    ["a name that is cut", `aders":{"X-Tenant":"${secret}","Accept":"text`],
+  ])("hides a cut object after %s", (_, part) => {
+    expect(redactDataCell(part)).not.toContain(secret);
+    expect(redactDataCell(part)).toContain("[redacted");
   });
 
   it("masks a saved secret and a key format in cut JSON and keeps the rest", () => {
