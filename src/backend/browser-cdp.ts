@@ -69,6 +69,7 @@ import {
   ELEMENT_TEXT_EXPRESSION,
   elementRules,
   fallbackRole,
+  type HiddenContentPass,
   type HiddenInputUse,
   hiddenInputUse,
   MAX_SNAPSHOT_SCANNED_NODES,
@@ -4080,8 +4081,9 @@ export class BrowserCdpEngine {
               const captures = this.#snapshotTargets();
               matched &&=
                 (yield* pageContainsText(send, captures, text, deadline)) ||
+                (yield* pageContainsText(send, captures, text, deadline, "hidden-overlays")) ||
                 ((yield* this.#pageHidesItsControls(send, deadline)) &&
-                  (yield* pageContainsText(send, captures, text, deadline, "drawn-visible")));
+                  (yield* pageContainsText(send, captures, text, deadline, "visible")));
             }
             const target =
               condition.target &&
@@ -4581,25 +4583,30 @@ export class BrowserCdpEngine {
         if (candidates.length >= limit) break;
       }
     }
-    if (target.kind === "role" && candidates.length === 0 && (yield* this.#pageHidesItsControls(send, deadline))) {
-      for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
-        for (const candidate of yield* drawnRoleMatches(send, capture, target, deadline, limit).pipe(
-          skipGoneFrame(capture.sessionId, []),
-        )) {
-          const current = yield* this.#targetFingerprint(
-            send,
-            candidate.backendNodeId,
-            candidate.sessionId,
-            true,
-            undefined,
-            true,
-          ).pipe(Effect.catch(() => Effect.succeed(null)));
-          if (!current?.visible) continue;
-          candidates.push(candidate);
-          if (candidates.length >= limit) break;
-        }
-        if (candidates.length >= limit) break;
-      }
+    if (target.kind === "role" && candidates.length === 0) {
+      const collectHiddenMatches = (pass: HiddenContentPass) =>
+        Effect.gen({ self: this }, function* () {
+          for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
+            for (const candidate of yield* drawnRoleMatches(send, capture, target, pass, deadline, limit).pipe(
+              skipGoneFrame(capture.sessionId, []),
+            )) {
+              const current = yield* this.#targetFingerprint(
+                send,
+                candidate.backendNodeId,
+                candidate.sessionId,
+                true,
+                undefined,
+                pass === "visible",
+              ).pipe(Effect.catch(() => Effect.succeed(null)));
+              if (!current?.visible) continue;
+              candidates.push(candidate);
+              if (candidates.length >= limit) return;
+            }
+          }
+        });
+      yield* collectHiddenMatches("hidden-overlays");
+      if (candidates.length === 0 && (yield* this.#pageHidesItsControls(send, deadline)))
+        yield* collectHiddenMatches("visible");
     }
     if (navigationGeneration !== this.#navigationGeneration) {
       return yield* browserFailure(

@@ -11,6 +11,7 @@ import { parseBrowserToolText } from "./browser-snapshot-text";
 
 const ROOT = "/hidden-page/";
 const MARK = "hidden-by-page:true";
+const DIALOG_MARK = "aria-hidden:true";
 const TEXT = "This meeting is scheduled";
 const BUTTON = "Add to calendar";
 const DETAILS = `<h2>${TEXT}</h2><p>We sent an email with the meeting details to every attendee.</p>`;
@@ -29,6 +30,8 @@ const PAGES: Record<string, string> = {
   hero: `<main aria-hidden="true"><section style="position:relative;height:100vh"><div style="position:absolute;inset:0;background:#246">Welcome</div></section>${CONTENT}</main>${TITLE}`,
   "body-scroller": `<style>html{height:100%;overflow:hidden}body{height:100%;margin:0;overflow:auto}</style><main aria-hidden="true"><div style="height:3000px"></div>${CONTENT}</main>${TITLE}`,
   "chat-history": `<main aria-hidden="true" style="display:flex;flex-direction:column-reverse;height:200px;overflow:auto"><div style="flex:none;height:900px"></div><div style="flex:none">${CONTENT}</div></main>${TITLE}`,
+  booking: `<a href="#bookings">Back to bookings</a><main><div style="overflow-y:auto"><div aria-hidden="true"><div role="dialog" aria-modal="true" style="overflow:hidden">${CONTENT}</div></div></div></main>`,
+  "field-names": `<form aria-hidden="true" onsubmit="return false"><input name="parentElement"><input name="getRootNode"><input name="scrollHeight"><input name="getBoundingClientRect">${CONTENT}</form>${TITLE}`,
   inert: `<main inert>${CONTENT}</main>${TITLE}`,
   modal: `${hidden(CONTENT)}<div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff">Processing</div>`,
   "dialog-role": `${hidden(CONTENT)}<div style="position:fixed;inset:0;background:#000c"></div><div role="dialog" style="position:fixed;left:40%;top:40%;background:#fff">Processing your payment</div>`,
@@ -61,6 +64,8 @@ const READ_PAGES = [
   "hero",
   "body-scroller",
   "chat-history",
+  "booking",
+  "field-names",
 ];
 const KEPT_OUT = [
   "modal",
@@ -116,7 +121,10 @@ export async function runHiddenPageScenario(browser: BrowserHost, origin: string
       const { text, elements } = await page.read();
       assert(text.includes(TEXT), `The snapshot misses the text of the ${name} page: ${text}`);
       const button = elements.find((element) => element.name === BUTTON);
-      assert(button?.states.includes(MARK), `The button of the ${name} page is not marked.`);
+      assert(
+        button?.states.includes(name === "booking" ? DIALOG_MARK : MARK),
+        `The button of the ${name} page is not marked.`,
+      );
       assert(!elements.some((element) => element.name === "Hidden menu"), "A transparent control is listed.");
       if (name === "upload") {
         const file = elements.find((element) => element.name === "Resume");
@@ -124,6 +132,8 @@ export async function runHiddenPageScenario(browser: BrowserHost, origin: string
       }
       const waited = await page.waitForText();
       assert(waited.success, `wait_for did not find the text of the ${name} page: ${waited.text}`);
+      const found = await page.waitForButton();
+      assert(found.success, `wait_for did not find the button of the ${name} page: ${found.text}`);
       const clicked = await page.clickButton();
       assert(clicked.success, `The button of the ${name} page was not clicked: ${clicked.text}`);
       assert.equal(await page.clicks(), 1);

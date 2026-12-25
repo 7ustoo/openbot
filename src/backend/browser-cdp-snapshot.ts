@@ -45,6 +45,7 @@ const PAGE_HIDDEN_STATE = "hidden-by-page:true";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable" | "drawn-visible" | "drawn-control";
 type ElementRule = "strict" | "drawn" | "visible";
 type SnapshotPassKind = ElementRule | "hidden-overlays";
+export type HiddenContentPass = Extract<SnapshotPassKind, "visible" | "hidden-overlays">;
 interface PassRules {
   text: HiddenSubtreeRule;
   controls: HiddenSubtreeRule;
@@ -129,7 +130,10 @@ const SKIP_HIDDEN_SUBTREES = skipHiddenSubtrees("strict");
 const OPEN_MODAL_TEST = `((node.localName === 'dialog' && node.matches(':modal')) || String(node.getAttribute('aria-modal')).toLowerCase() === 'true' || ['dialog', 'alertdialog'].includes((node.getAttribute('role') || '').trim().split(' ')[0].toLowerCase()))`;
 
 const SHOWN_CONTENT_RULES = `
-  const composedParent = node => node.parentElement ?? (node.getRootNode() instanceof ShadowRoot ? node.getRootNode().host : null);
+  const read = (type, name, node) => Object.getOwnPropertyDescriptor(type.prototype, name).get.call(node);
+  const rootOf = node => Node.prototype.getRootNode.call(node);
+  const frameOf = element => Element.prototype.getBoundingClientRect.call(element);
+  const composedParent = node => read(Node, 'parentElement', node) ?? (rootOf(node).nodeType === Node.DOCUMENT_FRAGMENT_NODE ? rootOf(node).host : null);
   const isInside = (node, container) => {
     for (let element = node; element; element = composedParent(element)) if (element === container) return true;
     return false;
@@ -137,7 +141,7 @@ const SHOWN_CONTENT_RULES = `
   const hiddenRoot = node => {
     let root = null;
     for (let element = node; element; element = composedParent(element)) {
-      if (String(element.getAttribute('aria-hidden')).toLowerCase() === 'true' || element.hasAttribute('inert')) root = element;
+      if (String(Element.prototype.getAttribute.call(element, 'aria-hidden')).toLowerCase() === 'true' || Element.prototype.hasAttribute.call(element, 'inert')) root = element;
     }
     return root;
   };
@@ -151,20 +155,22 @@ const SHOWN_CONTENT_RULES = `
   const isInRange = (position, size, start, length) => position + size > start && position < start + length;
   const canScrollTo = (box, scroller, left, top, scrollsX, scrollsY) => {
     const style = getComputedStyle(scroller);
+    const [scrollLeft, scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight] =
+      ['scrollLeft', 'scrollTop', 'scrollWidth', 'scrollHeight', 'clientWidth', 'clientHeight'].map(name => read(Element, name, scroller));
     const isFlex = style.display.endsWith('flex');
     const startsRight = (style.direction === 'rtl') !== (isFlex && style.flexDirection === 'row-reverse') || style.writingMode.endsWith('-rl');
-    const startX = startsRight ? scroller.clientWidth - scroller.scrollWidth : 0;
-    const startY = isFlex && style.flexDirection === 'column-reverse' ? scroller.clientHeight - scroller.scrollHeight : 0;
+    const startX = startsRight ? clientWidth - scrollWidth : 0;
+    const startY = isFlex && style.flexDirection === 'column-reverse' ? clientHeight - scrollHeight : 0;
     const x = box.left - left;
     const y = box.top - top;
     const width = box.right - box.left;
     const height = box.bottom - box.top;
-    return (scrollsX ? isInRange(x + scroller.scrollLeft, width, startX, scroller.scrollWidth) : isInRange(x, width, 0, scroller.clientWidth)) &&
-      (scrollsY ? isInRange(y + scroller.scrollTop, height, startY, scroller.scrollHeight) : isInRange(y, height, 0, scroller.clientHeight));
+    return (scrollsX ? isInRange(x + scrollLeft, width, startX, scrollWidth) : isInRange(x, width, 0, clientWidth)) &&
+      (scrollsY ? isInRange(y + scrollTop, height, startY, scrollHeight) : isInRange(y, height, 0, clientHeight));
   };
   const isLayer = (element, view) => {
     if (!['fixed', 'absolute'].includes(view.getComputedStyle(element).position)) return false;
-    const box = overlap(element.getBoundingClientRect(), { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
+    const box = overlap(frameOf(element), { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
     return !isEmpty(box) && (box.right - box.left) * (box.bottom - box.top) >= view.innerWidth * view.innerHeight / 2;
   };
   const isPainted = (element, view) => {
@@ -176,7 +182,7 @@ const SHOWN_CONTENT_RULES = `
     let position = 'static';
     for (let element = layer; element && position !== 'fixed'; element = composedParent(element)) {
       const next = view.getComputedStyle(element).position;
-      const scrollsLayer = position !== 'absolute' || next !== 'static' || element === element.ownerDocument.documentElement;
+      const scrollsLayer = position !== 'absolute' || next !== 'static' || element === read(Node, 'ownerDocument', element).documentElement;
       if (element === scroller && scrollsLayer) return false;
       if (scrollsLayer) position = next;
     }
@@ -193,7 +199,7 @@ const SHOWN_CONTENT_RULES = `
   const pointsOf = box => [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]]
     .map(([x, y]) => [box.left + (box.right - box.left) * x, box.top + (box.bottom - box.top) * y]);
   const isBoxShown = (node, rect, isText, root) => {
-    const document = node.ownerDocument;
+    const document = read(Node, 'ownerDocument', node);
     const view = document.defaultView;
     if (!view || !view.innerWidth || !view.innerHeight) return true;
     const page = document.scrollingElement ?? document.documentElement;
@@ -213,7 +219,7 @@ const SHOWN_CONTENT_RULES = `
       const clipsX = style.overflowX !== 'visible';
       const clipsY = style.overflowY !== 'visible';
       if ((clipsX || clipsY) && style.display !== 'inline' && style.display !== 'contents') {
-        const frame = element.getBoundingClientRect();
+        const frame = frameOf(element);
         const clipped = overlap(box, {
           left: clipsX ? frame.left : box.left,
           right: clipsX ? frame.right : box.right,
@@ -234,7 +240,7 @@ const SHOWN_CONTENT_RULES = `
     const inView = overlap(box, { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
     if (!isEmpty(inView)) {
       return pointsOf(inView).some(([x, y]) => {
-        const hit = target.getRootNode().elementFromPoint(x, y);
+        const hit = rootOf(target).elementFromPoint(x, y);
         return !hit || isInside(target, hit) ||
           ((isInside(hit, root) || isInside(hit, target)) && !isUnderLayer(node, hit, view, root, scroller));
       });
@@ -733,7 +739,7 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
   captures: SnapshotTarget[],
   text: string,
   deadline: number,
-  rule: HiddenSubtreeRule = "strict",
+  pass: SnapshotPassKind = "strict",
 ) {
   for (const capture of captures) {
     yield* browserSync(() => assertBeforeDeadline(deadline));
@@ -748,12 +754,12 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
         expression: `(() => {
           const needle = ${JSON.stringify(text)};
           const scanDeadline = performance.now() + ${scanBudgetMs};
-          const roots = [document];
+          const roots = ${passRoots(pass)};
           const seen = new Set();
           let combined = '';
           let chars = 0;
           let scanned = 0;
-          ${shownContentRules(rule === "drawn-visible")}
+          ${shownContentRules(pass !== "strict")}
           const isVisibleText = node => {
             const range = node.ownerDocument.createRange();
             range.selectNodeContents(node);
@@ -765,7 +771,7 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
             const root = roots.shift();
             if (!root || seen.has(root)) continue;
             seen.add(root);
-            const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(rule)});
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(pass === "strict" ? "strict" : "drawn-visible")});
             let node;
             while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
               if (performance.now() >= scanDeadline) return { matched: false, expired: true };
@@ -985,6 +991,7 @@ export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* 
   send: SendCommand,
   capture: SnapshotTarget,
   target: Extract<BrowserTarget, { kind: "role" }>,
+  pass: HiddenContentPass,
   deadline?: number,
   limit = MAX_TARGET_CANDIDATES,
 ) {
@@ -992,7 +999,7 @@ export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* 
     send,
     capture,
     MAX_SNAPSHOT_CANDIDATES,
-    "visible",
+    pass,
     deadline,
   );
   const matches = nodes.filter(
