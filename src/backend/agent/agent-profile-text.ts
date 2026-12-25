@@ -21,13 +21,20 @@ export function maskSavedOverProfile(
 }
 
 function savesReadMask(saved: string, next: string | undefined): boolean {
-  return next !== undefined && maskCount(next) > 0 && hiddenSecretCount(next) < hiddenSecretCount(saved);
+  if (!next?.includes(MASK)) return false;
+  const savedWords = words(saved);
+  const shownWords = words(redactPostText(saved));
+  const nextWords = words(next);
+  return savedWords.some((word) => {
+    const count = occurrences(savedWords, word);
+    return occurrences(shownWords, word) < count && occurrences(nextWords, word) < count;
+  });
 }
 
-function hiddenSecretCount(text: string): number {
-  return maskCount(redactPostText(text)) - maskCount(text);
+function words(text: string): string[] {
+  return text.split(/\s+/u);
 }
 
-function maskCount(text: string): number {
-  return text.split(MASK).length - 1;
+function occurrences(list: readonly string[], word: string): number {
+  return list.filter((candidate) => candidate === word).length;
 }

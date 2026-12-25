@@ -50,6 +50,11 @@ describe("mask that an agent saves back", () => {
     expect(maskSavedOverProfile(damaged, { description: `tokens.md: color\nKey ${KEY}` })).toBeNull();
   });
 
+  it("refuses the mask of a secret when the agent also adds another secret", () => {
+    const next = { description: `Login [redacted]. Be brief.\nBackup ${KEY}` };
+    expect(maskSavedOverProfile(saved, next)).toBe("description");
+  });
+
   it("lets an agent write the real value, remove it or change another field", () => {
     expect(maskSavedOverProfile(saved, { description: `Login ${SAVED_SECRET}. Use lists.` })).toBeNull();
     expect(maskSavedOverProfile(saved, { description: "Be brief." })).toBeNull();
