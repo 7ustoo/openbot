@@ -4592,8 +4592,14 @@ try {
     const id = await send(agent.id, answeredThenLimited("replaced"));
     await waitsWithGap(id);
     await waitFor("the limit to show", () => limitOf(agent.id));
-    assert.deepEqual(shownStatus(agent.id, id), { queue: "completed", message: "completed" });
+    assert.deepEqual(
+      shownStatus(agent.id, id),
+      { queue: "queued", message: "queued" },
+      "The user can cancel the work.",
+    );
     const next = await send(agent.id, `Phone? ${plan({ steps: [], answer: "It is 555-0100." })}`);
+    await waitFor("the recheck to end at once", () => shownStatus(agent.id, id).queue === "completed");
+    assert.equal(shownStatus(agent.id, id).message, "completed");
     await waitFor("the new message to try", () => requestsOf(mark).includes("new"));
     await waitFor("the new message to wait", () => shownStatus(agent.id, next).queue === "queued");
     await endLimit();
@@ -4700,24 +4706,35 @@ try {
     return { turns: requestsOf(mark) };
   });
 
-  await check("a chat and a side thread can be deleted while a stopped recheck waits", async () => {
-    const agent = await createAgent("Deleted");
-    const id = await send(agent.id, answeredThenLimited("deleted"));
-    await waitsWithGap(id);
-    await runCauseEffect(current.service.deleteAgentHistory(agent.id));
-    assert.ok(!chatMessages(agent.id).some((message) => message.id === id), "The chat is empty.");
+  await check("the user can cancel or edit a recheck that a usage limit stopped", async () => {
+    const agent = await createAgent("Edited");
+    const cancelled = await send(agent.id, answeredThenLimited("cancelled"));
+    await waitsWithGap(cancelled);
+    await runCauseEffect(current.service.cancelQueuedMessage(agent.id, cancelled));
     await endLimit();
-    const task = await runCauseEffect(
-      current.service.startTask({ agentId: agent.id, text: answeredThenLimited("deleted-thread") }),
+    assert.equal(current.mailbox.getDelivery(cancelled)?.delivery.status, "cancelled");
+    const edited = await send(agent.id, answeredThenLimited("edited"));
+    await waitsWithGap(edited);
+    const mark = loggedTurns().length;
+    const change = { agentId: agent.id, deliveryId: edited, editId: "edit-recheck" };
+    await runCauseEffect(current.service.editQueuedMessage(agent.id, { ...change, action: "begin" }));
+    await runCauseEffect(
+      current.service.editQueuedMessage(agent.id, {
+        ...change,
+        action: "save",
+        text: `Phone? ${plan({ steps: [], commands: ["find phone"], hitsLimit: "edited-again", answer: "It is 555-0100." })}`,
+        keepAttachmentIds: [],
+        attachmentDraftIds: [],
+      }),
     );
-    await waitFor(
-      "the recheck of the side thread to wait",
-      () => current.mailbox.stoppedRecheckIds(agent.id).length > 0,
-    );
-    await runCauseEffect(current.service.deleteTask({ agentId: agent.id, taskId: task.id }));
-    assert.deepEqual(current.mailbox.stoppedRecheckIds(agent.id), []);
     await endLimit();
-    return { deleted: true };
+    await waitFor("the edited question to stop", () => requestsOf(mark).length > 0 && limitOf(agent.id));
+    await waitFor("the edited question to wait", () => shownStatus(agent.id, edited).queue === "queued");
+    assert.equal(current.mailbox.getDelivery(edited)?.resumeAfterUsageLimit?.recheck, undefined);
+    await endLimit();
+    assert.equal(await settled(edited), "completed");
+    assert.ok(!requestsOf(mark).includes("recheck"), "An edited question is a new request.");
+    return { turns: requestsOf(mark) };
   });
 
   await check("a plan step that a usage limit stops after a recheck does not keep the old missing work", async () => {
@@ -4739,10 +4756,12 @@ try {
     );
     await waitsWithGap(id);
     await endLimit();
-    await waitFor("the plan step to stop", () => shownStatus(agent.id, id).queue === "queued" && limitOf(agent.id));
-    const held = current.mailbox.getDelivery(id)?.resumeAfterUsageLimit;
-    assert.ok(held, "The finished work stays with the request.");
-    assert.equal(held.recheck, undefined);
+    const held = await waitFor("the plan step to stop", () => {
+      const context = current.mailbox.getDelivery(id);
+      const resume = context?.delivery.status === "queued" && limitOf(agent.id) && context.resumeAfterUsageLimit;
+      return resume && !resume.recheck ? resume : null;
+    });
+    assert.ok(held.workSteps.includes("open register"), "The steps of the stopped turn stay with the request.");
     await endLimit();
     assert.equal(await settled(id), "completed");
     return { held: held.workSteps.length > 0 };

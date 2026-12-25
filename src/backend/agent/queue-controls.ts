@@ -181,6 +181,7 @@ export class QueueControls {
           this.#mailbox.retainQueueEditAttachments(agentId, input.deliveryId, input.editId, input.attachmentDraftIds),
         );
       if (input.action === "save") {
+        this.#drain.forgetStoppedRecheck(agentId, input.deliveryId);
         yield* this.#mailbox
           .updateQueuedMessage(
             agentId,
@@ -213,6 +214,7 @@ export class QueueControls {
   ): Effect.fn.Return<void, QueueOperationFailed> {
     if (this.#hooks.channelAssignment(input.deliveryId))
       return yield* new QueueOperationFailed({ cause: new Error(sourceText("error.backend.useChannelTaskControls")) });
+    this.#drain.forgetStoppedRecheck(input.agentId, input.deliveryId);
     yield* this.#mailbox
       .updateQueuedMessage(
         input.agentId,

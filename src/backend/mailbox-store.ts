@@ -290,17 +290,9 @@ function waitsForStoppedRecheck(delivery: StoredDelivery): boolean {
   return (
     delivery.status === "queued" &&
     !delivery.planContinuation?.queued &&
+    !delivery.editId &&
     delivery.resumeAfterUsageLimit?.recheck !== undefined
   );
-}
-
-function waitsToContinue(delivery: StoredDelivery): boolean {
-  return waitsForPlanContinuation(delivery) || waitsForStoppedRecheck(delivery);
-}
-
-function endedTurnId(delivery: StoredDelivery): string | null {
-  const answered = waitsForStoppedRecheck(delivery) ? delivery.resumeAfterUsageLimit?.recheck?.answerTurnId : null;
-  return answered ?? delivery.planContinuation?.turnIds.at(-1) ?? null;
 }
 
 function waitsForFirstTurn(delivery: StoredDelivery): boolean {
@@ -997,7 +989,7 @@ export class MailboxStore {
       if (requests.has(agentId)) continue;
       const firstQueued = this.#queuedFor(agentId).find(
         (candidate) =>
-          !waitsToContinue(candidate) &&
+          !waitsForPlanContinuation(candidate) &&
           this.#laneOf(candidate, messages) === lane &&
           !this.#isHeldReply(candidate, messages),
       );
@@ -1360,7 +1352,9 @@ export class MailboxStore {
     return this.#deliveriesFor(agentId)
       .filter(
         (delivery) =>
-          delivery.status === "queued" && !waitsToContinue(delivery) && executionMessageIds.has(delivery.messageId),
+          delivery.status === "queued" &&
+          !waitsForPlanContinuation(delivery) &&
+          executionMessageIds.has(delivery.messageId),
       )
       .sort(compareQueueOrder)
       .map((delivery) => delivery.id);
@@ -1666,7 +1660,7 @@ export class MailboxStore {
     options: { teammateAnswers?: boolean } = {},
   ): Array<{ deliveryId: string; text: string; createdAt: string }> {
     return this.#queuedFor(agentId).flatMap((delivery) => {
-      if (waitsToContinue(delivery)) return [];
+      if (waitsForPlanContinuation(delivery)) return [];
       const message = this.#requireMessage(delivery.messageId);
       if (message.taskId !== taskId) return [];
       if (
@@ -1701,7 +1695,7 @@ export class MailboxStore {
     for (const delivery of this.#state.deliveries) {
       if (delivery.recipientAgentId !== agentId) continue;
       if (delivery.status === "queued") {
-        if (!waitsToContinue(delivery)) queued.push(delivery);
+        if (!waitsForPlanContinuation(delivery)) queued.push(delivery);
       } else if (delivery.status === "starting" || delivery.status === "running") active.push(delivery);
     }
     if (queued.length === 0 && active.length === 0) return works;
@@ -1782,14 +1776,9 @@ export class MailboxStore {
     const messages = this.#messagesById();
     return this.#queuedFor(agentId)
       .filter(
-        (delivery) => (withContinuations || !waitsToContinue(delivery)) && this.#laneOf(delivery, messages) === taskId,
+        (delivery) =>
+          (withContinuations || !waitsForPlanContinuation(delivery)) && this.#laneOf(delivery, messages) === taskId,
       )
-      .map((delivery) => delivery.id);
-  }
-
-  stoppedRecheckIds(agentId: string): string[] {
-    return this.#queuedFor(agentId)
-      .filter(waitsForStoppedRecheck)
       .map((delivery) => delivery.id);
   }
 
@@ -1803,7 +1792,11 @@ export class MailboxStore {
       lane.some((delivery) => {
         const message = this.#requireMessage(delivery.messageId, messages);
         return (
-          !waitsToContinue(delivery) && !delivery.editId && message.sender.kind === "user" && !isHiddenTrigger(message)
+          !waitsForStoppedRecheck(delivery) &&
+          !waitsForPlanContinuation(delivery) &&
+          !delivery.editId &&
+          message.sender.kind === "user" &&
+          !isHiddenTrigger(message)
         );
       })
     );
@@ -2563,7 +2556,7 @@ export class MailboxStore {
 
       for (const storedDelivery of deliveries) {
         if (storedDelivery.recipientAgentId !== agentId) continue;
-        const delivery = this.#clientDelivery(storedDelivery, positions, message);
+        const delivery = this.#publicDelivery(storedDelivery, positions, message);
         const turnId =
           storedDelivery.planContinuation?.turnIds[0] ??
           storedDelivery.resumeAfterUsageLimit?.previousTurnIds[0] ??
@@ -4546,6 +4539,7 @@ export class MailboxStore {
 
       const previous = structuredClone(message);
       const previousOutcomes = delivery.finishedEditOutcomes ? { ...delivery.finishedEditOutcomes } : undefined;
+      const previousResume = delivery.resumeAfterUsageLimit;
       const oldAttachmentPaths = message.attachments
         .filter((attachment) => !keepIds.has(attachment.id))
         .map((attachment) => attachment.path);
@@ -4586,6 +4580,10 @@ export class MailboxStore {
               message.attachments = replacementAttachments;
               this.#keptMessageFiles = undefined;
               if (message.sender.kind === "user") setSenderMember(message, sender);
+              if (previousResume?.recheck) {
+                const { recheck: _recheck, ...resume } = previousResume;
+                delivery.resumeAfterUsageLimit = resume;
+              }
               if (editId) {
                 delete delivery.editId;
                 recordFinishedQueueEdit(delivery, editId, {
@@ -4615,6 +4613,7 @@ export class MailboxStore {
           const error = updated.failure.cause;
           message.text = previous.text;
           message.attachments = previous.attachments;
+          if (previousResume) delivery.resumeAfterUsageLimit = previousResume;
           this.#keptMessageFiles = undefined;
           setSenderMember(message, previous.senderMember);
           if (editId) {
@@ -4717,7 +4716,7 @@ export class MailboxStore {
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
       const allQueued = this.#openDeliveriesOf(agentId).filter((delivery) => delivery.status === "queued");
-      const held = (delivery: StoredDelivery) => Boolean(delivery.editId) || waitsToContinue(delivery);
+      const held = (delivery: StoredDelivery) => Boolean(delivery.editId) || waitsForPlanContinuation(delivery);
       const heldIds = new Set(allQueued.filter(held).map((delivery) => delivery.id));
       const requested = deliveryIds.filter((deliveryId) => !heldIds.has(deliveryId));
       const queued = allQueued.filter((delivery) => !held(delivery));
@@ -5031,6 +5030,7 @@ export class MailboxStore {
     this: MailboxStore,
     agentId: string,
     taskId?: string | null,
+    stoppedRecheck = false,
   ): Effect.fn.Return<string[], StoredStateFailure> {
     try {
       const messages = this.#messagesById();
@@ -5039,7 +5039,7 @@ export class MailboxStore {
       for (const delivery of this.#state.deliveries) {
         if (
           delivery.recipientAgentId !== agentId ||
-          !waitsToContinue(delivery) ||
+          !(stoppedRecheck ? waitsForStoppedRecheck(delivery) : waitsForPlanContinuation(delivery)) ||
           (taskId !== undefined && this.#laneOf(delivery, messages) !== taskId)
         )
           continue;
@@ -5047,7 +5047,7 @@ export class MailboxStore {
         const turnIds = delivery.planContinuation?.turnIds ?? [];
         Object.assign(delivery, {
           status: "completed",
-          turnId: endedTurnId(delivery),
+          turnId: (stoppedRecheck && delivery.resumeAfterUsageLimit?.recheck?.answerTurnId) || (turnIds.at(-1) ?? null),
           error: null,
           planContinuation: { turnIds },
         });
@@ -5651,22 +5651,6 @@ export class MailboxStore {
     };
   }
 
-  #clientDelivery(
-    delivery: StoredDelivery,
-    positions?: ReadonlyMap<string, number>,
-    message?: StoredMessage,
-  ): QueueDelivery {
-    const shown = this.#publicDelivery(delivery, positions, message);
-    return waitsForStoppedRecheck(delivery)
-      ? { ...shown, status: "completed", position: null, turnId: endedTurnId(delivery) }
-      : shown;
-  }
-
-  clientDelivery(deliveryId: string): QueueDelivery | null {
-    const delivery = this.#deliveryById(deliveryId);
-    return delivery ? this.#clientDelivery(delivery) : null;
-  }
-
   queuedPositions(): Map<string, number> {
     return this.#queuedPositions();
   }
@@ -5675,7 +5659,7 @@ export class MailboxStore {
     const counts = new Map<string, number>();
     const positions = new Map<string, number>();
     const queued = (agentId === undefined ? this.#openDeliveries() : this.#openDeliveriesOf(agentId))
-      .filter((delivery) => delivery.status === "queued" && !waitsToContinue(delivery))
+      .filter((delivery) => delivery.status === "queued" && !waitsForPlanContinuation(delivery))
       .sort(compareQueueOrder);
     for (const delivery of queued) {
       const position = (counts.get(delivery.recipientAgentId) ?? 0) + 1;
@@ -5688,7 +5672,11 @@ export class MailboxStore {
   #queuedPosition(delivery: StoredDelivery): number {
     let position = 1;
     for (const candidate of this.#openDeliveriesOf(delivery.recipientAgentId))
-      if (candidate.status === "queued" && !waitsToContinue(candidate) && compareQueueOrder(candidate, delivery) < 0)
+      if (
+        candidate.status === "queued" &&
+        !waitsForPlanContinuation(candidate) &&
+        compareQueueOrder(candidate, delivery) < 0
+      )
         position += 1;
     return position;
   }
@@ -5748,7 +5736,7 @@ export class MailboxStore {
     messages: ReadonlyMap<string, StoredMessage>,
   ): QueueDelivery[] {
     const message = this.#listedMessage(delivery, messages);
-    return message ? [this.#clientDelivery(delivery, positions, message)] : [];
+    return message ? [this.#publicDelivery(delivery, positions, message)] : [];
   }
 
   #listedMessage(delivery: StoredDelivery, messages: ReadonlyMap<string, StoredMessage>): StoredMessage | undefined {

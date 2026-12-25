@@ -7772,12 +7772,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         Boolean(
           working?.activeTurnId && !(working.threadId && this.messaging.inMessagingLane(agentId, working.threadId)),
         ) ||
-        this.#mailbox.hasUnfinishedDeliveryOutsideTasks(
-          agentId,
-          this.#tasks.oneTurnAtATime(agentId),
-          this.#mailbox.stoppedRecheckIds(agentId),
-          false,
-        ) ||
+        this.#mailbox.hasUnfinishedDeliveryOutsideTasks(agentId, this.#tasks.oneTurnAtATime(agentId), [], false) ||
         this.#threads.mainContextBusy(agent)
       );
     };
@@ -10647,7 +10642,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#attention.expireDetached(task.agentId, task.threadId);
     yield* this.#memoryReview.forgetThread(task.agentId, task.threadId);
     yield* this.#returnTaskAnswers(task);
-    yield* this.#drain.endPlanContinuation(task.agentId, task.taskId);
     for (const message of this.#mailbox.queuedTaskMessages(task.agentId, task.taskId))
       yield* this.cancelQueuedMessage(task.agentId, message.deliveryId);
     yield* lifecycleStep("check task", () => {
