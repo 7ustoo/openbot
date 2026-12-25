@@ -374,6 +374,8 @@ export const messages = defineMessages("error.provider", {
     "{provider} did not accept the workspace that you selected. Sign in again and select your personal account or a different workspace.",
   "error.provider.codexThreadInUse":
     "Another Codex app has this chat open, such as the Codex desktop app, the Codex CLI or an IDE extension. Only one app at a time can write to a Codex chat. Close the chat in that app, then send your message again.",
+  "error.provider.codexHistoryBusy":
+    "Codex was busy saving its chat history, so this message did not start. Wait a moment, then send your message again. If this occurs frequently, let fewer Codex agents work at the same time.",
   "error.provider.codexManagedPolicyRefused":
     "Your organization's Codex policy does not allow the access that this agent uses. Ask your administrator to change the policy, or select a different provider for this agent.",
   "error.provider.realtimeLimitZero":

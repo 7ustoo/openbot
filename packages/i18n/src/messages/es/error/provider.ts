@@ -389,6 +389,8 @@ export const messages = {
     "{provider} no aceptó el espacio de trabajo que elegiste. Vuelve a iniciar sesión y elige tu cuenta personal u otro espacio de trabajo.",
   "error.provider.codexThreadInUse":
     "Otra app de Codex tiene este chat abierto, como la app de escritorio de Codex, Codex CLI o una extensión de IDE. Solo una app a la vez puede escribir en un chat de Codex. Cierra el chat en esa app y vuelve a enviar tu mensaje.",
+  "error.provider.codexHistoryBusy":
+    "Codex estaba ocupado guardando su historial de chat, así que este mensaje no se inició. Espera un momento y vuelve a enviar tu mensaje. Si esto ocurre a menudo, haz que trabajen menos agentes de Codex al mismo tiempo.",
   "error.provider.codexManagedPolicyRefused":
     "La política de Codex de tu organización no permite el acceso que usa este agente. Pide a tu administrador que cambie la política o elige otro proveedor para este agente.",
   "error.provider.realtimeLimitZero":

@@ -25,7 +25,7 @@ import {
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
-import { Deferred, Effect, Result, Schema, Semaphore } from "effect";
+import { Clock, Deferred, Effect, Result, Schema, Semaphore } from "effect";
 import { shownFailureDetail } from "../acp-flavor";
 import { type AgentClient, type AgentProvider, ProviderStoppedError, type ThreadMcpTools } from "../agent-client";
 import type { AgentStore } from "../agent-store";
@@ -108,6 +108,7 @@ import { sessionSettingsIdentity } from "./session-settings";
 import type { SkillInstallSource } from "./skill-learning";
 import {
   isArchivedThreadError,
+  isCodexHistoryLocked,
   isCodexThreadInUse,
   isMissingProviderSessionError,
   providerLabel,
@@ -226,6 +227,8 @@ const CODEX_UNFIT_PLUGINS_OFF = {
 const CODEX_HOSTED_WEB_SEARCH_OFF = { web_search: "disabled" } as const;
 
 const CODEX_ROUTE_READ_TIMEOUT_MS = 5_000;
+const CODEX_HISTORY_LOCK_WAIT_MS = 15_000;
+const CODEX_HISTORY_LOCK_FIRST_RETRY_MS = 1_000;
 
 function codexModelRoute(client: AgentClient): Effect.Effect<CodexModelRoute> {
   return readCodexModelRoute(client, providerCheckTimeoutMs(CODEX_ROUTE_READ_TIMEOUT_MS)).pipe(
@@ -2022,16 +2025,14 @@ export class ThreadLifecycle {
     const routine = this.#hooks.isRoutineThread(publicThreadId);
     if (!routine) this.#conversation.registerChatSession(externalThreadId);
     const params = routine ? this.#routineParams(agent.id, threadParams) : threadParams;
-    const resumed = yield* Effect.result(
-      client.request("thread/resume", params, decodeRecordResponse).pipe(toThreadOperationFailed),
-    );
+    const resumed = yield* Effect.result(requestResume(client, params).pipe(toThreadOperationFailed));
     let response: DynamicRecord;
     if (Result.isFailure(resumed)) {
       if (client.provider !== "codex" || !isArchivedThreadError(resumed.failure.cause)) return yield* resumed.failure;
       yield* client
         .request("thread/unarchive", { threadId: externalThreadId }, decodeRecordResponse)
         .pipe(toThreadOperationFailed);
-      response = yield* client.request("thread/resume", params, decodeRecordResponse).pipe(toThreadOperationFailed);
+      response = yield* requestResume(client, params).pipe(toThreadOperationFailed);
     } else response = resumed.success;
     this.#rememberTurnContext(client, externalThreadId, givenContext);
     this.#conversation.markThreadLoaded(externalThreadId, client);
@@ -2492,6 +2493,22 @@ export class ThreadOperationFailed extends Schema.TaggedError<ThreadOperationFai
 }) {}
 
 const { io: threadIo, sync: threadStep, rewrap: toThreadOperationFailed } = causeHelpers(ThreadOperationFailed);
+
+const requestResume = Effect.fn("ThreadLifecycle.requestResume")(function* (client: AgentClient, params: unknown) {
+  const deadline = (yield* Clock.currentTimeMillis) + CODEX_HISTORY_LOCK_WAIT_MS;
+  let delay = CODEX_HISTORY_LOCK_FIRST_RETRY_MS;
+  while (true) {
+    const resumed = yield* Effect.result(client.request("thread/resume", params, decodeRecordResponse));
+    if (Result.isSuccess(resumed)) return resumed.success;
+    const retries =
+      client.provider === "codex" &&
+      isCodexHistoryLocked(resumed.failure.cause) &&
+      (yield* Clock.currentTimeMillis) + delay <= deadline;
+    if (!retries) return yield* resumed.failure;
+    yield* Effect.sleep(delay);
+    delay *= 2;
+  }
+});
 
 function decodeToolApprovals(value: unknown): CodexToolApprovals | null {
   if (!Array.isArray(value)) return null;
