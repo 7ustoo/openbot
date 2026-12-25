@@ -1132,8 +1132,8 @@ export function createWebWorkspaceRuntime(
       const unconfirmed =
         !result.ok &&
         result.status === undefined &&
-        !reference?.startsWith("host/") &&
-        !reference?.startsWith("http/") &&
+        !reference?.startsWith("host/4") &&
+        !reference?.startsWith("http/4") &&
         (path === INSTANCE_TRANSFER_ROUTES.apply || path === INSTANCE_TRANSFER_FULL_COPY_ROUTES.apply) &&
         isTransferConnectionError(result.error);
       throw new WebHostRequestError(
