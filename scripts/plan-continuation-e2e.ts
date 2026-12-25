@@ -1349,6 +1349,23 @@ try {
     return { turns: turnsSince(mark).length };
   });
 
+  const deleteWhenIdle = async (...members: { id: string }[]) => {
+    for (const member of members) {
+      const deadline = Date.now() + 30_000;
+      for (;;) {
+        const deleted = await runCauseEffect(current.service.deleteAgent(member.id)).then(
+          () => true,
+          (error: unknown) => {
+            if (Date.now() > deadline) throw error;
+            return false;
+          },
+        );
+        if (deleted) break;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    }
+  };
+
   await check("a welcome with a tool step continues its work", async () => {
     const checks = loggedChecks().length;
     const mark = loggedTurns().length;
@@ -1363,7 +1380,7 @@ try {
     await waitFor("Starter's finish check", () => loggedChecks().length === checks + 1);
     assert.equal(turnsSince(mark).length, 2);
     const continuations = continuationLines(agent.id).length;
-    await runCauseEffect(current.service.deleteAgent(agent.id));
+    await deleteWhenIdle(agent);
     return { continuations };
   });
 
@@ -2939,22 +2956,6 @@ try {
       ],
     })}`;
   const silentStep: FakeTurn = { steps: [], commands: ["cat staging-report.md"], noAnswer: true };
-  const deleteWhenIdle = async (...members: { id: string }[]) => {
-    for (const member of members) {
-      const deadline = Date.now() + 30_000;
-      for (;;) {
-        const deleted = await runCauseEffect(current.service.deleteAgent(member.id)).then(
-          () => true,
-          (error: unknown) => {
-            if (Date.now() > deadline) throw error;
-            return false;
-          },
-        );
-        if (deleted) break;
-        await new Promise((done) => setTimeout(done, 50));
-      }
-    }
-  };
   const noticesOf = (agentId: string) =>
     chatMessages(agentId).filter((message) => message.itemType === NO_ANSWER_NOTICE_ITEM_TYPE);
 
