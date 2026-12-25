@@ -384,6 +384,10 @@ export const messages = {
   "error.provider.realtimeLimitZero":
     "Linux menghentikan penyedia karena sistem Anda menetapkan batas CPU waktu nyata OpenBot sebesar 0. Instal dan mulai rtkit (`rtkit-daemon`), jalankan `systemctl --user restart xdg-desktop-portal`, lalu mulai ulang OpenBot. Memulai ulang xdg-desktop-portal saja tidak akan membantu jika rtkit belum terinstal.",
   "error.provider.cpuUnsupported": "Prosesor komputer ini tidak dapat menjalankan penyedia ini. Gunakan penyedia lain.",
+  "error.provider.programRefused":
+    "Sistem operasi komputer ini tidak dapat memulai penyedia ini. Gunakan penyedia lain.",
+  "error.provider.programRefusedUpdate":
+    "Sistem operasi komputer ini tidak dapat memulai versi baru {provider}. OpenBot tetap menggunakan versi saat ini.",
   "error.provider.largeMemoryPages":
     "Penyedia ini tidak dapat berjalan di kernel Linux ini karena kernel menggunakan halaman memori lebih besar dari 4 KiB, seperti pada Raspberry Pi 5 atau Asahi Linux. Gunakan kernel dengan halaman 4 KiB atau penyedia lain.",
   "error.provider.ipv6Missing":
