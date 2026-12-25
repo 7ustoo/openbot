@@ -40,7 +40,7 @@ for (const service of ["app", "test-client"]) {
         await panel.getByRole("button", { name: "Open externally", exact: true }).isVisible(),
         local && unavailable,
       );
-      for (const name of ["Open file externally", "Show file in Finder"]) {
+      for (const name of ["Open file externally", "Show file in folder"]) {
         const action = panel.getByRole("button", { name, exact: true });
         assert.equal(await action.isVisible(), local, `${service} ${source} ${name}`);
       }
@@ -59,7 +59,7 @@ for (const service of ["app", "test-client"]) {
     await button("More actions for launch-brief.md").click();
     const menu = page.getByRole("menu", { name: "More actions for launch-brief.md" });
     await menu.getByRole("menuitem", { name: "Download", exact: true }).waitFor();
-    for (const name of ["Open", "Show in Finder"]) {
+    for (const name of ["Open", "Show in folder"]) {
       assert.equal(await menu.getByRole("menuitem", { name, exact: true }).isVisible(), local, `${service} ${name}`);
     }
     results.push(`${service} Library menu`);
