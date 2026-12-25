@@ -1113,9 +1113,8 @@ compares the release with the newer of the two CLIs, so a copy that is already t
 update.
 
 The launcher of a version manager (mise, Volta or aqua) can download or update a CLI each time it runs.
-OpenBot therefore does not run it by itself for a provider that never connected through the user's CLI
-and that no agent uses. The provider row then says how to start it. A start by the user or for an agent
-runs the launcher, and the first connection saves the provider in the `connected` list of
+OpenBot therefore does not run it by itself for a provider that never connected and that no agent uses. The provider row then says how to start it. A start by the user or for an agent
+runs the launcher. When the provider then connects, OpenBot saves it in the `connected` list of
 `openbot-provider-use-v1.json`, so later starts run it. Providers that share a CLI, such as Pi and
 OpenRouter, share this decision. A profile from before this list starts with all providers in the
 `undecided` list, and their launchers run as before. A provider leaves that list when the user's CLI

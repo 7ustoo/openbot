@@ -1038,7 +1038,7 @@ export class ProviderRuntime implements ProviderPort {
       this.#wakeClis.delete(provider);
       if (userStart) this.#launchersAllowed.add(provider);
       this.#skippedLaunchers.delete(provider);
-      const skipLaunchers = !userStart && !choice.installedChosen && !this.#runsLauncher(provider);
+      const skipLaunchers = !this.#runsLauncher(provider);
       const { cli, passedOver, unusedCopyVersion } = yield* chooseInstalledFirst(
         (input) => driver.resolveCli({ ...input, launchProcess: this.#credentials.launchProcess, skipLaunchers }),
         choice.bundledExecutable,
@@ -3686,6 +3686,8 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #runsLauncher(provider: AgentProvider): boolean {
+    const cliProvider = requireProviderDriver(provider).cliProvider ?? provider;
+    if (this.#installedChosen.has(cliProvider) || this.#installedFallback.has(cliProvider)) return true;
     return this.#sharesCli(provider).some(
       (id) =>
         !this.#off.has(id) &&
@@ -3711,12 +3713,11 @@ export class ProviderRuntime implements ProviderPort {
 
   #noteCliAnswer(provider: AgentProvider, cli: AgentCliInfo, connected: boolean): void {
     if (provider === "acp") return;
-    const ownCli = cli.source === "system";
-    const ownCliRead = ownCli || this.#passedOverClis.get(provider)?.source === "system";
-    const launcherRan = ownCli && this.#runsLauncher(provider);
-    if (launcherRan) this.#launchersAllowed.add(provider);
-    const decided = ownCliRead && this.#undecidedClis.delete(provider);
-    const added = connected && launcherRan && !this.#connectedClis.has(provider);
+    const ownCliRead = cli.source === "system" || this.#passedOverClis.get(provider)?.source === "system";
+    if (!ownCliRead || !this.#runsLauncher(provider)) return;
+    this.#launchersAllowed.add(provider);
+    const decided = this.#undecidedClis.delete(provider);
+    const added = connected && !this.#connectedClis.has(provider);
     if (added) this.#connectedClis.add(provider);
     if (!decided && !added) return;
     const record = { connected: [...this.#connectedClis], undecided: [...this.#undecidedClis] };
