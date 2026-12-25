@@ -722,6 +722,9 @@ describe("redactDataCell", () => {
     ["a secret list", `"token":[1,{"pin":"${secret}","region":"e`],
     ["a secret name and value pair", `"name":"api_key","value":{"current":"${secret}","note":"cu`],
     ["a name that is cut", `aders":{"X-Tenant":"${secret}","Accept":"text`],
+    ["a cut name and a list that starts with a number", `dentials":[1,{"pin":"${secret}","region":"e`],
+    ["a colon with no name", `:{"X-Tenant":"${secret}","Accept":"text`],
+    ["a value list that starts with a number", `"value":[1,[2,{"pin":"${secret}","region":"e`],
   ])("hides a cut object after %s", (_, part) => {
     expect(redactDataCell(part)).not.toContain(secret);
     expect(redactDataCell(part)).toContain("[redacted");

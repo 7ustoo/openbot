@@ -372,7 +372,7 @@ const JSON_ONLY_SECRET_SHAPE = new RegExp(
   "iu",
 );
 
-const UNKNOWN_JSON_KEY = /(?:^(?:[^"\\]|\\.)*|"value)"\s*:\s*$/su;
+const UNKNOWN_JSON_KEY = /(?:^(?:(?:[^"\\]|\\.)*")?|"value")\s*:\s*$/su;
 
 const JSON_ESCAPE = /\\(?:u([0-9A-Fa-f]{4})|(["\\/bfnrt]))/gu;
 
@@ -407,8 +407,7 @@ function keptOrUnscanned(text: string, emails: boolean): string {
 }
 
 function scannedCutJson(text: string, before: string, emails: boolean): string {
-  if (UNKNOWN_JSON_KEY.test(before) || JSON_ONLY_SECRET_SHAPE.test(jsonUnescaped(before + text.charAt(0))))
-    return UNSCANNED;
+  if (JSON_ONLY_SECRET_SHAPE.test(jsonUnescaped(before + text.charAt(0)))) return UNSCANNED;
   let tail: number | null;
   try {
     tail = findUncertainTail(text, (cutString) => redact(cutString, emails) !== cutString);
@@ -430,6 +429,7 @@ function redactEmbeddedJson(value: string, emails: boolean, unscanned: Unscanned
   let result = "";
   let index = 0;
   let scans = 0;
+  let insideUnknownKey = false;
   while (index < value.length) {
     const start = findPayloadStart(value, index);
     if (start < 0) break;
@@ -440,9 +440,12 @@ function redactEmbeddedJson(value: string, emails: boolean, unscanned: Unscanned
     }
     scans += 1;
     const end = findBalancedEnd(value, start);
+    if (end < 0 && unscanned === "keepScannedCut") insideUnknownKey ||= UNKNOWN_JSON_KEY.test(value.slice(0, start));
     if (end < 0 && startsLikeJson(value, start)) {
-      if (unscanned === "keepScannedCut")
-        return result + value.slice(index, start) + scannedCutJson(value.slice(start), value.slice(0, start), emails);
+      if (unscanned === "keepScannedCut") {
+        const cut = insideUnknownKey ? UNSCANNED : scannedCutJson(value.slice(start), value.slice(0, start), emails);
+        return result + value.slice(index, start) + cut;
+      }
       if (unscanned !== "keep" || hidesSecret(value.slice(start), emails))
         return `${result + value.slice(index, start)}${UNSCANNED}`;
     }
