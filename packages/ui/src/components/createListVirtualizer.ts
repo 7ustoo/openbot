@@ -19,6 +19,7 @@ interface ListVirtualizerOptions {
   scrollMargin: Accessor<number>;
   pinnedIndex: Accessor<number>;
   overscan: number;
+  keepScrollPosition?: boolean | undefined;
 }
 
 export interface ListVirtualizer {
@@ -65,6 +66,13 @@ export function createListVirtualizer(options: ListVirtualizerOptions): ListVirt
     });
   };
 
+  const attach = (): void => {
+    const element = options.getScrollElement();
+    if (options.keepScrollPosition && element && element !== virtualizer.scrollElement)
+      virtualizer.scrollOffset = element.scrollTop;
+    virtualizer._willUpdate();
+  };
+
   createEffect(
     () => ({ next: options.rows(), scrollMargin: options.scrollMargin(), pinned: options.pinnedIndex() }),
     ({ next, scrollMargin, pinned }) => {
@@ -82,7 +90,7 @@ export function createListVirtualizer(options: ListVirtualizerOptions): ListVirt
           },
           onChange: scheduleRefresh,
         });
-        virtualizer._willUpdate();
+        attach();
       });
       scheduleRefresh();
     },
@@ -90,7 +98,7 @@ export function createListVirtualizer(options: ListVirtualizerOptions): ListVirt
 
   onSettled(() => {
     const cleanup = virtualizer._didMount();
-    virtualizer._willUpdate();
+    attach();
     scheduleRefresh();
     return cleanup;
   });

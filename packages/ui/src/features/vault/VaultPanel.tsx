@@ -493,6 +493,8 @@ export function VaultPanel(props: VaultPanelProps) {
   const agentChoices = () => (props.state.agentScope && props.agents?.length ? props.agents : undefined);
   const saveAgents = (item: VaultItemSummary, agents: VaultAgentScope) =>
     run(() => props.onSave(saveInput(draftOf(item.kind, item), item.id, agents)));
+  let panel: HTMLDivElement | undefined;
+  const shownRowHeight = () => panel?.querySelector<HTMLElement>(".integrations-hub-row")?.offsetHeight;
   const itemRow = (item: VaultItemSummary, place?: ItemRowPlace) => (
     <Item {...place} class="settings-modal-row integrations-hub-row">
       <Button
@@ -595,7 +597,7 @@ export function VaultPanel(props: VaultPanelProps) {
     });
 
   return (
-    <div class="vault-panel">
+    <div class="vault-panel" ref={panel}>
       <Switch>
         <Match when={props.state.status === "unavailable"}>
           <Alert tone="warning" report={false}>
@@ -753,7 +755,12 @@ export function VaultPanel(props: VaultPanelProps) {
                           </ItemGroup>
                         }
                       >
-                        <ItemRowWindow items={shown()} label={t(tab.label)} row={itemRow} />
+                        <ItemRowWindow
+                          items={shown()}
+                          label={t(tab.label)}
+                          shownRowHeight={shownRowHeight}
+                          row={itemRow}
+                        />
                       </Show>
                     </Show>
                   </SlidingTabs.Content>
@@ -960,23 +967,27 @@ interface ItemRowPlace {
 function ItemRowWindow(props: {
   items: readonly VaultItemSummary[];
   label: string;
+  shownRowHeight: () => number | undefined;
   row: (item: VaultItemSummary, place: ItemRowPlace) => JSX.Element;
 }) {
+  const rowHeight = untrack(() => props.shownRowHeight()) || ITEM_ROW_HEIGHT;
   const [scroller, setScroller] = createSignal<HTMLElement>();
   const [listTop, setListTop] = createSignal(0);
   let list: HTMLDivElement | undefined;
   const rows = createListVirtualizer({
-    rows: createMemo(() => (scroller() ? props.items.map((item) => ({ key: item.id, size: ITEM_ROW_HEIGHT })) : [])),
+    rows: createMemo(() => (scroller() ? props.items.map((item) => ({ key: item.id, size: rowHeight })) : [])),
     getScrollElement: () => untrack(scroller),
     scrollMargin: listTop,
     pinnedIndex: () => -1,
     overscan: ITEM_ROW_OVERSCAN,
+    keepScrollPosition: true,
   });
   const itemById = createMemo(() => new Map(props.items.map((item) => [item.id, item])));
   const drawn = createMemo(() => rows.items().flatMap((row) => itemById().get(String(row.key)) ?? []));
   const firstIndex = () => rows.items()[0]?.index ?? 0;
   const before = () => (rows.items()[0]?.start ?? listTop()) - listTop();
-  const after = () => Math.max(0, rows.totalSize() - ((rows.items().at(-1)?.end ?? listTop()) - listTop()));
+  const totalSize = () => rows.totalSize() || props.items.length * rowHeight;
+  const after = () => Math.max(0, totalSize() - ((rows.items().at(-1)?.end ?? listTop()) - listTop()));
 
   onSettled(() => {
     let frame: number | undefined;
