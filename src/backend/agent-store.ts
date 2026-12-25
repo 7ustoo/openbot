@@ -49,6 +49,7 @@ import {
   isAgentAccess,
   isAgentAdditionalFolders,
   isAgentBackupModels,
+  isAgentMarketplaceProfile,
   isAgentMemorySource,
   isAgentModel,
   isAgentPendingRuntime,
@@ -2308,6 +2309,7 @@ function normalizeMarketplaceSource(value: unknown): NonNullable<StoredAgent["ma
     version: value.version,
     skillIds: stringList(value.skillIds),
     routineIds: stringList(value.routineIds),
+    ...(isAgentMarketplaceProfile(value.profile) ? { profile: structuredClone(value.profile) } : {}),
   };
 }
 
