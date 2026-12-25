@@ -49,6 +49,7 @@ export interface AccountUsageProviderRow {
   name: string;
   accountName?: string | undefined;
   pool?: "active" | "member" | "excluded" | undefined;
+  inUse: boolean;
   remainingPercent: number | null;
   tone: AccountUsageTone;
   windows: AccountUsageWindowRow[];
@@ -210,7 +211,8 @@ function usageRow(
     provider,
     accountId,
     accountName,
-    pool: !pool ? undefined : excluded ? "excluded" : poolAccountInUse(pool) === id ? "active" : "member",
+    pool: !pool ? undefined : excluded ? "excluded" : pool.inUse === id ? "active" : "member",
+    inUse: !excluded && poolAccountInUse(pool) === id,
     name:
       accounts.length > 1 && accountName
         ? `${agentProviderName(provider)} · ${accountName}`

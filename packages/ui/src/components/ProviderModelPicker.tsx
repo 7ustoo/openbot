@@ -258,7 +258,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         : undefined;
     const shown = agentAccount ?? poolAccountInUse(pool);
     return {
-      usageAccount: agentAccount ?? pool.inUse,
+      inUse: pool.inUse,
       models: pool.accountModels
         ? members.flatMap((account) => (account.state === "connected" ? (account.models ?? []) : []))
         : [],
@@ -521,7 +521,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
   const entrySpentWindows = (key: RailKey): (AccountUsageWindow | undefined)[] => {
     const rail = railOf(key);
     if (rail === CUSTOM_RAIL || !props.accountUsage) return [];
-    const accountId = key === rail ? (railPool(rail)?.usageAccount ?? null) : key.slice(rail.length + 1);
+    const accountId = key === rail ? (railPool(rail)?.inUse ?? null) : key.slice(rail.length + 1);
     return entryModelOptions(key).map((model) => spentWindow(rail, accountId, model.id));
   };
   const entrySpentWindow = (key: RailKey): AccountUsageWindow | undefined => {
