@@ -30,6 +30,7 @@ import {
 import { takesWindowPicture, withoutLockedScreenPicture, writesPictureInScript } from "./cua-driver-locked-screen";
 import { parseAnswerLine, rewriteCallAnswer } from "./cua-driver-structured-text";
 import {
+  TYPE_TEXT_NAMES,
   TYPING_TOOLS,
   typingTakesDelay,
   withPacedTyping,
@@ -370,7 +371,7 @@ function readSteps(
       element = stepElement;
       pointer = null;
     }
-    typesText ||= step.tool === TYPE_TEXT_TOOL;
+    typesText ||= TYPE_TEXT_NAMES.has(step.tool);
     input ||= INPUT_TOOLS.has(step.tool);
     controls ||= CONTROL_TOOLS.has(step.tool);
   }

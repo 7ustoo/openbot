@@ -362,6 +362,27 @@ async function checkPacedTyping(
   return results;
 }
 
+async function checkTypingTurns(
+  macClient: LineClient,
+  secondClient: LineClient,
+  probeClient: LineClient,
+  sent: DynamicRecord[],
+  holdBatch: () => { held: Promise<void>; release: () => void },
+): Promise<DynamicRecord> {
+  const name = "typing waits for a batch that types through the type alias";
+  const { held, release } = holdBatch();
+  const batch = macClient.call("run_steps", { steps: [{ type: { text: "first" } }] });
+  await held;
+  const before = sent.length;
+  const second = secondClient.call("type_text", { text: "second" });
+  for (let probe = 0; probe < 5; probe += 1) await probeClient.call("press_key", { key: "a" });
+  assert.equal(sent.length, before, name);
+  release();
+  await Promise.all([batch, second]);
+  assert.deepEqual(sent.at(-1), { text: "second", delay_ms: 1 }, name);
+  return { name };
+}
+
 async function checkUnconfirmedTyping(macClient: LineClient, otherClient: LineClient): Promise<DynamicRecord[]> {
   const cases: Array<[string, LineClient, string, number, boolean]> = [
     ["typing with no visible change asks for a read", macClient, "type_text", 0, true],
@@ -641,7 +662,9 @@ async function main(): Promise<void> {
   const typed: DynamicRecord[] = [];
   let listed = "delay";
   let heldRead: ((answer: () => void) => void) | null = null;
-  const holdRead = () => {
+  let heldTool = "get_window_state";
+  const holdAnswer = (tool: string) => {
+    heldTool = tool;
     let release: () => void = () => undefined;
     const held = new Promise<void>((reached) => {
       heldRead = (answer) => {
@@ -664,7 +687,7 @@ async function main(): Promise<void> {
         const result = request.method === "list" ? toolList(listed) : driverResult(request.name, args);
         socket.write(`${JSON.stringify({ ok: true, result })}\n`);
       };
-      if (heldRead && request.name === "get_window_state") {
+      if (heldRead && request.name === heldTool) {
         heldRead(answer);
         heldRead = null;
       } else answer();
@@ -690,10 +713,14 @@ async function main(): Promise<void> {
     const windowsClient = new LineClient(address("windows-tap"));
     const linuxClient = new LineClient(address("linux-tap"));
     const macClient = new LineClient(address("mac-tap"));
-    clients.push(windowsClient, linuxClient, macClient);
+    const secondMacClient = new LineClient(address("mac-tap"));
+    const probeClient = new LineClient(address("mac-tap"));
+    clients.push(windowsClient, linuxClient, macClient, secondMacClient, probeClient);
     const setListed = (value: string) => {
       listed = value;
     };
+    const holdBatch = () => holdAnswer("run_steps");
+    results.push(await checkTypingTurns(macClient, secondMacClient, probeClient, typed, holdBatch));
     results.push(...(await checkPacedTyping(macClient, linuxClient, typed, setListed)));
     results.push(...(await checkUnconfirmedTyping(macClient, linuxClient)));
     results.push(...(await checkRecoveryReads(windowsClient, linuxClient, batches)));
@@ -702,7 +729,7 @@ async function main(): Promise<void> {
     while (!windowsTap.openAddresses().includes(agentAddress)) await new Promise(setImmediate);
     const agentClient = new LineClient(agentAddress);
     clients.push(agentClient);
-    results.push(await checkLateReadAfterStop(windowsTap, agentClient, batches, holdRead));
+    results.push(await checkLateReadAfterStop(windowsTap, agentClient, batches, () => holdAnswer("get_window_state")));
 
     const client = new LineClient(address("tap"));
     const plainClient = new LineClient(address("plain-tap"));

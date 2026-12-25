@@ -640,10 +640,10 @@ tool call of an agent wakes it at once, so a click does not wait for the slower 
 The driver lets only one `type_text` at a time into one app process. It refuses a second one at once
 with `input_busy`, also when two agents type into two windows of the same app, and the model must
 then try again. A `type_text` that names only an `element_token` has no pid in the request, so the
-tap sends all `type_text` calls, also those in `run_steps`, one at a time across the agents. A
-`type_text` waits until the previous one has its answer, then the tap sends it. The calls after it on
-the same connection wait with it, so their order stays the same. Typing takes about 1 s, so the wait
-is short. A wait ends after 30 s (`TYPING_WAIT_MAX_MS`): then the tap sends the call, and the driver can
+tap sends all `type_text` calls, also those in `run_steps` and its `type` alias, one at a time across
+the agents. A `type_text` waits until the previous one has its answer, then the tap sends it. The
+calls after it on the same connection wait with it, so their order stays the same. Typing usually
+takes about 1 s, and up to about 8 s for the paced text on macOS below, so the wait is short. A wait ends after 30 s (`TYPING_WAIT_MAX_MS`): then the tap sends the call, and the driver can
 refuse it with `input_busy` as before. When the agent that waits is stopped, its call gets the stopped
 answer at once.
 

@@ -4,7 +4,7 @@ import { parseAnswerLine } from "./cua-driver-structured-text";
 
 const TYPE_TEXT_TOOL = "type_text";
 const RUN_STEPS_TOOL = "run_steps";
-const TYPE_TEXT_NAMES: ReadonlySet<string> = new Set([TYPE_TEXT_TOOL, "type"]);
+export const TYPE_TEXT_NAMES: ReadonlySet<string> = new Set([TYPE_TEXT_TOOL, "type"]);
 const TYPING_DELAY = "delay_ms";
 const PACED_TYPING_DELAY_MS = 1;
 const PACED_TYPING_MAX_CHARS = 500;
