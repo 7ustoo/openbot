@@ -287,6 +287,26 @@ try {
     assert.equal(turn.status, "failed", `The ${word} turn fails.`);
   }
   assert.equal(failures.FAIL_KEY?.error, sourceText("error.provider.geminiKeyRefused"), "A refused key is named.");
+  const variableKeyClient = requireProviderDriver("antigravity").createClient(
+    { executable: refusedExecutable, version: "1.5.6", source: "managed" },
+    20_000,
+    {
+      apiKey: () => null,
+      customProviders: () => [],
+      mcpServers: () => [],
+      providerEnvironment: () => ({ GEMINI_API_KEY: "refused-variable-key" }),
+    },
+  );
+  clients.push(variableKeyClient);
+  variableKeyClient.start();
+  const variableKeyThread = await startThread(variableKeyClient, { cwd: refusedWorkspace });
+  const variableKeyTurn = await runTurn(variableKeyClient, variableKeyThread, { text: "FAIL_KEY", timeoutMs: 30_000 });
+  report.turns.refusedVariableKey = variableKeyTurn;
+  assert.equal(
+    variableKeyTurn.error,
+    sourceText("error.provider.geminiVariableKeyRefused"),
+    "A refused key of the provider variables names the variable.",
+  );
   assert.equal(failures.FAIL_OTHER?.error, stopped, "An unknown cause gives the plain message.");
   assert.equal(failures.FAIL_QUIET?.error, stopped, "A log with no cause gives the plain message.");
   assert.equal(refusedDrops.length, 1, "No server is left out for these failures.");

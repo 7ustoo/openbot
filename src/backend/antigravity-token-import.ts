@@ -1,6 +1,7 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Effect, Option, Schema } from "effect";
 
 const LEGACY_TOKEN_FILE = "acp_token.json";
@@ -32,6 +33,8 @@ const IMPORTED_MARKER = "openbot-token-imported";
 
 const GOOGLE_SIGN_IN = "oauth-personal";
 
+export const GEMINI_API_KEY_METHOD = "gemini-api-key";
+
 export function importAntigravityToken(appDataDir: string): void {
   const marker = join(appDataDir, IMPORTED_MARKER);
   try {
@@ -51,11 +54,33 @@ export function importAntigravityToken(appDataDir: string): void {
         id_token_email: "",
       }),
     );
-    const cache = join(appDataDir, "cache");
-    mkdirSync(cache, { recursive: true, mode: 0o700 });
-    const authState = join(cache, "acp-auth-state.json");
+    const authState = authStateFile(appDataDir);
+    mkdirSync(dirname(authState), { recursive: true, mode: 0o700 });
     if (!existsSync(authState)) writeExclusive(authState, JSON.stringify({ methodId: GOOGLE_SIGN_IN }));
     writeMarker(marker);
+  } catch {}
+}
+
+function authStateFile(appDataDir: string): string {
+  return join(appDataDir, "cache", "acp-auth-state.json");
+}
+
+const AuthState = Schema.Struct({ methodId: Schema.String });
+
+const decodeAuthState = Schema.decodeUnknownOption(Schema.fromJsonString(AuthState));
+
+export function returnToGoogleSignIn(appDataDir: string, tokenFile: string): void {
+  const authState = authStateFile(appDataDir);
+  if (Option.getOrNull(decodeAuthState(readText(authState)))?.methodId !== GEMINI_API_KEY_METHOD) return;
+  if (!existsSync(tokenFile)) return;
+  const next = `${authState}.${randomUUID()}`;
+  try {
+    try {
+      writeExclusive(next, JSON.stringify({ methodId: GOOGLE_SIGN_IN }));
+      renameSync(next, authState);
+    } finally {
+      rmSync(next, { force: true });
+    }
   } catch {}
 }
 

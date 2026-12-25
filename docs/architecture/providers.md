@@ -1783,7 +1783,8 @@ A saved Gemini API key lists the key's models: Gemini 4 Argon, the Flash models 
 with no Carbon, Claude or GPT. The key comes before the own Google sign-in, so an agent on Carbon
 moves to another model (`moveAgentsOffUnlistedModels`), and the own account's row says that the key
 is used in its place. Its Reconnect and Disconnect are hidden then, because the key would still serve
-the turns.
+the turns. A key of a `GEMINI_API_KEY` provider variable does the same with the models, but the row
+stays as it is: Reconnect keeps the Google sign-in, and after Disconnect Gemini starts again on the key.
 
 The CLI ignores `GEMINI_HOME`. It takes its folders as flags: `--gemini-dir` as an absolute path
 and `--app-data-dir` relative to the Gemini home (`antigravityArgv`). A relative `--gemini-dir` logs
@@ -2095,7 +2096,7 @@ not the plan, serves the turns. A key from a `GEMINI_API_KEY` provider variable 
 `apiKeyInUse`: the API key section shows the state of the API key field, and the variable shows in the
 Variables section.
 A rate limit or quota refusal on the saved key says that the key reached it and that removing the
-key gives back the plan (`savedKeyLimitMessage`, `geminiKeyLimitFailure`). When a `GEMINI_API_KEY`
+key gives back the plan (`savedKeyLimitMessage`, `geminiKeyFailure`). When a `GEMINI_API_KEY`
 variable gives the key, the message and the key refusal name the variable. A quota of 0 for the
 model, such as a free-tier key on Gemini 4 Argon (`limit: 0`), does not say to wait (#9517).
 
@@ -2835,7 +2836,10 @@ Anthropic key, which Claude Code would send as `x-api-key` next to the token. Wi
 `AGY_LLM_GATEWAY_URL`, a `GEMINI_API_KEY` that is not empty is the Gemini key of the first account:
 OpenBot sends the `gemini-api-key` `authenticate` with it, as for a saved key, and the usage ring shows
 no Google plan. Gemini does not use a key from its environment without that call (checked with
-Antigravity 1.5.30), and it keeps the method in `cache/acp-auth-state.json`. Without "Use my
+Antigravity 1.5.30), and it keeps the method in `cache/acp-auth-state.json`. After the key is removed, that
+method answers `Authentication required` also with a valid Google token (checked with 1.5.30 and 1.6.1).
+So before a start with no key and no gateway, OpenBot sets the method back to `oauth-personal` when the
+token file is there (`returnToGoogleSignIn`). Without "Use my
 Claude Code setup", OpenBot copies the `env` of the user's Claude settings into the flag settings,
 which come before the process environment; when the variables name a gateway (`ANTHROPIC_BASE_URL`
 and `ANTHROPIC_AUTH_TOKEN`), the copy leaves out the variables that choose the API and its credential

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Effect, Schema } from "effect";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
+import { ProviderAccountStore } from "../src/backend/agent/provider-account-store";
 import { ProviderRuntime } from "../src/backend/agent/provider-runtime";
 import { AgentStore } from "../src/backend/agent-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
@@ -33,6 +34,18 @@ if (process.argv[2] !== "acp") {
   process.exit(1);
 }
 log({ start: true, key: process.env.GEMINI_API_KEY ?? null });
+const path = require("node:path");
+const flag = (name) => process.argv.find((arg) => arg.startsWith("--" + name + "=")).slice(name.length + 3);
+const appData = path.join(flag("gemini-dir"), flag("app-data-dir"));
+const authState = path.join(appData, "cache", "acp-auth-state.json");
+const signedIn = () => {
+  if (!fs.existsSync(authState)) return true;
+  const { methodId } = JSON.parse(fs.readFileSync(authState, "utf8"));
+  return methodId === "gemini-api-key"
+    ? Boolean(process.env.GEMINI_API_KEY)
+    : fs.existsSync(path.join(appData, "antigravity-oauth-token"));
+};
+log({ appData });
 const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + NL);
 let buffer = "";
 process.stdin.setEncoding("utf8");
@@ -47,12 +60,18 @@ process.stdin.on("data", (chunk) => {
     if (message.id === undefined) continue;
     if (message.method === "authenticate") log({ authenticate: message.params.methodId });
     if (message.method === "logout") log({ logout: true });
+    if (message.method === "authenticate" && message.params.methodId === "gemini-api-key") {
+      fs.mkdirSync(path.dirname(authState), { recursive: true });
+      fs.writeFileSync(authState, JSON.stringify({ methodId: "gemini-api-key" }));
+    }
     if (message.method === "authenticate" && message.params.methodId === "oauth-personal") continue;
     if (message.method === "initialize") {
       write({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { auth: { logout: {} } }, authMethods: [
         { id: "oauth-personal", name: "Google" },
         { id: "gemini-api-key", name: "Gemini API key" },
       ] } });
+    } else if (message.method === "session/new" && !signedIn()) {
+      write({ id: message.id, error: { code: -32000, message: "Authentication required" } });
     } else if (message.method === "session/new") {
       write({ id: message.id, result: {
         sessionId: "s-" + message.id,
@@ -70,12 +89,19 @@ interface LogEntry {
   key?: string | null;
   authenticate?: string;
   logout?: boolean;
+  appData?: string;
   usage?: string[];
 }
 
 interface ReconnectResult {
   loggedOutOfGoogle: boolean;
   stateAfterCancel: string | undefined;
+  stateAfterDisconnect: string | undefined;
+}
+
+interface KeyRemoval {
+  state: string | undefined;
+  method: unknown;
 }
 
 interface CaseResult {
@@ -89,9 +115,12 @@ interface CaseResult {
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-antigravity-variable-key-e2e-"));
-const report: { passed: boolean; cases: Record<string, CaseResult> } = { passed: false, cases: {} };
+const report: { passed: boolean; cases: Record<string, CaseResult>; afterKeyRemoval: Record<string, KeyRemoval> } = {
+  passed: false,
+  cases: {},
+  afterKeyRemoval: {},
+};
 const pids = new Set<number>();
-process.env.GEMINI_HOME = join(root, "gemini");
 
 async function readLog(path: string): Promise<LogEntry[]> {
   const text = await readFile(path, "utf8").catch(() => "");
@@ -140,6 +169,7 @@ function runtime(name: string, savedKey: string | null, variables: Record<string
       providerEnvironment: (provider) => (provider === "antigravity" ? variables : {}),
       providerTempDirectory: join(root, name, "temp"),
     },
+    accounts: new ProviderAccountStore(join(root, name, "accounts.json"), join(root, name, "accounts")),
     redactMcp: (text) => text,
   });
 }
@@ -148,7 +178,7 @@ function geminiState(providers: ProviderRuntime): string | undefined {
   return providers.status().providers?.find((row) => row.id === "antigravity")?.state;
 }
 
-async function reconnectThenCancel(providers: ProviderRuntime, log: string): Promise<ReconnectResult> {
+async function reconnectThenDisconnect(providers: ProviderRuntime, log: string): Promise<ReconnectResult> {
   await runCauseEffect(providers.connectProvider("antigravity", async () => undefined));
   const deadline = Date.now() + 15_000;
   while (!(await readLog(log)).some((entry) => entry.authenticate === "oauth-personal")) {
@@ -156,10 +186,14 @@ async function reconnectThenCancel(providers: ProviderRuntime, log: string): Pro
     await new Promise((resume) => setTimeout(resume, 20));
   }
   await runCauseEffect(providers.cancelProviderSignIn("antigravity"));
-  return {
-    loggedOutOfGoogle: (await readLog(log)).some((entry) => entry.logout === true),
-    stateAfterCancel: geminiState(providers),
-  };
+  const loggedOutOfGoogle = (await readLog(log)).some((entry) => entry.logout === true);
+  const stateAfterCancel = geminiState(providers);
+  await runCauseEffect(providers.signOutProvider("antigravity").pipe(Effect.ignore));
+  assert.ok(
+    (await readLog(log)).some((entry) => entry.logout === true),
+    "Disconnect signs out of Google",
+  );
+  return { loggedOutOfGoogle, stateAfterCancel, stateAfterDisconnect: geminiState(providers) };
 }
 
 async function runCase(
@@ -169,12 +203,14 @@ async function runCase(
   executable: string,
   readUsage: boolean,
   reconnect = false,
+  home = name,
 ): Promise<CaseResult> {
   const log = join(root, `${name}.jsonl`);
   process.env.FAKE_AGY_LOG = log;
+  process.env.GEMINI_HOME = join(root, home, "gemini");
   const providers = runtime(name, savedKey, variables, executable);
   try {
-    await runCauseEffect(providers.ensureProvider("antigravity"));
+    await runCauseEffect(providers.ensureProvider("antigravity").pipe(Effect.ignore));
     const result: CaseResult = {
       state: geminiState(providers),
       startKey: undefined,
@@ -196,7 +232,7 @@ async function runCase(
     result.authenticate = entries.flatMap((entry) => (entry.authenticate ? [entry.authenticate] : []));
     result.usageRuns = entries.filter((entry) => entry.usage).length;
     if (reconnect) {
-      result.reconnect = await reconnectThenCancel(providers, log);
+      result.reconnect = await reconnectThenDisconnect(providers, log);
       for (const entry of await readLog(log)) pids.add(entry.pid);
     }
     report.cases[name] = result;
@@ -204,6 +240,20 @@ async function runCase(
   } finally {
     for (const client of await runCauseEffect(providers.dispose())) await runCauseEffect(client.stop());
   }
+}
+
+async function removeKey(name: string, variables: Record<string, string>, googleSignIn: boolean, executable: string) {
+  const withKey = await runCase(`${name}-with-key`, null, variables, executable, false, false, name);
+  assert.equal(withKey.state, "available", `${name}: the key works before it is removed`);
+  const appData = (await readLog(join(root, `${name}-with-key.jsonl`))).find((entry) => entry.appData)?.appData;
+  assert.ok(appData, `${name}: the process has its folder`);
+  if (googleSignIn) await writeFile(join(appData, "antigravity-oauth-token"), "{}", { mode: 0o600 });
+  const removed = await runCase(`${name}-removed`, null, {}, executable, false, false, name);
+  assert.deepEqual(removed.authenticate, [], `${name}: a start with no key opens no sign-in`);
+  const cache = join(appData, "cache");
+  const { methodId } = JSON.parse(await readFile(join(cache, "acp-auth-state.json"), "utf8"));
+  assert.deepEqual(await readdir(cache), ["acp-auth-state.json"], `${name}: no temporary file is left`);
+  report.afterKeyRemoval[name] = { state: removed.state, method: methodId };
 }
 
 try {
@@ -238,8 +288,8 @@ try {
   assert.deepEqual(padded.authenticate, ["gemini-api-key"]);
   assert.deepEqual(
     padded.reconnect,
-    { loggedOutOfGoogle: false, stateAfterCancel: "available" },
-    "a cancelled Reconnect keeps the Google sign-in and the working key",
+    { loggedOutOfGoogle: false, stateAfterCancel: "available", stateAfterDisconnect: "available" },
+    "a cancelled Reconnect keeps the Google sign-in, and Disconnect keeps the working key",
   );
   assert.deepEqual(saved.reconnect, padded.reconnect, "a saved key and a variable key reconnect in the same way");
 
@@ -250,6 +300,19 @@ try {
   assert.equal(none.startKey, null);
   assert.deepEqual(none.authenticate, [], "with no key, Gemini keeps the Google sign-in");
   assert.equal(none.reconnect?.loggedOutOfGoogle, true, "with no key, Reconnect signs out of Google first");
+
+  await removeKey("google", { GEMINI_API_KEY: VARIABLE_KEY }, true, executable);
+  assert.deepEqual(
+    report.afterKeyRemoval.google,
+    { state: "available", method: "oauth-personal" },
+    "after the variable is removed, Gemini uses the Google sign-in again",
+  );
+  await removeKey("no-google", { GEMINI_API_KEY: VARIABLE_KEY }, false, executable);
+  assert.deepEqual(
+    report.afterKeyRemoval["no-google"],
+    { state: "sign-in-required", method: "gemini-api-key" },
+    "with no Google sign-in, Gemini asks for one",
+  );
 
   report.passed = true;
 } finally {

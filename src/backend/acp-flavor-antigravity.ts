@@ -152,12 +152,13 @@ function geminiRequestFailureText(key: GeminiRequestFailureKey, text: string, fu
   return sourceText(key, { detail: resets.length > 0 ? `${detail}\n${resets.join(" ")}` : detail });
 }
 
+const GEMINI_KEY_NOT_VALID = /\bAPI key not valid\b|\bAPI_KEY_INVALID\b/u;
+
 function geminiAnswerFailure(answer: string): { message: string; key: GeminiRequestFailureKey | null } {
   const text = answer.replace(GEMINI_WARNING_ANSWER, "");
   if (geminiAccountLink(text) !== null || GEMINI_VERIFICATION_REQUIRED.test(text))
     return { message: sourceText("error.provider.geminiVerificationRequired"), key: null };
-  if (/\bAPI key not valid\b|\bAPI_KEY_INVALID\b/u.test(text))
-    return { message: sourceText("error.provider.geminiKeyRefused"), key: null };
+  if (GEMINI_KEY_NOT_VALID.test(text)) return { message: sourceText("error.provider.geminiKeyRefused"), key: null };
   if (GEMINI_CONNECTION_LOST_ANSWER.test(text))
     return { message: sourceText("error.provider.antigravityConnectionLost"), key: null };
   if (GEMINI_UNREADABLE_HISTORY.test(text))
@@ -186,19 +187,20 @@ function geminiTurnFailureCause(answer: string, reachedModel: boolean): CauseCod
 const GEMINI_INTERNAL_ERROR_PREFIX = /^(?:RequestError:\s*)?Internal error:\s*/u;
 const GEMINI_ZERO_LIMIT = /\blimit:\s*0(?!\d|\.\d)/u;
 
-const GEMINI_KEY_LIMIT_TEXT = {
-  saved: { quotaZero: "error.provider.geminiKeyQuotaZero", rateLimited: "error.provider.geminiKeyRateLimited" },
+const GEMINI_KEY_TEXT = {
+  saved: {
+    refused: "error.provider.geminiKeyRefused",
+    quotaZero: "error.provider.geminiKeyQuotaZero",
+    rateLimited: "error.provider.geminiKeyRateLimited",
+  },
   variable: {
+    refused: "error.provider.geminiVariableKeyRefused",
     quotaZero: "error.provider.geminiVariableKeyQuotaZero",
     rateLimited: "error.provider.geminiVariableKeyRateLimited",
   },
 } as const;
 
-export function geminiKeyLimitFailure(
-  text: string,
-  error: unknown,
-  keySource: keyof typeof GEMINI_KEY_LIMIT_TEXT,
-): string | null {
+export function geminiKeyFailure(text: string, error: unknown, keySource: keyof typeof GEMINI_KEY_TEXT): string | null {
   if (error !== undefined && !(error instanceof RequestError)) return null;
   const reason = text.replace(GEMINI_WARNING_ANSWER, "").replace(GEMINI_INTERNAL_ERROR_PREFIX, "");
   if (
@@ -207,9 +209,10 @@ export function geminiKeyLimitFailure(
     GEMINI_UNREADABLE_HISTORY.test(reason)
   )
     return null;
+  const texts = GEMINI_KEY_TEXT[keySource];
+  if (GEMINI_KEY_NOT_VALID.test(reason)) return sourceText(texts.refused);
   const key = GEMINI_REQUEST_FAILURES.find(([, pattern]) => pattern.test(reason))?.[0];
   if (key !== "error.provider.antigravityRateLimited") return null;
-  const texts = GEMINI_KEY_LIMIT_TEXT[keySource];
   return sourceText(GEMINI_ZERO_LIMIT.test(reason) ? texts.quotaZero : texts.rateLimited, {
     detail: shownFailureDetail(reason),
   });

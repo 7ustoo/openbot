@@ -2678,7 +2678,8 @@ export class ProviderRuntime implements ProviderPort {
         this.#firstSignInFailureRechecked.add(provider);
         this.#forgetUsage(provider);
         yield* this.#endSignedOutClient(provider, disposals);
-        if (this.#runsWithoutOwnSignIn(provider) && disposals === this.#disposals)
+        const keyServes = provider === "antigravity" && antigravityUsesKey(this.#credentials);
+        if ((keyServes || this.#runsWithoutOwnSignIn(provider)) && disposals === this.#disposals)
           yield* this.#startProvider(provider, { notifyReady: false, preserveCheckErrors: true }).pipe(Effect.ignore);
         return this.status();
       }),

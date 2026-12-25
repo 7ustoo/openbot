@@ -35,7 +35,7 @@ import {
   antigravitySignInRefusal,
   GEMINI_DIR_FLAG,
   geminiCodeSignInFailure,
-  geminiKeyLimitFailure,
+  geminiKeyFailure,
 } from "./acp-flavor-antigravity";
 import { OPENCODE_ACP_FLAVOR } from "./acp-flavor-opencode";
 import { acpSessionSteers, steerAcpSession } from "./acp-session-steering";
@@ -60,7 +60,13 @@ import {
   antigravityGeminiHome,
   prepareOwnAntigravityAppData,
 } from "./antigravity-app-data";
-import { antigravitySignInFile, importAntigravityToken, readAntigravityEmail } from "./antigravity-token-import";
+import {
+  antigravitySignInFile,
+  GEMINI_API_KEY_METHOD,
+  importAntigravityToken,
+  readAntigravityEmail,
+  returnToGoogleSignIn,
+} from "./antigravity-token-import";
 import { readAntigravityUsage } from "./antigravity-usage";
 import { CodexAppServerClient } from "./app-server-client";
 import { ClaudeAgentClient, type ClaudeEnvironmentSource, claudeHasOwnWeeklyLimit } from "./claude-client";
@@ -383,10 +389,11 @@ function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext
   const key = () => accountKey ?? variableKey() ?? savedKey();
   return {
     extraEnv: () => {
-      importAntigravityToken(antigravityAppDataDir({ ...process.env, ...account }));
+      const appDataDir = antigravityAppDataDir({ ...process.env, ...account });
+      importAntigravityToken(appDataDir);
       const saved = savedKey();
       const fromVariable = variableKey();
-      return {
+      const env: Record<string, string> = {
         ...windowsPowerShellPathEnv({ ...process.env, ...cliPathEnvironment(cli) }),
         ...(agentEnvironment ? context.agentEnvironment?.() : {}),
         ...account,
@@ -395,6 +402,10 @@ function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext
         ...(fromVariable ? { GEMINI_API_KEY: fromVariable } : {}),
         ...(accountKey ? { GEMINI_API_KEY: accountKey } : {}),
       };
+      const inherited = { ...process.env, ...env };
+      if (!inherited.GEMINI_API_KEY?.trim() && !inherited.AGY_LLM_GATEWAY_URL)
+        returnToGoogleSignIn(appDataDir, antigravityTokenFile(context));
+      return env;
     },
     redactValues: () => {
       const used = key();
@@ -418,9 +429,9 @@ function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext
       accountKey
         ? null
         : variableKey()
-          ? geminiKeyLimitFailure(detail, error, "variable")
+          ? geminiKeyFailure(detail, error, "variable")
           : savedKey()
-            ? geminiKeyLimitFailure(detail, error, "saved")
+            ? geminiKeyFailure(detail, error, "saved")
             : null,
     authBlockedMessage: () =>
       antigravitySettingsUnreadable(antigravityAppDataDir({ ...process.env, ...account }))
@@ -460,8 +471,6 @@ function antigravityAccountStatePaths(context: ProviderClientContext) {
     for (const folder of state.writable) mkdirSync(folder, { recursive: true, mode: 0o700 });
   return state;
 }
-
-const GEMINI_API_KEY_METHOD = "gemini-api-key";
 
 export function antigravityTemp(context: Pick<ProviderClientContext, "providerTempDirectory" | "availableDiskBytes">) {
   return context.providerTempDirectory
