@@ -935,6 +935,44 @@ function liveCallKeepsUnsentWords() {
     partly.kept,
   );
 
+  const clarified = liveCall();
+  clarified.says("I need a table on Monday.");
+  clarified.voiceSays("For how many?");
+  clarified.says("Four.");
+  clarified.tracker.requestStarted();
+  clarified.showsInChat("Four.");
+  clarified.ends();
+  check(
+    "live voice: a line before a clarifying question goes to the agent with the request",
+    clarified.kept.length === 0 && clarified.stops() === 1,
+    clarified.kept,
+  );
+
+  const longLine = "The first plan costs less. ".repeat(60).trim();
+  const clipped = liveCall();
+  clipped.says(longLine);
+  clipped.voiceSays("When do you want to start?");
+  clipped.says("On Monday.");
+  clipped.tracker.requestStarted();
+  clipped.showsInChat("On Monday.");
+  clipped.ends();
+  check(
+    "live voice: a long line that the host shortens for the agent is kept",
+    clipped.kept.join("|") === longLine,
+    clipped.kept.length,
+  );
+
+  const typed = liveCall();
+  typed.says("I think the first plan is better.");
+  typed.says("Yes.");
+  typed.showsInChat("Yes.");
+  typed.ends();
+  check(
+    "live voice: a typed message does not drop the lines before it",
+    typed.kept.join("|") === "I think the first plan is better.",
+    typed.kept,
+  );
+
   const older = liveCall();
   older.says("Book a table for two.");
   older.loadsOlder("Book a table for two.");

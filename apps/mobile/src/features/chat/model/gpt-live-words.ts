@@ -2,7 +2,11 @@ import type { ConversationMessage } from "@openbot/contracts/ipc";
 import type { LiveVoiceEvent } from "@openbot/contracts/team-protocol/live-voice-v1";
 import { voiceCallEnding } from "@openbot/contracts/voice-call-ending";
 
-export const LAST_WORDS_WAIT_MS = 2_000;
+const LAST_WORDS_WAIT_MS = 2_000;
+const HOST_LINE_LIMIT = 980;
+const HOST_CALL_LIMIT = 4_000;
+const HOST_USER_LINES = 10;
+const SPEAKER_LENGTH = 20;
 
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 const SINGLE_QUESTION = /^[^.!?。！？؟]*[?？؟]$/u;
@@ -21,6 +25,7 @@ export interface SpokenWordsChat {
 interface SpokenLine {
   text: string;
   requested: boolean;
+  voiceLength: number;
 }
 
 interface SentMessage {
@@ -43,17 +48,36 @@ function withoutFirstWords(text: string, count: number): string {
   return next ? text.slice(next.index) : "";
 }
 
-function matchSentWords(said: readonly string[], sent: readonly SentMessage[]): number {
+function hostLength(text: string): number {
+  return Math.min(text.length, HOST_LINE_LIMIT) + SPEAKER_LENGTH;
+}
+
+function linesHostLeftOut(earlier: readonly SpokenLine[], request: string): SpokenLine[] {
+  const kept: SpokenLine[] = [];
+  let length = hostLength(request);
+  for (const [index, line] of [...earlier].reverse().entries()) {
+    length += line.voiceLength + hostLength(line.text);
+    const given =
+      line.requested && line.text.length <= HOST_LINE_LIMIT && length <= HOST_CALL_LIMIT && index < HOST_USER_LINES - 1;
+    if (!given) kept.unshift({ ...line, requested: false });
+  }
+  return kept;
+}
+
+function matchSentWords(
+  said: readonly string[],
+  sent: readonly SentMessage[],
+): { count: number; startsMessage: boolean } | null {
   for (const message of sent) {
     for (let start = message.matched; start < message.words.length; start += 1) {
       const length = Math.min(said.length, message.words.length - start);
       if (length < said.length && start !== message.matched) break;
       if (!said.slice(0, length).every((word, index) => word === message.words[start + index])) continue;
       message.matched = start + length;
-      return length;
+      return { count: length, startsMessage: start === 0 };
     }
   }
-  return 0;
+  return null;
 }
 
 export function createSpokenWords({
@@ -98,20 +122,22 @@ export function createSpokenWords({
     }
   }
 
-  function unsentPart(line: SpokenLine): SpokenLine | null {
-    let rest = line;
-    for (;;) {
-      const said = wordsOf(rest.text);
-      if (said.length === 0) return null;
-      const matched = matchSentWords(said, sent);
-      if (matched === 0) return rest;
-      rest = { text: withoutFirstWords(rest.text, matched), requested: false };
-    }
-  }
-
   function dropSentLines(): void {
     readSentMessages();
-    lines = lines.flatMap((line) => unsentPart(line) ?? []);
+    let unsent: SpokenLine[] = [];
+    for (const line of lines) {
+      let rest = line;
+      let said = wordsOf(rest.text);
+      while (said.length > 0) {
+        const match = matchSentWords(said, sent);
+        if (!match) break;
+        if (match.startsMessage) unsent = linesHostLeftOut(unsent, line.text);
+        rest = { ...rest, text: withoutFirstWords(rest.text, match.count), requested: false };
+        said = wordsOf(rest.text);
+      }
+      if (said.length > 0) unsent.push(rest);
+    }
+    lines = unsent;
   }
 
   function dropAnsweredQuestions(): void {
@@ -133,11 +159,16 @@ export function createSpokenWords({
     if (event.sessionId !== sessionId) return;
     if (event.kind === "ended") hostEnded = true;
     else if (event.role === "assistant") {
-      if (event.final) dropAnsweredQuestions();
+      if (event.final) {
+        const lastLine = lines.at(-1);
+        if (lastLine) lastLine.voiceLength += hostLength(event.text);
+        dropAnsweredQuestions();
+      }
     } else {
       openLine = {
         text: event.final ? event.text : (openLine?.text ?? "") + event.text,
         requested: openLine?.requested ?? false,
+        voiceLength: 0,
       };
       if (event.final) {
         closeLine();
