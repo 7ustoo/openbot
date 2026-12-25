@@ -16,7 +16,7 @@ export function selectedTaskMarkers(ranges: readonly Range[]): TaskMarkers {
     for (const range of ranges) {
       for (const text of selectedTexts(range)) {
         const item = text.parentElement?.closest(TASK_ITEM) ?? null;
-        if (owners.has(item)) continue;
+        if (owners.has(item) || !isSelectable(text)) continue;
         const first = owners.size === 0;
         owners.add(item);
         const continued = !first && item?.contains(range.startContainer) === true;
@@ -57,15 +57,22 @@ function* selectedTexts(range: Range): Generator<Text> {
     if (!(node instanceof Text) || !range.intersectsNode(node)) continue;
     const start = node === range.startContainer ? range.startOffset : 0;
     const end = node === range.endContainer ? range.endOffset : node.data.length;
-    if (node.data.slice(start, end).trim() && isSelectable(node)) yield node;
+    if (node.data.slice(start, end).trim()) yield node;
   }
 }
 
 function isSelectable(text: Text): boolean {
   const owner = text.parentElement;
-  if (!owner) return false;
-  const style = getComputedStyle(owner);
-  return style.userSelect !== "none" && style.visibility === "visible" && owner.getClientRects().length > 0;
+  if (!owner || owner.closest('[aria-hidden="true"]') || owner.getClientRects().length === 0) return false;
+  return getComputedStyle(owner).visibility === "visible" && inheritedUserSelect(owner) !== "none";
+}
+
+function inheritedUserSelect(owner: Element): string {
+  for (let element: Element | null = owner; element; element = element.parentElement) {
+    const { userSelect } = getComputedStyle(element);
+    if (userSelect !== "auto") return userSelect;
+  }
+  return "auto";
 }
 
 function markedNode(text: Text): Node {
