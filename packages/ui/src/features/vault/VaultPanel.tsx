@@ -75,21 +75,9 @@ import {
 } from "@openbot/ui";
 import type { UserErrorDetails } from "@openbot/user-errors";
 import type { JSX } from "@solidjs/web";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createStore,
-  For,
-  Match,
-  onSettled,
-  Show,
-  Switch,
-  untrack,
-} from "solid-js";
-import { createListVirtualizer } from "../../components/createListVirtualizer";
+import { createEffect, createMemo, createSignal, createStore, For, Match, Show, Switch, untrack } from "solid-js";
 import { useText } from "../../text";
-import { ROW_WINDOW_FROM, scrollParent } from "../files/file-row-window";
+import { createRowWindow, ROW_WINDOW_FROM } from "../files/file-row-window";
 import type { SettingsCrumb } from "../settings/SettingsDialogShell";
 import { CardLimitFields } from "./card-limit-fields";
 import { type VaultAgentChoice, type VaultAgentScope, VaultAgentsButton } from "./VaultAgents";
@@ -129,6 +117,8 @@ export interface VaultPanelProps {
 }
 
 export type { VaultAgentChoice };
+
+const LONG_LIST_UNTIL = 80;
 
 type Filter = VaultItemKind | "all";
 type Tab = Filter | "crypto";
@@ -476,6 +466,7 @@ export function VaultPanel(props: VaultPanelProps) {
     const needle = query();
     return props.state.items.filter((item) => (kind === "all" || item.kind === kind) && itemMatches(item, needle));
   });
+  const longList = createMemo<boolean>((was) => shown().length > (was ? LONG_LIST_UNTIL : ROW_WINDOW_FROM));
   const empty = () => props.state.items.length === 0;
   const nearConnected = () => (props.near ? nearWalletConnected(props.near.status) : false);
   const nearOpen = () => nearPage() && nearConnected();
@@ -494,9 +485,9 @@ export function VaultPanel(props: VaultPanelProps) {
   const saveAgents = (item: VaultItemSummary, agents: VaultAgentScope) =>
     run(() => props.onSave(saveInput(draftOf(item.kind, item), item.id, agents)));
   let panel: HTMLDivElement | undefined;
-  const shownRowHeight = () => panel?.querySelector<HTMLElement>(".integrations-hub-row")?.offsetHeight;
-  const itemRow = (item: VaultItemSummary, place?: ItemRowPlace) => (
-    <Item {...place} class="settings-modal-row integrations-hub-row">
+  const shownList = () => panel?.querySelector(".integrations-hub-row")?.parentElement;
+  const itemRow = (item: VaultItemSummary) => (
+    <Item class="settings-modal-row integrations-hub-row">
       <Button
         type="button"
         variant="ghost"
@@ -731,7 +722,7 @@ export function VaultPanel(props: VaultPanelProps) {
                     </Show>
                     <Show when={filter() === tab.value}>
                       <Show
-                        when={shown().length > ROW_WINDOW_FROM}
+                        when={longList()}
                         fallback={
                           <ItemGroup class="settings-modal-card" surface="subtle" aria-label={t(tab.label)}>
                             <Show
@@ -758,7 +749,8 @@ export function VaultPanel(props: VaultPanelProps) {
                         <ItemRowWindow
                           items={shown()}
                           label={t(tab.label)}
-                          shownRowHeight={shownRowHeight}
+                          showsCodes={keyedLogins().length > 0}
+                          shownList={shownList}
                           row={itemRow}
                         />
                       </Show>
@@ -956,84 +948,25 @@ function ContactLogo(props: { name: string }) {
   );
 }
 
-const ITEM_ROW_HEIGHT = 64;
-const ITEM_ROW_OVERSCAN = 10;
-
-interface ItemRowPlace {
-  readonly "data-index": number;
-  ref: (element: HTMLElement) => void;
-}
-
 function ItemRowWindow(props: {
   items: readonly VaultItemSummary[];
   label: string;
-  shownRowHeight: () => number | undefined;
-  row: (item: VaultItemSummary, place: ItemRowPlace) => JSX.Element;
+  showsCodes: boolean;
+  shownList: () => Element | null | undefined;
+  row: (item: VaultItemSummary) => JSX.Element;
 }) {
-  const rowHeight = untrack(() => props.shownRowHeight()) || ITEM_ROW_HEIGHT;
-  const [scroller, setScroller] = createSignal<HTMLElement>();
-  const [listTop, setListTop] = createSignal(0);
-  let list: HTMLDivElement | undefined;
-  const rows = createListVirtualizer({
-    rows: createMemo(() => (scroller() ? props.items.map((item) => ({ key: item.id, size: rowHeight })) : [])),
-    getScrollElement: () => untrack(scroller),
-    scrollMargin: listTop,
-    pinnedIndex: () => -1,
-    overscan: ITEM_ROW_OVERSCAN,
-    keepScrollPosition: true,
-  });
-  const itemById = createMemo(() => new Map(props.items.map((item) => [item.id, item])));
-  const drawn = createMemo(() => rows.items().flatMap((row) => itemById().get(String(row.key)) ?? []));
-  const firstIndex = () => rows.items()[0]?.index ?? 0;
-  const before = () => (rows.items()[0]?.start ?? listTop()) - listTop();
-  const totalSize = () => rows.totalSize() || props.items.length * rowHeight;
-  const after = () => Math.max(0, totalSize() - ((rows.items().at(-1)?.end ?? listTop()) - listTop()));
-
-  onSettled(() => {
-    let frame: number | undefined;
-    let resized: ResizeObserver | undefined;
-    const begin = () => {
-      frame = undefined;
-      if (!list) return;
-      if (!list.isConnected) {
-        frame = requestAnimationFrame(begin);
-        return;
-      }
-      const element = list;
-      const target = scrollParent(element) ?? document.documentElement;
-      const measure = () => {
-        setListTop(element.getBoundingClientRect().top - target.getBoundingClientRect().top + target.scrollTop);
-      };
-      setScroller(target);
-      measure();
-      resized = new ResizeObserver(measure);
-      resized.observe(target);
-    };
-    begin();
-    return () => {
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      resized?.disconnect();
-    };
-  });
-
+  const rows = createRowWindow(() => props.items.length, { shownList: untrack(() => props.shownList) });
+  const drawn = createMemo(() => props.items.slice(rows.start(), rows.end()));
   return (
     <ItemGroup
-      ref={list}
-      class="settings-modal-card"
+      ref={rows.attach}
+      class="settings-modal-card vault-long-list"
       surface="subtle"
       aria-label={props.label}
-      style={{ "padding-block": `${before()}px ${after()}px`, "overflow-anchor": "none" }}
+      data-codes={props.showsCodes ? "" : undefined}
+      style={{ "padding-block": `${rows.before()}px ${rows.after()}px` }}
     >
-      <For each={drawn()}>
-        {(item, index) =>
-          props.row(item, {
-            get "data-index"() {
-              return firstIndex() + index();
-            },
-            ref: rows.measureElement,
-          })
-        }
-      </For>
+      <For each={drawn()}>{(item) => props.row(item)}</For>
     </ItemGroup>
   );
 }
