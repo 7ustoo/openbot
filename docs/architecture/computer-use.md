@@ -594,6 +594,18 @@ rule already limits `delivery_mode foreground`. Element actions also reach cover
 windows. The rule is short because `check:agent-context` holds the instruction bytes at their
 baseline.
 
+On Windows, the driver sends a foreground click and then checks which window is in front. It accepts
+the target, or a window that Windows links to the target as its owner. A dropdown or a dialog with no
+such link gives `foreground_unavailable: ... was not foreground after the click`, although the click
+worked (#9666, upstream trycua/cua#2681). Driver 0.86.0 still does this. `withClickSentLead`
+(`src/main/cua-driver-structured-text.ts`) puts the facts before this one driver message: the click was
+sent, the new window is often what the click opened, and `get_window_state` of the target cannot show
+it, so the agent must call `get_desktop_state` before it clicks again. The facts come first, because
+agents read the driver message as a refusal and trusted the unchanged picture of the target. The result
+stays an error: the click can land on a window that covers the target, and `type_text`, `press_key` and
+`hotkey` can give the same error from their focus click, with nothing typed. The errors that come before
+the input do not change. Remove the text when the pinned driver accepts these windows.
+
 The highlight controller sends the placements to an overlay when they change, and again each second
 (`RESEND_AFTER_MS`), so an overlay page that loads again gets them. It reads
 `list_windows` every 33 ms while the placements change, and every 100 ms after 1 s with no change. Each
@@ -693,6 +705,21 @@ the tap reads every request line on every platform and removes `screenshot_out_f
 exactly `""`, from a direct `get_window_state` call, from each `get_window_state` step of a
 `run_steps` call, and from its `observe`. A line without that empty field goes to the driver as it
 is. When a driver release reads an empty path as no path, the rewrite can go.
+
+On macOS, an app can do a pressed button's action and still return an accessibility error. Preview's
+Print button closes the print dialog, sends the job and returns -25205 (#31634). Driver 0.78.0
+reports such a press as done when the addressed window closes or a sheet opens over it
+(trycua/cua#8432, #9582). When the agent addressed the button of a sheet through its parent window,
+that window stays open, and the click still fails with
+`AX action failed: AXUIElementPerformAction(AXPress) returned -25205`. An agent that reads a failure
+can print or send again. So the tap changes a `click` answer with that text for -25204 or -25205,
+and a `run_steps` answer whose failed action step has a message that ends with it. `run_steps` puts
+a note before the text when it found a stale element again (`…, but: AX action failed: …`) or sent
+the step again in the foreground (`…, and the foreground retry failed: AX action failed: …`). The
+answer stays an error with the driver text, and gets `code: "effect_unconfirmed"`, the `ax_error` and the
+`error.computerUse.pressUnconfirmed` text: the press may have worked, so read the window and check
+the result before you press again. Other errors and tools go to the agent as they are. When a pinned
+driver reports an unconfirmed press itself, the rewrite can go.
 
 On a Linux desktop where the driver uses its X11 routes (an X11 session, or XWayland without
 `CUA_DRIVER_RS_ENABLE_WAYLAND`) and no separate agent display is set, the tap sends every input

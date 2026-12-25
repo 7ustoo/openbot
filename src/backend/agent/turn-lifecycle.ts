@@ -453,6 +453,7 @@ const TEMPORARY_REQUEST_CAUSES: ReadonlySet<CauseCode> = new Set([
 
 interface HeldProviderError {
   message: string;
+  shownMessage?: string;
   context: FailureContext & { causeCode: CauseCode };
   quiet?: boolean;
   link?: string;
@@ -468,7 +469,9 @@ interface ImageLimitChat {
 
 function shownFailoverMessage(failover: HeldProviderError): string {
   return (
-    (failover.context.provider === "codex" ? codexWorkspaceCreditsText(failover.message) : null) ?? failover.message
+    failover.shownMessage ??
+    (failover.context.provider === "codex" ? codexWorkspaceCreditsText(failover.message) : null) ??
+    failover.message
   );
 }
 
@@ -731,6 +734,12 @@ interface RunningTurn {
   toolNotes: Set<"form" | "view">;
 }
 
+interface SelfStartedOrigins {
+  origins: readonly string[];
+  startedAt: string;
+  state: "open" | "completed" | "stopped";
+}
+
 export class TurnLifecycle {
   readonly #store: AgentStore;
   readonly #mailbox: MailboxStore;
@@ -761,6 +770,7 @@ export class TurnLifecycle {
   #scope = Scope.makeUnsafe();
   readonly #turnAssociations = new Map<string, Deferred.Deferred<void, TurnOperationFailed>>();
   readonly #turnErrors = new Map<string, string>();
+  readonly #shownTurnErrors = new Map<string, { readonly message: string; readonly shown: string }>();
   readonly #turnCauses = new Map<string, CauseCode>();
   readonly #freshSessionTurns = new Set<string>();
   readonly #refusedRequestTurns = new Set<string>();
@@ -775,7 +785,7 @@ export class TurnLifecycle {
   readonly #gaveUpRetries = new Map<string, number>();
   readonly #runningTurns = new Map<string, RunningTurn>();
   readonly #unreadReports = new Map<string, Map<string, string>>();
-  readonly #selfStartedOrigins = new Map<string, readonly string[]>();
+  readonly #selfStartedOrigins = new Map<string, SelfStartedOrigins>();
   readonly #lastResults = new Map<
     string,
     { turnIds: readonly string[]; requests: readonly DeliveryContext[]; interim?: true }
@@ -1176,6 +1186,7 @@ export class TurnLifecycle {
     this.#failedTurns.clear();
     this.#turnAssociations.clear();
     this.#turnErrors.clear();
+    this.#shownTurnErrors.clear();
     this.#turnCauses.clear();
     this.#freshSessionTurns.clear();
     this.#refusedRequestTurns.clear();
@@ -1422,6 +1433,7 @@ export class TurnLifecycle {
   #loseBackgroundWork(threadId: string, agentId: string, client: AgentClient, waker: AgentClient | null = null): void {
     this.#waitingThreads.delete(threadId);
     const taskId = this.#taskForThread(agentId, threadId);
+    if (taskId !== null || !waker?.wakeAfterLostWork) client.skipLostWorkWake?.(threadId);
     if (taskId !== null && this.#hooks.taskOpen(taskId)) {
       if (this.#hooks.taskReportsLostWork(taskId)) client.forgetBackgroundStop?.(threadId);
       this.#hooks.taskBackgroundLost(taskId);
@@ -2916,7 +2928,7 @@ export class TurnLifecycle {
         turns.add(candidate);
         const found = this.#mailbox.completedDeliveriesOfTurn(agentId, candidate);
         if (found.length > 0) requests.push(...found);
-        else origins.push(...(this.#selfStartedOrigins.get(candidate) ?? []));
+        else origins.push(...(this.#selfStartedOrigins.get(candidate)?.origins ?? []));
       }
       pending = origins;
     }
@@ -2924,13 +2936,45 @@ export class TurnLifecycle {
   }
 
   #noteSelfStartedOrigins(turnId: string, origins: readonly string[]): void {
+    const startedAt = this.#selfStartedOrigins.get(turnId)?.startedAt ?? new Date().toISOString();
     this.#selfStartedOrigins.delete(turnId);
     if (origins.length === 0) return;
-    this.#selfStartedOrigins.set(turnId, origins);
+    this.#selfStartedOrigins.set(turnId, { origins, startedAt, state: "open" });
     for (const oldest of this.#selfStartedOrigins.keys()) {
       if (this.#selfStartedOrigins.size <= SELF_STARTED_ORIGIN_LIMIT) break;
       this.#selfStartedOrigins.delete(oldest);
     }
+  }
+
+  selfStartedAfter(turnIds: ReadonlySet<string>): { turnId: string; startedAt: string }[] {
+    const known = new Set(turnIds);
+    return [...this.#selfStartedOrigins].flatMap(([turnId, { origins, startedAt, state }]) => {
+      if (state === "stopped" || !origins.every((origin) => known.has(origin))) return [];
+      known.add(turnId);
+      return [{ turnId, startedAt }];
+    });
+  }
+
+  selfStartedTurnOpen(turnId: string): boolean {
+    return (
+      this.#selfStartedOrigins.get(turnId)?.state === "open" &&
+      (this.#runningTurns.has(turnId) || this.#completingTurns.has(turnId))
+    );
+  }
+
+  #emitTurnCompleted(event: Extract<AgentEvent, { type: "turn-completed" }>): void {
+    const selfStarted = this.#selfStartedOrigins.get(event.turnId);
+    if (selfStarted) selfStarted.state = event.status === "completed" ? "completed" : "stopped";
+    this.#hooks.emit(event);
+  }
+
+  routineDeliveryBehindTurn(agentId: string, turnId: string): string | undefined {
+    const own = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    const behind = own.length > 0 ? own : this.#requestsBehindTurn(agentId, turnId).requests;
+    const sources = new Set(
+      behind.map(({ delivery }) => (delivery.sender.kind === "routine" ? delivery.id : this.#routineRequest(delivery))),
+    );
+    return sources.size === 1 ? sources.values().next().value : undefined;
   }
 
   #failureFlags(failover: HeldProviderError) {
@@ -3594,7 +3638,7 @@ export class TurnLifecycle {
           running.taskReports.set(origin, [...(running.taskReports.get(origin) ?? []), report]);
         else if (running.continues.length === 0) running.taskReports.clear();
         if (origin !== null)
-          this.#noteSelfStartedOrigins(turnId, [...(this.#selfStartedOrigins.get(turnId) ?? []), origin]);
+          this.#noteSelfStartedOrigins(turnId, [...(this.#selfStartedOrigins.get(turnId)?.origins ?? []), origin]);
         return;
       }
       case "openbot/unread-steers": {
@@ -3881,10 +3925,13 @@ export class TurnLifecycle {
         const shownMessage = accountSettingsFailure
           ? sourceText("error.provider.codexAccountSettingsUnreadable")
           : (workspaceCredits ?? message);
+        const providerShownMessage = getString(params, "shownMessage");
         if (notification.method === "error" && errorTurnId && this.#runningTurns.has(errorTurnId)) {
           if (isRecord(params) && typeof params.retryAttempts === "number" && params.retryAttempts > 0)
             this.#noteGaveUpRetries(errorTurnId, Math.round(params.retryAttempts));
           this.#turnErrors.set(errorTurnId, shownMessage);
+          if (providerShownMessage !== null)
+            this.#shownTurnErrors.set(errorTurnId, { message: shownMessage, shown: providerShownMessage });
           this.#turnCauses.set(errorTurnId, causeCode);
           if (causeCode === "stalled" || (isRecord(params) && params.stoppedBy === "openbot"))
             this.#openBotStops.set(errorTurnId, openBotStopOf(params, causeCode));
@@ -3999,6 +4046,7 @@ export class TurnLifecycle {
             const link = accountLink(params);
             this.#failoverTurns.set(errorTurnId, {
               message,
+              ...(providerShownMessage === null ? {} : { shownMessage: providerShownMessage }),
               context,
               quiet: true,
               ...retryAfter,
@@ -4046,11 +4094,17 @@ export class TurnLifecycle {
             errorTurnId !== null &&
             this.#runningTurns.has(errorTurnId)
           ) {
-            this.#hooks.emitError("agent_error", workspaceCredits ?? message, agentId, context, accountLink(params));
+            this.#hooks.emitError(
+              "agent_error",
+              workspaceCredits ?? providerShownMessage ?? message,
+              agentId,
+              context,
+              accountLink(params),
+            );
             return;
           }
           this.#hooks.emitFailure?.({ code: "agent_error", ...(agentId !== undefined ? { agentId } : {}), ...context });
-          if (taskId !== null) this.#hooks.taskFailed(taskId, workspaceCredits ?? message);
+          if (taskId !== null) this.#hooks.taskFailed(taskId, workspaceCredits ?? providerShownMessage ?? message);
           return;
         }
         const context = {
@@ -4143,6 +4197,7 @@ export class TurnLifecycle {
         ) {
           this.#failoverTurns.set(errorTurnId, {
             message: workspaceCredits === null ? shownMessage : message,
+            ...(providerShownMessage === null ? {} : { shownMessage: providerShownMessage }),
             context,
             ...retryAfter,
             ...(link ? { link } : {}),
@@ -4188,7 +4243,9 @@ export class TurnLifecycle {
             reason: blockedBackups,
             message: this.#hooks.redactMcp(message),
           });
-        const shown = blockedBackups ? sourceText(BLOCKED_BACKUPS_TEXT[blockedBackups]) : shownMessage;
+        const shown = blockedBackups
+          ? sourceText(BLOCKED_BACKUPS_TEXT[blockedBackups])
+          : (providerShownMessage ?? shownMessage);
         if (taskId !== null) {
           this.#hooks.emitFailure?.({ code: "agent_error", ...(agentId ? { agentId } : {}), ...context });
           this.#hooks.taskFailed(taskId, shown);
@@ -4439,6 +4496,7 @@ export class TurnLifecycle {
     this.forgetOpenBotStop(turnId);
     this.#failoverTurns.delete(turnId);
     this.#turnErrors.delete(turnId);
+    this.#shownTurnErrors.delete(turnId);
     this.#turnCauses.delete(turnId);
     this.#refusedRequestTurns.delete(turnId);
     return true;
@@ -4811,6 +4869,8 @@ export class TurnLifecycle {
         });
       }
       const reportedError = this.#turnErrors.get(turnId);
+      const shownError = this.#shownTurnErrors.get(turnId);
+      this.#shownTurnErrors.delete(turnId);
       this.#turnErrors.delete(turnId);
       const failureCause = this.#turnCauses.get(turnId);
       this.#turnCauses.delete(turnId);
@@ -5309,7 +5369,10 @@ export class TurnLifecycle {
       const ownLane = !taskTurn && this.#conversation.channelForThread(snapshot.threadId) === null;
       if (ownLane && outcome === "failed") this.#failedTurns.set(agentId, turnId);
       else if (ownLane) this.#failedTurns.delete(agentId);
-      const failure = refusedFailure ?? safetyFailure ?? reportedError;
+      const failure =
+        refusedFailure ??
+        safetyFailure ??
+        (shownError !== undefined && shownError.message === reportedError ? shownError.shown : reportedError);
       if (refused) yield* this.#hooks.dropRefusedSession(agentId, threadId, undefined, refusedFiles);
       if (refused || safetyFailure !== null) {
         const refusedContext =
@@ -5901,7 +5964,7 @@ export class TurnLifecycle {
         !turnShowsResult &&
         selfStartedTurn(running, deliveries) &&
         !(laneTaskId !== null && this.#hooks.startedThread(agentId, laneTaskId));
-      this.#hooks.emit({
+      this.#emitTurnCompleted({
         type: "turn-completed",
         agentId,
         threadId: publicThreadId,
@@ -6098,7 +6161,7 @@ export class TurnLifecycle {
       });
       this.#conversation.setSnapshot(agentId, closed);
       this.#conversation.publishConversation(closed);
-      this.#hooks.emit({
+      this.#emitTurnCompleted({
         type: "turn-completed",
         agentId,
         threadId: publicThreadId,
@@ -6236,6 +6299,7 @@ export class TurnLifecycle {
 
   #forgetTurnState(turnId: string): void {
     this.#turnErrors.delete(turnId);
+    this.#shownTurnErrors.delete(turnId);
     this.#turnCauses.delete(turnId);
     this.#freshSessionTurns.delete(turnId);
     this.#refusedRequestTurns.delete(turnId);
@@ -6427,7 +6491,7 @@ export class TurnLifecycle {
       this.#hooks.emitError("delivery_reconciliation_pending", error, agentId);
       this.#mailboxSync.retryDeliveryReconciliation(agentId);
     }
-    this.#hooks.emit({
+    this.#emitTurnCompleted({
       type: "turn-completed",
       agentId,
       threadId: this.#conversation.publicThreadId(agentId, threadId),

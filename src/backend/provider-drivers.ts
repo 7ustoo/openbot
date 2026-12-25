@@ -61,6 +61,7 @@ import {
   antigravityGeminiHome,
   prepareOwnAntigravityAppData,
 } from "./antigravity-app-data";
+import { antigravityLaunchCli, prepareAntigravityLaunchPath } from "./antigravity-launch-path";
 import {
   antigravitySignInFile,
   GEMINI_API_KEY_METHOD,
@@ -1354,9 +1355,13 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       partialListAtStart: true,
       relistAfterStart: true,
     },
-    resolveCli: (input) => prepareOwnAntigravityAppData(process.env).pipe(Effect.andThen(resolveAntigravityCli(input))),
+    resolveCli: (input) =>
+      prepareOwnAntigravityAppData(process.env).pipe(
+        Effect.andThen(resolveAntigravityCli(input)),
+        Effect.tap((cli) => prepareAntigravityLaunchPath(cli.executable)),
+      ),
     createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+      new AcpAgentClient(antigravityLaunchCli(cli), timeout, {
         launchProcess: context.launchProcess,
         hostedPlan: context.hostedPlan,
         promptSuggestions: context.promptSuggestions,
@@ -1389,7 +1394,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         readRateLimits: (_connection, model) => readAntigravityPlanUsage(cli, context, model),
       }),
     createProfileClient: (cli, timeout, context) =>
-      new AcpAgentClient(cli, timeout, {
+      new AcpAgentClient(antigravityLaunchCli(cli), timeout, {
         launchProcess: context.launchProcess,
         hostedPlan: context.hostedPlan,
         provider: "antigravity",

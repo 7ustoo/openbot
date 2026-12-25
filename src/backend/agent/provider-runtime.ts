@@ -154,7 +154,7 @@ import { ModelCatalog, type ModelRefreshScope } from "./model-catalog";
 import { startMuseDeviceLogin } from "./muse-login";
 import type { PoolCandidate } from "./provider-account-pool";
 import type { ProviderAccountStore, StoredProviderAccount } from "./provider-account-store";
-import { defaultUsageModel, ownApiKeyNotice, ProviderAccountFailed, ProviderAccounts } from "./provider-accounts";
+import { defaultUsageModel, ownAccountNotice, ProviderAccountFailed, ProviderAccounts } from "./provider-accounts";
 import {
   createAcpRequestEchoReader,
   isAcpHandlerDiagnostic,
@@ -569,6 +569,7 @@ export class ProviderRuntime implements ProviderPort {
   #signInChecking = false;
   #status: AgentStatus = structuredClone(INITIAL_STATUS);
   #providerRefresh: Deferred.Deferred<AgentStatus, ProviderOperationFailed> | null = null;
+  #missingRecheck: Deferred.Deferred<AgentStatus> | null = null;
   readonly #codexLogin: CodexLoginFlow;
   readonly #cliLogin: CliLoginFlow;
   #providerActivation = Semaphore.makeUnsafe(1);
@@ -882,7 +883,7 @@ export class ProviderRuntime implements ProviderPort {
                 ?.rows(
                   row.id,
                   row.email ?? null,
-                  this.#ownWithoutModels(row.id) ?? ownApiKeyNotice(this.#accounts.get(row.id)),
+                  this.#ownWithoutModels(row.id) ?? ownAccountNotice(this.#accounts.get(row.id)),
                   this.#credentialRefusal(row.id),
                 )
                 ?.map((account) => this.#extraModels(row.id, account))
@@ -1295,6 +1296,11 @@ export class ProviderRuntime implements ProviderPort {
   #holdsBackgroundWork(provider: AgentProvider, waitingSince: number): boolean {
     if (Date.now() - waitingSince >= PROVIDER_BACKGROUND_WORK_WAIT_MS) return false;
     return this.#clients.get(provider)?.runsBackgroundWork?.() === true;
+  }
+
+  turnsWithOpenWork(): ReadonlySet<string> {
+    const clients = [...this.#clients.values(), ...Array.from(this.#confined.values(), (entry) => entry.client)];
+    return new Set(clients.flatMap((client) => client.turnsWithOpenWork?.() ?? []));
   }
 
   readonly releaseIdleThreads = Effect.fn("ProviderRuntime.releaseIdleThreads")(function* (this: ProviderRuntime) {
@@ -2215,6 +2221,61 @@ export class ProviderRuntime implements ProviderPort {
     this.#startFailures.delete(provider);
     yield* this.#startProvider(provider, { preserveCheckErrors: true, refreshRuntimeInBackground: true });
     this.#recoverLoginPath();
+    return this.status();
+  }).bind(this);
+
+  readonly recheckMissingProviders = Effect.fn("ProviderRuntime.recheckMissingProviders")(function* (
+    this: ProviderRuntime,
+  ) {
+    if (this.#missingRecheck) return yield* Deferred.await(this.#missingRecheck);
+    const completion = Deferred.makeUnsafe<AgentStatus>();
+    this.#missingRecheck = completion;
+    const exit = yield* Effect.exit(this.#recheckMissingProviders());
+    yield* Deferred.done(completion, exit);
+    if (this.#missingRecheck === completion) this.#missingRecheck = null;
+    return yield* exit;
+  }, Effect.uninterruptible).bind(this);
+
+  readonly #recheckMissingProviders = Effect.fn("ProviderRuntime.recheckMissingProviders.run")(function* (
+    this: ProviderRuntime,
+  ) {
+    if (
+      this.#providerRefresh ||
+      this.#status.phase === "starting" ||
+      this.#status.phase === "restarting" ||
+      this.#codexLogin.pending ||
+      this.#cliLogin.size > 0 ||
+      this.#providerConnectionCommands.size > 0
+    )
+      return this.status();
+    const missing = (this.#status.providers ?? [])
+      .filter(
+        (row) =>
+          row.state === "not-installed" &&
+          row.id !== "acp" &&
+          !this.#off.has(row.id) &&
+          !this.#clients.has(row.id) &&
+          !this.#providerStarts.has(row.id) &&
+          BUILT_IN_PROVIDER_DRIVERS.some((driver) => driver.id === row.id),
+      )
+      .map((row) => row.id);
+    if (missing.length === 0) return this.status();
+    forgetLoginPath();
+    forgetWindowsLookups();
+    const installed = yield* Effect.filter(
+      missing,
+      (provider) =>
+        this.#resolveProviderCli(provider).pipe(
+          Effect.as(true),
+          Effect.catch((failure) =>
+            Effect.succeed(!(failure.cause instanceof CodexCliError && failure.cause.code === "missing")),
+          ),
+        ),
+      { concurrency: 4 },
+    );
+    yield* Effect.forEach(installed, (provider) => this.refreshProvider(provider).pipe(Effect.ignore), {
+      discard: true,
+    });
     return this.status();
   }).bind(this);
 
@@ -6391,7 +6452,8 @@ function accountChanged(
     previous.type !== next.type ||
     previous.email !== next.email ||
     previous.organization !== next.organization ||
-    previous.planType !== next.planType
+    previous.planType !== next.planType ||
+    previous.apiHost !== next.apiHost
   );
 }
 

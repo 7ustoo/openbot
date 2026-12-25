@@ -45,6 +45,7 @@ import { type DynamicRecord, isDynamicRecord, isNumber, isOneOf, isString } from
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { classifyFailure } from "@openbot/telemetry";
+import { USER_ERROR_MESSAGE_LIMIT } from "@openbot/user-errors";
 import { Deferred, Effect, Exit, Fiber, Option, Schema, Scope, Semaphore } from "effect";
 import { z } from "zod";
 import { advertisedZodShape } from "./agent/advertised-json-schema";
@@ -310,6 +311,10 @@ const claudeFlagSettings = Effect.fn("claudeFlagSettings")(function* (
       .filter(isString)
       .at(-1) ?? processEnvironment[name];
   const firstPartyApi = CLAUDE_OTHER_API_VARIABLES.every((name) => !environmentValue(name));
+  const customApiHost = customClaudeApiHost(environmentValue("ANTHROPIC_BASE_URL"));
+  const sharedApiHost = customClaudeApiHost(
+    projectSettings.map(settingsBaseUrl).filter(isString).at(-1) ?? processEnvironment.ANTHROPIC_BASE_URL,
+  );
   const ownSkills = new Set([
     ...(sources.includes("user") ? yield* skillFolderNames(join(configDirectory, "skills")) : []),
     ...(sources.includes("project") ? yield* skillFolderNames(join(cwd, ".claude", "skills")) : []),
@@ -340,10 +345,17 @@ const claudeFlagSettings = Effect.fn("claudeFlagSettings")(function* (
   return {
     settings,
     firstPartyApi,
-    customApiHost: customClaudeApiHost(environmentValue("ANTHROPIC_BASE_URL")),
+    customApiHost,
+    accountSetsApiHost: customApiHost !== sharedApiHost,
     showsReasoning: ownSettings.some((file) => file.showThinkingSummaries === true),
   };
 });
+
+function settingsBaseUrl(settings: DynamicRecord): string | undefined {
+  return isDynamicRecord(settings.env) && isString(settings.env.ANTHROPIC_BASE_URL)
+    ? settings.env.ANTHROPIC_BASE_URL
+    : undefined;
+}
 
 function customClaudeApiHost(baseUrl: string | undefined): string | null {
   const host = URL.parse(baseUrl?.trim() ?? "")?.hostname;
@@ -360,6 +372,8 @@ const CLAUDE_EXCLUDE_PATTERN_CHARACTERS = /[*?[\]{}()!]/g;
 function claudeWorkspaceInstructionExcludes(cwd: string, fileNames: readonly string[]): string[] {
   return fileNames.map((fileName) => join(cwd, fileName).replace(CLAUDE_EXCLUDE_PATTERN_CHARACTERS, "?"));
 }
+
+const CLAUDE_EFFORT_VARIABLE = "CLAUDE_CODE_EFFORT_LEVEL";
 
 const CLAUDE_OTHER_API_VARIABLES = [
   "ANTHROPIC_BASE_URL",
@@ -465,6 +479,7 @@ interface ActiveTurn {
   narrationCount: number;
   thinkingBoundary: boolean;
   continuesCutReply: boolean;
+  origins: readonly string[];
   modelStep: "idle" | "working" | "reply";
   writesFileChange: boolean;
   heldSteers: SDKUserMessage[];
@@ -561,6 +576,7 @@ interface ThreadRuntime {
   customApiHost: string | null;
   showsReasoning: boolean;
   apiKey: string | undefined;
+  accountSetsApiHost: boolean;
   usageCounterId: string;
   usageCost: number;
   resumedUsage: boolean;
@@ -1149,7 +1165,11 @@ function claudeSignInSettings(parsed: DynamicRecord): Settings {
   const forceLoginMethod = parsed.forceLoginMethod;
   const forceLoginOrgUUID = parsed.forceLoginOrgUUID;
   const env = isDynamicRecord(parsed.env)
-    ? Object.fromEntries(Object.entries(parsed.env).filter((entry): entry is [string, string] => isString(entry[1])))
+    ? Object.fromEntries(
+        Object.entries(parsed.env).filter(
+          (entry): entry is [string, string] => isString(entry[1]) && entry[0] !== CLAUDE_EFFORT_VARIABLE,
+        ),
+      )
     : {};
   const settings: Settings = {
     ...(apiKeyHelper ? { apiKeyHelper } : {}),
@@ -1229,6 +1249,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #turnContext: TurnContext;
   readonly #threadResumes = new Map<string, Deferred.Deferred<void, ProviderClientOperationError>>();
   readonly #lostWork = new Map<string, LostThreadWork>();
+  readonly #lostWorkWakes = new Map<string, readonly (string | null)[]>();
   readonly #missingSessions = new Set<string>();
   readonly #sandboxlessThreads = new Set<string>();
   readonly #turnEndUsage = new Map<string, ClaudeTurnEndUsage>();
@@ -1392,6 +1413,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#running = false;
     for (const threadId of this.#lostWork.keys()) this.#keepUntoldLostWork(threadId);
     this.#lostWork.clear();
+    this.#lostWorkWakes.clear();
     this.#sandboxlessThreads.clear();
     const prepared = [...this.#prepared.values()];
     this.#prepared.clear();
@@ -1479,6 +1501,28 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
 
   runsBackgroundWork(): boolean {
     return [...this.#threads.ids()].some((id) => Boolean(this.#threads.get(id)?.backgroundTasks));
+  }
+
+  turnsWithOpenWork(): string[] {
+    const live = [...this.#threads.ids()].flatMap((id) => {
+      const runtime = this.#threads.get(id);
+      if (!runtime) return [];
+      const tasks = [...runtime.backgroundRoster, ...runtime.unreportedTasks];
+      const origins = tasks.map((task) => runtime.taskTurns.get(task.id));
+      return [...origins, ...runtime.endedTaskTurns, ...(runtime.activeTurn?.origins ?? [])];
+    });
+    return [...live, ...[...this.#lostWorkWakes.values()].flat()].filter(isString);
+  }
+
+  skipLostWorkWake(threadId: string): void {
+    this.#lostWorkWakes.delete(threadId);
+  }
+
+  #keepLostWork(runtime: ThreadRuntime, joinsNextTurn = false): void {
+    const work = lostBackgroundWork(runtime);
+    if (!work) return;
+    this.#lostWork.set(runtime.id, { runtime, work, ...(joinsNextTurn ? { joinsNextTurn: true as const } : {}) });
+    this.#lostWorkWakes.set(runtime.id, work.origins);
   }
 
   holdsBackgroundWork(threadId: string): Effect.Effect<boolean, ProviderClientOperationError> {
@@ -1578,10 +1622,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const lost = this.#lostWork.get(threadId);
     if (!lost?.joinsNextTurn) this.#lostWork.delete(threadId);
-    if (!lost || !this.#running || !this.#threads.isReleased(threadId)) return;
+    if (!lost || !this.#running || !this.#threads.isReleased(threadId)) return this.skipLostWorkWake(threadId);
     yield* this.#threads
       .keepOpen(threadId, () => this.#openLostWorkTurn(threadId, lost))
-      .pipe(toProviderClientOperationError);
+      .pipe(toProviderClientOperationError, Effect.ensuring(Effect.sync(() => this.skipLostWorkWake(threadId))));
   });
 
   readonly #openLostWorkTurn = Effect.fn("ClaudeAgentClient.openLostWorkTurn")(function* (
@@ -1623,6 +1667,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       if (lost) rememberBackgroundStop(threadId, "toolsChanged", lost.tasks);
     } else untoldBackgroundStops.delete(threadId);
     this.#lostWork.delete(threadId);
+    this.skipLostWorkWake(threadId);
     this.#sandboxlessThreads.delete(threadId);
     if (!resumes) {
       this.#turnContext.forget(threadId);
@@ -2176,6 +2221,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#cliApiKey = status.loggedIn === true && !this.#onApiKey && (yield* this.#billsOwnApiKey(status));
     this.#tokenVariable = yield* this.#readTokenVariable(status);
     if (status.loggedIn !== true) return { account: null, requiresOpenaiAuth: false };
+    const apiHost = yield* this.#accountApiHost();
     return {
       account: {
         type: this.#onApiKey
@@ -2186,9 +2232,22 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         email: isString(status.email) ? status.email : null,
         planType: isString(status.subscriptionType) ? status.subscriptionType : null,
         organization: isString(status.orgId) ? status.orgId : null,
+        ...(apiHost ? { apiHost } : {}),
       },
       requiresOpenaiAuth: false,
     };
+  });
+
+  readonly #accountApiHost = Effect.fn("ClaudeAgentClient.accountApiHost")(function* (this: ClaudeAgentClient) {
+    const openBotEnvironment = this.#environment(false);
+    const environment = { ...claudeEnvironment(this.#cli), ...openBotEnvironment };
+    const settings = yield* readClaudeSettingsFile(join(this.#configDirectory(), "settings.json"));
+    const openBotReplacesSettings = !this.#userSetup() && Boolean(openBotEnvironment.ANTHROPIC_BASE_URL);
+    return customClaudeApiHost(
+      openBotReplacesSettings
+        ? environment.ANTHROPIC_BASE_URL
+        : (settingsBaseUrl(settings) ?? environment.ANTHROPIC_BASE_URL),
+    );
   });
 
   readonly #billsOwnApiKey = Effect.fn("ClaudeAgentClient.billsOwnApiKey")(function* (
@@ -2640,6 +2699,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       settings: openBotSettings,
       firstPartyApi,
       customApiHost,
+      accountSetsApiHost,
       showsReasoning,
     } = config.profileGeneration
       ? {
@@ -2650,6 +2710,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           customApiHost: customClaudeApiHost(
             signInSettings.env?.ANTHROPIC_BASE_URL ?? cliEnvironment.ANTHROPIC_BASE_URL,
           ),
+          accountSetsApiHost: false,
           showsReasoning: false,
         }
       : yield* claudeFlagSettings(
@@ -2796,6 +2857,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       customApiHost,
       showsReasoning,
       apiKey: openBotEnvironment.ANTHROPIC_API_KEY,
+      accountSetsApiHost,
       usageCounterId: `claude-session:${threadId}`,
       usageCost: 0,
       resumedUsage: resume,
@@ -3634,6 +3696,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       narrationCount: 0,
       thinkingBoundary: false,
       continuesCutReply: false,
+      origins: runtime.endedTaskTurns.filter(isString),
       modelStep: "idle",
       writesFileChange: false,
       heldSteers: [],
@@ -3695,6 +3758,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     runtime.nextTurnId = null;
     runtime.awaitsResultTurn = false;
     runtime.unreportedTasks = [];
+    this.skipLostWorkWake(runtime.id);
     startClaudePlanTurn(runtime.plan);
     this.#threads.holdForTurn(runtime);
     this.emit("notification", {
@@ -3964,8 +4028,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       noSandbox ? "Claude cannot start its sandbox for a Workspace only thread." : "A Claude query failed.",
       { threadId: runtime.id, error: redactText(String(error)) },
     );
-    const lost = lostBackgroundWork(runtime);
-    if (lost) this.#lostWork.set(runtime.id, { runtime, work: lost });
+    this.#keepLostWork(runtime);
     if (noSandbox && !runtime.config.persistSession && !runtime.activeTurn) this.#sandboxlessThreads.add(runtime.id);
     yield* runtime.config.persistSession
       ? this.#threads.releaseNow(runtime)
@@ -5038,20 +5101,20 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       const signInFailed = !blocked && (turn.authenticationFailed || CLAUDE_NOT_LOGGED_IN.test(String(error)));
       const billing = turn.billingFailed || (turn.balanceSpent && isBalanceDiagnostic(String(error)));
       const apiKey = this.#usesApiKey();
-      const turnMessage =
+      const endpointBilling =
         runtime.customApiHost && (billing || CLAUDE_PAYMENT_REQUIRED.test(String(error)))
-          ? sourceText("error.provider.claudeCustomEndpointBilling", {
-              host: runtime.customApiHost,
-              detail: String(error),
-            })
-          : claudeTurnError(
-              error,
-              apiKey,
-              !apiKey && runtime.firstPartyApi && this.#onClaudeAccount(),
-              Boolean(this.#environment(this.#onApiKey).ANTHROPIC_API_KEY),
-              turn.authenticationFailed && !turn.accessDenied,
-              billing,
-            );
+          ? customEndpointBillingText(runtime.customApiHost, runtime.accountSetsApiHost, String(error))
+          : null;
+      const turnMessage =
+        endpointBilling?.full ??
+        claudeTurnError(
+          error,
+          apiKey,
+          !apiKey && runtime.firstPartyApi && this.#onClaudeAccount(),
+          Boolean(this.#environment(this.#onApiKey).ANTHROPIC_API_KEY),
+          turn.authenticationFailed && !turn.accessDenied,
+          billing,
+        );
       const configDirectory = this.#configDirectory();
       const folderProblem =
         signInFailed &&
@@ -5085,6 +5148,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           threadId: runtime.id,
           turnId: turn.id,
           message,
+          ...(endpointBilling && message === endpointBilling.full ? { shownMessage: endpointBilling.shown } : {}),
           ...(blocked
             ? { causeCode: "provider_unavailable" }
             : signInFailed
@@ -5125,8 +5189,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     runtime.activeTurn = null;
     runtime.lastCompletedTurnId = status === "completed" ? turn.id : null;
     if (credentialReplaced && runtime.config.persistSession && !processEnds) {
-      const lost = lostBackgroundWork(runtime);
-      if (lost) this.#lostWork.set(runtime.id, { runtime, work: lost, joinsNextTurn: true });
+      this.#keepLostWork(runtime, true);
       queryLogger.info("Closed a Claude query whose replaced API key was refused.", {
         threadId: runtime.id,
         backgroundTasks: runtime.backgroundTasks,
@@ -5779,6 +5842,33 @@ function claudeTurnError(
   if (!apiKey && (CLAUDE_NOT_LOGGED_IN.test(text) || (claudeAccount && signInRefused)))
     return sourceText("error.provider.signInExpired", { provider: agentProviderName("claude") });
   return CLAUDE_SANDBOX_UNAVAILABLE.test(text) ? sourceText("error.agent.claudeNoSandbox") : text;
+}
+
+function customEndpointBillingText(
+  host: string,
+  accountSetsHost: boolean,
+  detail: string,
+): { full: string; shown: string } {
+  const text = (shownDetail: string) =>
+    sourceText(
+      accountSetsHost
+        ? "error.provider.claudeCustomEndpointAccountBilling"
+        : "error.provider.claudeCustomEndpointBilling",
+      { host, detail: shownDetail },
+    );
+  const detailLimit = USER_ERROR_MESSAGE_LIMIT - text("").length;
+  return {
+    full: text(detail),
+    shown:
+      detailLimit > 0
+        ? text(wholeWordsWithin(detail, detailLimit))
+        : wholeWordsWithin(detail, USER_ERROR_MESSAGE_LIMIT),
+  };
+}
+
+function wholeWordsWithin(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  return `${text.slice(0, Math.max(limit, 0)).replace(/\s*\S*$/u, "")}…`;
 }
 
 function claudeFolderMessage(problem: ClaudeConfigFolderProblem, directory: string): string {

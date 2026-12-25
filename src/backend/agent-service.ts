@@ -3539,6 +3539,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         requestsBehindSelfStartedTurn: (agentId, turnId) => this.#turn.requestsBehindSelfStartedTurn(agentId, turnId),
         startedTask: (turnId) => this.#turn.startedTask(turnId),
         toolSucceeded: (turnId, tool, args) => this.#turn.toolSucceeded(turnId, tool, args),
+        routineDeliveryBehindTurn: (agentId, turnId) => this.#turn.routineDeliveryBehindTurn(agentId, turnId),
         requestNoUpdate: (agentId, threadId, turnId, channelRun) =>
           this.#turn.requestNoUpdate(agentId, threadId, turnId, channelRun),
         reportRoutineFailure: (agentId, turnId, reason, channelRun) =>
@@ -4284,6 +4285,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "enqueueRoutineHandoff", cause: failure.cause }),
         ),
       );
+  }
+
+  routineLaterTurns(deliveryId: string): { turnIds: string[]; waiting: boolean } | null {
+    const found = this.#mailbox.routineRunTurns(deliveryId, (turnIds) => this.#turn.selfStartedAfter(turnIds));
+    if (!found) return null;
+    const openWork = this.#providers.turnsWithOpenWork();
+    const turnIds = new Set([...found.turnIds, ...found.earlierTurnIds, ...found.teammateTurnIds]);
+    for (const { turnId } of this.#turn.selfStartedAfter(turnIds)) turnIds.add(turnId);
+    return {
+      turnIds: found.laterTurnIds.toReversed(),
+      waiting:
+        found.waiting || [...turnIds].some((turnId) => openWork.has(turnId) || this.#turn.selfStartedTurnOpen(turnId)),
+    };
   }
 
   interruptHandoff(agentId: string, deliveryId: string, turnId: string): Effect.Effect<void, AgentLifecycleFailed> {
@@ -7431,7 +7445,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const move = this.#removal.deleting().has(agentId) ? null : this.#usageLimitMove(agentId, returnOnly);
           if (!move) return false;
           if (
-            (move.move === "pool" || move.move === "low-usage" || isHigherBackupMove(move.move)) &&
+            (move.move === "pool" ||
+              move.move === "low-usage" ||
+              move.move === "return" ||
+              move.move === "trial-return" ||
+              isHigherBackupMove(move.move)) &&
             (yield* this.#poolMoveWaits(agentId))
           ) {
             logger.info("A model move waits: the agent's Claude session still runs background work.", {
@@ -8564,6 +8582,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .pipe(
         Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "refreshProvider", cause: failure.cause })),
       );
+  }
+
+  recheckMissingProviders(): Effect.Effect<AgentStatus> {
+    return this.#providers.recheckMissingProviders();
   }
 
   providerSpawnSettingsChanged(provider: AgentProvider): Effect.Effect<AgentStatus, AgentLifecycleFailed> {
