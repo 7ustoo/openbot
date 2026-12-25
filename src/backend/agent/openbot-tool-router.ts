@@ -771,6 +771,7 @@ export interface OpenBotToolRouterHooks {
   requestsBehindSelfStartedTurn(agentId: string, turnId: string): readonly DeliveryContext[];
   startedTask(turnId: string): void;
   toolSucceeded(turnId: string, tool: string, args: unknown): void;
+  routineDeliveryBehindTurn(agentId: string, turnId: string): string | undefined;
   requestNoUpdate(
     agentId: string,
     threadId: string,
@@ -3682,6 +3683,7 @@ export class OpenBotToolRouter {
           senderAgentId,
           params.turnId,
           redactSecretsKeepingUnscanned(this.#hooks.redactModelText(forNextAgent.slice(0, INPUT_LIMITS.messageText))),
+          this.#hooks.routineDeliveryBehindTurn(senderAgentId, params.turnId),
         );
       if (
         outcome === "quiet" &&
