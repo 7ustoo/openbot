@@ -641,6 +641,12 @@ export function isStreamingDelta(method: string): boolean {
   return STREAMING_DELTA_METHODS.has(method);
 }
 
+const UNSCANNED_TEXT = "[redacted-unscanned]";
+
+function toolResults(outcomes: ReadonlyMap<string, ToolOutcome>): ReadonlyMap<string, string> {
+  return new Map([...outcomes].flatMap(([id, { result }]) => (result ? [[id, result] as const] : [])));
+}
+
 function keepBounded<V>(map: Map<string, V>, key: string, value: V): void {
   map.delete(key);
   map.set(key, value);
@@ -822,6 +828,7 @@ export class TurnLifecycle {
   readonly #unansweredChannelTurns = new Set<string>();
   readonly #heldNoAnswerNotices = new Map<string, HeldNoAnswerNotice>();
   readonly #unshownTraces = new Map<string, ConversationTurnTrace>();
+  readonly #continuedTurnResults = new Map<string, ReadonlyMap<string, string>>();
   readonly #searchTurns = new Map<string, true>();
   readonly #quietEndTimers = new Map<string, NodeJS.Timeout>();
   readonly #quietStops = new Set<string>();
@@ -1222,6 +1229,7 @@ export class TurnLifecycle {
     this.#unansweredChannelTurns.clear();
     this.#heldNoAnswerNotices.clear();
     this.#unshownTraces.clear();
+    this.#continuedTurnResults.clear();
     this.#searchTurns.clear();
     for (const timer of this.#quietEndTimers.values()) clearTimeout(timer);
     this.#quietEndTimers.clear();
@@ -1803,10 +1811,19 @@ export class TurnLifecycle {
       ...(step.error === undefined ? {} : { error: redact(step.error) }),
     });
     const earlierSteps = [...earlierTurnIds]
-      .flatMap((id) => traceMessage(snapshot.messages, id)?.trace ?? this.#unshownTraces.get(id) ?? [])
-      .sort((first, second) => Date.parse(first.startedAt) - Date.parse(second.startedAt))
-      .flatMap((earlier) => earlier.steps.filter((step) => step.kind === "tool"))
-      .map(redactStep);
+      .flatMap((id) => {
+        const trace = traceMessage(snapshot.messages, id)?.trace ?? this.#unshownTraces.get(id);
+        return trace ? [{ trace, results: this.#continuedTurnResults.get(id) }] : [];
+      })
+      .sort((first, second) => Date.parse(first.trace.startedAt) - Date.parse(second.trace.startedAt))
+      .flatMap(({ trace, results }) =>
+        trace.steps
+          .filter((step) => step.kind === "tool")
+          .map((step) => {
+            const result = redact(results?.get(step.id) ?? "");
+            return { ...redactStep(step), ...(result && result !== UNSCANNED_TEXT ? { result } : {}) };
+          }),
+      );
     const requestTurnIds = new Set([...earlierTurnIds, turnId]);
     const completedForms: string[] = [];
     const skippedForms: string[] = [];
@@ -5658,6 +5675,7 @@ export class TurnLifecycle {
         for (const id of requestTurnIds) {
           this.#heldNoAnswerNotices.delete(id);
           this.#unshownTraces.delete(id);
+          this.#continuedTurnResults.delete(id);
         }
         if (
           outcome === "completed" &&
@@ -5837,6 +5855,7 @@ export class TurnLifecycle {
       if (quietRunSteps) snapshot.messages.push(quietRunSteps);
       if (trace && !this.#attachTrace(snapshot.messages, turnId, trace) && continuation)
         keepBounded(this.#unshownTraces, turnId, trace);
+      if (continuation) keepBounded(this.#continuedTurnResults, turnId, toolResults(toolOutcomes));
       const memoryLine = memoryChangesMessage(turnId, memoryChanges, (text) => this.#hooks.redactMcp(text));
       if (memoryLine) snapshot.messages.push(memoryLine);
       if (instructionsChange) snapshot.messages.push(instructionsChangeMessage(turnId, instructionsChange));
