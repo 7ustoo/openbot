@@ -4083,6 +4083,25 @@ try {
         ],
         "The note keeps the appeal link that Google gave.",
       );
+
+      await rm(geminiDisabled);
+      await runCauseEffect(service.updateAgent({ agentId: returning, provider: "antigravity", model: GEMINI_MODEL }));
+      assert.equal((await attempt(returning, "hello")).status, "completed", "The account works again.");
+      writeFileSync(
+        geminiDisabled,
+        "\n\u26a0 Agent execution error: agent executor error: Error 403, Message: You do not have a valid license of this product., Status: PERMISSION_DENIED, Details: []",
+      );
+      assert.equal((await attempt(returning, "hello")).status, "completed", "A license refusal moves the message.");
+      await runCauseEffect(service.updateAgent({ agentId: returning, provider: "antigravity", model: GEMINI_MODEL }));
+      writeFileSync(geminiDisabled, "\n\u26a0 Verification Required\n\nVerify your account to continue.");
+      assert.equal((await attempt(returning, "hello")).status, "completed", "A verification moves the message.");
+      assert.equal(
+        (await markers(returning, MODEL_SWITCH_ITEM_TYPES["provider-error"])).filter((note) =>
+          note.includes("disabled"),
+        ).length,
+        1,
+        "A license refusal and then a verification do not say that Google disabled the account.",
+      );
       return { forms: forms.length };
     } finally {
       await rm(geminiDisabled, { force: true });

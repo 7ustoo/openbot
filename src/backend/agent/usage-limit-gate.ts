@@ -96,6 +96,7 @@ interface ProviderFailure extends UsageLimitKey {
   refused: boolean;
   notOffered: boolean;
   unlicensed: boolean;
+  accountDisabled: boolean;
   reason: { agentId: string; text: string } | null;
   usageLimit: boolean;
   fixedHold: boolean;
@@ -366,7 +367,10 @@ export class UsageLimitGate {
   }
 
   isAccountDisabled(limit: UsageLimitKey): boolean {
-    return this.#refusedAccount(limit)?.unlicensed === true;
+    return [...this.#failures.values()].some(
+      (failure) =>
+        failure.accountDisabled && failure.provider === limit.provider && failure.accountId === limit.accountId,
+    );
   }
 
   isUsageLimitFailure(limit: UsageLimitKey, agentId: string): boolean {
@@ -473,6 +477,7 @@ export class UsageLimitGate {
       refused: refused || previous?.refused === true,
       notOffered: notOffered || previous?.notOffered === true,
       unlicensed: unlicensed || previous?.unlicensed === true,
+      accountDisabled: refused && unlicensed,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit,
       fixedHold:
@@ -509,6 +514,7 @@ export class UsageLimitGate {
       refused: false,
       notOffered: false,
       unlicensed: false,
+      accountDisabled: false,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit: false,
       fixedHold: previous === undefined,
