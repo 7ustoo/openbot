@@ -3889,7 +3889,10 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     provider: AgentProvider,
   ) {
-    yield* providerStep(() => this.#countActivation(provider));
+    yield* providerStep(() => {
+      this.#countActivation(provider);
+      if (provider === "antigravity") this.#forgetUsage(provider);
+    });
     return yield* this.restartProviderWhenIdle(provider);
   }).bind(this);
 

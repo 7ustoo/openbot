@@ -34,6 +34,7 @@ import {
   ANTIGRAVITY_ACP_FLAVOR,
   antigravitySignInRefusal,
   GEMINI_DIR_FLAG,
+  GEMINI_KEY_TEXT,
   geminiCodeSignInFailure,
   geminiKeyFailure,
 } from "./acp-flavor-antigravity";
@@ -64,6 +65,7 @@ import {
   antigravitySignInFile,
   GEMINI_API_KEY_METHOD,
   importAntigravityToken,
+  noteKeySignIn,
   readAntigravityEmail,
   returnToGoogleSignIn,
 } from "./antigravity-token-import";
@@ -377,6 +379,11 @@ function readAntigravityPlanUsage(
   }).pipe(Effect.mapError((failure) => providerFailure(failure.cause)));
 }
 
+interface GeminiKeyInUse {
+  readonly key: string;
+  readonly source: "account" | "variable" | "saved";
+}
+
 function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext, agentEnvironment: boolean) {
   const account = context.accountEnvironment;
   const variables = () => context.providerEnvironment?.("antigravity") ?? {};
@@ -386,7 +393,14 @@ function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext
       ? null
       : context.apiKey("antigravity");
   const variableKey = () => antigravityVariableKey(context);
-  const key = () => accountKey ?? variableKey() ?? savedKey();
+  const usedKey = (): GeminiKeyInUse | null => {
+    if (accountKey) return { key: accountKey, source: "account" };
+    const fromVariable = variableKey();
+    if (fromVariable) return { key: fromVariable, source: "variable" };
+    const saved = savedKey();
+    return saved ? { key: saved, source: "saved" } : null;
+  };
+  let startedWith = usedKey();
   return {
     extraEnv: () => {
       const appDataDir = antigravityAppDataDir({ ...process.env, ...account });
@@ -403,36 +417,28 @@ function antigravityKeyOptions(cli: AgentCliInfo, context: ProviderClientContext
         ...(accountKey ? { GEMINI_API_KEY: accountKey } : {}),
       };
       const inherited = { ...process.env, ...env };
-      if (!inherited.GEMINI_API_KEY?.trim() && !inherited.AGY_LLM_GATEWAY_URL)
-        returnToGoogleSignIn(appDataDir, antigravityTokenFile(context));
+      if (!account && usedKey()) noteKeySignIn(appDataDir);
+      else if (!account && !inherited.AGY_LLM_GATEWAY_URL)
+        returnToGoogleSignIn(appDataDir, antigravityTokenFile(context), Boolean(inherited.GEMINI_API_KEY?.trim()));
       return env;
     },
-    redactValues: () => {
-      const used = key();
-      return used ? [used] : [];
-    },
-    authenticate: (connection: ClientSideConnection, initialization: InitializeResponse) =>
-      key() && initialization.authMethods?.some((method) => method.id === GEMINI_API_KEY_METHOD)
+    redactValues: () => [startedWith, usedKey()].flatMap((used) => (used ? [used.key] : [])),
+    authenticate: (connection: ClientSideConnection, initialization: InitializeResponse) => {
+      startedWith = usedKey();
+      return startedWith && initialization.authMethods?.some((method) => method.id === GEMINI_API_KEY_METHOD)
         ? providerCall(() => connection.authenticate({ methodId: GEMINI_API_KEY_METHOD })).pipe(Effect.asVoid)
-        : Effect.void,
-    savedKeyRefusedMessage: () =>
-      accountKey
-        ? sourceText("error.provider.accountKeySignedOut", {
-            provider: agentProviderDescriptor("antigravity").displayName,
-          })
-        : variableKey()
-          ? sourceText("error.provider.geminiVariableKeyRefused")
-          : savedKey()
-            ? sourceText("error.provider.geminiKeyRefused")
-            : null,
+        : Effect.void;
+    },
+    savedKeyRefusedMessage: () => {
+      if (!startedWith) return null;
+      if (startedWith.source === "account")
+        return sourceText("error.provider.accountKeySignedOut", {
+          provider: agentProviderDescriptor("antigravity").displayName,
+        });
+      return sourceText(GEMINI_KEY_TEXT[startedWith.source].refused);
+    },
     savedKeyLimitMessage: (detail: string, error?: unknown) =>
-      accountKey
-        ? null
-        : variableKey()
-          ? geminiKeyFailure(detail, error, "variable")
-          : savedKey()
-            ? geminiKeyFailure(detail, error, "saved")
-            : null,
+      startedWith && startedWith.source !== "account" ? geminiKeyFailure(detail, error, startedWith.source) : null,
     authBlockedMessage: () =>
       antigravitySettingsUnreadable(antigravityAppDataDir({ ...process.env, ...account }))
         ? sourceText(

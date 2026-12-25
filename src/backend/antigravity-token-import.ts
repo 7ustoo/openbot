@@ -31,6 +31,8 @@ export function antigravitySignInFile(
 
 const IMPORTED_MARKER = "openbot-token-imported";
 
+const KEY_SIGN_IN_MARKER = "openbot-key-sign-in";
+
 const GOOGLE_SIGN_IN = "oauth-personal";
 
 export const GEMINI_API_KEY_METHOD = "gemini-api-key";
@@ -69,19 +71,37 @@ const AuthState = Schema.Struct({ methodId: Schema.String });
 
 const decodeAuthState = Schema.decodeUnknownOption(Schema.fromJsonString(AuthState));
 
-export function returnToGoogleSignIn(appDataDir: string, tokenFile: string): void {
-  const authState = authStateFile(appDataDir);
-  if (Option.getOrNull(decodeAuthState(readText(authState)))?.methodId !== GEMINI_API_KEY_METHOD) return;
-  if (!existsSync(tokenFile)) return;
+function signsInWithKey(appDataDir: string): boolean {
+  const state = Option.getOrNull(decodeAuthState(readText(authStateFile(appDataDir))));
+  return state?.methodId === GEMINI_API_KEY_METHOD;
+}
+
+export function noteKeySignIn(appDataDir: string): void {
+  if (signsInWithKey(appDataDir)) return;
+  try {
+    mkdirSync(appDataDir, { recursive: true, mode: 0o700 });
+    writeMarker(join(appDataDir, KEY_SIGN_IN_MARKER));
+  } catch {}
+}
+
+export function returnToGoogleSignIn(appDataDir: string, tokenFile: string, inheritsKey: boolean): void {
+  const marker = join(appDataDir, KEY_SIGN_IN_MARKER);
+  const keyFromOpenBot = existsSync(marker);
+  try {
+    if (signsInWithKey(appDataDir) && (keyFromOpenBot || (!inheritsKey && existsSync(tokenFile))))
+      replaceAuthState(authStateFile(appDataDir));
+    if (keyFromOpenBot) rmSync(marker, { force: true });
+  } catch {}
+}
+
+function replaceAuthState(authState: string): void {
   const next = `${authState}.${randomUUID()}`;
   try {
-    try {
-      writeExclusive(next, JSON.stringify({ methodId: GOOGLE_SIGN_IN }));
-      renameSync(next, authState);
-    } finally {
-      rmSync(next, { force: true });
-    }
-  } catch {}
+    writeExclusive(next, JSON.stringify({ methodId: GOOGLE_SIGN_IN }));
+    renameSync(next, authState);
+  } finally {
+    rmSync(next, { force: true });
+  }
 }
 
 const LegacySettings = Schema.Struct({

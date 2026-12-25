@@ -187,7 +187,7 @@ function geminiTurnFailureCause(answer: string, reachedModel: boolean): CauseCod
 const GEMINI_INTERNAL_ERROR_PREFIX = /^(?:RequestError:\s*)?Internal error:\s*/u;
 const GEMINI_ZERO_LIMIT = /\blimit:\s*0(?!\d|\.\d)/u;
 
-const GEMINI_KEY_TEXT = {
+export const GEMINI_KEY_TEXT = {
   saved: {
     refused: "error.provider.geminiKeyRefused",
     quotaZero: "error.provider.geminiKeyQuotaZero",

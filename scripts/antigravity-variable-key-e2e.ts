@@ -16,6 +16,7 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/antigravity-variable
 const FAKE_VERSION = "1.5.30";
 const SAVED_KEY = "saved-key-31617";
 const VARIABLE_KEY = "variable-key-31617";
+const SHELL_KEY = "shell-key-31617";
 const decodeRateLimits = Schema.decodeUnknownSync(Schema.Struct({ rateLimits: Schema.Unknown }));
 const decodeAccount = Schema.decodeUnknownSync(
   Schema.Struct({ account: Schema.NullOr(Schema.Struct({ email: Schema.NullOr(Schema.String) })) }),
@@ -31,7 +32,12 @@ if (process.argv[2] === "--version") {
 }
 if (process.argv[2] !== "acp") {
   log({ usage: process.argv.slice(2) });
-  process.exit(1);
+  process.stdout.write(JSON.stringify({ status: "SUCCESS", num_turns: 0, conversation_id: "", command: { name: "usage", data: {
+    groups: [{ name: "Gemini Models", buckets: [
+      { id: "gemini-weekly", window: "weekly", remaining_fraction: 0, reset_time: "2099-01-01T00:00:00Z" },
+    ] }],
+  } } }) + NL);
+  process.exit(0);
 }
 log({ start: true, key: process.env.GEMINI_API_KEY ?? null });
 const path = require("node:path");
@@ -99,6 +105,12 @@ interface ReconnectResult {
   stateAfterDisconnect: string | undefined;
 }
 
+interface PlanUsage {
+  onGooglePlan: number | null;
+  onVariableKey: number | null;
+  windowsOnVariableKey: number;
+}
+
 interface KeyRemoval {
   state: string | undefined;
   method: unknown;
@@ -115,7 +127,12 @@ interface CaseResult {
 }
 
 const root = await mkdtemp(join(tmpdir(), "openbot-antigravity-variable-key-e2e-"));
-const report: { passed: boolean; cases: Record<string, CaseResult>; afterKeyRemoval: Record<string, KeyRemoval> } = {
+const report: {
+  passed: boolean;
+  cases: Record<string, CaseResult>;
+  afterKeyRemoval: Record<string, KeyRemoval>;
+  planUsage?: PlanUsage;
+} = {
   passed: false,
   cases: {},
   afterKeyRemoval: {},
@@ -253,9 +270,64 @@ async function removeKey(name: string, variables: Record<string, string>, google
   const cache = join(appData, "cache");
   const { methodId } = JSON.parse(await readFile(join(cache, "acp-auth-state.json"), "utf8"));
   assert.deepEqual(await readdir(cache), ["acp-auth-state.json"], `${name}: no temporary file is left`);
+  assert.ok(!(await readdir(appData)).includes("openbot-key-sign-in"), `${name}: the record of the key is gone`);
   report.afterKeyRemoval[name] = { state: removed.state, method: methodId };
 }
 
+async function ownKeySetup(executable: string): Promise<KeyRemoval> {
+  const appData = join(root, "own-setup", "gemini", "antigravity-acp");
+  await mkdir(join(appData, "cache"), { recursive: true });
+  await writeFile(join(appData, "antigravity-oauth-token"), "{}", { mode: 0o600 });
+  await writeFile(join(appData, "cache", "acp-auth-state.json"), JSON.stringify({ methodId: "gemini-api-key" }));
+  const result = await runCase("own-setup", null, {}, executable, false);
+  const used = (await readLog(join(root, "own-setup.jsonl"))).find((entry) => entry.appData)?.appData;
+  assert.ok(used);
+  const { methodId } = JSON.parse(await readFile(join(used, "cache", "acp-auth-state.json"), "utf8"));
+  return { state: result.state, method: methodId };
+}
+
+async function planUsageAfterKey(executable: string): Promise<PlanUsage> {
+  const name = "plan-usage";
+  process.env.FAKE_AGY_LOG = join(root, `${name}.jsonl`);
+  process.env.GEMINI_HOME = join(root, name, "gemini");
+  const appData = join(process.env.GEMINI_HOME, "antigravity-acp");
+  await mkdir(appData, { recursive: true });
+  await writeFile(
+    join(appData, "antigravity-oauth-token"),
+    JSON.stringify({
+      token: { access_token: "fake", refresh_token: "fake", expiry: "2099-01-01T00:00:00Z" },
+      auth_method: "consumer",
+      id_token_email: "",
+    }),
+    { mode: 0o600 },
+  );
+  const variables: Record<string, string> = {};
+  const providers = runtime(name, null, variables, executable);
+  const remaining = () => providers.remainingForBackground("antigravity", undefined, "gemini-fake");
+  try {
+    await runCauseEffect(providers.ensureProvider("antigravity"));
+    await runCauseEffect(providers.readUsageNow("antigravity"));
+    const onGooglePlan = remaining();
+    const googleClient = providers.clientFor("antigravity");
+    variables.GEMINI_API_KEY = VARIABLE_KEY;
+    await runCauseEffect(providers.spawnSettingsChanged("antigravity"));
+    const deadline = Date.now() + 15_000;
+    while (!providers.clientFor("antigravity") || providers.clientFor("antigravity") === googleClient) {
+      assert.ok(Date.now() < deadline, "Gemini starts again on the variable key");
+      await new Promise((resume) => setTimeout(resume, 20));
+    }
+    return {
+      onGooglePlan,
+      onVariableKey: remaining(),
+      windowsOnVariableKey: providers.keptUsageWindows("antigravity", undefined, "gemini-fake")?.length ?? 0,
+    };
+  } finally {
+    for (const entry of await readLog(process.env.FAKE_AGY_LOG)) pids.add(entry.pid);
+    for (const client of await runCauseEffect(providers.dispose())) await runCauseEffect(client.stop());
+  }
+}
+
+delete process.env.GEMINI_API_KEY;
 try {
   const executable = join(root, "agy", FAKE_VERSION, "bin", "antigravity");
   await mkdir(join(root, "agy", FAKE_VERSION, "bin"), { recursive: true });
@@ -310,8 +382,35 @@ try {
   await removeKey("no-google", { GEMINI_API_KEY: VARIABLE_KEY }, false, executable);
   assert.deepEqual(
     report.afterKeyRemoval["no-google"],
-    { state: "sign-in-required", method: "gemini-api-key" },
+    { state: "sign-in-required", method: "oauth-personal" },
     "with no Google sign-in, Gemini asks for one",
+  );
+
+  process.env.GEMINI_API_KEY = SHELL_KEY;
+  await removeKey("shell-key", { GEMINI_API_KEY: VARIABLE_KEY }, true, executable);
+  await removeKey("shell-key-no-google", { GEMINI_API_KEY: VARIABLE_KEY }, false, executable);
+  report.afterKeyRemoval["own-setup"] = await ownKeySetup(executable);
+  delete process.env.GEMINI_API_KEY;
+  assert.deepEqual(
+    report.afterKeyRemoval["shell-key"],
+    { state: "available", method: "oauth-personal" },
+    "a key of the shell does not take the place of the removed variable",
+  );
+  assert.deepEqual(report.afterKeyRemoval["shell-key-no-google"], {
+    state: "sign-in-required",
+    method: "oauth-personal",
+  });
+  assert.deepEqual(
+    report.afterKeyRemoval["own-setup"],
+    { state: "available", method: "gemini-api-key" },
+    "a key sign-in that OpenBot did not choose stays",
+  );
+
+  report.planUsage = await planUsageAfterKey(executable);
+  assert.deepEqual(
+    report.planUsage,
+    { onGooglePlan: 0, onVariableKey: null, windowsOnVariableKey: 0 },
+    "the used-up Google plan does not count for the variable key",
   );
 
   report.passed = true;

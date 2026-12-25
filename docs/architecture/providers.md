@@ -2838,8 +2838,12 @@ OpenBot sends the `gemini-api-key` `authenticate` with it, as for a saved key, a
 no Google plan. Gemini does not use a key from its environment without that call (checked with
 Antigravity 1.5.30), and it keeps the method in `cache/acp-auth-state.json`. After the key is removed, that
 method answers `Authentication required` also with a valid Google token (checked with 1.5.30 and 1.6.1).
-So before a start with no key and no gateway, OpenBot sets the method back to `oauth-personal` when the
-token file is there (`returnToGoogleSignIn`). Without "Use my
+So a start with a key records in `openbot-key-sign-in` that OpenBot chose that method (`noteKeySignIn`),
+and the next start with no key and no gateway sets it back to `oauth-personal`
+(`returnToGoogleSignIn`), also when the environment of OpenBot has its own `GEMINI_API_KEY`. With no
+record, it does so only with a token file and no such key: the method can be the user's own choice in
+the CLI. A change of the Gemini variables also forgets the kept
+plan usage, as a change of the saved key does. Without "Use my
 Claude Code setup", OpenBot copies the `env` of the user's Claude settings into the flag settings,
 which come before the process environment; when the variables name a gateway (`ANTHROPIC_BASE_URL`
 and `ANTHROPIC_AUTH_TOKEN`), the copy leaves out the variables that choose the API and its credential
