@@ -328,6 +328,10 @@ export const messages = {
     "OpenCode erreicht seinen eigenen lokalen Dienst auf dem Computer nicht, auf dem es läuft. Eine Firewall, eine Sicherheits-App oder eine Proxy- oder VPN-App kann ihn blockieren. Gib OpenCode in dieser App frei und versuche es dann erneut.",
   "error.provider.opencodeRateLimited":
     "Der Modellanbieter hat die Anfrage wegen seiner Ratenbegrenzung abgelehnt. Warte einige Minuten oder wähle ein anderes Modell und versuche es erneut.\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "Der Modellanbieter hat die Anfrage wegen seiner Ratenbegrenzung abgelehnt. Er nimmt in etwa {minutes} Min. wieder Anfragen an. Warte oder wähle ein anderes Modell und versuche es erneut.\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "Der Modellanbieter hat die Anfrage wegen seiner Ratenbegrenzung abgelehnt. Er nimmt in etwa {hours} Std. wieder Anfragen an. Warte oder wähle ein anderes Modell und versuche es erneut.\n{detail}",
   "error.provider.opencodeBilling":
     "Der Modellanbieter hat die Anfrage wegen der Kontoabrechnung abgelehnt. Warten behebt dies nicht. Füge im Anbieterkonto eine Zahlungsmethode oder Guthaben hinzu oder wähle ein anderes Modell.\n{detail}",
   "error.provider.opencodeInvalidUpload":

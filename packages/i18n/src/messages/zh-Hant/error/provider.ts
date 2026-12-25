@@ -278,6 +278,10 @@ export const messages = {
     "OpenCode 無法連線到執行它的電腦上它自己的本機服務。防火牆、安全軟體或代理、VPN 應用可能會攔截它。在該應用中允許 OpenCode，然後重試。",
   "error.provider.opencodeRateLimited":
     "模型供應商因速率限制拒絕了該請求。請等幾分鐘或選擇其他模型，然後重試。\n{detail}",
+  "error.provider.opencodeRateLimitedMinutes":
+    "模型供應商因速率限制拒絕了該請求。約 {minutes} 分鐘後它會再次接受請求。請等待或選擇其他模型，然後重試。\n{detail}",
+  "error.provider.opencodeRateLimitedHours":
+    "模型供應商因速率限制拒絕了該請求。約 {hours} 小時後它會再次接受請求。請等待或選擇其他模型，然後重試。\n{detail}",
   "error.provider.opencodeBilling":
     "模型供應商因帳戶的帳單問題拒絕了該請求。等待無法解決此問題。請在供應商帳戶中新增付款方式或儲值，或選擇其他模型。\n{detail}",
   "error.provider.opencodeInvalidUpload":
