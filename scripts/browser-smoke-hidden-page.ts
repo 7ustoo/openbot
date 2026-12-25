@@ -26,6 +26,9 @@ const PAGES: Record<string, string> = {
   "below-fold": `<main aria-hidden="true"><div style="height:3000px"></div>${CONTENT}</main>${TITLE}`,
   scroller: `<main aria-hidden="true" style="height:200px;overflow:auto"><div style="height:900px"></div>${CONTENT}</main>${TITLE}`,
   card: `<main aria-hidden="true"><div style="position:relative;height:200px"><div style="position:absolute;inset:0"></div>${DETAILS}<button id="calendar" onclick="window.clicks = 1" style="position:relative">${BUTTON}</button></div></main>${TITLE}`,
+  hero: `<main aria-hidden="true"><section style="position:relative;height:100vh"><div style="position:absolute;inset:0;background:#246">Welcome</div></section>${CONTENT}</main>${TITLE}`,
+  "body-scroller": `<style>html{height:100%;overflow:hidden}body{height:100%;margin:0;overflow:auto}</style><main aria-hidden="true"><div style="height:3000px"></div>${CONTENT}</main>${TITLE}`,
+  "chat-history": `<main aria-hidden="true" style="display:flex;flex-direction:column-reverse;height:200px;overflow:auto"><div style="flex:none;height:900px"></div><div style="flex:none">${CONTENT}</div></main>${TITLE}`,
   inert: `<main inert>${CONTENT}</main>${TITLE}`,
   modal: `${hidden(CONTENT)}<div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff">Processing</div>`,
   "dialog-role": `${hidden(CONTENT)}<div style="position:fixed;inset:0;background:#000c"></div><div role="dialog" style="position:fixed;left:40%;top:40%;background:#fff">Processing your payment</div>`,
@@ -46,7 +49,18 @@ const PAGES: Record<string, string> = {
   only: hidden(CONTENT),
   code: '<p>Enter the code from your authenticator app</p><input aria-label="Code" aria-hidden="true">',
 };
-const READ_PAGES = ["title", "header", "open-dialog", "upload", "below-fold", "scroller", "card"];
+const READ_PAGES = [
+  "title",
+  "header",
+  "open-dialog",
+  "upload",
+  "below-fold",
+  "scroller",
+  "card",
+  "hero",
+  "body-scroller",
+  "chat-history",
+];
 const KEPT_OUT = [
   "modal",
   "dialog-role",

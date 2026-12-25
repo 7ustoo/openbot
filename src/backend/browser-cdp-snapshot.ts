@@ -148,21 +148,43 @@ const SHOWN_CONTENT_RULES = `
     bottom: Math.min(first.bottom, second.bottom),
   });
   const isEmpty = box => box.right - box.left <= 1 || box.bottom - box.top <= 1;
-  const canScrollTo = (box, scroller, left, top) => {
-    const spareWidth = scroller.scrollWidth - scroller.clientWidth;
-    const start = getComputedStyle(scroller).direction === 'rtl' ? -spareWidth : 0;
-    const x = box.left - left + scroller.scrollLeft;
-    const y = box.top - top + scroller.scrollTop;
-    return x + box.right - box.left > start && x < start + scroller.scrollWidth &&
-      y + box.bottom - box.top > 0 && y < scroller.scrollHeight;
+  const isInRange = (position, size, start, length) => position + size > start && position < start + length;
+  const canScrollTo = (box, scroller, left, top, scrollsX, scrollsY) => {
+    const style = getComputedStyle(scroller);
+    const isFlex = style.display.endsWith('flex');
+    const startsRight = (style.direction === 'rtl') !== (isFlex && style.flexDirection === 'row-reverse') || style.writingMode.endsWith('-rl');
+    const startX = startsRight ? scroller.clientWidth - scroller.scrollWidth : 0;
+    const startY = isFlex && style.flexDirection === 'column-reverse' ? scroller.clientHeight - scroller.scrollHeight : 0;
+    const x = box.left - left;
+    const y = box.top - top;
+    const width = box.right - box.left;
+    const height = box.bottom - box.top;
+    return (scrollsX ? isInRange(x + scroller.scrollLeft, width, startX, scroller.scrollWidth) : isInRange(x, width, 0, scroller.clientWidth)) &&
+      (scrollsY ? isInRange(y + scroller.scrollTop, height, startY, scroller.scrollHeight) : isInRange(y, height, 0, scroller.clientHeight));
   };
   const isLayer = (element, view) => {
     if (!['fixed', 'absolute'].includes(view.getComputedStyle(element).position)) return false;
     const box = overlap(element.getBoundingClientRect(), { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight });
     return !isEmpty(box) && (box.right - box.left) * (box.bottom - box.top) >= view.innerWidth * view.innerHeight / 2;
   };
-  const isUnderLayer = (node, hit, view) => {
-    for (let element = hit; element && !isInside(node, element); element = composedParent(element)) if (isLayer(element, view)) return true;
+  const isPainted = (element, view) => {
+    const style = view.getComputedStyle(element);
+    return !['rgba(0, 0, 0, 0)', 'transparent'].includes(style.backgroundColor) || style.backgroundImage !== 'none' ||
+      ['img', 'video', 'canvas', 'svg', 'iframe'].includes(element.localName);
+  };
+  const staysDuringScroll = (layer, scroller, view) => {
+    for (let element = layer; element; element = composedParent(element)) {
+      if (element === scroller) return false;
+      if (view.getComputedStyle(element).position === 'fixed') return true;
+    }
+    return true;
+  };
+  const isUnderLayer = (node, hit, view, root, scroller) => {
+    let painted = false;
+    for (let element = hit; element && !isInside(node, element); element = composedParent(element)) {
+      painted ||= isPainted(element, view) || !isInside(element, root);
+      if (painted && isLayer(element, view) && (!scroller || staysDuringScroll(element, scroller, view))) return true;
+    }
     return false;
   };
   const pointsOf = box => [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]]
@@ -171,22 +193,36 @@ const SHOWN_CONTENT_RULES = `
     const document = node.ownerDocument;
     const view = document.defaultView;
     if (!view || !view.innerWidth || !view.innerHeight) return true;
+    const page = document.scrollingElement ?? document.documentElement;
+    const pageStyle = view.getComputedStyle(document.documentElement);
+    const bodyStyle = document.body ? view.getComputedStyle(document.body) : pageStyle;
+    const isBodyPage = pageStyle.overflowX === 'visible' && pageStyle.overflowY === 'visible';
+    const isPage = element => element === document.documentElement || (element === document.body && isBodyPage);
     let box = rect;
     let target = node;
+    let scroller = null;
     let position = isText ? 'static' : view.getComputedStyle(node).position;
     if (isEmpty(box)) return false;
-    for (let element = isText ? node : composedParent(node); element && element !== document.body && element !== document.documentElement; element = composedParent(element)) {
+    for (let element = isText ? node : composedParent(node); element && !isPage(element); element = composedParent(element)) {
       if (position === 'fixed') break;
       const style = view.getComputedStyle(element);
       if (position === 'absolute' && style.position === 'static') continue;
-      if (style.overflowX !== 'visible' && style.display !== 'inline' && style.display !== 'contents') {
+      const clipsX = style.overflowX !== 'visible';
+      const clipsY = style.overflowY !== 'visible';
+      if ((clipsX || clipsY) && style.display !== 'inline' && style.display !== 'contents') {
         const frame = element.getBoundingClientRect();
-        const clipped = overlap(box, frame);
-        const scrolls = [style.overflowX, style.overflowY].some(value => value === 'auto' || value === 'scroll');
+        const clipped = overlap(box, {
+          left: clipsX ? frame.left : box.left,
+          right: clipsX ? frame.right : box.right,
+          top: clipsY ? frame.top : box.top,
+          bottom: clipsY ? frame.bottom : box.bottom,
+        });
+        const [scrollsX, scrollsY] = [style.overflowX, style.overflowY].map(value => value === 'auto' || value === 'scroll');
         if (!isEmpty(clipped)) box = clipped;
-        else if (scrolls && canScrollTo(box, element, frame.left, frame.top)) {
+        else if ((scrollsX || scrollsY) && canScrollTo(box, element, frame.left, frame.top, scrollsX, scrollsY)) {
           box = frame;
           target = element;
+          scroller = element;
         } else return false;
         if (isEmpty(box)) return false;
       }
@@ -196,14 +232,15 @@ const SHOWN_CONTENT_RULES = `
     if (!isEmpty(inView)) {
       return pointsOf(inView).some(([x, y]) => {
         const hit = target.getRootNode().elementFromPoint(x, y);
-        return !hit || isInside(target, hit) || (isInside(hit, root) && !isUnderLayer(target, hit, view));
+        return !hit || isInside(target, hit) ||
+          ((isInside(hit, root) || isInside(hit, target)) && !isUnderLayer(node, hit, view, root, scroller));
       });
     }
-    const page = document.scrollingElement ?? document.documentElement;
-    if (position === 'fixed' || !canScrollTo(box, page, 0, 0)) return false;
+    const scrollsPageX = !['hidden', 'clip'].includes(isBodyPage ? bodyStyle.overflowX : pageStyle.overflowX);
+    if (position === 'fixed' || !canScrollTo(box, page, 0, 0, scrollsPageX, true)) return false;
     return pointsOf({ left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight }).some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
-      return !hit || !isUnderLayer(node, hit, view);
+      return !hit || !isUnderLayer(node, hit, view, root, document.documentElement);
     });
   };
   const isShown = (node, rects, isText) => {
