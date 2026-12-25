@@ -15,9 +15,9 @@ export const windowsAsciiFolder = Effect.fn("WindowsAsciiFolder.find")(function*
 });
 
 async function linkedFolder(folder: string): Promise<string> {
-  const saved = folderLinks.get(folder);
-  if (saved && isSameFile(saved, folder)) return saved;
   try {
+    const saved = folderLinks.get(folder);
+    if (saved && isSameFile(saved, folder)) return saved;
     if (!isAscii(windowsProgramData())) throw new Error("The ProgramData path is not ASCII.");
     const link = await makePrivateWindowsLink({
       folderPrefix: "OpenBot-remote-desktop-",
