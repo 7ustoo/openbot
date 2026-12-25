@@ -46,6 +46,7 @@ let threads = 0;
 let turns = 0;
 let items = 0;
 let calls = 0;
+let ownRequestId = null;
 const toolCalls = new Map();
 const pollCounts = new Map();
 const endedTurns = new Set();
@@ -67,9 +68,9 @@ const finishTurn = (threadId, turnId, text) => {
   write({ method: "item/completed", params: { threadId, turnId, item } });
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
 };
-const callTool = (threadId, turnId, name, args) => {
+const callTool = (threadId, turnId, name, args, finishes = false) => {
   const id = "tool-" + (++calls);
-  toolCalls.set(id, { threadId, turnId, name });
+  toolCalls.set(id, { threadId, turnId, name, finishes });
   write({ id, method: "item/tool/call", params: { threadId, turnId, callId: "call-" + calls, namespace: "openbot", tool: "tool_call", arguments: { name, arguments: args } } });
 };
 const poll = (threadId, turnId) => {
@@ -90,7 +91,7 @@ const answerOnRelease = (threadId, turnId) => {
   const timer = setInterval(() => {
     if (!control().answerTo) return;
     clearInterval(timer);
-    callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().answerTo], text: "TEAMMATE-ANSWER done." });
+    callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().answerTo], text: "TEAMMATE-ANSWER done." }, true);
   }, 25);
 };
 const answer = (message) => {
@@ -122,8 +123,12 @@ const answer = (message) => {
       userItem(threadId, turnId, params.input);
       const text = textOf(params.input);
       if (text.includes("ASK-AND-POLL")) return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-REQUEST please check the report.", expectsReply: true });
+      if (text.includes("TEAMMATE-LAST")) return;
+      if (text.includes("TEAMMATE-ANSWER"))
+        return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-LAST please check the first request again.", replyToMessageId: ownRequestId });
       if (text.includes("TEAMMATE-FOLLOW-UP")) return answerOnRelease(threadId, turnId);
       if (text.includes("TEAMMATE-RESULT")) {
+        ownRequestId = /This replies to message: (\\S+)/.exec(text)[1];
         const replyToMessageId = /Message ID: (\\S+)/.exec(text)[1];
         return callTool(threadId, turnId, "openbot.send_message", { recipientAgentIds: [control().recipient], text: "TEAMMATE-FOLLOW-UP please check it again.", replyToMessageId });
       }
@@ -158,7 +163,7 @@ process.stdin.on("data", (chunk) => {
         const call = toolCalls.get(message.id);
         toolCalls.delete(message.id);
         log({ method: "tool-result", id: message.id, params: { threadId: call.threadId, turnId: call.turnId, name: call.name, result: message.result ?? null } });
-        if (control().answerTo) finishTurn(call.threadId, call.turnId, "Answered the follow-up.");
+        if (call.finishes) finishTurn(call.threadId, call.turnId, "Answered the follow-up.");
         else setTimeout(() => poll(call.threadId, call.turnId), 40);
       } else log({ method: message.method ?? null, id: message.id ?? null, params: message.params ?? null });
     }
@@ -180,6 +185,7 @@ const report: {
   wakeTurnInput: string | null;
   followUpNote: string | null;
   answerNote: string | null;
+  ownRequestFollowUpNote: string | null;
   passed: boolean;
   error?: string;
 } = {
@@ -190,6 +196,7 @@ const report: {
   wakeTurnInput: null,
   followUpNote: null,
   answerNote: null,
+  ownRequestFollowUpNote: null,
   passed: false,
 };
 
@@ -353,6 +360,15 @@ try {
   });
   report.answerNote = answers[0] ?? null;
   assert.equal(report.answerNote, null, "an answer to a teammate got the note of a new request");
+  await waitFor(
+    "OpenBot to stop the turn that polls after a follow-up on its own request",
+    () => entries("turn/interrupt", threadId).length === 3,
+  );
+  report.ownRequestFollowUpNote = sentNotes(threadId)[2] ?? null;
+  assert.ok(
+    report.ownRequestFollowUpNote?.includes("end your turn"),
+    "the follow-up on the own request got no note to end the turn",
+  );
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

@@ -6221,8 +6221,9 @@ export class OpenBotToolRouter {
       this.#mailboxSync.syncMailboxMessages(snapshot);
       this.#conversation.emitConversation(snapshot);
       const newRequest =
-        this.#mailbox.expectsReply(receipt.messageId) &&
-        !answeredRequestIds.some((requestId) => this.#mailbox.expectsReply(requestId));
+        expectsReply === true ||
+        (expectsReply !== false &&
+          !answeredRequestIds.some((requestId) => this.#mailbox.isTeammateRequest(senderAgentId, requestId)));
       if (newRequest) this.#hooks.trackReplyRequest(senderAgentId, params.turnId, receipt.messageId);
       const note = newRequest ? { note: REPLY_COMES_NOTE } : {};
       return {

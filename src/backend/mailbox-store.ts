@@ -3426,6 +3426,11 @@ export class MailboxStore {
     return this.#deliveryById(id)?.messageId ?? null;
   }
 
+  isTeammateRequest(agentId: string, messageId: string): boolean {
+    const message = this.#messageById(messageId);
+    return message?.sender.kind === "agent" && message.sender.agentId !== agentId && message.expectsReply !== false;
+  }
+
   isUserMessage(messageId: string): boolean {
     return this.#messageById(messageId)?.sender.kind === "user";
   }
