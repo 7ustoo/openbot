@@ -457,6 +457,8 @@ export const messages = {
     "Le serveur s’est arrêté avec le code de sortie {code} avant de répondre et n’a écrit aucun texte d’erreur. OpenBot le démarre avec moins de variables d’environnement qu’un terminal, et pas dans le dossier du terminal. S’il a besoin d’une variable, comme une clé d’API, ajoutez son nom dans Variables d’environnement transmises : le serveur reçoit alors la valeur de l’ordinateur qui exécute OpenBot. S’il lit des fichiers dans un dossier, indiquez ce dossier dans Répertoire de travail : seuls les agents Claude et Codex reçoivent alors ce serveur.",
   "error.backend.mcpServerDownloadFailed":
     "Le serveur n’a pas démarré, car son téléchargement a échoué. Vérifiez la connexion internet, puis réessayez.",
+  "error.backend.mcpServerCaFileUnusable":
+    "Le serveur n’a pas démarré, car le fichier de certificat {path} est introuvable ou non valide. Corrigez ou supprimez la ligne cafile du fichier .npmrc ou .bunfig.toml dans le dossier personnel de l’ordinateur qui exécute OpenBot, puis réessayez.",
   "error.backend.mcpServerFailedToStart": "Le serveur n’a pas démarré : {reason}",
   "error.backend.mcpServerProgramMissing":
     "OpenBot n’a pas pu démarrer le serveur MCP {name}, car son programme n’est pas installé sur l’ordinateur qui exécute OpenBot. Installez l’application qui fournit {name} sur cet ordinateur, ou désactivez {name} dans Marketplace, Apps.",

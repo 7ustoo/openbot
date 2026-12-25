@@ -421,6 +421,8 @@ export const messages = {
     "서버가 종료 코드 {code}(으)로 응답하기 전에 중지되었고 오류 텍스트를 출력하지 않았어요. OpenBot은 터미널보다 적은 환경 변수로, 터미널의 폴더가 아닌 곳에서 서버를 시작해요. API 키 같은 변수가 필요하면 환경 변수 전달에 그 이름을 추가하세요. 그러면 서버는 OpenBot을 실행하는 컴퓨터에서 값을 받아요. 폴더의 파일을 읽는다면 작업 디렉터리를 그 폴더로 설정하세요. 그러면 Claude와 Codex 에이전트만 이 서버를 사용해요.",
   "error.backend.mcpServerDownloadFailed":
     "다운로드에 실패해서 서버가 시작되지 않았어요. 인터넷 연결을 확인한 다음 다시 시도하세요.",
+  "error.backend.mcpServerCaFileUnusable":
+    "인증서 파일 {path}이 없거나 올바르지 않아서 서버가 시작되지 않았어요. OpenBot을 실행하는 컴퓨터의 홈 폴더에 있는 .npmrc 또는 .bunfig.toml 파일에서 cafile 줄을 고치거나 삭제한 다음 다시 시도하세요.",
   "error.backend.mcpServerFailedToStart": "서버가 시작되지 않았어요: {reason}",
   "error.backend.mcpServerProgramMissing":
     "OpenBot을 실행하는 컴퓨터에 MCP 서버 {name}의 프로그램이 설치되어 있지 않아서 OpenBot이 시작할 수 없었어요. 그 컴퓨터에 {name}을(를) 제공하는 앱을 설치하거나, 마켓플레이스, 앱에서 {name}을(를) 끄세요.",

@@ -455,6 +455,8 @@ export const messages = {
     "De server is gestopt met afsluitcode {code} voordat hij antwoordde en schreef geen fouttekst. OpenBot start hem met minder omgevingsvariabelen dan een terminal, en niet in de map van de terminal. Als hij een variabele nodig heeft, zoals een API-sleutel, voeg de naam dan toe onder Omgevingsvariabelen doorgeven: de server krijgt de waarde dan van de computer waarop OpenBot draait. Als hij bestanden uit een map leest, stel Werkmap dan in op die map: dan krijgen alleen Claude- en Codex-agents deze server.",
   "error.backend.mcpServerDownloadFailed":
     "De server is niet gestart, omdat de download is mislukt. Controleer de internetverbinding en probeer het opnieuw.",
+  "error.backend.mcpServerCaFileUnusable":
+    "De server is niet gestart, omdat het certificaatbestand {path} ontbreekt of ongeldig is. Corrigeer of verwijder de regel cafile in het bestand .npmrc of .bunfig.toml in de thuismap van de computer waarop OpenBot draait, en probeer het opnieuw.",
   "error.backend.mcpServerFailedToStart": "De server is niet gestart: {reason}",
   "error.backend.mcpServerProgramMissing":
     "OpenBot kon de MCP-server {name} niet starten, omdat het programma ervan niet is geïnstalleerd op de computer waarop OpenBot draait. Installeer de app die {name} levert op die computer, of zet {name} uit in Marktplaats, Apps.",
