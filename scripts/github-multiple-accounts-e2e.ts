@@ -166,6 +166,30 @@ try {
       );
   }
 
+  await writeFile(
+    join(root, ".gitconfig"),
+    '[credential]\n\thelper = "!f() { echo username=own; echo password=$(printenv GH_CONFIG_DIR || echo unset); }; f"\n',
+  );
+  for (const ghConfig of [undefined, join(root, "user's gh")]) {
+    let environment: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1" };
+    if (ghConfig !== undefined) environment.GH_CONFIG_DIR = ghConfig;
+    const received: string[] = [];
+    for (let start = 0; start < 3; start += 1) {
+      environment = { ...environment, ...service.agentEnvironment(environment) };
+      const filled = spawnSync("git", ["credential", "fill"], {
+        cwd: root,
+        encoding: "utf8",
+        env: environment,
+        input: "protocol=https\nhost=github.com\npath=someone/private.git\n\n",
+      });
+      received.push(/^password=(.*)$/mu.exec(filled.stdout)?.[1] ?? filled.stderr);
+    }
+    check(
+      `each start gives the computer's sign-in ${ghConfig === undefined ? "no" : "the user's"} GH_CONFIG_DIR`,
+      received.length === 3 && received.every((value) => value === (ghConfig ?? "unset")),
+    );
+  }
+
   const afterRemoval = await Effect.runPromise(service.disconnectAccount("acme-dev", false));
   check(
     "removal keeps the first account",
