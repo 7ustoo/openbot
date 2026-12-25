@@ -5,7 +5,7 @@ import { voiceCallEnding } from "@openbot/contracts/voice-call-ending";
 const LAST_WORDS_WAIT_MS = 2_000;
 const HOST_LINE_LIMIT = 980;
 const HOST_CALL_LIMIT = 4_000;
-const HOST_USER_LINES = 10;
+const HOST_CALL_LINES = 20;
 const SPEAKER_LENGTH = 20;
 
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
@@ -24,8 +24,13 @@ export interface SpokenWordsChat {
 
 interface SpokenLine {
   text: string;
-  requested: boolean;
-  voiceLength: number;
+  request: "none" | "started" | "leftOut";
+  heardBefore: HeardTotal;
+}
+
+interface HeardTotal {
+  lines: number;
+  length: number;
 }
 
 interface SentMessage {
@@ -48,20 +53,20 @@ function withoutFirstWords(text: string, count: number): string {
   return next ? text.slice(next.index) : "";
 }
 
-function hostLength(text: string): number {
-  return Math.min(text.length, HOST_LINE_LIMIT) + SPEAKER_LENGTH;
+function withLine(total: HeardTotal, text: string): HeardTotal {
+  return {
+    lines: total.lines + 1,
+    length: total.length + Math.min(text.length, HOST_LINE_LIMIT) + SPEAKER_LENGTH,
+  };
 }
 
-function linesHostLeftOut(earlier: readonly SpokenLine[], request: string): SpokenLine[] {
-  const kept: SpokenLine[] = [];
-  let length = hostLength(request);
-  for (const [index, line] of [...earlier].reverse().entries()) {
-    length += line.voiceLength + hostLength(line.text);
-    const given =
-      line.requested && line.text.length <= HOST_LINE_LIMIT && length <= HOST_CALL_LIMIT && index < HOST_USER_LINES - 1;
-    if (!given) kept.unshift({ ...line, requested: false });
-  }
-  return kept;
+function givenWithRequest({ text, request, heardBefore }: SpokenLine, heard: HeardTotal): boolean {
+  return (
+    request === "started" &&
+    text.length <= HOST_LINE_LIMIT &&
+    heard.lines - heardBefore.lines <= HOST_CALL_LINES &&
+    heard.length - heardBefore.length <= HOST_CALL_LIMIT
+  );
 }
 
 function matchSentWords(
@@ -97,6 +102,7 @@ export function createSpokenWords({
   let openLine: SpokenLine | null = null;
   let seenMessages: Set<string> | null = null;
   const sent: SentMessage[] = [];
+  let heard: HeardTotal = { lines: 0, length: 0 };
   let hostEnded = false;
   let agentWordsHeard = newestAgentMessage();
   let finishing: { stop: () => void; finished: () => void; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -131,8 +137,11 @@ export function createSpokenWords({
       while (said.length > 0) {
         const match = matchSentWords(said, sent);
         if (!match) break;
-        if (match.startsMessage) unsent = linesHostLeftOut(unsent, line.text);
-        rest = { ...rest, text: withoutFirstWords(rest.text, match.count), requested: false };
+        if (match.startsMessage)
+          unsent = unsent
+            .filter((earlier) => !givenWithRequest(earlier, heard))
+            .map((earlier) => ({ ...earlier, request: "leftOut" }));
+        rest = { ...rest, text: withoutFirstWords(rest.text, match.count), request: "leftOut" };
         said = wordsOf(rest.text);
       }
       if (said.length > 0) unsent.push(rest);
@@ -146,12 +155,14 @@ export function createSpokenWords({
     const agentMaySpeak = working || newest !== agentWordsHeard;
     if (!working) agentWordsHeard = newest;
     if (agentMaySpeak) return;
-    lines = lines.filter(({ text, requested }) => requested || !SINGLE_QUESTION.test(text));
+    lines = lines.filter(({ text, request }) => request !== "none" || !SINGLE_QUESTION.test(text));
   }
 
   function closeLine(): void {
     if (!openLine) return;
-    lines.push({ ...openLine, text: openLine.text.trim() });
+    const text = openLine.text.trim();
+    lines.push({ ...openLine, text, heardBefore: heard });
+    heard = withLine(heard, text);
     openLine = null;
   }
 
@@ -160,15 +171,14 @@ export function createSpokenWords({
     if (event.kind === "ended") hostEnded = true;
     else if (event.role === "assistant") {
       if (event.final) {
-        const lastLine = lines.at(-1);
-        if (lastLine) lastLine.voiceLength += hostLength(event.text);
+        heard = withLine(heard, event.text);
         dropAnsweredQuestions();
       }
     } else {
       openLine = {
         text: event.final ? event.text : (openLine?.text ?? "") + event.text,
-        requested: openLine?.requested ?? false,
-        voiceLength: 0,
+        request: openLine?.request ?? "none",
+        heardBefore: heard,
       };
       if (event.final) {
         closeLine();
@@ -181,7 +191,7 @@ export function createSpokenWords({
   function finishWhenSettled(): void {
     if (!finishing) return;
     const hearing = openLine !== null && !hostEnded;
-    if (!hearing && !lines.some(({ requested }) => requested) && !openLine?.requested) finishNow();
+    if (!hearing && ![...lines, openLine].some((line) => line?.request === "started")) finishNow();
   }
 
   function finishNow(): void {
@@ -207,8 +217,7 @@ export function createSpokenWords({
 
   return {
     requestStarted() {
-      for (const line of lines) line.requested = true;
-      if (openLine) openLine.requested = true;
+      for (const line of [...lines, openLine]) if (line?.request === "none") line.request = "started";
     },
     finish(stop, wait, onFinished) {
       if (finishing) return;

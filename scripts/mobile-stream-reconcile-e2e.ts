@@ -928,10 +928,12 @@ function liveCallKeepsUnsentWords() {
   partly.showsInChat("Book a table.");
   partly.says("Book a table. Also book the small room.");
   partly.says("And tell Marta.");
+  partly.tracker.requestStarted();
+  partly.showsInChat("And tell Marta.");
   partly.ends();
   check(
     "live voice: only the words after a sent request are kept",
-    partly.kept.join("|") === "Also book the small room. And tell Marta.",
+    partly.kept.join("|") === "Also book the small room.",
     partly.kept,
   );
 
@@ -960,6 +962,27 @@ function liveCallKeepsUnsentWords() {
     "live voice: a long line that the host shortens for the agent is kept",
     clipped.kept.join("|") === longLine,
     clipped.kept.length,
+  );
+
+  const limited = liveCall();
+  limited.says("I need a table on Monday.");
+  limited.voiceSays("Tell me more.");
+  const details = Array.from({ length: 5 }, (_, index) => `Detail ${index} ${"and one more thing ".repeat(46).trim()}`);
+  for (const detail of details) limited.says(detail);
+  limited.tracker.requestStarted();
+  limited.showsInChat(details.join("\n"));
+  limited.ends();
+  const chatty = liveCall();
+  chatty.says("I need a table on Monday.");
+  for (let index = 0; index < 20; index += 1) chatty.voiceSays("Mm-hm.");
+  chatty.says("Four.");
+  chatty.tracker.requestStarted();
+  chatty.showsInChat("Four.");
+  chatty.ends();
+  check(
+    "live voice: a line that is over the limits of the host is kept",
+    [limited, chatty].every(({ kept }) => kept.join("|") === "I need a table on Monday."),
+    { limited: limited.kept, chatty: chatty.kept },
   );
 
   const typed = liveCall();
