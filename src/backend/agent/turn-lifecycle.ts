@@ -6483,6 +6483,18 @@ export class TurnLifecycle {
     }
   }, Effect.uninterruptible);
 
+  #gapAfterAnswer(
+    agentId: string,
+    taskId: string | null,
+    delivery: QueueDelivery,
+    earlier: UsageLimitContinuation | undefined,
+  ): string | undefined {
+    if (delivery.sender.kind !== "user") return undefined;
+    const gap = this.#planContinuation.answeredRequestGap(agentId, taskId, delivery.id);
+    if (gap === undefined) return earlier?.gap;
+    return gap === null ? undefined : this.#hooks.redactMcp(gap);
+  }
+
   readonly #requeueTurn = Effect.fn("TurnLifecycle.requeueTurn")(function* (
     this: TurnLifecycle,
     agentId: string,
@@ -6496,10 +6508,8 @@ export class TurnLifecycle {
     startsTogether = true,
   ) {
     const taskThread = this.#conversation.publicThreadId(agentId, threadId);
-    const stoppedTask =
-      this.#taskForThread(agentId, threadId) !== null && this.#conversation.channelForThread(taskThread) === null
-        ? taskThread
-        : null;
+    const taskId = this.#taskForThread(agentId, threadId);
+    const stoppedTask = taskId !== null && this.#conversation.channelForThread(taskThread) === null ? taskThread : null;
     if (!resumeAfterUsageLimit)
       for (let index = snapshot.messages.length - 1; index >= 0; index -= 1) {
         const message = snapshot.messages[index];
@@ -6508,13 +6518,22 @@ export class TurnLifecycle {
       }
     for (const { delivery, resumeAfterUsageLimit: earlier } of deliveries) {
       const finishedWork = finished?.get(delivery.id);
-      const resume = finishedWork ?? resumeAfterUsageLimit;
+      const gap = finishedWork ? undefined : this.#gapAfterAnswer(agentId, taskId, delivery, earlier);
+      const resume =
+        finishedWork ??
+        resumeAfterUsageLimit ??
+        (gap === undefined ? undefined : { turnId, previousTurnIds: [turnId], workSteps: "" });
       let continuation: UsageLimitContinuation | undefined;
       if (resume) {
         const ids = new Set(earlier?.previousTurnIds);
         for (const id of resume.previousTurnIds) ids.add(id);
         const outcome = strongerOutcome([earlier?.outcome, this.#turnOutcomes.get(turnId)]);
-        continuation = { ...resume, previousTurnIds: [...ids], ...(outcome ? { outcome } : {}) };
+        continuation = {
+          ...resume,
+          previousTurnIds: [...ids],
+          ...(outcome ? { outcome } : {}),
+          ...(gap === undefined ? {} : { gap }),
+        };
         if (!finishedWork)
           continuation.workSteps = [earlier?.workSteps, resume.workSteps].filter(Boolean).join("\n\n").slice(-6000);
       }

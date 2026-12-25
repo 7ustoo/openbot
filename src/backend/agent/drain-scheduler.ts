@@ -1095,6 +1095,8 @@ export class DrainScheduler {
     this.#drainingLanes.add(key);
     yield* Effect.gen({ self: this }, function* () {
       if (this.#laneTurnActive(lane)) return;
+      if (yield* drainStep(() => this.#mailbox.newMessageReplacesRecheck(agentId, taskId)))
+        yield* this.endPlanContinuation(agentId, taskId);
       const context = yield* drainStep(() => this.#nextOpenQueued(lane));
       if (!context) {
         this.#recoverIdleLane(lane);

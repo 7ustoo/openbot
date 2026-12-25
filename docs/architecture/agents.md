@@ -2130,6 +2130,14 @@ recovery after a dropped stream do not look at waits of other messages (#35323).
 `start_task` task also counts for the main chat (`AgentTasks.reportsToMainChat`), because each such task
 reports there when its turn ends on the wait, also when a routine started the task.
 
+When a usage limit or a provider error stops a turn that the finish check started, and the user already has an
+answer, the request goes back in the queue with the check's note (`UsageLimitContinuation.gap`). The note is saved,
+so the work goes on after the limit, on a backup model or after a restart, and the agent gets the missing part and
+the work steps. While it waits, clients get the request as completed: it is not in the visible queue, the agent does
+not show as working, and the limit stays visible. A new message in the same chat ends it
+(`newMessageReplacesRecheck`), as it ends a continuation that waits without a limit. A message that joined the
+stopped turn has no answer yet, so it runs. A request with no answer keeps its place in the queue (#39223).
+
 A run of an agent routine in its background thread also continues, but only on proof (#15210). When the run ends
 with an answer and its own plan has open steps, OpenBot asks the finish check. Only a "continue" verdict with a gap
 starts one more turn (`considerRoutineRun`), at most 3 times (`ROUTINE_RUN_LIMIT`). Each other verdict, no verdict, or
