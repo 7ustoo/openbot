@@ -1,6 +1,43 @@
-import type { ConversationPage } from "@openbot/contracts/ipc";
+import { type ConversationPage, type ConversationPageInfo, keepsEarlierMessages } from "@openbot/contracts/ipc";
 
 export type ConversationPageMerge = "replace" | "older" | "latest";
+
+export interface LoadedPageInfo extends ConversationPageInfo {
+  overlapCursor?: string | null;
+}
+
+export function olderPageCursor(info: LoadedPageInfo | undefined): string | null {
+  return info?.olderCursor ?? info?.overlapCursor ?? null;
+}
+
+export function trimmedPageInfo(info: LoadedPageInfo | undefined, removed: number): LoadedPageInfo {
+  const olderCount = info?.hasOlder === false ? 0 : info?.olderCount;
+  return {
+    hasOlder: true,
+    olderCursor: null,
+    ...(olderCount === undefined ? {} : { olderCount: olderCount + removed }),
+  };
+}
+
+export function rejoinedPageInfo(
+  loaded: readonly { id: string }[],
+  info: LoadedPageInfo | undefined,
+  page: { messages: readonly { id: string }[]; pageInfo: ConversationPageInfo },
+): LoadedPageInfo | undefined {
+  if (!info || !keepsEarlierMessages(loaded, info, page.messages[0], page.pageInfo)) return undefined;
+  if (olderPageCursor(info)) return info;
+  const { olderCursor: overlapCursor, oldestAt } = page.pageInfo;
+  return { ...info, overlapCursor, ...(oldestAt ? { oldestAt } : {}) };
+}
+
+export function olderPageInfo(
+  loaded: readonly { id: string }[],
+  info: LoadedPageInfo | undefined,
+  page: { messages: readonly { id: string }[]; pageInfo: ConversationPageInfo },
+): LoadedPageInfo {
+  const start = loaded.findIndex((message) => message.id === page.messages[0]?.id);
+  return info && start > 0 ? { ...info, overlapCursor: page.pageInfo.olderCursor } : page.pageInfo;
+}
 
 export function mergeConversationPage<Message extends { id: string }>(
   loaded: readonly Message[],
@@ -14,7 +51,12 @@ export function mergeConversationPage<Message extends { id: string }>(
     if (firstShared !== -1) return [...loaded.slice(0, firstShared), ...page];
   }
   const kept = loaded.filter((message) => !pageIds.has(message.id));
-  return merge === "older" ? [...page, ...kept] : [...kept, ...page];
+  if (merge === "latest") return [...kept, ...page];
+  const earlier = Math.max(
+    0,
+    loaded.findIndex((message) => message.id === page[0]?.id),
+  );
+  return [...kept.slice(0, earlier), ...page, ...kept.slice(earlier)];
 }
 
 export function missingReplyOriginals(page: Pick<ConversationPage, "messages" | "references">): Record<string, true> {
