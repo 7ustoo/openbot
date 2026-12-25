@@ -905,6 +905,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         hostedSleep: active ? workspace.state.hostedSleep : null,
         hostedIssue: active ? workspace.state.hostedIssue : null,
         hostedStart: active ? workspace.state.hostedStart : null,
+        connectionSequence: workspace.state.connectionSequences[host.hostId] ?? 0,
         notificationsMuted: notice.muted,
         notificationsMutedUntil: notice.mutedUntil,
         notificationLevel: notice.level,
@@ -4216,6 +4217,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const workspaceView = () => (
     <ConversationControllerProvider controller={controller}>
       <ChannelsControllerProvider controller={channels}>
+        <RestartServerDialog
+          server={restartServer()}
+          servers={servers()}
+          onClose={() => setRestartRequest(null)}
+          onRestart={restartHost}
+          restoreFocusTarget={restartRequest()?.trigger}
+        />
         <Show
           when={!workspace.state.otherTab}
           fallback={
@@ -5289,13 +5297,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     onClose={() => setLeaveRequest(null)}
                     onLeave={leaveHost}
                     restoreFocusTarget={leaveRequest()?.trigger}
-                  />
-                  <RestartServerDialog
-                    server={restartServer()}
-                    servers={servers()}
-                    onClose={() => setRestartRequest(null)}
-                    onRestart={restartHost}
-                    restoreFocusTarget={restartRequest()?.trigger}
                   />
                   <BillingDialog
                     open={billingOpen()}
