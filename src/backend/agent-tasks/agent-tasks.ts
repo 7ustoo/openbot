@@ -685,14 +685,14 @@ export class AgentTasks implements TaskLanes {
       const files = new Map<string, AttachmentSummary>();
       for (const attachment of branchFiles(messages)) {
         if (files.has(attachment.id)) continue;
-        const shared = yield* this.#mailbox.stageSharedFile({
+        const file = yield* this.#mailbox.stageBranchFile({
           attachmentId: attachment.id,
           ownerAgentId: input.agentId,
           ownerThreadId: threadId,
         });
-        if (!shared) continue;
-        staged.push(shared.id);
-        files.set(attachment.id, shared);
+        if (!file) continue;
+        staged.push(file.id);
+        files.set(attachment.id, file);
       }
       return yield* branchStep("storage", () =>
         this.#mailbox.persistGeneratedAttachmentsWith(staged, "attachment.branch-copied", () =>

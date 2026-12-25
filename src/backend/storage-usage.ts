@@ -314,15 +314,8 @@ export class StorageUsageScanner {
     const fileRows = largestFirst(allFileRows, STORAGE_LIMITS.files);
     truncated ||= conversations.cut || fileRows.cut;
 
-    const attachmentPaths = new Set(
-      files.flatMap((file) => (file.stored.source === "attachment" ? [file.stored.path] : [])),
-    );
     const sum = (source: MailboxStoredFile["source"]) =>
-      uniqueBytes(
-        files.filter(
-          ({ stored }) => stored.source === source && (source === "attachment" || !attachmentPaths.has(stored.path)),
-        ),
-      );
+      uniqueBytes(files.filter((file) => file.stored.source === source));
     const chatBytes = [...threadSizes.values()].reduce((total, size) => total + size.bytes, 0);
     let breakdown: StorageBreakdown[];
     let agentRows: AgentStorageRow[] = [];

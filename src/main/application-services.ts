@@ -519,7 +519,6 @@ import { OnePasswordConnectorService } from "./onepassword-connector-service";
 import { OnePasswordConnectorStore } from "./onepassword-connector-store";
 import { routeOnePasswordFetchThroughSession } from "./onepassword-fetch";
 import { OpenBotMcpServer } from "./openbot-mcp-server";
-import { openedAttachmentsFolder, removeOldOpenedCopies } from "./opened-attachments";
 import { EncryptedRecordStore } from "./password-managers/encrypted-record-store";
 import { PasswordManagersService } from "./password-managers/password-managers-service";
 import { managedProtonPassCli } from "./password-managers/proton-pass-cli-installer";
@@ -933,7 +932,6 @@ export interface ApplicationServices extends RemoteSessionServices {
   vault: VaultService;
   mailbox: MailboxStore;
   storageUsage: StorageUsageService;
-  openedAttachmentsRoot: string;
   libraryFoldersService: LibraryFoldersService;
   dashboardService: DashboardService;
   dashboardPagesService: DashboardPagesService;
@@ -2896,8 +2894,6 @@ export async function createApplicationServices({
       }),
   };
   const storageUsage = new StorageUsageService(new StorageUsageScanner(storageSources), storageSources);
-  const openedAttachmentsRoot = openedAttachmentsFolder(store.downloadsRoot);
-  void removeOldOpenedCopies(openedAttachmentsRoot);
   teardown.push(TEARDOWN_ORDER.storageUsage, "storage scans", () => Effect.runPromise(storageUsage.dispose()));
   const libraryFoldersService = new LibraryFoldersService({
     store: libraryFolders,
@@ -6306,7 +6302,6 @@ export async function createApplicationServices({
     vault,
     mailbox,
     storageUsage,
-    openedAttachmentsRoot,
     libraryFoldersService,
     dashboardService,
     dashboardPagesService,

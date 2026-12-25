@@ -8204,16 +8204,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
-  separateStoredFile(path: string): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#mailbox
-      .separateStoredFile(path)
-      .pipe(
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "separateStoredFile", cause: failure.cause }),
-        ),
-      );
-  }
-
   readonly resolveWorkspaceFile = Effect.fn("AgentService.resolveWorkspaceFile")(function* (
     this: AgentService,
     agentId: string,

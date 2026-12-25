@@ -26,18 +26,6 @@ folder. `resolveAttachment` then returns null, so a file card shows "File not fo
 shows its unavailable state. An older app ignores the field. Clear removes the remote-server caches and the `logs/remote`,
 `logs/update`, `logs/providers`, `logs/agents` and `logs/main` files; it does not enter `logs/remote/transfers`. Runtimes are read-only.
 
-A branch shares the stored files of its source, so each delete checks the paths in use
-(`#pathsInUse`), which include the records of a branch that is not saved yet. The delete of an agent
-or a channel keeps a folder that has a file in use, and deletes only the other files in it. **Open** on
-this computer gives the default app a copy (`src/main/opened-attachments.ts`), so a save there does not
-change the stored file. Each attachment has one copy for each content of its stored file (SHA-256) in `~/OpenBot/Downloads/Opened`: a second Open
-gives the same path with the edits of the user, a cell edit in the side panel gives a new copy, and an app that cannot read hidden folders (a snap) can open it.
-Storage counts the copies as downloads, and Clear does not delete them. A start or a later Open deletes
-the copies that have no change and that nobody opened for 7 days. An edited copy stays. A
-chat link to a path under Transfers opens the same copy (`MailboxStore.storedFileIdAt`). A cell edit in the
-side panel writes to the stored file itself, so `MailboxStore.separateStoredFile` first moves the other
-records of that path to a new file: only one chat has the edited file.
-
 Data retention deletes old history on a server. `createRetentionPolicyStore` keeps the policy in
 `openbot-retention-v1.json` in the profile folder of the host. It is off by default, and a file that
 does not decode also means off. `RetentionSweep` (`src/backend/retention/`) runs 5 minutes after the start,

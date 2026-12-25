@@ -61,7 +61,6 @@ import { downloadsFolderForSave, downloadsSaveDialogPath } from "../downloads-fo
 import { openWithXdg } from "../external-link-opener";
 import { filePreviewFromBytes, localFilePreview, mimeTypeForName } from "../file-preview";
 import { filePreviewPages } from "../file-preview-pages";
-import { openedCopy } from "../opened-attachments";
 import { AttachmentDownloadStopped } from "../remote-attachment-cache";
 import { decodeVoid } from "../remote-host-decoding";
 import type { RemoteServerManager } from "../remote-server-manager";
@@ -111,12 +110,10 @@ export interface AttachmentIpcDependencies {
     | "discardDraftAttachment"
     | "findWorkspacePath"
     | "resolveSharedFile"
-    | "separateStoredFile"
     | "resolveLocalWorkspaceFile"
     | "listLocalWorkspaceDirectory"
   >;
-  mailbox: Pick<MailboxStore, "resolveAttachment" | "storedFileIdAt">;
-  openedAttachmentsRoot: string;
+  mailbox: Pick<MailboxStore, "resolveAttachment" | "separateBranchFile">;
   remoteServers: Pick<
     RemoteServerManager,
     | "supportsCapability"
@@ -135,7 +132,6 @@ export interface AttachmentIpcDependencies {
 export function attachmentIpcHandlers({
   service,
   mailbox,
-  openedAttachmentsRoot,
   remoteServers,
   getMainWindow,
   translate,
@@ -314,7 +310,6 @@ export function attachmentIpcHandlers({
             remoteServers,
             getMainWindow: () => BrowserWindow.fromWebContents(event.sender) ?? getMainWindow(),
             translate,
-            openedAttachmentsRoot,
           },
           scoped.serverId,
           scoped.payload,
@@ -329,11 +324,9 @@ export function attachmentIpcHandlers({
           const sharedFile = await runCauseEffect(
             service.resolveSharedFile(parsed.path, { allowDirectory: parsed.action === "reveal", followLinks: true }),
           );
-          await deliverLocalFile(sharedFile.path, sharedFile.name, parsed.action, async () => {
-            const id = await runCauseEffect(mailbox.storedFileIdAt(sharedFile.path));
-            if (id === null) await openOrRevealPath(sharedFile.path);
-            else await openStoredCopy(openedAttachmentsRoot, { ...sharedFile, id });
-          });
+          await deliverLocalFile(sharedFile.path, sharedFile.name, parsed.action, () =>
+            openOrRevealPath(sharedFile.path),
+          );
         },
         remote: async (parsed, serverId) => {
           await deliverRemoteFile(
@@ -432,11 +425,14 @@ export function attachmentIpcHandlers({
         },
       }),
       editSpreadsheetCell: scopedHandler(parseEditSpreadsheetCell, {
-        local: async (parsed) => {
-          const path = await spreadsheetFilePath(parsed.file);
-          await runCauseEffect(service.separateStoredFile(path));
-          await editSpreadsheetCell(path, parsed.sheet, parsed.row, parsed.column, parsed.input);
-        },
+        local: async (parsed) =>
+          editSpreadsheetCell(
+            await spreadsheetFilePath(parsed.file),
+            parsed.sheet,
+            parsed.row,
+            parsed.column,
+            parsed.input,
+          ),
         remote: (parsed, serverId) => {
           requireSpreadsheetCells(serverId);
           return runCauseEffect(
@@ -464,16 +460,13 @@ export function attachmentIpcHandlers({
   };
 }
 
-export type OpenAttachmentDependencies = Pick<
-  AttachmentIpcDependencies,
-  "getMainWindow" | "translate" | "openedAttachmentsRoot"
-> & {
-  mailbox: Pick<MailboxStore, "resolveAttachment">;
+export type OpenAttachmentDependencies = Pick<AttachmentIpcDependencies, "getMainWindow" | "translate"> & {
+  mailbox: Pick<MailboxStore, "resolveAttachment" | "separateBranchFile">;
   remoteServers: Pick<RemoteServerManager, "downloadAttachment">;
 };
 
 export function openAttachmentForServer(
-  { mailbox, remoteServers, getMainWindow, translate, openedAttachmentsRoot }: OpenAttachmentDependencies,
+  { mailbox, remoteServers, getMainWindow, translate }: OpenAttachmentDependencies,
   serverId: string,
   input: Omit<OpenAttachmentInput, "action"> & { action: OpenStoredFileInput["action"] },
 ): Promise<void> {
@@ -493,11 +486,12 @@ export function openAttachmentForServer(
         await copyFile(attachment.path, filePath);
         return;
       }
+      await runCauseEffect(mailbox.separateBranchFile(input.attachmentId));
       if (input.action === "reveal") {
         shell.showItemInFolder(attachment.path);
         return;
       }
-      await openStoredCopy(openedAttachmentsRoot, { ...attachment, id: input.attachmentId });
+      await openOrRevealPath(attachment.path);
     },
     remote: async (target) => {
       const chosenPath =
@@ -563,15 +557,6 @@ async function openPath(path: string): Promise<void> {
   }
   const error = await shell.openPath(path);
   if (error) throw new Error(error);
-}
-
-async function openStoredCopy(root: string, stored: { id: string; path: string; name: string }): Promise<void> {
-  if (!isOpenableAttachmentName(stored.path)) {
-    shell.showItemInFolder(stored.path);
-    return;
-  }
-  const fileName = safeFileName(stored.name) || basename(stored.path);
-  await openPath(await openedCopy(root, { id: stored.id, path: stored.path, fileName }));
 }
 
 async function openOrRevealPath(path: string): Promise<void> {

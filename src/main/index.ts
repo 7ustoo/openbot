@@ -1031,7 +1031,6 @@ function registerIpcHandlers({
   cuaDriver,
   computerUsePermissionHelp,
   storageUsage,
-  openedAttachmentsRoot,
   libraryFoldersService,
   dashboardService,
   dashboardPagesService,
@@ -1383,7 +1382,6 @@ function registerIpcHandlers({
     ...attachmentIpcHandlers({
       service,
       mailbox,
-      openedAttachmentsRoot,
       remoteServers,
       getMainWindow: getDialogParent,
       translate: language.translate,
@@ -1401,7 +1399,6 @@ function registerIpcHandlers({
       getMainWindow: getDialogParent,
       translate: language.translate,
       agents: () => service.listAgents(),
-      openedAttachmentsRoot,
       openPath: (path) => shell.openPath(path),
     }),
     ...agentIpcHandlers({
