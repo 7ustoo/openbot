@@ -40,6 +40,7 @@ export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
 export const SNAPSHOT_EMPTY_PAGE_NOTE =
   "The page shows no text and no controls. It can still be drawing its content, show only pictures, or be empty on purpose. Before you decide that it failed or that a sign-in is missing, take a screenshot to see it, or wait for its text or a control with wait_for.";
+const UNIQUENESS_SCAN_EXCEEDED = "Semantic target uniqueness scan exceeded the safe node limit.";
 const PAGE_HIDDEN_STATE = "hidden-by-page:true";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable" | "drawn-visible" | "drawn-control";
 type ElementRule = "strict" | "drawn" | "visible";
@@ -353,7 +354,7 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
               undefined,
               contextId,
               listSecretFields,
-            ).pipe(Effect.catch(() => Effect.succeed([])))
+            ).pipe(Effect.catch(() => Effect.succeed({ nodes: [], truncated: false })))
           : collectActionableNodesEffect(send, capture, remainingElements, pass, deadline, contextId, listSecretFields),
         controlDeadline,
       );
@@ -361,11 +362,11 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
         controlsIncomplete = true;
         break;
       }
-      if (!overlayPass && collected.value.some((candidate) => !candidate.hiddenInput)) {
+      if (!overlayPass && collected.value.nodes.some((candidate) => !candidate.hiddenInput)) {
         hasPageContent = true;
         hasPageControls = true;
       }
-      for (const candidate of collected.value) {
+      for (const candidate of collected.value.nodes) {
         const ref = `${revision}:${capture.targetId ?? "main"}:${candidate.backendNodeId}`;
         if (targets.has(ref)) continue;
         const properties = Array.isArray(candidate.ax.properties) ? candidate.ax.properties.filter(isRecord) : [];
@@ -604,6 +605,7 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
   captures: SnapshotTarget[],
   text: string,
   deadline: number,
+  rule: HiddenSubtreeRule = "strict",
 ) {
   for (const capture of captures) {
     yield* browserSync(() => assertBeforeDeadline(deadline));
@@ -618,56 +620,47 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
         expression: `(() => {
           const needle = ${JSON.stringify(text)};
           const scanDeadline = performance.now() + ${scanBudgetMs};
+          const roots = [document];
+          const seen = new Set();
+          let combined = '';
+          let chars = 0;
+          let scanned = 0;
           const isVisibleText = node => {
             const range = node.ownerDocument.createRange();
             range.selectNodeContents(node);
             return range.getClientRects().length > 0;
           };
-          const scan = drawn => {
-            const roots = [document];
-            const seen = new Set();
-            let combined = '';
-            let chars = 0;
-            let scanned = 0;
-            let hasOpenModal = false;
-            let hasControl = false;
-            while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && chars < ${MAX_SCANNED_TEXT}) {
-              if (performance.now() >= scanDeadline) return { matched: false, expired: true, hasOpenModal };
-              const root = roots.shift();
-              if (!root || seen.has(root)) continue;
-              seen.add(root);
-              const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, drawn ? ${skipHiddenSubtrees("drawn-visible")} : ${SKIP_HIDDEN_SUBTREES});
-              let node;
-              while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
-                if (performance.now() >= scanDeadline) return { matched: false, expired: true, hasOpenModal };
-                scanned++;
-                if (node.nodeType === Node.TEXT_NODE) {
-                  const parentTag = node.parentElement?.localName;
-                  if (parentTag === 'script' || parentTag === 'style' || parentTag === 'noscript' || parentTag === 'template') continue;
-                  if (!isVisibleText(node)) continue;
-                  const value = String(node.nodeValue || '').replace(/\\s+/g, ' ').trim();
-                  if (value) {
-                    const part = value.slice(0, Math.max(0, ${MAX_SCANNED_TEXT} - chars));
-                    combined += (combined ? ' ' : '') + part;
-                    chars += part.length + 1;
-                    if (combined.includes(needle)) return { matched: true, expired: false, hasOpenModal };
-                  }
-                  continue;
+          while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && chars < ${MAX_SCANNED_TEXT}) {
+            if (performance.now() >= scanDeadline) return { matched: false, expired: true };
+            const root = roots.shift();
+            if (!root || seen.has(root)) continue;
+            seen.add(root);
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(rule)});
+            let node;
+            while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
+              if (performance.now() >= scanDeadline) return { matched: false, expired: true };
+              scanned++;
+              if (node.nodeType === Node.TEXT_NODE) {
+                const parentTag = node.parentElement?.localName;
+                if (parentTag === 'script' || parentTag === 'style' || parentTag === 'noscript' || parentTag === 'template') continue;
+                if (!isVisibleText(node)) continue;
+                const value = String(node.nodeValue || '').replace(/\\s+/g, ' ').trim();
+                if (value) {
+                  const part = value.slice(0, Math.max(0, ${MAX_SCANNED_TEXT} - chars));
+                  combined += (combined ? ' ' : '') + part;
+                  chars += part.length + 1;
+                  if (combined.includes(needle)) return { matched: true, expired: false };
                 }
-                if (node.nodeType !== 1) continue;
-                if (${OPEN_MODAL_TEST}) hasOpenModal = true;
-                if (!drawn && !hasControl && ${CONTROL_TEST}) hasControl = true;
-                if ((node.localName === 'iframe' || node.localName === 'frame')) {
-                  try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
-                }
-                if (node.shadowRoot) roots.push(node.shadowRoot);
+                continue;
               }
+              if (node.nodeType !== 1) continue;
+              if ((node.localName === 'iframe' || node.localName === 'frame')) {
+                try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+              }
+              if (node.shadowRoot) roots.push(node.shadowRoot);
             }
-            return { matched: combined.includes(needle), expired: false, hasOpenModal, hasControl };
-          };
-          const strict = scan(false);
-          if (strict.matched || strict.expired || strict.hasOpenModal || strict.hasControl) return strict;
-          return ${HIDDEN_OVERLAY_ROOTS}.length > 0 ? strict : scan(true);
+          }
+          return { matched: combined.includes(needle), expired: false };
         })()`,
         contextId,
         returnByValue: true,
@@ -812,41 +805,51 @@ export const semanticAxMatches = Effect.fn("Browser.semanticAxMatches")(function
 
 export const pageHidesItsControls = Effect.fn("Browser.pageHidesItsControls")(function* (
   send: SendCommand,
-  capture: SnapshotTarget,
+  captures: SnapshotTarget[],
+  deadline?: number,
 ) {
-  const contextId = yield* automationContextId(send, capture.sessionId);
-  const result = yield* send(
-    "Runtime.evaluate",
-    {
-      expression: `(() => {
-        if (${HIDDEN_OVERLAY_ROOTS}.length > 0) return false;
-        const roots = [document];
-        const seen = new Set();
-        let scanned = 0;
-        while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
-          const root = roots.shift();
-          if (!root || seen.has(root)) continue;
-          seen.add(root);
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, ${SKIP_HIDDEN_SUBTREES});
-          let node;
-          while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
-            scanned++;
-            if (${CONTROL_TEST} || ${OPEN_MODAL_TEST}) return false;
-            if (node.localName === 'iframe' || node.localName === 'frame') {
-              try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
-            }
-            if (node.shadowRoot) roots.push(node.shadowRoot);
-          }
-        }
-        return true;
-      })()`,
-      contextId,
-      returnByValue: true,
-    },
-    capture.sessionId,
-  );
-  return recordValue(result.result)?.value === true;
+  const hidesControls = Effect.fnUntraced(function* (contextId: number, sessionId: string | undefined) {
+    yield* browserSync(() => assertBeforeDeadline(deadline));
+    const result = yield* send(
+      "Runtime.evaluate",
+      { expression: HIDES_CONTROLS_EXPRESSION, contextId, returnByValue: true },
+      sessionId,
+    );
+    return recordValue(result.result)?.value === true;
+  });
+  for (const { sessionId } of captures) {
+    if (!(yield* hidesControls(yield* automationContextId(send, sessionId), sessionId))) return false;
+  }
+  for (const { sessionId } of captures) {
+    for (const contextId of yield* frameDocumentContexts(send, sessionId, Number.POSITIVE_INFINITY)) {
+      if (!(yield* hidesControls(contextId, sessionId))) return false;
+    }
+  }
+  return true;
 });
+
+const HIDES_CONTROLS_EXPRESSION = `(() => {
+  if (${HIDDEN_OVERLAY_ROOTS}.length > 0) return false;
+  const roots = [document];
+  const seen = new Set();
+  let scanned = 0;
+  while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
+    const root = roots.shift();
+    if (!root || seen.has(root)) continue;
+    seen.add(root);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, ${SKIP_HIDDEN_SUBTREES});
+    let node;
+    while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
+      scanned++;
+      if (${CONTROL_TEST} || ${OPEN_MODAL_TEST}) return false;
+      if (node.localName === 'iframe' || node.localName === 'frame') {
+        try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+      }
+      if (node.shadowRoot) roots.push(node.shadowRoot);
+    }
+  }
+  return scanned < ${MAX_SNAPSHOT_SCANNED_NODES};
+})()`;
 
 export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* (
   send: SendCommand,
@@ -855,23 +858,27 @@ export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* 
   deadline?: number,
   limit = MAX_TARGET_CANDIDATES,
 ) {
-  const controls = yield* collectActionableNodesEffect(send, capture, MAX_SNAPSHOT_CANDIDATES, "visible", deadline);
-  return controls
-    .filter(
-      (control) =>
-        control.role === target.role.toLowerCase() &&
-        (!target.name || textMatches(control.name, target.name, target.exact)),
-    )
-    .slice(0, limit)
-    .map(
-      (control): SemanticMatch => ({
-        backendNodeId: control.backendNodeId,
-        ...(capture.sessionId === undefined ? {} : { sessionId: capture.sessionId }),
-        ...(capture.targetId === undefined ? {} : { targetId: capture.targetId }),
-        role: control.role,
-        name: control.name,
-      }),
-    );
+  const { nodes, truncated } = yield* collectActionableNodesEffect(
+    send,
+    capture,
+    MAX_SNAPSHOT_CANDIDATES,
+    "visible",
+    deadline,
+  );
+  const matches = nodes.filter(
+    (node) =>
+      node.role === target.role.toLowerCase() && (!target.name || textMatches(node.name, target.name, target.exact)),
+  );
+  if (truncated && matches.length < 2) return yield* browserFailure(new Error(UNIQUENESS_SCAN_EXCEEDED));
+  return matches.slice(0, limit).map(
+    ({ backendNodeId, role, name }): SemanticMatch => ({
+      backendNodeId,
+      ...(capture.sessionId === undefined ? {} : { sessionId: capture.sessionId }),
+      ...(capture.targetId === undefined ? {} : { targetId: capture.targetId }),
+      role,
+      name,
+    }),
+  );
 });
 
 export const visibleTextObjectMatches = Effect.fn("Browser.visibleTextObjectMatches")(function* (
@@ -952,7 +959,7 @@ export const visibleTextObjectMatches = Effect.fn("Browser.visibleTextObjectMatc
           }
           if (truncated) break;
         }
-        if (truncated && matches.length < 2) throw new Error('Semantic target uniqueness scan exceeded the safe node limit.');
+        if (truncated && matches.length < 2) throw new Error(${JSON.stringify(UNIQUENESS_SCAN_EXCEEDED)});
         if (!plainText) return matches;
         const ranked = matches.length < ${collectLimit} ? prefer(prefer(matches, hasPointer), isOnTop) : matches;
         return ranked.slice(0, ${limit});
@@ -1092,6 +1099,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
     hiddenInput: HiddenInputUse | null;
   }> = [];
   let pageElementCount = 0;
+  let truncated = false;
   const batchSize = MAX_SNAPSHOT_ELEMENTS;
   const collection = yield* send(
     "Runtime.evaluate",
@@ -1105,7 +1113,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   const exception = recordValue(collection.exceptionDetails);
   if (exception) return yield* browserFailure(new Error(exceptionDescription(exception)));
   const collectionId = stringValue(recordValue(collection.result)?.objectId);
-  if (!collectionId) return results;
+  if (!collectionId) return { nodes: results, truncated };
   const objectIds: string[] = [];
   yield* Effect.gen(function* () {
     const properties = yield* send(
@@ -1114,6 +1122,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
       capture.sessionId,
     );
     const descriptors = Array.isArray(properties.result) ? properties.result.filter(isRecord) : [];
+    truncated = descriptors.some(({ name, value }) => name === "truncated" && recordValue(value)?.value === true);
     objectIds.push(
       ...descriptors
         .filter((descriptor) => /^\d+$/.test(stringValue(descriptor.name)))
@@ -1187,7 +1196,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
       }).pipe(Effect.orDie),
     ),
   );
-  return results;
+  return { nodes: results, truncated };
 });
 
 function actionableNodesExpression(limit: number, pass: SnapshotPassKind, listSecretFields: boolean): string {
@@ -1242,7 +1251,9 @@ function actionableNodesExpression(limit: number, pass: SnapshotPassKind, listSe
         if (concealedSecretField(input)) hiddenSecretFields.push(input);
       }
     }
-    return [...hiddenSecretFields, ...inView, ...hiddenFileInputs, ...outside].slice(0, limit);
+    const found = [...hiddenSecretFields, ...inView, ...hiddenFileInputs, ...outside];
+    const truncated = scanned >= ${MAX_SNAPSHOT_SCANNED_NODES} || found.length >= limit;
+    return Object.assign(found.slice(0, limit), { truncated });
   })()`;
 }
 

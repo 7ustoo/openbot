@@ -4077,7 +4077,11 @@ export class BrowserCdpEngine {
             if (condition.url) matched &&= this.#contents.getURL().includes(condition.url);
             const text = condition.text;
             if (text) {
-              matched &&= yield* pageContainsText(send, this.#snapshotTargets(), text, deadline);
+              const captures = this.#snapshotTargets();
+              matched &&=
+                (yield* pageContainsText(send, captures, text, deadline)) ||
+                ((yield* this.#pageHidesItsControls(send, deadline)) &&
+                  (yield* pageContainsText(send, captures, text, deadline, "drawn-visible")));
             }
             const target =
               condition.target &&
@@ -4577,12 +4581,10 @@ export class BrowserCdpEngine {
         if (candidates.length >= limit) break;
       }
     }
-    if (target.kind === "role" && candidates.length === 0) {
+    if (target.kind === "role" && candidates.length === 0 && (yield* this.#pageHidesItsControls(send, deadline))) {
       for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
-        const hidden = yield* pageHidesItsControls(send, capture).pipe(Effect.catch(() => Effect.succeed(false)));
-        if (!hidden) continue;
         for (const candidate of yield* drawnRoleMatches(send, capture, target, deadline, limit).pipe(
-          Effect.catch(() => Effect.succeed([])),
+          skipGoneFrame(capture.sessionId, []),
         )) {
           const current = yield* this.#targetFingerprint(
             send,
@@ -5163,6 +5165,12 @@ export class BrowserCdpEngine {
         .slice(0, Math.max(0, limit - 1))
         .map(([targetId, target]) => ({ ...target, targetId })),
     ];
+  }
+
+  #pageHidesItsControls(send: SendCommand, deadline?: number): Effect.Effect<boolean> {
+    return pageHidesItsControls(send, this.#snapshotTargets(Number.POSITIVE_INFINITY), deadline).pipe(
+      Effect.catch(() => Effect.succeed(false)),
+    );
   }
 
   #tabClosed(): boolean {

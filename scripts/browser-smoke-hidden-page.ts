@@ -28,13 +28,16 @@ const PAGES: Record<string, string> = {
   "aria-modal-dialog": `${hidden(CONTENT)}${TITLE}<dialog open aria-modal="true">Sign in to continue</dialog>`,
   overlay: `${hidden(CONTENT)}${TITLE}<div role="dialog" aria-hidden="true" style="position:fixed;left:0;right:0;bottom:0;height:120px;background:#eee"><button>Cancel</button></div>`,
   frame: `${hidden(CONTENT)}${TITLE}<iframe srcdoc="<button>Chat with us</button>"></iframe>`,
+  "cross-origin-frame": `${hidden(CONTENT)}${TITLE}<iframe></iframe><script>const frame = document.querySelector("iframe"); frame.src = location.href.replace("127.0.0.1", "localhost").replace(/[^/]+$/u, "chat");</script>`,
+  chat: "<button>Chat with us</button>",
+  "many-controls": hidden(`${CONTENT}${"<button>Row</button>".repeat(400)}<button>${BUTTON}</button>`) + TITLE,
   controls: `<button>Next slide</button><div aria-hidden="true" style="position:absolute;left:-3000px">${CONTENT}</div>`,
   plain: `<main>${CONTENT}</main>${TITLE}`,
   only: hidden(CONTENT),
   code: '<p>Enter the code from your authenticator app</p><input aria-label="Code" aria-hidden="true">',
 };
 const READ_PAGES = ["title", "header", "open-dialog", "upload"];
-const KEPT_OUT = ["modal", "aria-modal-dialog", "overlay", "frame", "controls"];
+const KEPT_OUT = ["modal", "aria-modal-dialog", "overlay", "frame", "cross-origin-frame", "controls"];
 
 const snapshotSchema = z.object({
   revision: z.number(),
@@ -95,6 +98,11 @@ export async function runHiddenPageScenario(browser: BrowserHost, origin: string
       assert.equal(await page.clicks(), 0);
     });
   }
+  await withPage("many-controls", async (page) => {
+    const clicked = await page.clickButton();
+    assert(!clicked.success, "A click chose the first of two buttons when the scan was not complete.");
+    assert.equal(await page.clicks(), 0);
+  });
   await withPage("inert", async (page) => {
     const { text, elements } = await page.read();
     assert(text.includes(TEXT), "The text of an inert page is missing.");
