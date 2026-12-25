@@ -195,7 +195,8 @@ const handlers: Record<string, (command: RpcRecord) => void> = {
       return;
     }
     answer(command, { disposition: "started" });
-    turn(text);
+    if (text.includes("SLOW-START")) setTimeout(() => turn(text), 1_500);
+    else turn(text);
   },
   abort: (command) => answer(command),
   clear_queue: (command) => answer(command, { steering: [], followUp: [] }),

@@ -21,6 +21,7 @@ import {
   type ConversationPage,
   type CreateAgentInput,
   LEGACY_AGENT_REASONING_EFFORTS,
+  TURN_FAILURE_NOTICE_ITEM_TYPE,
 } from "@openbot/contracts/ipc";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import {
@@ -52,6 +53,7 @@ import {
   teamCapabilityLists,
   teamWebRtcClientProtocol,
 } from "@openbot/contracts/team-protocol/current";
+import { FAILURE_NOTICE_TURN_CAPABILITY } from "@openbot/contracts/team-protocol/failure-notice-turn-v1";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
 import { optionalTeamEvent } from "@openbot/contracts/team-protocol/optional-events";
 import { TEAM_PROMPT_ANSWERED_BY_CAPABILITY } from "@openbot/contracts/team-protocol/prompt-answered-by-v1";
@@ -1397,192 +1399,218 @@ try {
     return { capability: CONVERSATION_DELTA_ITEM_TYPE_CAPABILITY };
   });
 
-  await step("Stop notice turn: only a client with the capability gets the turn of the notice", async () => {
-    const owner = await http(
-      port,
-      { protocol: TEAM_PROTOCOL_V1, method: "POST", path: "/v1/auth/login", body: OWNER },
-      v1Headers,
-    );
-    assert.equal(owner.status, 200, JSON.stringify(owner.body));
-    const ownerToken = text(record(owner.body, "owner login").sessionToken, "owner session token");
-    const stoppedTurn = "turn-stopped";
-    const notice = { ...turnStoppedNotice(stoppedTurn), createdAt: "2026-12-14T07:30:00.000Z" };
-    const messages: ConversationMessage[] = [
-      {
-        id: "stopped-user",
-        turnId: stoppedTurn,
-        author: "user",
-        source: "user",
-        text: "Check the logs.",
+  await step(
+    "Stop and failure notice turn: only a client with the capability gets the turn of the notice",
+    async () => {
+      const owner = await http(
+        port,
+        { protocol: TEAM_PROTOCOL_V1, method: "POST", path: "/v1/auth/login", body: OWNER },
+        v1Headers,
+      );
+      assert.equal(owner.status, 200, JSON.stringify(owner.body));
+      const ownerToken = text(record(owner.body, "owner login").sessionToken, "owner session token");
+      const stoppedTurn = "turn-stopped";
+      const notice = { ...turnStoppedNotice(stoppedTurn), createdAt: "2026-12-14T07:30:00.000Z" };
+      const failure: ConversationMessage = {
+        id: "turn-failed:turn-failure",
+        turnId: "turn-failed",
+        author: "system",
+        source: "system",
+        itemType: TURN_FAILURE_NOTICE_ITEM_TYPE,
+        text: "The turn failed.",
         status: "completed",
-        createdAt: "2026-12-14T07:00:00.000Z",
-      },
-      {
-        id: "stopped-partial-reply",
-        turnId: stoppedTurn,
-        author: "assistant",
-        source: "assistant",
-        text: "The first log is clean.",
-        status: "completed",
-        createdAt: "2026-12-14T07:10:00.000Z",
-      },
-      notice,
-    ];
-    const threadId = agentStore.ensureThreadIdNow(source.id);
-    const page: ConversationPage = {
-      agentId: source.id,
-      threadId,
-      activeTurnId: null,
-      revision: 3,
-      messages,
-      references: {},
-      pageInfo: { hasOlder: false, olderCursor: null },
-    };
-    hostAgents.readConversationFor = () =>
-      Effect.succeed({
+        createdAt: "2026-12-14T07:40:00.000Z",
+      };
+      const messages: ConversationMessage[] = [
+        {
+          id: "stopped-user",
+          turnId: stoppedTurn,
+          author: "user",
+          source: "user",
+          text: "Check the logs.",
+          status: "completed",
+          createdAt: "2026-12-14T07:00:00.000Z",
+        },
+        {
+          id: "stopped-partial-reply",
+          turnId: stoppedTurn,
+          author: "assistant",
+          source: "assistant",
+          text: "The first log is clean.",
+          status: "completed",
+          createdAt: "2026-12-14T07:10:00.000Z",
+        },
+        notice,
+        failure,
+      ];
+      const threadId = agentStore.ensureThreadIdNow(source.id);
+      const page: ConversationPage = {
         agentId: source.id,
         threadId,
         activeTurnId: null,
         revision: 3,
         messages,
-        readState: { unreadCount: 0, firstUnreadMessageId: null, throughMessageId: notice.id },
-      });
-    hostAgents.readConversationPageFor = () => Effect.succeed(page);
-    hostAgents.readConversation = () =>
-      Effect.succeed({ agentId: source.id, threadId, activeTurnId: null, revision: 4, messages });
-    const withTurn = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10);
-    assert.ok(withTurn.includes(STOPPED_NOTICE_TURN_CAPABILITY));
-    assert.ok(!teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(STOPPED_NOTICE_TURN_CAPABILITY));
-    const withoutTurn = withTurn.filter((capability) => capability !== STOPPED_NOTICE_TURN_CAPABILITY);
-    const found = (value: unknown, id: string): JsonObject | null => {
-      if (Array.isArray(value)) {
-        for (const item of value) {
-          const match = found(item, id);
+        references: {},
+        pageInfo: { hasOlder: false, olderCursor: null },
+      };
+      hostAgents.readConversationFor = () =>
+        Effect.succeed({
+          agentId: source.id,
+          threadId,
+          activeTurnId: null,
+          revision: 3,
+          messages,
+          readState: { unreadCount: 0, firstUnreadMessageId: null, throughMessageId: notice.id },
+        });
+      hostAgents.readConversationPageFor = () => Effect.succeed(page);
+      hostAgents.readConversation = () =>
+        Effect.succeed({ agentId: source.id, threadId, activeTurnId: null, revision: 4, messages });
+      const withTurn = teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10);
+      assert.ok(withTurn.includes(STOPPED_NOTICE_TURN_CAPABILITY));
+      assert.ok(!teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(STOPPED_NOTICE_TURN_CAPABILITY));
+      assert.ok(withTurn.includes(FAILURE_NOTICE_TURN_CAPABILITY));
+      assert.ok(!teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(FAILURE_NOTICE_TURN_CAPABILITY));
+      const stoppedOnly = withTurn.filter((capability) => capability !== FAILURE_NOTICE_TURN_CAPABILITY);
+      const withoutTurn = stoppedOnly.filter((capability) => capability !== STOPPED_NOTICE_TURN_CAPABILITY);
+      const found = (value: unknown, id: string): JsonObject | null => {
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            const match = found(item, id);
+            if (match) return match;
+          }
+          return null;
+        }
+        if (!isRecord(value)) return null;
+        if (value.id === id) return value;
+        for (const child of Object.values(value)) {
+          const match = found(child, id);
           if (match) return match;
         }
         return null;
-      }
-      if (!isRecord(value)) return null;
-      if (value.id === id) return value;
-      for (const child of Object.values(value)) {
-        const match = found(child, id);
-        if (match) return match;
-      }
-      return null;
-    };
-    const turnsIn = (body: unknown) => ({
-      notice: found(body, notice.id)?.turnId ?? null,
-      reply: found(body, "stopped-partial-reply")?.turnId ?? null,
-    });
-    const expected = { notice: stoppedTurn, reply: stoppedTurn };
-    const legacy = { notice: null, reply: stoppedTurn };
-    const httpTurns = async (path: string, capabilities: readonly string[]) => {
-      const response = await http(
-        port,
-        { protocol: TEAM_PROTOCOL_V10, path, token: ownerToken },
-        teamCapabilityHeaders(TEAM_PROTOCOL_V10, capabilities),
-      );
-      assert.equal(response.status, 200, JSON.stringify(response.body));
-      return turnsIn(response.body);
-    };
-    const routes = [TEAM_API_ROUTES.agent.conversation(source.id), TEAM_API_ROUTES.agent.conversationPage(source.id)];
-    const overHttp: { path: string; full: ReturnType<typeof turnsIn>; old: ReturnType<typeof turnsIn> }[] = [];
-    for (const path of routes) {
-      const full = await httpTurns(path, withTurn);
-      const old = await httpTurns(path, withoutTurn);
-      assert.deepEqual(full, expected, `${path} with the capability`);
-      assert.deepEqual(old, legacy, `${path} without the capability`);
-      overHttp.push({ path, full, old });
-    }
-
-    const webTurns = async (capabilities: readonly string[]) => {
-      const frame = await web.call(
-        TEAM_API_ROUTES.agent.conversationPage(source.id),
-        teamCapabilityLists(TEAM_PROTOCOL_V10, [...capabilities]),
-      );
-      assert.ok("result" in frame, JSON.stringify(frame));
-      return turnsIn(record(frame.result, "result").body);
-    };
-    const overWebRtc = { full: await webTurns(withTurn), old: await webTurns(withoutTurn) };
-    assert.deepEqual(overWebRtc, { full: expected, old: legacy });
-
-    const listen = async (capabilities: readonly string[]) => {
-      const socket = new WebSocket(`ws://127.0.0.1:${port}${TEAM_API_ROUTES.events}`, [
-        TEAM_PROTOCOL_V1_WEBSOCKET,
-        `openbot-token.${ownerToken}`,
-      ]);
-      const frames: unknown[] = [];
-      const waiters = new Set<() => void>();
-      socket.addEventListener("message", (message) => {
-        frames.push(JSON.parse(String(message.data)));
-        for (const wake of waiters) wake();
+      };
+      const turnsIn = (body: unknown) => ({
+        notice: found(body, notice.id)?.turnId ?? null,
+        failure: found(body, failure.id)?.turnId ?? null,
+        reply: found(body, "stopped-partial-reply")?.turnId ?? null,
       });
-      await new Promise<void>((resolveOpen, reject) => {
-        socket.addEventListener("open", () => resolveOpen(), { once: true });
-        socket.addEventListener("error", () => reject(new Error("The event socket did not open.")), { once: true });
-      });
-      socket.send(JSON.stringify({ type: "agent-event-scope", includeConversations: true, capabilities }));
-      const until = (ready: () => boolean) =>
-        new Promise<void>((resolveReady) => {
-          const wake = () => {
-            if (!ready()) return;
-            waiters.delete(wake);
-            resolveReady();
-          };
-          waiters.add(wake);
-          wake();
+      const expected = { notice: stoppedTurn, failure: "turn-failed", reply: stoppedTurn };
+      const released = { notice: stoppedTurn, failure: null, reply: stoppedTurn };
+      const legacy = { notice: null, failure: null, reply: stoppedTurn };
+      const httpTurns = async (path: string, capabilities: readonly string[]) => {
+        const response = await http(
+          port,
+          { protocol: TEAM_PROTOCOL_V10, path, token: ownerToken },
+          teamCapabilityHeaders(TEAM_PROTOCOL_V10, capabilities),
+        );
+        assert.equal(response.status, 200, JSON.stringify(response.body));
+        return turnsIn(response.body);
+      };
+      const routes = [TEAM_API_ROUTES.agent.conversation(source.id), TEAM_API_ROUTES.agent.conversationPage(source.id)];
+      const overHttp: { path: string; full: ReturnType<typeof turnsIn>; old: ReturnType<typeof turnsIn> }[] = [];
+      for (const path of routes) {
+        const full = await httpTurns(path, withTurn);
+        const old = await httpTurns(path, withoutTurn);
+        assert.deepEqual(full, expected, `${path} with the capability`);
+        assert.deepEqual(old, legacy, `${path} without the capability`);
+        assert.deepEqual(await httpTurns(path, stoppedOnly), released, `${path} with the stop notice capability only`);
+        overHttp.push({ path, full, old });
+      }
+
+      const webTurns = async (capabilities: readonly string[]) => {
+        const frame = await web.call(
+          TEAM_API_ROUTES.agent.conversationPage(source.id),
+          teamCapabilityLists(TEAM_PROTOCOL_V10, [...capabilities]),
+        );
+        assert.ok("result" in frame, JSON.stringify(frame));
+        return turnsIn(record(frame.result, "result").body);
+      };
+      const overWebRtc = { full: await webTurns(withTurn), old: await webTurns(withoutTurn) };
+      assert.deepEqual(overWebRtc, { full: expected, old: legacy });
+      assert.deepEqual(await webTurns(stoppedOnly), released);
+
+      const listen = async (capabilities: readonly string[]) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}${TEAM_API_ROUTES.events}`, [
+          TEAM_PROTOCOL_V1_WEBSOCKET,
+          `openbot-token.${ownerToken}`,
+        ]);
+        const frames: unknown[] = [];
+        const waiters = new Set<() => void>();
+        socket.addEventListener("message", (message) => {
+          frames.push(JSON.parse(String(message.data)));
+          for (const wake of waiters) wake();
         });
-      return { socket, frames, until };
-    };
-    const fullEvents = (capabilities: readonly string[]) =>
-      capabilities.filter((capability) => capability !== "agent-runtime-snapshots");
-    const modern = await listen(fullEvents(withTurn));
-    const older = await listen(fullEvents(withoutTurn));
-    try {
-      const scoped = (client: Awaited<ReturnType<typeof listen>>) =>
-        client.until(() => client.frames.some((frame) => isRecord(frame) && frame.type === "chat-colors-changed"));
-      await Promise.all([scoped(modern), scoped(older)]);
-      hostAgents.emit("event", {
-        type: "conversation",
-        snapshot: { agentId: source.id, threadId, activeTurnId: null, revision: 4, messages },
-      });
-      const received = (client: Awaited<ReturnType<typeof listen>>) =>
-        client.until(() => client.frames.some((frame) => found(frame, notice.id) !== null));
-      await Promise.all([received(modern), received(older)]);
-      const overEvents = {
-        full: turnsIn(modern.frames.find((frame) => found(frame, notice.id) !== null)),
-        old: turnsIn(older.frames.find((frame) => found(frame, notice.id) !== null)),
+        await new Promise<void>((resolveOpen, reject) => {
+          socket.addEventListener("open", () => resolveOpen(), { once: true });
+          socket.addEventListener("error", () => reject(new Error("The event socket did not open.")), { once: true });
+        });
+        socket.send(JSON.stringify({ type: "agent-event-scope", includeConversations: true, capabilities }));
+        const until = (ready: () => boolean) =>
+          new Promise<void>((resolveReady) => {
+            const wake = () => {
+              if (!ready()) return;
+              waiters.delete(wake);
+              resolveReady();
+            };
+            waiters.add(wake);
+            wake();
+          });
+        return { socket, frames, until };
       };
-      assert.deepEqual(overEvents, { full: expected, old: legacy });
+      const fullEvents = (capabilities: readonly string[]) =>
+        capabilities.filter((capability) => capability !== "agent-runtime-snapshots");
+      const modern = await listen(fullEvents(withTurn));
+      const older = await listen(fullEvents(withoutTurn));
+      const current = await listen(fullEvents(stoppedOnly));
+      try {
+        const scoped = (client: Awaited<ReturnType<typeof listen>>) =>
+          client.until(() => client.frames.some((frame) => isRecord(frame) && frame.type === "chat-colors-changed"));
+        await Promise.all([scoped(modern), scoped(older), scoped(current)]);
+        hostAgents.emit("event", {
+          type: "conversation",
+          snapshot: { agentId: source.id, threadId, activeTurnId: null, revision: 4, messages },
+        });
+        const received = (client: Awaited<ReturnType<typeof listen>>) =>
+          client.until(() => client.frames.some((frame) => found(frame, notice.id) !== null));
+        await Promise.all([received(modern), received(older), received(current)]);
+        const overEvents = {
+          full: turnsIn(modern.frames.find((frame) => found(frame, notice.id) !== null)),
+          old: turnsIn(older.frames.find((frame) => found(frame, notice.id) !== null)),
+        };
+        assert.deepEqual(overEvents, { full: expected, old: legacy });
+        assert.deepEqual(turnsIn(current.frames.find((frame) => found(frame, notice.id) !== null)), released);
 
-      const isTaskFrame = (frame: unknown) =>
-        isRecord(frame) && frame.type === "agent-task-conversation" && found(frame, notice.id) !== null;
-      hostAgents.emit("event", {
-        type: "agent-task-conversation",
-        taskId: "task-stopped-notice",
-        snapshot: {
-          agentId: source.id,
-          threadId: "thread-task-stopped-notice",
-          activeTurnId: null,
-          revision: 1,
-          messages,
-        },
-      });
-      await Promise.all([
-        modern.until(() => modern.frames.some(isTaskFrame)),
-        older.until(() => older.frames.some(isTaskFrame)),
-      ]);
-      const overTaskEvents = {
-        full: turnsIn(modern.frames.find(isTaskFrame)),
-        old: turnsIn(older.frames.find(isTaskFrame)),
-      };
-      assert.deepEqual(overTaskEvents, { full: expected, old: legacy });
-      return { capability: STOPPED_NOTICE_TURN_CAPABILITY, overHttp, overWebRtc, overEvents, overTaskEvents };
-    } finally {
-      modern.socket.close();
-      older.socket.close();
-    }
-  });
+        const isTaskFrame = (frame: unknown) =>
+          isRecord(frame) && frame.type === "agent-task-conversation" && found(frame, notice.id) !== null;
+        hostAgents.emit("event", {
+          type: "agent-task-conversation",
+          taskId: "task-stopped-notice",
+          snapshot: {
+            agentId: source.id,
+            threadId: "thread-task-stopped-notice",
+            activeTurnId: null,
+            revision: 1,
+            messages,
+          },
+        });
+        await Promise.all([
+          modern.until(() => modern.frames.some(isTaskFrame)),
+          older.until(() => older.frames.some(isTaskFrame)),
+          current.until(() => current.frames.some(isTaskFrame)),
+        ]);
+        const overTaskEvents = {
+          full: turnsIn(modern.frames.find(isTaskFrame)),
+          old: turnsIn(older.frames.find(isTaskFrame)),
+        };
+        assert.deepEqual(overTaskEvents, { full: expected, old: legacy });
+        assert.deepEqual(turnsIn(current.frames.find(isTaskFrame)), released);
+        return { capability: STOPPED_NOTICE_TURN_CAPABILITY, overHttp, overWebRtc, overEvents, overTaskEvents };
+      } finally {
+        modern.socket.close();
+        older.socket.close();
+        current.socket.close();
+      }
+    },
+  );
 
   await step(
     "a thread event and a thread read on the phone keep the request of a Health, Vault or location card, the admin actions, the reply steps, and the close reason of a question",

@@ -160,6 +160,7 @@ const report: {
   cases: Record<string, CaseResult>;
   failureNotices: { stored: string[]; history: string[]; afterRestart: string[] };
   mainChatNotices: Record<string, { status: string; notices: string[] }>;
+  queuedOrder: Record<string, { sentBeforeFailure: boolean; live: string[]; stored: string[] }>;
   storedNoUpdateCalls: Record<string, boolean>;
   guardrail: Record<string, { status: string; error: string | null }>;
   failover: Record<string, { status: string; model: string | null; ran: string[] }>;
@@ -170,6 +171,7 @@ const report: {
   cases: {},
   failureNotices: { stored: [], history: [], afterRestart: [] },
   mainChatNotices: {},
+  queuedOrder: {},
   storedNoUpdateCalls: {},
   guardrail: {},
   failover: {},
@@ -429,6 +431,51 @@ try {
     report.mainChatNotices[name] = result;
     if (JSON.stringify(result) !== JSON.stringify({ status: "failed", notices: [reason] }))
       report.failures.push(`the failure row of a main chat turn (${name}): ${JSON.stringify(result)}.`);
+  }
+
+  for (const [name, failing, expected] of [
+    ["Queued empty", "SLOW-START EMPTY-TURN", ["request", "failure", "request", "Done."]],
+    ["Queued partial", "SLOW-START PARTIAL-REPLY", ["request", "The first half.", "failure", "request", "Done."]],
+  ] as const) {
+    const writer = await runCauseEffect(
+      agents.createAgent({
+        name,
+        description: "Checks the place of the failure row beside a queued message.",
+        avatarSeed: name.toLowerCase().replace(" ", "-"),
+        avatarHue: null,
+        initialMessage: `First message of ${name}.`,
+        provider: PROVIDER,
+        model: MODEL,
+      }),
+    );
+    await waitFor(`the first turn of ${name} to end`, () => idle(writer.id));
+    const mainThreadId = store.list().find((item) => item.id === writer.id)?.threadId;
+    const failingId = await sendUserMessage(writer.id, failing);
+    const nextId = await sendUserMessage(writer.id, "PLAIN next");
+    if (!mainThreadId || !failingId || !nextId) throw new Error(`${name} has no chat or no delivery.`);
+    await waitFor(
+      `both turns of ${name} to end`,
+      () => mailbox.getDelivery(nextId)?.delivery.status === "completed" && idle(writer.id),
+    );
+    const live = (await runCauseEffect(agents.readConversation(writer.id))).messages;
+    const stored = database.readConversationPage(writer.id, mainThreadId, { type: "latest" }, 200).messages;
+    const rowsFromFailing = (messages: typeof stored) =>
+      messages
+        .slice(messages.findIndex((message) => message.id === failingId))
+        .filter((message) => message.author !== "system" || message.itemType === TURN_FAILURE_NOTICE_ITEM_TYPE)
+        .map((message) =>
+          message.author === "user" ? "request" : message.author === "system" ? "failure" : message.text,
+        );
+    const sentAt = stored.find((message) => message.id === nextId)?.createdAt ?? "";
+    const failedAt = stored.find((message) => message.itemType === TURN_FAILURE_NOTICE_ITEM_TYPE)?.createdAt ?? "";
+    const result = {
+      sentBeforeFailure: sentAt !== "" && sentAt < failedAt,
+      live: rowsFromFailing(live),
+      stored: rowsFromFailing(stored),
+    };
+    report.queuedOrder[name] = result;
+    if (JSON.stringify(result) !== JSON.stringify({ sentBeforeFailure: true, live: expected, stored: expected }))
+      report.failures.push(`the failure row beside a queued message (${name}): ${JSON.stringify(result)}.`);
   }
 
   const tooLarge = sourceText("error.provider.requestTooLarge", { provider: DISPLAY_NAME });

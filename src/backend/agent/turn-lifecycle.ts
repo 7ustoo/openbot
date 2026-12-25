@@ -7490,6 +7490,7 @@ function turnFailureNotice(turnId: string, failure: string, provider: AgentProvi
   });
   return {
     id: `${turnId}:turn-failure`,
+    turnId,
     author: "system",
     source: "system",
     status: "completed",
