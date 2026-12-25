@@ -199,7 +199,6 @@ export const messages = {
   "marketplace.app.setup.keySaved": "{field} хранится на {host}.",
   "marketplace.app.account.removeDescription": "OpenBot удалит данные входа этого аккаунта на {host}.",
   "marketplace.app.account.nameTaken": "Другой аккаунт уже называется {name}. Выберите другое имя.",
-  "marketplace.app.account.nameWithApp": "{name} ({app})",
   "marketplace.app.setup.desktop": "Работает в настольном приложении {name} по адресу {address}.",
   "marketplace.app.setup.desktopConnected": "Подключено к {address}.",
   "marketplace.app.setup.open": "Вход и ключ не нужны.",

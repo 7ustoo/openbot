@@ -198,7 +198,6 @@ export const messages = {
   "marketplace.app.setup.keySaved": "{field} – zapisano na: {host}.",
   "marketplace.app.account.removeDescription": "OpenBot usunie dane logowania tego konta – miejsce: {host}.",
   "marketplace.app.account.nameTaken": "Inne konto ma już nazwę {name}. Wybierz inną nazwę.",
-  "marketplace.app.account.nameWithApp": "{name} ({app})",
   "marketplace.app.setup.desktop": "Działa w aplikacji desktopowej {name} pod adresem {address}.",
   "marketplace.app.setup.desktopConnected": "Połączono z {address}.",
   "marketplace.app.setup.open": "Nie wymaga logowania ani klucza.",

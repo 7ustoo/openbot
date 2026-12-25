@@ -1814,7 +1814,7 @@ export function createMarketplaceController(
     const holder = namedBy(name);
     if (!holder) return name;
     if (heldApps(app).some((server) => server.id === holder.id)) return null;
-    const withApp = t("marketplace.app.account.nameWithApp", { name, app: app.name });
+    const withApp = `${name} ${app.name}`;
     if (withApp.length > INPUT_LIMITS.mcpServerName || namedBy(withApp)) return null;
     return withApp;
   }

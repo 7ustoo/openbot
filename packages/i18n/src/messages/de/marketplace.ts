@@ -187,7 +187,6 @@ export const messages = {
   "marketplace.app.setup.keySaved": "{field} auf {host} gespeichert.",
   "marketplace.app.account.removeDescription": "OpenBot löscht die Anmeldung dieses Kontos auf {host}.",
   "marketplace.app.account.nameTaken": "Ein anderes Konto heißt bereits {name}. Wähle einen anderen Namen.",
-  "marketplace.app.account.nameWithApp": "{name} ({app})",
   "marketplace.app.setup.desktop": "Läuft in der Desktop-App von {name} unter {address}.",
   "marketplace.app.setup.desktopConnected": "Verbunden mit {address}.",
   "marketplace.app.setup.open": "Keine Anmeldung und kein Schlüssel nötig.",
