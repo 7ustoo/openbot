@@ -1,44 +1,57 @@
 const TASK_ITEM = ".message-markdown-task";
 const TASK_BOX = ".message-markdown-checkbox input";
 
-export interface TaskMarkers {
-  readonly start: string;
-  readonly insideTexts: ReadonlyMap<Text, string>;
-  readonly byNode: ReadonlyMap<Node, string>;
+export type NodeMarkers = ReadonlyMap<Node, string>;
+
+interface TextMarker {
+  readonly text: Text;
+  readonly offset: number;
+  readonly marker: string;
 }
 
+export interface TaskMarkers {
+  readonly start: string;
+  readonly inTexts: readonly TextMarker[];
+  readonly byRange: ReadonlyMap<Range, NodeMarkers>;
+}
+
+const NO_MARKERS: TaskMarkers = { start: "", inTexts: [], byRange: new Map() };
+
 export function selectedTaskMarkers(ranges: readonly Range[]): TaskMarkers {
+  if (!ranges.some(holdsTaskItem)) return NO_MARKERS;
   const owners = new Set<Element | null>();
-  const insideTexts = new Map<Text, string>();
-  const byNode = new Map<Node, string>();
+  const inTexts: TextMarker[] = [];
+  const byRange = new Map<Range, NodeMarkers>();
   let start = "";
-  if (ranges.some(holdsTaskItem)) {
-    for (const range of ranges) {
-      for (const text of selectedTexts(range)) {
-        const item = text.parentElement?.closest(TASK_ITEM) ?? null;
-        if (owners.has(item) || !isSelectable(text)) continue;
-        const first = owners.size === 0;
-        owners.add(item);
-        const continued = !first && item?.contains(range.startContainer) === true;
-        if (!item || continued || text.parentElement?.closest("li") !== item) continue;
-        const box = item.querySelector<HTMLInputElement>(TASK_BOX);
-        if (!box) continue;
-        const marker = box.checked ? "[x] " : "[ ] ";
-        byNode.set(markedNode(text), marker);
-        if (first) start = marker;
-        else insideTexts.set(text, marker);
-      }
+  for (const range of ranges) {
+    const byNode = new Map<Node, string>();
+    let opensRange = true;
+    for (const text of selectedTexts(range)) {
+      const item = text.parentElement?.closest(TASK_ITEM) ?? null;
+      const seen = owners.has(item);
+      if (!seen && !isSelectable(text)) continue;
+      const continued = !opensRange && item?.contains(range.startContainer) === true;
+      opensRange = false;
+      if (seen) continue;
+      const opensSelection = owners.size === 0;
+      owners.add(item);
+      const marker = continued ? "" : taskMarker(text, item);
+      if (!marker) continue;
+      byNode.set(markedNode(text), marker);
+      if (opensSelection) start = marker;
+      else inTexts.push({ text, offset: firstWordOffset(text, range), marker });
     }
+    byRange.set(range, byNode);
   }
-  return owners.size > 1 ? { start, insideTexts, byNode } : { start: "", insideTexts: new Map(), byNode: new Map() };
+  return owners.size > 1 ? { start, inTexts, byRange } : NO_MARKERS;
 }
 
 export function markedSelectionText(selection: Selection, markers: TaskMarkers): string {
-  for (const [text, marker] of markers.insideTexts) text.insertData(0, marker);
+  for (const { text, offset, marker } of markers.inTexts) text.insertData(offset, marker);
   try {
     return selection.toString();
   } finally {
-    for (const [text, marker] of markers.insideTexts) text.deleteData(0, marker.length);
+    for (const { text, offset, marker } of markers.inTexts) text.deleteData(offset, marker.length);
   }
 }
 
@@ -46,14 +59,27 @@ export function withStartMarker(text: string, markers: TaskMarkers): string {
   return markers.start ? text.replace(/^\s*/u, (indent) => indent + markers.start) : text;
 }
 
+function taskMarker(text: Text, item: Element | null): string {
+  if (!item || text.parentElement?.closest("li") !== item) return "";
+  const box = item.querySelector<HTMLInputElement>(TASK_BOX);
+  if (!box) return "";
+  return box.checked ? "[x] " : "[ ] ";
+}
+
+function firstWordOffset(text: Text, range: Range): number {
+  const start = text === range.startContainer ? range.startOffset : 0;
+  return start + text.data.slice(start).search(/\S/u);
+}
+
 function holdsTaskItem(range: Range): boolean {
   const common = range.commonAncestorContainer;
-  return common instanceof Element && (common.closest(TASK_ITEM) ?? common.querySelector(TASK_ITEM)) !== null;
+  const element = common instanceof Element ? common : common.parentElement;
+  return element !== null && (element.closest(TASK_ITEM) ?? element.querySelector(TASK_ITEM)) !== null;
 }
 
 function* selectedTexts(range: Range): Generator<Text> {
   const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+  for (let node: Node | null = walker.root; node; node = walker.nextNode()) {
     if (!(node instanceof Text) || !range.intersectsNode(node)) continue;
     const start = node === range.startContainer ? range.startOffset : 0;
     const end = node === range.endContainer ? range.endOffset : node.data.length;
