@@ -375,7 +375,7 @@ const Conversation = createSimpleContext({
             updateConversation(agentId, (conversation) => {
               conversation.loading = false;
             });
-            const reopens = agentId !== previous?.agentId;
+            const reopens = agentId !== previous?.agentId || next.openRevision !== previous.openRevision;
             const pageApplied = applyConversationPage(page, reopens ? "reopen" : "replace", "latest");
             if (!pageApplied) {
               if (agentChatsToMarkRead.has(trackingKey)) {
@@ -1041,11 +1041,12 @@ const Conversation = createSimpleContext({
         .slice(0, Math.max(start, 0))
         .map((message) => createStoredMessage({ ...message, animate: false }));
       updateConversation(page.agentId, (current) => {
+        const pageInfo = olderPageInfo(current.messages, current.page, { messages: mapped, pageInfo: page.pageInfo });
         current.messages = mergeConversationPage(current.messages, older, "older");
         const replies = mergeReplyOriginals(page, pageReferences(page), current);
         current.references = replies.references;
         current.missingReferences = replies.missingReferences;
-        current.page = page.pageInfo;
+        current.page = pageInfo;
       });
     }
 

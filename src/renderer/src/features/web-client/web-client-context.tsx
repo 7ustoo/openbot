@@ -1909,7 +1909,10 @@ export function createWebWorkspace(
   }
 
   function latestPageSize(id: string) {
-    return (state.reads[id]?.unreadCount ?? 0) > 0 ? LATEST_PAGE_SIZE : INITIAL_PAGE_SIZE;
+    const conversation = state.conversations[id];
+    const keptMessages = conversation?.trimmed ? (conversation.page?.messages.length ?? 0) : 0;
+    const readsMore = (state.reads[id]?.unreadCount ?? 0) > 0 || keptMessages > INITIAL_PAGE_SIZE;
+    return readsMore ? LATEST_PAGE_SIZE : INITIAL_PAGE_SIZE;
   }
 
   async function load(id: string, older = false, openingChat = false, limitOverride?: number) {
