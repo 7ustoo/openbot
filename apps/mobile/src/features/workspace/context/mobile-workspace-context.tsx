@@ -2393,7 +2393,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
                 const event = withoutTaskTurns(queryClient, queryScope, serverId, { type: "prompt", ...prompt });
                 return event ? reduceAgentActivity(activities, event) : activities;
               },
-              withoutClosedQuestions(previous, closed),
+              withoutClosedQuestions(previous, closed, read.withoutKnown),
             );
             return next === previous ? current : { ...current, [serverId]: next };
           });
@@ -2474,20 +2474,21 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         }
         return;
       }
-      questionListReads.receive(serverId, event);
       const readsQuestionList = hasCapability(serverCapabilities.current, serverId, PENDING_PROMPTS_CAPABILITY);
-      const knownEvent = readsQuestionList
-        ? withKnownQuestions(event, liveState.get().threadWaitsByServer[serverId] ?? [])
-        : event;
-      const chatEvent = withoutTaskTurns(queryClient, queryScope, serverId, knownEvent);
-      if (
-        chatEvent &&
-        (chatEvent.type !== "conversation" ||
-          chatEvent.snapshot.revision >= (conversationStore.get(chatEvent.snapshot.agentId)?.revision ?? 0))
-      ) {
+      const ownEvent = withoutTaskTurns(queryClient, queryScope, serverId, event);
+      const chatEvent =
+        ownEvent?.type === "conversation" &&
+        ownEvent.snapshot.revision < (conversationStore.get(ownEvent.snapshot.agentId)?.revision ?? 0)
+          ? null
+          : ownEvent;
+      questionListReads.receive(serverId, event, chatEvent, liveState.get().activityByServer[serverId] ?? {});
+      if (chatEvent) {
+        const activityEvent = readsQuestionList
+          ? withKnownQuestions(chatEvent, liveState.get().threadWaitsByServer[serverId] ?? [])
+          : chatEvent;
         liveState.update("activityByServer", (current) => {
           const previous = current[serverId] ?? {};
-          const next = reduceAgentActivity(previous, chatEvent);
+          const next = reduceAgentActivity(previous, activityEvent);
           return next === previous ? current : { ...current, [serverId]: next };
         });
       }
