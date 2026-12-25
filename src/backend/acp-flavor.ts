@@ -189,6 +189,7 @@ export interface AcpFlavor {
   unlistedModelReloadsListSince?: string;
   loadingRefusalMs?: number;
   listedModelRefused?(error: RequestError): boolean;
+  modelRefusalMayEnd?(error: RequestError): boolean;
   confirmsUnlistedModel?(model: string): boolean;
   modelConfigId?: string;
   configSetUnsaved?(error: RequestError): boolean;
@@ -731,14 +732,17 @@ function hermesHidesUntilAccountCheck(model: string): boolean {
   return HERMES_ACCOUNT_CHECKED_MODEL.test(model);
 }
 
-const HERMES_UNLISTED_MODEL_REFUSALS: ReadonlySet<unknown> = new Set([
-  "model_resolution_failed",
+const HERMES_TEMPORARY_MODEL_REFUSALS: ReadonlySet<unknown> = new Set([
   "provider_reauth_required",
   "model_switch_cancelled",
 ]);
 
+function hermesModelRefusalMayEnd(error: RequestError): boolean {
+  return error.code === -32603 && isRecord(error.data) && HERMES_TEMPORARY_MODEL_REFUSALS.has(error.data.details);
+}
+
 function hermesUnlistedModelRefused(error: RequestError): boolean {
-  return error.code === -32603 && isRecord(error.data) && HERMES_UNLISTED_MODEL_REFUSALS.has(error.data.details);
+  return hermesModelUnresolved(error) || hermesModelRefusalMayEnd(error);
 }
 
 const HERMES_CONTEXT_TOO_SMALL = /\bwhich is below the minimum 64,000 required by Hermes Agent\b/u;
@@ -799,6 +803,7 @@ export const HERMES_ACP_FLAVOR: AcpFlavor = {
   configConflict: hermesRevisionConflict,
   modelNotOffered: hermesUnlistedModelRefused,
   listedModelRefused: hermesModelUnresolved,
+  modelRefusalMayEnd: hermesModelRefusalMayEnd,
   confirmsUnlistedModel: hermesHidesUntilAccountCheck,
   setupRequired: hermesContextTooSmall,
   mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
@@ -1148,6 +1153,7 @@ const CUSTOM_HERMES_FLAVOR: AcpFlavor = {
   configConflict: hermesRevisionConflict,
   modelNotOffered: hermesUnlistedModelRefused,
   listedModelRefused: hermesModelUnresolved,
+  modelRefusalMayEnd: hermesModelRefusalMayEnd,
   confirmsUnlistedModel: hermesHidesUntilAccountCheck,
   mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
   mcpToolCallLimitMs: HERMES_EDITOR_MCP_CALL_LIMIT_MS,

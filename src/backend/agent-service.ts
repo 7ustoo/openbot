@@ -1273,6 +1273,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       agent: (agentId) => store.get(agentId),
       allowed: (agent, choice) => !(workspaceAccessEnforced(agent) && workspaceOnlyUnavailable(choice.provider)),
       offered: (choice) => this.#modelChoiceReady(choice),
+      mayTryRefused: (agent, choice, chosenAt) =>
+        this.#usageLimits.removedBefore(usageLimitOf(choice), agent.id, chosenAt) &&
+        !this.#providers.signInRequired(choice.provider),
       held: (agent, choice) =>
         this.#usageLimitHolds(choice, agent.id) ||
         (this.#providers.signInRequired(choice.provider) && !this.#providers.signInRecheckPending(choice.provider)),
@@ -1856,12 +1859,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         afterIdleCheck: () => this.#deleteReleasedFolders(),
         captureConfigRevision: () => this.#endpoints.committedRevision(),
         endpointsPending: (harness) => this.#endpoints.pending(harness),
-        onModelsRelisted: (provider, configRevision) => {
-          this.#noteListedAfterStart(this.#providers.currentClient(provider));
-          if (isCustomProviderHarness(provider)) this.#endpoints.clearReleased(provider, configRevision);
-          this.#returnToListedModels(provider);
-          this.#retryHeldMoves();
-        },
+        onModelsRelisted: (provider, configRevision) =>
+          Effect.gen({ self: this }, function* () {
+            const listConfirmed = !this.#listPendingAtStart(provider);
+            this.#noteListedAfterStart(this.#providers.currentClient(provider));
+            if (isCustomProviderHarness(provider)) this.#endpoints.clearReleased(provider, configRevision);
+            if (listConfirmed) yield* this.#releaseUnlistedModels(provider);
+            this.#returnToListedModels(provider);
+            this.#retryHeldMoves();
+          }),
+        onModelsReread: (provider) =>
+          Effect.gen({ self: this }, function* () {
+            if (this.#listPendingAtStart(provider)) return;
+            yield* this.#releaseUnlistedModels(provider);
+            this.#returnToListedModels(provider);
+          }),
         onProviderActivated: (provider, configRevision) =>
           Effect.gen({ self: this }, function* () {
             if (isCustomProviderHarness(provider)) {
@@ -1885,6 +1897,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                   : this.#endpoints.moveAgentsOffUnlistedModels(provider);
               }),
             );
+            if (listConfirmed) yield* this.#releaseUnlistedModels(provider);
             this.#returnToListedModels(provider);
             this.#retryHeldMoves();
           }),
@@ -2008,7 +2021,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#appendModelSwitchMarker(agent, "model-removed", removed, null, false),
         providerAvailable: (provider) => this.#providerAvailable(provider),
         preference: () => this.#preference(),
-        offersNoMore: (limit) => this.#usageLimits.offersNoMore(limit),
+        offersNoMoreTo: (limit, agentId) => this.#usageLimits.offersNoMoreTo(limit, agentId),
       },
     });
     this.#compaction = new ContextCompaction({
@@ -4239,6 +4252,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   setRoutineModel(input: SetRoutineModelInput): RoutineModelChoice | null {
+    if (input.model) this.#routineModels.chosenByPerson(input.routineId);
     return this.#routineModels.set(input);
   }
 
@@ -5647,19 +5661,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               models: [requested.model],
               providerAvailable: () => true,
             });
-            return yield* this.#store.updateAgent({
-              agentId: agent.id,
-              provider: requested.provider,
-              model: requested.model.id,
-              reasoningEffort:
-                input.reasoningEffort && requested.model.supportedReasoningEfforts.includes(input.reasoningEffort)
-                  ? input.reasoningEffort
-                  : (development?.model ?? requested.model).defaultReasoningEffort,
-              ...(input.fastMode && requested.model.fastServiceTier
-                ? { fastMode: true, ultrafast: !!input.ultrafast && !!requested.model.ultrafastServiceTier }
-                : {}),
-              ...(account ? { providerAccountId: account } : {}),
-            });
+            return yield* this.#store
+              .updateAgent({
+                agentId: agent.id,
+                provider: requested.provider,
+                model: requested.model.id,
+                reasoningEffort:
+                  input.reasoningEffort && requested.model.supportedReasoningEfforts.includes(input.reasoningEffort)
+                    ? input.reasoningEffort
+                    : (development?.model ?? requested.model).defaultReasoningEffort,
+                ...(input.fastMode && requested.model.fastServiceTier
+                  ? { fastMode: true, ultrafast: !!input.ultrafast && !!requested.model.ultrafastServiceTier }
+                  : {}),
+                ...(account ? { providerAccountId: account } : {}),
+              })
+              .pipe(
+                Effect.tap((created) =>
+                  Effect.sync(() => {
+                    if (input.model) this.#usageLimits.chosen(created.id, usageLimitOf(agentModelChoice(created)));
+                  }),
+                ),
+              );
           }
           const starting = startOnRunnableProvider ? this.#runnableStartingChoice() : this.#startingChoice();
           if (starting) return yield* this.#landOnStartingChoice(agent, starting);
@@ -6371,10 +6393,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#usageLimits.isUsageLimitFailure(usageLimitOf(previousChoice), input.agentId)
         ));
     const keptReturn =
-      previous?.usageLimitReturn?.cause === MODEL_REMOVED_RETURN_CAUSE &&
-      !this.#modelChoiceReady(previous.usageLimitReturn)
-        ? undefined
-        : previous?.usageLimitReturn;
+      previous?.usageLimitReturn && !this.#returnIsGone(previous.usageLimitReturn, input.agentId)
+        ? previous.usageLimitReturn
+        : undefined;
     const returnTo =
       leaving && previous && previousChoice
         ? (keptReturn ??
@@ -6570,6 +6591,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           continuesStartedWork: agent.backupModels?.automatic === false,
         }
       : null;
+  }
+
+  #returnIsGone(returnTo: AgentUsageLimitReturn, agentId: string): boolean {
+    return (
+      (returnTo.cause === MODEL_REMOVED_RETURN_CAUSE && !this.#modelChoiceReady(returnTo)) ||
+      this.#usageLimits.isRemoved(usageLimitOf(this.#returnTarget(returnTo, agentId)), agentId)
+    );
   }
 
   #returnCheck(returnTo: AgentUsageLimitReturn, usageLeft: UsageLeft): ReturnCheck {
@@ -6781,7 +6809,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #laneRunAgent(agent: AgentSummary, taskId: string | null): AgentSummary {
     const unsavedModel = taskId === null ? null : this.#tasks.unsavedThreadModel(taskId);
-    if (unsavedModel) return this.#threadModels.runAgentOn(agent, unsavedModel);
+    if (unsavedModel) return this.#threadModels.runAgentOn(agent, unsavedModel, taskId);
     const lane = this.#laneOfTask(taskId);
     return lane ? lane.models.runAgent(agent, lane.key) : agent;
   }
@@ -7249,6 +7277,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* this.#ensureSwitchProvider(provider);
     if (checkEnabled) yield* lifecycleStep("check provider switch", () => this.#providers.requireProviderOn(provider));
   });
+
+  #releaseUnlistedModels(provider: AgentProvider): Effect.Effect<void> {
+    return this.#usageLimits.releaseUnlisted(provider, ({ accountId, model }) => {
+      if (accountId !== null && !this.#accountListConfirmed(provider, accountId)) return false;
+      const listed = this.#agentModels({ provider, providerAccountId: accountId ?? undefined }).filter(
+        (option) => option.provider === provider,
+      );
+      return listed.length > 0 && !listed.some((option) => option.id === model);
+    });
+  }
+
+  #accountListConfirmed(provider: AgentProvider, accountId: string): boolean {
+    return (
+      requireProviderDriver(provider).catalog?.partialListAtStart !== true ||
+      this.#providers.agentListedAccountModels(accountId)
+    );
+  }
 
   #returnToListedModels(provider: AgentProvider): void {
     for (const agent of this.#store.list()) {
@@ -10245,7 +10290,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         throw new Error(sourceText("error.agent.unknown", { id: input.agentId }));
       const firstDraft = input.attachmentDraftIds?.[0];
       const titleText = input.text.trim() || (firstDraft ? (this.#mailbox.draftName(firstDraft) ?? "") : "");
-      return this.#tasks.prepareThread(input.agentId, titleText, input.text, input.model);
+      const threadId = this.#tasks.prepareThread(input.agentId, titleText, input.text, input.model);
+      if (input.model) this.#threadModels.chosenByPerson(threadId);
+      return threadId;
     });
     yield* this.sendMessage(
       {
@@ -10274,6 +10321,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }).bind(this);
 
   setTaskModel({ agentId, taskId, model }: SetThreadModelInput): ThreadModelChoice | null {
+    if (model) this.#threadModels.chosenByPerson(this.#tasks.require(agentId, taskId).threadId);
     return this.#tasks.setModel(agentId, taskId, model);
   }
 

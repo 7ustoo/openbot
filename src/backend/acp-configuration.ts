@@ -79,6 +79,7 @@ export interface AcpConfigurationOptions {
   modelNotOffered?: ((error: RequestError) => boolean) | undefined;
   loadingRefusalMs?: number | undefined;
   listedModelRefused?: ((error: RequestError) => boolean) | undefined;
+  modelRefusalMayEnd?: ((error: RequestError) => boolean) | undefined;
   confirmsUnlistedModel?: ((model: string) => boolean) | undefined;
   modelConfigId?: string | undefined;
   configSetUnsaved?: ((error: RequestError) => boolean) | undefined;
@@ -529,7 +530,7 @@ export class AcpConfiguration {
           failure.cause instanceof RequestError &&
           ((notListed && this.options.modelNotOffered?.(failure.cause)) ||
             (category === "model" && this.options.listedModelRefused?.(failure.cause)))
-            ? this.#modelNotOffered(value, models)
+            ? this.#modelNotOffered(value, models, this.options.modelRefusalMayEnd?.(failure.cause))
             : Effect.fail(failure),
         ),
       );
@@ -621,14 +622,18 @@ export class AcpConfiguration {
     });
   }
 
-  #modelNotOffered(model: string, models: readonly AcpModel[]): Effect.Effect<never, ProviderClientOperationError> {
+  #modelNotOffered(
+    model: string,
+    models: readonly AcpModel[],
+    temporary = false,
+  ): Effect.Effect<never, ProviderClientOperationError> {
     return Effect.suspend(() => {
       logger.warn("An agent session does not offer the model of the turn.", {
         provider: this.options.provider,
         model,
       });
       const name = models.find((candidate) => candidate.id === model)?.name ?? model;
-      return Effect.fail(providerFailure(new ProviderModelNotOfferedError(this.options.label(), name)));
+      return Effect.fail(providerFailure(new ProviderModelNotOfferedError(this.options.label(), name, temporary)));
     });
   }
 
@@ -1003,6 +1008,10 @@ function availableModels(response: SessionSetupResponse): Array<{
 
 function selectValues(option: Extract<SessionConfigOption, { type: "select" }>) {
   return option.options.flatMap((entry) => ("options" in entry ? entry.options : [entry]));
+}
+
+export function sessionListsModel(options: readonly SessionConfigOption[], model: string): boolean {
+  return options.some((option) => option.category === "model" && listsValue(options, option.id, model));
 }
 
 function listsValue(options: readonly SessionConfigOption[], configId: string, value: string): boolean {
