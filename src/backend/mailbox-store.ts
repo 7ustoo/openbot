@@ -191,6 +191,7 @@ interface StoredMessage {
   reminderRef?: ReminderReference;
   takeoverAnswer?: true;
   workflowRunReport?: WorkflowRunReport;
+  editedAt?: string;
   createdAt: string;
 }
 
@@ -2845,6 +2846,7 @@ export class MailboxStore {
     const message = messages.get(delivery.messageId);
     if (!message || !isChatMessageFromPerson(message)) return null;
     const lane = this.#laneOf(delivery, messages);
+    const sentAt = lastWrittenAt(message);
     const newerHandled = this.#state.deliveries.some((candidate) => {
       if (
         candidate.steeredAt === undefined ||
@@ -2858,13 +2860,13 @@ export class MailboxStore {
       const newer = messages.get(candidate.messageId);
       return (
         newer !== undefined &&
-        newer.createdAt > message.createdAt &&
+        lastWrittenAt(newer) > sentAt &&
         isChatMessageFromPerson(newer) &&
         newer.senderMember?.id === message.senderMember?.id &&
         this.#laneOf(candidate, messages) === lane
       );
     });
-    return { sentAt: message.createdAt, newerHandled };
+    return { sentAt, newerHandled };
   }
 
   ownTaskReportsToStartWith(deliveryId: string): DeliveryContext[] {
@@ -4571,6 +4573,7 @@ export class MailboxStore {
                 return attachment ? { attachmentId: attachment.id, name: attachment.name } : null;
               });
               message.attachments = replacementAttachments;
+              message.editedAt = new Date().toISOString();
               this.#keptMessageFiles = undefined;
               if (message.sender.kind === "user") setSenderMember(message, sender);
               if (editId) {
@@ -4602,6 +4605,8 @@ export class MailboxStore {
           const error = updated.failure.cause;
           message.text = previous.text;
           message.attachments = previous.attachments;
+          if (previous.editedAt === undefined) delete message.editedAt;
+          else message.editedAt = previous.editedAt;
           this.#keptMessageFiles = undefined;
           setSenderMember(message, previous.senderMember);
           if (editId) {
@@ -6321,6 +6326,7 @@ function isStoredMessage(value: unknown): value is StoredMessage {
     (value.reminderRef === undefined || (value.reminder === true && isReminderReference(value.reminderRef))) &&
     (value.takeoverAnswer === undefined || value.takeoverAnswer === true) &&
     (value.workflowRunReport === undefined || isWorkflowRunReport(value.workflowRunReport)) &&
+    (value.editedAt === undefined || isString(value.editedAt)) &&
     isString(value.createdAt)
   );
 }
@@ -6439,6 +6445,10 @@ function recordFinishedQueueEdit(delivery: StoredDelivery, editId: string, outco
 
 function isHiddenTrigger(message: StoredMessage): boolean {
   return message.welcome === true || message.reminder === true || message.takeoverAnswer === true;
+}
+
+function lastWrittenAt(message: StoredMessage): string {
+  return message.editedAt ?? message.createdAt;
 }
 
 function isChatMessageFromPerson(message: StoredMessage): boolean {

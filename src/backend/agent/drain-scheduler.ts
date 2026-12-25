@@ -2430,7 +2430,8 @@ export class DrainScheduler {
     const now = Date.now();
     const orders = new Map<string, QueuedMessageOrder>();
     for (const item of batch) {
-      if (item.delivery.sender.kind !== "user" || item.resumeAfterUsageLimit || item.restartedResult) continue;
+      if (item.delivery.sender.kind !== "user") continue;
+      if (item.resumeAfterUsageLimit || item.restartedResult || item.planContinuation) continue;
       const order = this.#mailbox.queuedMessageOrder(item.delivery.id);
       if (!order) continue;
       const waitedLong = now - Date.parse(order.sentAt) >= LONG_QUEUE_WAIT_MS;
