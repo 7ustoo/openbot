@@ -253,6 +253,11 @@ interface StoredDelivery extends UsageLimitState {
   retriedTurn?: RetriedTurn | undefined;
 }
 
+export interface QueuedMessageOrder {
+  sentAt: string;
+  newer: { text: string; attachments: { id: string; name: string }[]; sentAt: string }[];
+}
+
 export interface FailedTurnEvidence {
   readonly lines: readonly string[];
   readonly unblock: string;
@@ -2839,7 +2844,7 @@ export class MailboxStore {
     return this.#contexts(run);
   }
 
-  queuedMessageOrder(deliveryId: string): { sentAt: string; newerHandled: boolean } | null {
+  queuedMessageOrder(deliveryId: string): QueuedMessageOrder | null {
     const delivery = this.#deliveryById(deliveryId);
     if (!delivery) return null;
     const messages = this.#messagesById();
@@ -2847,7 +2852,7 @@ export class MailboxStore {
     if (!message || !isChatMessageFromPerson(message)) return null;
     const lane = this.#laneOf(delivery, messages);
     const sentAt = lastWrittenAt(message);
-    const newerHandled = this.#state.deliveries.some((candidate) => {
+    const newer = this.#state.deliveries.flatMap((candidate) => {
       if (
         candidate.steeredAt === undefined ||
         candidate.id === delivery.id ||
@@ -2856,17 +2861,19 @@ export class MailboxStore {
         candidate.status === "queued" ||
         candidate.status === "cancelled"
       )
-        return false;
-      const newer = messages.get(candidate.messageId);
-      return (
-        newer !== undefined &&
-        lastWrittenAt(newer) > sentAt &&
-        isChatMessageFromPerson(newer) &&
-        newer.senderMember?.id === message.senderMember?.id &&
-        this.#laneOf(candidate, messages) === lane
-      );
+        return [];
+      const steered = messages.get(candidate.messageId);
+      if (
+        steered === undefined ||
+        lastWrittenAt(steered) <= sentAt ||
+        !isChatMessageFromPerson(steered) ||
+        steered.senderMember?.id !== message.senderMember?.id ||
+        this.#laneOf(candidate, messages) !== lane
+      )
+        return [];
+      return [{ text: steered.text, attachments: steered.attachments, sentAt: lastWrittenAt(steered) }];
     });
-    return { sentAt, newerHandled };
+    return { sentAt, newer: newer.sort((a, b) => a.sentAt.localeCompare(b.sentAt)) };
   }
 
   ownTaskReportsToStartWith(deliveryId: string): DeliveryContext[] {

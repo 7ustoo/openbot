@@ -250,6 +250,7 @@ const report: {
   waits: WaitCase[];
   newChats: NewChatCase[];
   retriedTurn?: RetriedTurnCase;
+  commandInput?: string;
   refusedMessage?: { starts: string[]; statuses: Record<string, string> };
   refusedUserMessage?: { starts: string[]; statuses: string[] };
   requestResults?: { asker: string[]; colleague: string[] };
@@ -672,6 +673,30 @@ try {
   assert.deepEqual(retriedTurn.requesterResults, ["Teammate answered."], "retried turn: wrong result for the request");
   assert.equal(retriedTurn.laterInputs.length, 1, "retried turn: OpenBot sent a joined message again");
   assert.ok(retriedTurn.laterInputs[0]?.includes(waitingText), "retried turn: the waiting message did not run");
+  assert.match(
+    retriedTurn.laterInputs[0] ?? "",
+    /--- old message ---.*RETRY-WAITING.*--- end of old message ---.*newer messages.*RETRY-STEERED/,
+    "retried turn: the waiting message does not name the newer message",
+  );
+
+  busyMessageMode = "queue";
+  const commandText = "/review RETRY-COMMAND";
+  const newerText = "RETRY-NEWER message from the user.";
+  await setControl({ mode: "teammate" });
+  await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: "HOLD-TURN before a command." }));
+  const commandTurn = await running(recipient.id);
+  await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: commandText }));
+  const newer = await runCauseEffect(agents.sendMessage({ agentId: recipient.id, text: newerText }));
+  const newerId = newer.deliveries[0]?.id;
+  assert(newerId, "command: the newer message has no delivery");
+  await runCauseEffect(
+    agents.steerQueuedMessage({ agentId: recipient.id, deliveryId: newerId, expectedTurnId: commandTurn }),
+  );
+  await releaseAll();
+  busyMessageMode = "steer";
+  report.commandInput = startedInputs().find((input) => input.includes(commandText)) ?? "";
+  assert.ok(report.commandInput.includes(`"text":"${commandText}`), "command: the input does not start with it");
+  assert.ok(!report.commandInput.includes("old message"), "command: it has a queue note");
 
   await sendAs(asker.id, recipient.id, { ...reply, text: "HOLD-TURN for a follow-up request.", expectsReply: true });
   await running(recipient.id);

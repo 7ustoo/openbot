@@ -66,7 +66,7 @@ import {
   joinCompactCommand,
   type OpenThreadNote,
   prependPromptText,
-  type QueuedMessageOrder,
+  type QueuedOrder,
   readPastedTexts,
   restartedResultInput,
   restatedContinuationInput,
@@ -2426,18 +2426,18 @@ export class DrainScheduler {
     return this.#publicThreadId(head, agent.threadId) === agent.threadId;
   }
 
-  #queuedOrders(batch: readonly DeliveryContext[]): ReadonlyMap<string, QueuedMessageOrder> {
+  #queuedOrders(batch: readonly DeliveryContext[]): ReadonlyMap<string, QueuedOrder> {
     const now = Date.now();
-    const orders = new Map<string, QueuedMessageOrder>();
+    const orders = new Map<string, QueuedOrder>();
     for (const item of batch) {
-      if (item.delivery.sender.kind !== "user") continue;
+      if (item.delivery.sender.kind !== "user" || isSlashCommand(item.delivery.text)) continue;
       if (item.resumeAfterUsageLimit || item.restartedResult || item.planContinuation) continue;
       const order = this.#mailbox.queuedMessageOrder(item.delivery.id);
       if (!order) continue;
       const waitedLong = now - Date.parse(order.sentAt) >= LONG_QUEUE_WAIT_MS;
       orders.set(item.delivery.id, { ...order, waitedLong });
     }
-    return [...orders.values()].some((order) => order.newerHandled || order.waitedLong) ? orders : new Map();
+    return [...orders.values()].some((order) => order.newer.length > 0 || order.waitedLong) ? orders : new Map();
   }
 
   #runsInOwnSession(context: DeliveryContext): boolean {
