@@ -2616,5 +2616,5 @@ export function isHostRemovedRefusal(error: unknown): boolean {
 }
 
 function isMembershipRefusal(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "remote_permission_denied";
+  return errorCode(error) === "remote_permission_denied";
 }
