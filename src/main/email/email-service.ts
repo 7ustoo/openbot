@@ -542,6 +542,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
       listedIds.dropAccount(accountId);
       threads.dropAccount(accountId);
       morePages.dropAccount(accountId);
+      slowTextChecks.delete(accountId);
       return Effect.all([pool.close(accountId), smtp.close(accountId), sync.flush(), saveThreads], {
         concurrency: "unbounded",
         discard: true,
@@ -798,17 +799,15 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
   const cannotSearchText = Effect.fn("EmailService.cannotSearchText")(function* (input: EmailListInput) {
     const query = input.query?.trim() ?? "";
     if (query === "" || input.before !== undefined) return false;
-    const kind = textKind(query);
-    const key = `${input.accountId}\n${kind}`;
-    if (slowTextChecks.has(key)) return false;
+    if (slowTextChecks.has(input.accountId)) return false;
     const access = yield* requireAccess(input.accountId);
     return yield* pool
-      .use(access, (session) => searchesText(session, input.folderPath, kind), input.folderPath)
+      .use(access, (session) => searchesText(session, input.folderPath, textKind(query)), input.folderPath)
       .pipe(
         Effect.map((searches) => !searches),
         Effect.catch((error: EmailError) =>
           Effect.sync(() => {
-            if (error.code === "timeout") slowTextChecks.add(key);
+            if (error.code === "timeout") slowTextChecks.add(input.accountId);
             return false;
           }),
         ),
