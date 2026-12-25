@@ -12,15 +12,20 @@ export function readAgentText(payload: ProfileText & Pick<AgentSummary, "id">): 
   return maskedSetup.startsWith("{") ? `${profile.slice(0, -1)},${maskedSetup.slice(1)}` : maskedSetup;
 }
 
-export function maskSavedOverProfile(saved: ProfileText, next: Partial<ProfileText>): keyof ProfileText | null {
+export function maskSavedOverProfile(
+  saved: ProfileText,
+  next: { [Field in keyof ProfileText]?: string | undefined },
+): keyof ProfileText | null {
   if (savesReadMask(saved.description, next.description)) return "description";
   return savesReadMask(saved.title, next.title) ? "title" : null;
 }
 
 function savesReadMask(saved: string, next: string | undefined): boolean {
-  if (next === undefined) return false;
-  const savedMasks = maskCount(saved);
-  return maskCount(redactPostText(saved)) > savedMasks && maskCount(next) > savedMasks;
+  return next !== undefined && maskCount(next) > 0 && hiddenSecretCount(next) < hiddenSecretCount(saved);
+}
+
+function hiddenSecretCount(text: string): number {
+  return maskCount(redactPostText(text)) - maskCount(text);
 }
 
 function maskCount(text: string): number {
