@@ -9513,6 +9513,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#meet !== undefined;
   }
 
+  get inMeetCall() {
+    return this.#meet?.inCall ?? false;
+  }
+
   stopMeet() {
     return this.#meet?.stop() ?? Effect.void;
   }

@@ -5811,6 +5811,7 @@ export async function createApplicationServices({
     TEARDOWN_ORDER.connectionSleepHold,
     "the sleep hold of used connections",
     holdSleepWhileConnectionsAreUsed({
+      agents: service,
       bridge: teamWebRtcBridge,
       linkBridge,
       linkTransport,
