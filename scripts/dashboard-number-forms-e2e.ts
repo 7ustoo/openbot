@@ -341,7 +341,8 @@ assert.deepEqual(card(badJson.result.cardId).body, {
 await call("remove broken card", { action: "remove", cardId: badJson.result.cardId });
 
 const taskList = join(workspace, "tasks.txt");
-const textCardRule = /text card needs at least one line, and at most 64 KiB.*"No open tasks".*exit with an error/;
+const textCardRule =
+  /text card takes plain text, not JSON. It needs at least one line and at most 64 KiB, and shows only the first 2,000 characters.*"No open tasks".*exit with an error/;
 writeFileSync(taskList, "- Pay invoice\n- Call Ana\n");
 const tasks = await call("add a text card from a list", {
   action: "add",
@@ -370,6 +371,14 @@ for (const [step, output] of [
   const failedTasks = await call(`list the failed update for ${step}`, { action: "list", cardId: tasksId });
   assert.match(failedTasks.result.card?.refresh?.lastRunFailed ?? "", textCardRule);
 }
+writeFileSync(taskList, "x".repeat(5_000));
+const longTasks = await call("show the first 2,000 characters of a long list", {
+  action: "update",
+  cardId: tasksId,
+  refresh: { command: "cat tasks.txt", everySeconds: 3600 },
+});
+assert.equal(longTasks.result.firstUpdate, "done");
+assert.deepEqual(card(tasksId).body, { kind: "text", text: "x".repeat(2_000) });
 writeFileSync(taskList, "");
 const emptyTasks = {
   command: "tasks=$(cat tasks.txt) || exit 1; echo \"$tasks\" | grep . || echo 'No open tasks'",
