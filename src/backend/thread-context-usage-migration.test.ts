@@ -10,18 +10,14 @@ import {
   openHarnessDatabase,
   query,
   readTableRows,
-  releasedDatabaseCases,
+  schemaVersionsThatChange,
   seedEveryTable,
 } from "./migration-harness";
 import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase, NewerDatabaseError } from "./openbot-database-schema";
 
 const VERSION = 91;
 const TABLE = "thread_context_usage";
-const SOURCES = new Set([VERSION - 1]);
-for (const released of releasedDatabaseCases()) {
-  const version = released.migrations.at(-1);
-  if (version && version >= 8 && version < VERSION) SOURCES.add(version);
-}
+const SOURCES = schemaVersionsThatChange({ tables: ["projection_threads"], from: 8, through: VERSION - 1 });
 
 const STORED = {
   usage: { usedTokens: 50_000, windowTokens: 200_000, autoCompactAt: 0.8, nativeManaged: false },
@@ -67,7 +63,7 @@ function addThread(db: DatabaseSync, threadId: string, sessions: readonly (reado
 }
 
 describe("thread context usage migration", () => {
-  it.each([...SOURCES])("keeps all data from schema %i and starts with no saved context size", (version) => {
+  it.each(SOURCES)("keeps all data from schema %i and starts with no saved context size", (version) => {
     const db = open(version);
     const expected = readTableRows(db);
     expected.set(TABLE, { columns: ["thread_id", "external_session_id", "usage_json"], rows: [] });
